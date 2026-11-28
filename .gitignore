@@ -11,3 +11,4 @@ internal/web/dist/*
 coverage.out
 .DS_Store
 .env
+site/dist/

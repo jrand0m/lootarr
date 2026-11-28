@@ -104,6 +104,24 @@ test kind="fast" pkg="./...":
       *) echo "unknown kind {{kind}} (fast|full|go|ui|budget|container)"; exit 2 ;;
     esac
 
+# ── site ─────────────────────────────────────────────────────────────────────
+# just site [dev|build|check|preview|setup]   the public website in site/ (static files in site/dist/site)
+# SITE_BASE=/lootarr/ just site build         build for a sub-path (the Pages workflow sets it)
+site action="dev":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    r() { for i in 1 2 3 4 5; do "$@" && return 0; echo "retry $i…" >&2; sleep $((i*5)); done; return 1; }
+    [ "{{action}}" = setup ] || [ -d site/node_modules ] || just site setup
+    cd site
+    case "{{action}}" in
+      setup)   r {{x}} npm ci --no-audit --no-fund ;;
+      dev)     {{x}} npm run dev ;;                                # http://localhost:5190
+      build)   {{x}} npm run build ;;
+      preview) {{x}} npm run build && {{x}} npm run preview ;;     # http://localhost:5191
+      check)   {{x}} npm run check && {{x}} npm run test && {{x}} npm run build ;;
+      *) echo "unknown action {{action}} (dev|build|check|preview|setup)"; exit 2 ;;
+    esac
+
 # ── docs ─────────────────────────────────────────────────────────────────────
 # just docs [config] [out-dir]   regenerate the configuration reference and example file
 docs target="config" out=".":

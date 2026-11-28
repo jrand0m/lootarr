@@ -1,0 +1,38 @@
+/* Site layout on top of the app's tokens and base styles. Colours, type sizes, spacing and
+   radii come only from the app's tokens; the site adds measures and display sizes. */
+:root {
+  --page-max: 74rem;
+  --gutter: var(--space-4);
+  --text-display: clamp(2.25rem, 1.4rem + 3.6vw, 4rem);
+  --text-headline: clamp(1.5rem, 1.15rem + 1.5vw, 2.25rem);
+  scroll-padding-top: var(--space-6);
+}
+@media (width >= 48rem) { :root { --gutter: var(--space-8); } }
+
+html, body { overflow-x: clip; }
+body { display: flex; flex-direction: column; }
+#app { display: flex; flex-direction: column; min-height: 100dvh; }
+main { flex: 1; }
+
+.wrap { width: 100%; max-width: var(--page-max); margin-inline: auto; padding-inline: var(--gutter); }
+
+/* Long-form text (docs). */
+.prose { display: grid; gap: var(--space-4); min-width: 0; }
+.prose > * { min-width: 0; }
+.prose h2 { margin-top: var(--space-8); font-size: var(--text-xl); }
+.prose h3 { margin-top: var(--space-4); font-size: var(--text-lg); }
+.prose p, .prose li { max-width: var(--measure); color: var(--ink); }
+.prose ul, .prose ol { display: grid; gap: var(--space-2); padding-left: var(--space-6); }
+.prose :not(pre) > code { padding: 0.1em 0.35em; font-size: 0.875em; background: var(--surface-sunken); border: var(--border-w) solid var(--line); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.prose .lead { font-size: var(--text-lg); color: var(--ink-muted); }
+
+
+/* Plain reference tables in the docs. */
+.table { overflow-x: auto; border: var(--border-w) solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.table table { width: 100%; font-size: var(--text-md); }
+.table th, .table td { padding: var(--space-2) var(--space-3); text-align: left; vertical-align: top; border-bottom: var(--border-w) solid var(--line); }
+.table tbody tr:last-child > * { border-bottom: 0; }
+.table thead th { font-size: var(--text-sm); color: var(--ink-muted); font-weight: var(--weight-semibold); background: var(--surface-sunken); }
+
+main { padding-bottom: var(--space-16); }
+main:has(> .closing:last-child) { padding-bottom: 0; }
