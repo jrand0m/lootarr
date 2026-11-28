@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "tiers": [
+    {
+      "id": "low",
+      "label": "Low",
+      "text": "Small files; fine on phones and small TVs. About 2 GB per movie.",
+      "resolutions": [720, 1080],
+      "sizes": {"720": [8, 17, 25], "1080": [13, 25, 33]}
+    },
+    {
+      "id": "medium",
+      "label": "Medium",
+      "text": "Good on most TVs. About 6 GB per movie.",
+      "resolutions": [720, 1080],
+      "sizes": {"720": [13, 25, 33], "1080": [25, 50, 67]}
+    },
+    {
+      "id": "high",
+      "label": "High",
+      "text": "Great on big TVs. About 12 GB per movie at 1080p, 16 GB in 4K.",
+      "resolutions": [1080, 2160],
+      "sizes": {"1080": [50, 100, 167], "2160": [83, 133, 233]}
+    },
+    {
+      "id": "ultra",
+      "label": "Ultra",
+      "text": "Best picture, large files. About 30 GB per movie.",
+      "resolutions": [1080, 2160],
+      "sizes": {"1080": [83, 167, 333], "2160": [167, 250, 583]},
+      "preferHdr": true
+    }
+  ]
+}

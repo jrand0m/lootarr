@@ -22,6 +22,9 @@ type Tier struct {
 	Text        string                `json:"text"`
 	Resolutions []int                 `json:"resolutions"`
 	Sizes       map[string][3]float64 `json:"sizes"`
+	// PreferHDR makes HDR releases score higher and the cutoff require one,
+	// when every device plays an HDR format.
+	PreferHDR bool `json:"preferHdr,omitempty"`
 }
 
 // Size returns the limits for a resolution.

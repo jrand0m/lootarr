@@ -1,0 +1,110 @@
+package generator
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/catalogue"
+	"github.com/jrand0m/corsarr/sdk/go/abi"
+)
+
+// Scores of the generated profiles.
+const (
+	ScorePlaysOn = 100
+	ScoreHDR     = 50
+)
+
+// tierSources are the ladder sources a tier allows: web and Blu-ray encodes.
+var tierSources = []string{"webrip", "webdl", "bluray"}
+
+// capped is a tier after capping at the group's maximum resolution.
+type capped struct {
+	tier        catalogue.Tier
+	resolutions []int
+	wasCapped   bool
+}
+
+// capTiers caps each selected tier (in table order) at maxRes; a capped
+// tier that allows exactly what an earlier one allows is merged into it.
+func capTiers(all []catalogue.Tier, selected []string, maxRes int) ([]capped, []abi.Warning) {
+	var out []capped
+	var warns []abi.Warning
+	for _, t := range all {
+		if !slices.Contains(selected, t.ID) {
+			continue
+		}
+		c := capped{tier: t}
+		for _, r := range t.Resolutions {
+			if r <= maxRes {
+				c.resolutions = append(c.resolutions, r)
+			}
+		}
+		if len(c.resolutions) == 0 {
+			c.resolutions = []int{maxRes}
+		}
+		c.wasCapped = !slices.Equal(c.resolutions, t.Resolutions)
+		if c.wasCapped {
+			warns = append(warns, abi.Warning{Code: abi.WarnTierCapped,
+				Text: fmt.Sprintf("%s is limited to %dp on these devices.", t.Label, c.resolutions[len(c.resolutions)-1])})
+		}
+		if i := slices.IndexFunc(out, func(o capped) bool { return slices.Equal(o.resolutions, c.resolutions) }); i >= 0 && c.wasCapped {
+			warns = append(warns, abi.Warning{Code: abi.WarnTierMerged,
+				Text: fmt.Sprintf("%s would be the same as %s on these devices, so only %s is created.", t.Label, out[i].tier.Label, out[i].tier.Label)})
+			continue
+		}
+		out = append(out, c)
+	}
+	return out, warns
+}
+
+// qualityGroup is one resolution's equal-rank group of web and Blu-ray
+// qualities from the host ladder.
+func qualityGroup(host abi.HostModel, res int) abi.GroupDecl {
+	g := abi.GroupDecl{Name: fmt.Sprintf("%dp WEB/Bluray", res)}
+	for _, q := range host.Qualities {
+		if q.Resolution == res && slices.Contains(tierSources, q.Source) {
+			g.Qualities = append(g.Qualities, q.ID)
+		}
+	}
+	return g
+}
+
+// TierProfiles builds one profile per selected tier for group g.
+func TierProfiles(g int, name string, p Playable, gf GroupFormats, tiers []catalogue.Tier, selected []string, host abi.HostModel) ([]abi.ProfileDecl, []abi.Warning) {
+	list, warns := capTiers(tiers, selected, p.MaxRes)
+	var out []abi.ProfileDecl
+	for _, c := range list {
+		prof := abi.ProfileDecl{Key: fmt.Sprintf("g%d%s", g, c.tier.ID), Name: c.tier.Label + " · " + name,
+			Kinds: []string{"tv", "movie"}, Upgrades: true, Step: 1, CutoffScore: ScorePlaysOn}
+		for _, res := range c.resolutions {
+			grp := qualityGroup(host, res)
+			if len(grp.Qualities) == 0 {
+				warns = append(warns, abi.Warning{Code: abi.WarnQualityMissing,
+					Text: fmt.Sprintf("This corsarr has no %dp web or Blu-ray qualities; %s leaves %dp out.", res, c.tier.Label, res)})
+				continue
+			}
+			prof.Groups = append(prof.Groups, grp)
+			size, ok := c.tier.Size(res)
+			if !ok { // capped below every resolution the tier lists
+				size, _ = c.tier.Size(c.tier.Resolutions[0])
+			}
+			for _, q := range grp.Qualities {
+				prof.Sizes = append(prof.Sizes, abi.SizeDecl{Quality: q, Min: size[0], Preferred: size[1], Max: size[2]})
+			}
+		}
+		if len(prof.Groups) == 0 {
+			continue
+		}
+		prof.Cutoff = prof.Groups[len(prof.Groups)-1].Name
+		prof.Scores = []abi.ScoreDecl{{Format: gf.PlaysOn, Score: ScorePlaysOn}}
+		if c.tier.PreferHDR && gf.HDR != "" && !c.wasCapped {
+			prof.Scores = append(prof.Scores, abi.ScoreDecl{Format: gf.HDR, Score: ScoreHDR})
+			prof.CutoffScore += ScoreHDR
+		}
+		for _, r := range gf.Reject {
+			prof.Scores = append(prof.Scores, abi.ScoreDecl{Format: r, Reject: true})
+		}
+		out = append(out, prof)
+	}
+	return out, warns
+}
