@@ -392,6 +392,9 @@ func (c cli) describe(mod *wasm.Module) []conformance.Check {
 
 func (c cli) liveChecks(ctx context.Context, mod *wasm.Module) []conformance.Check {
 	file := c.flags["settings"]
+	if mod.Kind() == abi.KindProfiles {
+		return c.profileChecks(ctx, mod)
+	}
 	if file == "" {
 		fmt.Fprintln(c.stdout, "live checks skipped: pass --settings=<file.json> with the settings of a test instance")
 		return nil
@@ -409,6 +412,22 @@ func (c cli) liveChecks(ctx context.Context, mod *wasm.Module) []conformance.Che
 	spec, _ := wasm.Spec(mod.Kind())
 	impl := spec.Adapter(wasm.NewHandle(p))
 	return []conformance.Check{suite(mod.Kind(), impl)}
+}
+
+// profileChecks runs the profile-provider suite; it needs no settings file
+// (generation runs on the schema defaults and has no network).
+func (c cli) profileChecks(ctx context.Context, mod *wasm.Module) []conformance.Check {
+	p, err := mod.NewPool(wasm.Binding{Key: "conformance",
+		Log: slog.New(slog.NewTextHandler(c.stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))})
+	if err != nil {
+		return []conformance.Check{check("instance", 0, err)}
+	}
+	defer p.Drain(ctx)
+	spec, _ := wasm.Spec(mod.Kind())
+	prov := spec.Adapter(wasm.NewHandle(p)).(plugin.ProfileProvider)
+	return []conformance.Check{conformance.Run("profiles conformance", func(t conformance.T) {
+		conformance.Profiles(t, prov, mod.Manifest.ID, mod.Manifest.Settings)
+	})}
 }
 
 func readSettings(file string) (map[string]any, error) {
