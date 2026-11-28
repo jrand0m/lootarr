@@ -152,3 +152,20 @@ func fakeConfig(t *testing.T, yml string) *config.Config {
 	}
 	return cfg
 }
+
+func TestModuleFieldErrorsBecomeSettingsErrors(t *testing.T) {
+	e := newEnv(t)
+	_, err := e.svc.Preview(context.Background(), fakeID, map[string]any{"mode": "fielderr"})
+	var se SettingsError
+	if !errors.As(err, &se) || se.Problems[0].Path != "sizes" || se.Problems[0].Msg != "choose at least one size for Group 2" {
+		t.Fatalf("%v", err)
+	}
+	_, err = e.svc.Preview(context.Background(), fakeID, map[string]any{"mode": "configerr"})
+	var ge GenerateError
+	if !errors.As(err, &ge) {
+		t.Fatalf("a config error without a field stays a provider error: %v", err)
+	}
+	if _, err := e.svc.Preview(context.Background(), fakeID, map[string]any{"sizes": []any{}}); !errors.As(err, &se) {
+		t.Fatalf("empty sizes refused by the schema: %v", err)
+	}
+}

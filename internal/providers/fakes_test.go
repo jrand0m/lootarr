@@ -45,6 +45,10 @@ func (f *fakeProvider) Generate(_ context.Context, r abi.GenerateRequest) (json.
 	switch r.Settings["mode"] {
 	case "fail":
 		return nil, errors.New("trap")
+	case "fielderr":
+		return nil, &abi.Error{Class: abi.ClassConfig, Message: "sizes: choose at least one size for Group 2"}
+	case "configerr":
+		return nil, &abi.Error{Class: abi.ClassConfig, Message: "something else"}
 	case "garbage":
 		return json.RawMessage(`{"formats":[{"key":"x","name":"X","conditions":[{"kind":"subtitle","values":["pgs"]}]}],"profiles":[]}`), nil
 	}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -229,6 +230,9 @@ func (s *Service) generate(ctx context.Context, mod Module, row store.ProviderRo
 	}
 	raw, err := p.Generate(ctx, abi.GenerateRequest{Settings: schema.ModuleValues(mod.Schema, settings), Host: host})
 	if err != nil {
+		if fe, ok := fieldError(err, mod.Schema); ok {
+			return generation{}, fe
+		}
 		return generation{}, GenerateError{Msg: "the plugin failed to generate: " + err.Error()}
 	}
 	v, errs := Parse(raw, host, mod.ID)
@@ -394,4 +398,18 @@ func (s *Service) hold(ctx context.Context, row store.ProviderRow, p Plan) error
 	row.Pending, _ = json.Marshal(p)
 	row.Error = ""
 	return s.d.Repo.Save(ctx, row, s.d.Now())
+}
+
+// fieldError turns a module's config error naming a setting ("g2Sizes: …")
+// into a settings error on that field.
+func fieldError(err error, s abi.Schema) (SettingsError, bool) {
+	var ae *abi.Error
+	if !errors.As(err, &ae) || ae.Class != abi.ClassConfig {
+		return SettingsError{}, false
+	}
+	key, msg, found := strings.Cut(ae.Message, ": ")
+	if _, known := schema.FieldOf(s, key); !found || !known {
+		return SettingsError{}, false
+	}
+	return SettingsError{Problems: schema.Problems{{Path: key, Msg: msg}}}, true
 }
