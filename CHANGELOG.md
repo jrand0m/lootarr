@@ -16,6 +16,10 @@ Short notes per release. Each release's assets, checksums and how to verify them
   8. Reinstall plugin modules from the catalogue: modules built for the old interface do not load. The bundled modules are rebuilt as Transmission 1.1.0, rTorrent 1.1.0 and Direct-play profiles 1.1.0.
   9. On Windows the service is now `lootarr` with its log in `lootarr.log`: uninstall the old service and run `lootarr service install`.
 - Plugin authors: the module interface is renamed (host module `lootarr_v1`; exports `lootarr_abi_v1`, `lootarr_alloc`, `lootarr_free`, `lootarr_call`; manifest section `lootarr.manifest`), the plugin index is signed over `lootarr-plugin-index-v1` and its entries carry `minLootarr`; rebuild against `github.com/jrand0m/lootarr/sdk/go`. Signatures and semantics are unchanged.
+- Direct-play profiles, an optional plugin module: pick the devices you watch on (Apple TV, Fire TV, Chromecast/Google TV, Roku, Shield, consoles, TVs, phones, browsers) and a size per profile (Low, Medium, High, Ultra); it creates custom formats and profiles that only grab files every chosen device plays directly, keeps them updated, and hands them over to you when detached or uninstalled. Offered on first run under Settings › Profiles › Set up quality.
+- Profile providers: a new plugin kind that declares custom formats and profiles; the profile editors show them as managed, with detach, re-attach and adoption of matching existing items.
+- Settings forms gain grouped multi-choice fields; forms with nothing to save no longer show a save bar.
+- Project website with quick setup for Docker, Podman, Linux, Windows, macOS and NAS.
 - MCP resources are `lootarr://…`, the HTTP user agent is `lootarr/<version>` and the legacy API reports the app name `lootarr`.
 
 ## v0.6.0 — 2026-11-28
