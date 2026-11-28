@@ -1,9 +1,11 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"io"
 
+	"github.com/jrand0m/corsarr/internal/catalogue"
 	"github.com/jrand0m/corsarr/internal/modules"
 	"github.com/jrand0m/corsarr/internal/plugin"
 	"github.com/jrand0m/corsarr/internal/providers"
@@ -73,5 +75,21 @@ func (a *App) moduleName(id string) string {
 // newProviders builds the profile-provider service.
 func (a *App) newProviders() {
 	a.Providers = providers.New(providers.Deps{Modules: providerModules{a}, Profiles: a.Profiles, Repo: a.d.Store.Providers(),
-		Config: a.d.Config, Log: a.d.Log})
+		Config: a.d.Config, Log: a.d.Log, Catalogue: a.providerCatalogue, Prefs: a.d.Store.Settings(),
+		UIInstall: func() bool { return a.d.Config().Plugins.UIInstall }})
+}
+
+// providerCatalogue lists the profile providers the catalogue offers to
+// install (the cached copy is refreshed only when stale).
+func (a *App) providerCatalogue(ctx context.Context) []providers.CatalogueOffer {
+	if a.Plugins == nil {
+		return nil
+	}
+	var out []providers.CatalogueOffer
+	for _, o := range a.Plugins.Catalogue(ctx, false).Offers {
+		if e := o.Entry; e.Kind == abi.KindProfiles && o.State == catalogue.StateAvailable {
+			out = append(out, providers.CatalogueOffer{ID: e.ID, Name: e.Name, Description: e.Description, Version: e.Version, Permissions: e.Permissions})
+		}
+	}
+	return out
 }

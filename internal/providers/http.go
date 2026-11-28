@@ -16,6 +16,20 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("POST /api/v1/profile-providers/{id}/preview", s.httpPreview)
 	m.Handle("PUT /api/v1/profile-providers/{id}", s.httpSave)
 	m.Handle("POST /api/v1/profile-providers/{id}/apply", s.httpApply)
+	m.Handle("GET /api/v1/onboarding/providers", s.httpOffer)
+	m.Handle("POST /api/v1/onboarding/providers/dismiss", s.httpDismiss)
+}
+
+func (s *Service) httpOffer(w http.ResponseWriter, r *http.Request) {
+	api.WriteJSON(w, http.StatusOK, s.Offer(r.Context()))
+}
+
+func (s *Service) httpDismiss(w http.ResponseWriter, r *http.Request) {
+	if err := s.Dismiss(r.Context()); err != nil {
+		writeErr(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // writeErr maps service errors onto the API error shape.

@@ -54,3 +54,14 @@ func TestProviderModulesOpenAnInstalledModule(t *testing.T) {
 		t.Error("modules off")
 	}
 }
+
+func TestProviderCatalogueKeepsProfileProviders(t *testing.T) {
+	if (&App{}).providerCatalogue(context.Background()) != nil {
+		t.Fatal("no plugin admin, no offers")
+	}
+	f := newAdminFixture(t)
+	a := &App{Plugins: f.admin}
+	if got := a.providerCatalogue(context.Background()); len(got) != 0 {
+		t.Fatalf("the test catalogue lists downloaders only: %+v", got)
+	}
+}

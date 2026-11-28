@@ -57,6 +57,18 @@ type Deps struct {
 	Log      *slog.Logger
 	// Host is the host model (HostModel when nil; tests vary it).
 	Host func() abi.HostModel
+	// Catalogue lists the providers the plugin catalogue offers (none when nil).
+	Catalogue func(ctx context.Context) []CatalogueOffer
+	// UIInstall reports whether modules may be installed from the web UI.
+	UIInstall func() bool
+	// Prefs records the first-run offer as shown.
+	Prefs Prefs
+}
+
+// Prefs is the small settings store (store.Settings).
+type Prefs interface {
+	Get(ctx context.Context, key string) (string, bool, error)
+	Set(ctx context.Context, key, value string) error
 }
 
 // Errors the API maps to statuses.
