@@ -120,27 +120,33 @@ func checkEnum(c *collector, p string, f Field) {
 // short group labels, at most one exclusive option and sane item bounds.
 func checkListEnum(c *collector, p string, f Field) {
 	checkOptions(c, p, f.Options, MaxListOptions)
-	exclusive := 0
-	for i, o := range f.Options {
-		op := fmt.Sprintf("%s.options[%d]", p, i)
-		if o.Group != "" {
-			c.text(op+".group", o.Group, plaintext.Label)
-			if utf8.RuneCountInString(o.Group) > MaxGroupLabel {
-				c.add(op+".group", "must be at most %d characters", MaxGroupLabel)
-			}
-		}
-		if o.Exclusive {
-			exclusive++
-		}
-	}
-	if exclusive > 1 {
-		c.add(p+".options", "at most one option can be exclusive")
-	}
+	checkOptionGroups(c, p, f.Options)
 	if f.MaxItems < 0 || f.MaxItems > MaxItems {
 		c.add(p+".maxItems", "must be between 1 and %d", MaxItems)
 	}
 	if f.MinItems < 0 || f.MaxItems > 0 && f.MinItems > f.MaxItems {
 		c.add(p+".minItems", "must be between 0 and maxItems")
+	}
+}
+
+// checkOptionGroups checks group labels and that one option at most is exclusive.
+func checkOptionGroups(c *collector, p string, options []Option) {
+	exclusive := 0
+	for i, o := range options {
+		if o.Exclusive {
+			exclusive++
+		}
+		if o.Group == "" {
+			continue
+		}
+		op := fmt.Sprintf("%s.options[%d].group", p, i)
+		c.text(op, o.Group, plaintext.Label)
+		if utf8.RuneCountInString(o.Group) > MaxGroupLabel {
+			c.add(op, "must be at most %d characters", MaxGroupLabel)
+		}
+	}
+	if exclusive > 1 {
+		c.add(p+".options", "at most one option can be exclusive")
 	}
 }
 

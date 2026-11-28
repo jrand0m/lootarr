@@ -190,10 +190,16 @@ func (p *parser) condition(path string, c abi.ConditionDecl) decide.ConditionDoc
 		}
 		return doc
 	}
+	p.valueCondition(path, c)
+	return doc
+}
+
+// valueCondition checks a value condition against the host's closed list.
+func (p *parser) valueCondition(path string, c abi.ConditionDecl) {
 	allowed := hostValues(p.host, c.Kind)
 	if c.Kind == abi.ConditionRegex || len(allowed) == 0 {
 		p.add(path+".kind", "unknown condition kind %q", c.Kind)
-		return doc
+		return
 	}
 	if c.Pattern != "" {
 		p.add(path+".pattern", "a %s condition takes values, not a pattern", c.Kind)
@@ -206,7 +212,6 @@ func (p *parser) condition(path string, c abi.ConditionDecl) decide.ConditionDoc
 			p.add(fmt.Sprintf("%s.values.%d", path, k), "%q is not a %s value of this corsarr", v, c.Kind)
 		}
 	}
-	return doc
 }
 
 func (p *parser) quality(path, id string) bool {

@@ -56,27 +56,28 @@ func withHint(f Field, msg string) string {
 	return msg + " (" + f.Hint + ")"
 }
 
+func textValueProblem(f Field, v any) string {
+	return stringProblem(abi.TextRule{MinLength: f.MinLength, MaxLength: f.MaxLength, Pattern: f.Pattern}, v)
+}
+
+func boolProblem(_ Field, v any) string {
+	if _, ok := v.(bool); !ok {
+		return "must be true or false"
+	}
+	return ""
+}
+
+// valueChecks check a value per field type.
+var valueChecks = map[string]func(Field, any) string{
+	abi.TypeString: textValueProblem, abi.TypeSecret: textValueProblem, abi.TypeBool: boolProblem,
+	abi.TypeInt: numberProblem, abi.TypeNumber: numberProblem, abi.TypeEnum: enumProblem, abi.TypeDuration: durationProblem,
+	abi.TypeListString: listProblem, abi.TypeListInt: listProblem, abi.TypeMap: mapProblem, abi.TypeListEnum: listEnumProblem,
+}
+
 // valueProblem returns "" when v is valid for f.
 func valueProblem(f Field, v any) string {
-	switch f.Type {
-	case abi.TypeString, abi.TypeSecret:
-		return stringProblem(abi.TextRule{MinLength: f.MinLength, MaxLength: f.MaxLength, Pattern: f.Pattern}, v)
-	case abi.TypeBool:
-		if _, ok := v.(bool); !ok {
-			return "must be true or false"
-		}
-	case abi.TypeInt, abi.TypeNumber:
-		return numberProblem(f, v)
-	case abi.TypeEnum:
-		return enumProblem(f, v)
-	case abi.TypeDuration:
-		return durationProblem(f, v)
-	case abi.TypeListString, abi.TypeListInt:
-		return listProblem(f, v)
-	case abi.TypeMap:
-		return mapProblem(f, v)
-	case abi.TypeListEnum:
-		return listEnumProblem(f, v)
+	if check, ok := valueChecks[f.Type]; ok {
+		return check(f, v)
 	}
 	return ""
 }

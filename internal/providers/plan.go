@@ -198,22 +198,33 @@ func (d *differ) declared(t profiles.ObjectType, key, local, name string, b buil
 	if exists {
 		e.UsedBy = cur.UsedBy
 	}
-	switch {
-	case slices.Contains(d.st.Detached, local):
-		e.Action = ActDetached
-	case exists && cur.Origin == "config":
-		e.Action = ActConfig
-	case exists && cur.Origin == "database" && d.claimed(local, key):
-		d.write(&e, cur, exists, b) // adoption or re-attach the owner chose
-	case exists && (cur.Origin != "plugin" || cur.Module != d.v.Module()):
-		e.Action = ActDetached // owner-owned with this key (orphaned or taken over)
-	default:
+	if skip := d.skipped(local, key, cur, exists); skip != "" {
+		e.Action = skip
+	} else {
 		if d.names[t][strings.ToLower(name)] && d.st.ShortName != "" {
 			e.Name = fmt.Sprintf("%s (%s)", name, d.st.ShortName)
 		}
 		d.write(&e, cur, exists, b)
 	}
 	d.plan.Entries = append(d.plan.Entries, e)
+}
+
+// skipped names why a declared object is not written: detached, set by
+// the config file, or owned by the owner without a claim; "" to write it.
+func (d *differ) skipped(local, key string, cur profiles.ObjectInfo, exists bool) string {
+	switch {
+	case slices.Contains(d.st.Detached, local):
+		return ActDetached
+	case !exists:
+		return ""
+	case cur.Origin == "config":
+		return ActConfig
+	case cur.Origin == "database" && d.claimed(local, key):
+		return "" // adoption or re-attach the owner chose
+	case cur.Origin != "plugin" || cur.Module != d.v.Module():
+		return ActDetached // owner-owned with this key (orphaned or taken over)
+	}
+	return ""
 }
 
 func (d *differ) write(e *Entry, cur profiles.ObjectInfo, exists bool, b build) {

@@ -219,24 +219,8 @@ func (s *Service) ApplyProvider(ctx context.Context, module, version string, ops
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	st := s.stage()
-	for _, t := range []ObjectType{TypeFormat, TypeProfile} {
-		for _, op := range ops {
-			if op.Type == t && op.Action == ActUpsert {
-				if err := s.stageUpsert(st, module, op); err != nil {
-					return ApplyResult{}, err
-				}
-			}
-		}
-	}
-	for _, t := range []ObjectType{TypeProfile, TypeFormat} {
-		for _, op := range ops {
-			if op.Type != t || op.Action == ActUpsert {
-				continue
-			}
-			if err := s.stageRemoval(ctx, st, module, op); err != nil {
-				return ApplyResult{}, err
-			}
-		}
+	if err := s.stageAll(ctx, st, module, ops); err != nil {
+		return ApplyResult{}, err
 	}
 	if err := s.check(st); err != nil {
 		return ApplyResult{}, err
@@ -250,19 +234,57 @@ func (s *Service) ApplyProvider(ctx context.Context, module, version string, ops
 	return st.res, nil
 }
 
+// stageAll stages upserts (formats first) then removals (profiles first).
+func (s *Service) stageAll(ctx context.Context, st *staged, module string, ops []ProviderOp) error {
+	upserts := append(pick(ops, TypeFormat, true), pick(ops, TypeProfile, true)...)
+	for _, op := range upserts {
+		if err := s.stageUpsert(st, module, op); err != nil {
+			return err
+		}
+	}
+	for _, op := range append(pick(ops, TypeProfile, false), pick(ops, TypeFormat, false)...) {
+		if err := s.stageRemoval(ctx, st, module, op); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// pick keeps the ops of one type that are (or are not) upserts, in order.
+func pick(ops []ProviderOp, t ObjectType, upsert bool) []ProviderOp {
+	var out []ProviderOp
+	for _, op := range ops {
+		if op.Type == t && (op.Action == ActUpsert) == upsert {
+			out = append(out, op)
+		}
+	}
+	return out
+}
+
+// upsertRefusal is why an upsert may not write its key: the config file
+// sets it, another module maintains it, or the owner owns it unclaimed.
+func (s *Service) upsertRefusal(st *staged, module string, op ProviderOp) error {
+	var err error
+	org, managed := st.origins[op.Type.table()][op.Key]
+	switch {
+	case s.managed(op.Type.section(), op.Key) != nil:
+		err = ErrManaged
+	case managed && org.Module != module:
+		err = ManagedError{Module: org.Module, Name: s.moduleName(org.Module)}
+	case st.exists(op.Type, op.Key) && !managed && !op.Take:
+		err = ErrTaken
+	default:
+		return nil
+	}
+	return fmt.Errorf("%s %s: %w", op.Type, op.Key, err)
+}
+
 func (s *Service) stageUpsert(st *staged, module string, op ProviderOp) error {
 	tbl := op.Type.table()
-	if s.managed(op.Type.section(), op.Key) != nil {
-		return fmt.Errorf("%s %s: %w", op.Type, op.Key, ErrManaged)
+	if err := s.upsertRefusal(st, module, op); err != nil {
+		return err
 	}
-	org, managed := st.origins[tbl][op.Key]
 	exists := st.exists(op.Type, op.Key)
-	switch {
-	case managed && org.Module != module:
-		return fmt.Errorf("%s %s: %w", op.Type, op.Key, ManagedError{Module: org.Module, Name: s.moduleName(org.Module)})
-	case exists && !managed && !op.Take:
-		return fmt.Errorf("%s %s: %w", op.Type, op.Key, ErrTaken)
-	}
 	if op.Type == TypeFormat && op.Format != nil {
 		d := *op.Format
 		d.Key = op.Key

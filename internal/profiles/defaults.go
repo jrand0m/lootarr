@@ -67,6 +67,26 @@ func (s *Service) Defaults(ctx context.Context) DefaultChoice {
 	return d
 }
 
+// checkDefaults refuses a kind the config file decides and keys that do
+// not serve their kind.
+func (s *Service) checkDefaults(set map[domain.MediaKind]*string) error {
+	var errs []decide.DocError
+	for _, k := range defaultableKinds {
+		key := set[k]
+		switch {
+		case key == nil:
+		case s.cfg().DefaultProfile(k) != "":
+			return ErrDefaultLocked
+		case *key != "" && !serves(*key, k):
+			errs = append(errs, decide.DocError{Path: string(k), Msg: "no profile with this key serves " + string(k)})
+		}
+	}
+	if len(errs) > 0 {
+		return InvalidError{errs}
+	}
+	return nil
+}
+
 // DefaultRequest sets the default profile of some kinds; nil leaves a kind
 // as it is, "" returns it to the built-in default.
 type DefaultRequest struct {
@@ -77,19 +97,8 @@ type DefaultRequest struct {
 // SetDefaults saves the owner's choice; every key must serve its kind.
 func (s *Service) SetDefaults(ctx context.Context, req DefaultRequest) (DefaultChoice, error) {
 	set := map[domain.MediaKind]*string{domain.KindTV: req.TV, domain.KindMovie: req.Movie}
-	var errs []decide.DocError
-	for _, k := range defaultableKinds {
-		key := set[k]
-		switch {
-		case key == nil:
-		case s.cfg().DefaultProfile(k) != "":
-			return DefaultChoice{}, ErrDefaultLocked
-		case *key != "" && !serves(*key, k):
-			errs = append(errs, decide.DocError{Path: string(k), Msg: "no profile with this key serves " + string(k)})
-		}
-	}
-	if len(errs) > 0 {
-		return DefaultChoice{}, InvalidError{errs}
+	if err := s.checkDefaults(set); err != nil {
+		return DefaultChoice{}, err
 	}
 	if s.d.Prefs == nil {
 		return DefaultChoice{}, errors.New("no settings store")

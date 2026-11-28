@@ -26,30 +26,41 @@ func (s *Service) OnUninstall(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	var ops []profiles.ProviderOp
+	ops := releaseOps(objs, id, &row)
+	if len(ops) == 0 && len(row.Orphaned) == 0 {
+		return nil
+	}
+	if len(ops) > 0 {
+		if _, err := s.d.Profiles.ApplyProvider(ctx, id, s.versionOf(id, row), ops); err != nil {
+			return err
+		}
+	}
+	row.Pending, row.AppliedHash = nil, ""
+	return s.d.Repo.Save(ctx, row, s.d.Now())
+}
+
+// releaseOps hands every object of the module to the owner and records the
+// keys in the row's orphan list.
+func releaseOps(objs []profiles.ObjectInfo, id string, row *store.ProviderRow) []profiles.ProviderOp {
 	if row.Orphaned == nil {
 		row.Orphaned = map[string]string{}
 	}
+	var ops []profiles.ProviderOp
 	for _, o := range objs {
 		if o.Origin == "plugin" && o.Module == id {
 			ops = append(ops, profiles.ProviderOp{Type: o.Type, Action: profiles.ActRelease, Key: o.Key})
 			row.Orphaned[o.Local] = o.Key
 		}
 	}
-	if len(ops) == 0 && len(row.Orphaned) == 0 {
-		return nil
-	}
-	version := row.AppliedModuleVersion
+	return ops
+}
+
+// versionOf is the module's version for History, else the one last applied.
+func (s *Service) versionOf(id string, row store.ProviderRow) string {
 	if m, err := s.module(id); err == nil && m.Version != "" {
-		version = m.Version
+		return m.Version
 	}
-	if len(ops) > 0 {
-		if _, err := s.d.Profiles.ApplyProvider(ctx, id, version, ops); err != nil {
-			return err
-		}
-	}
-	row.Pending, row.AppliedHash = nil, ""
-	return s.d.Repo.Save(ctx, row, s.d.Now())
+	return row.AppliedModuleVersion
 }
 
 // Detach hands one managed object to the owner in place and records its
@@ -143,30 +154,12 @@ func (s *Service) Adopt(ctx context.Context, id string, req AdoptRequest) (Adopt
 // and moves the items of replaced profiles. Callers hold mu and checked g's
 // plan id.
 func (s *Service) adoptWith(ctx context.Context, mod Module, row store.ProviderRow, settings map[string]any, g generation, choices []AdoptChoice) (AdoptResult, error) {
-	id := mod.ID
-	valid := map[string]Candidate{}
-	for _, c := range g.plan.Adoption {
-		valid[c.DeclaredKey+"|"+c.TargetKey] = c
+	sorted, err := sortChoices(g.plan.Adoption, choices)
+	if err != nil {
+		return AdoptResult{}, err
 	}
-	var adopt []string
-	targets := map[string]string{}
-	var replace []Candidate
-	for _, ch := range choices {
-		c, ok := valid[ch.DeclaredKey+"|"+ch.TargetKey]
-		switch {
-		case ch.Action == ChoiceKeep || ch.Action == "":
-		case !ok:
-			return AdoptResult{}, SettingsError{Problems: []schemaProblem{{Path: "choices", Msg: "names no adoption candidate (" + ch.TargetKey + ")"}}}
-		case ch.Action == ChoiceAdopt:
-			adopt, targets[ch.DeclaredKey] = append(adopt, ch.DeclaredKey), ch.TargetKey
-		case ch.Action == ChoiceReplace && c.Type == profiles.TypeProfile:
-			replace = append(replace, c)
-		default:
-			return AdoptResult{}, SettingsError{Problems: []schemaProblem{{Path: "choices", Msg: "replace applies to profiles only"}}}
-		}
-	}
-	claim(&row, adopt, func(l string) string { return targets[l] })
-	g, err := s.generate(ctx, mod, row, settings)
+	claim(&row, sorted.adopt, func(l string) string { return sorted.targets[l] })
+	g, err = s.generate(ctx, mod, row, settings)
 	if err != nil {
 		return AdoptResult{}, s.fail(ctx, row, err)
 	}
@@ -175,18 +168,60 @@ func (s *Service) adoptWith(ctx context.Context, mod Module, row store.ProviderR
 		return AdoptResult{}, err
 	}
 	out := AdoptResult{Result: res, Moved: map[string]int{}}
-	for _, c := range replace {
-		if s.d.Reassign == nil {
-			return out, errors.New("moving items between profiles is not available")
+	return out, s.moveItems(ctx, row, mod.ID, sorted.replace, out.Moved)
+}
+
+// sortedChoices are the owner's choices checked against the candidates.
+type sortedChoices struct {
+	adopt   []string          // local keys to adopt
+	targets map[string]string // local key → adopted owner object
+	replace []Candidate
+}
+
+func choiceError(msg string) error {
+	return SettingsError{Problems: []schemaProblem{{Path: "choices", Msg: msg}}}
+}
+
+// sortChoices checks each choice names a candidate and splits them by
+// action; keep needs nothing.
+func sortChoices(cands []Candidate, choices []AdoptChoice) (sortedChoices, error) {
+	valid := map[string]Candidate{}
+	for _, c := range cands {
+		valid[c.DeclaredKey+"|"+c.TargetKey] = c
+	}
+	out := sortedChoices{targets: map[string]string{}}
+	for _, ch := range choices {
+		if ch.Action == ChoiceKeep || ch.Action == "" {
+			continue
 		}
-		to := s.storedFor(row, id, c.DeclaredKey)
-		n, err := s.d.Reassign(ctx, c.TargetKey, to)
-		if err != nil {
-			return out, err
+		c, ok := valid[ch.DeclaredKey+"|"+ch.TargetKey]
+		switch {
+		case !ok:
+			return out, choiceError("names no adoption candidate (" + ch.TargetKey + ")")
+		case ch.Action == ChoiceAdopt:
+			out.adopt, out.targets[ch.DeclaredKey] = append(out.adopt, ch.DeclaredKey), ch.TargetKey
+		case ch.Action == ChoiceReplace && c.Type == profiles.TypeProfile:
+			out.replace = append(out.replace, c)
+		default:
+			return out, choiceError("replace applies to profiles only")
 		}
-		out.Moved[c.TargetKey] = n
 	}
 	return out, nil
+}
+
+// moveItems moves the items of each replaced profile onto the generated one.
+func (s *Service) moveItems(ctx context.Context, row store.ProviderRow, id string, replace []Candidate, moved map[string]int) error {
+	if len(replace) > 0 && s.d.Reassign == nil {
+		return errors.New("moving items between profiles is not available")
+	}
+	for _, c := range replace {
+		n, err := s.d.Reassign(ctx, c.TargetKey, s.storedFor(row, id, c.DeclaredKey))
+		if err != nil {
+			return err
+		}
+		moved[c.TargetKey] = n
+	}
+	return nil
 }
 
 func (s *Service) storedFor(row store.ProviderRow, id, local string) string {

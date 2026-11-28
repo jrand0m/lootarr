@@ -85,15 +85,21 @@ func (s *Service) Start(ctx context.Context) {
 	defer s.mu.Unlock()
 	host := HostHash(s.d.Host())
 	for _, mod := range s.d.Modules.Providers() {
-		row, err := s.state(ctx, mod.ID)
-		if err != nil || !mod.Active || !s.maintained(row) {
-			continue
-		}
-		if row.AppliedHostHash == host && row.AppliedModuleVersion == mod.Version && !s.effective(row).locked {
+		if !s.needsRefresh(ctx, mod, host) {
 			continue
 		}
 		if err := s.refresh(ctx, mod); err != nil && !errors.Is(err, ErrNotFound) {
 			s.d.Log.Warn("profile provider check at start", "plugin", mod.ID, "err", err)
 		}
 	}
+}
+
+// needsRefresh reports whether a maintained provider was applied with
+// another host model or module version, or has config-managed settings.
+func (s *Service) needsRefresh(ctx context.Context, mod Module, host string) bool {
+	row, err := s.state(ctx, mod.ID)
+	if err != nil || !mod.Active || !s.maintained(row) {
+		return false
+	}
+	return row.AppliedHostHash != host || row.AppliedModuleVersion != mod.Version || s.effective(row).locked
 }

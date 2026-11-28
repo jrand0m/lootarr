@@ -43,22 +43,25 @@ func Candidates(objs []profiles.ObjectInfo, p Plan, shortName string) []Candidat
 		name, content := declaredShape(op)
 		plain := strings.TrimSuffix(name, " ("+shortName+")") // before a collision rename
 		for _, o := range objs {
-			if o.Type != op.Type || o.Origin != "database" {
-				continue
+			if match := matchOf(o, op.Type, plain, content); match != "" {
+				out = append(out, Candidate{DeclaredKey: op.LocalKey, Name: name, TargetKey: o.Key, TargetName: o.Name, Type: o.Type, Match: match, UsedBy: o.UsedBy})
 			}
-			match := ""
-			switch {
-			case content != "" && content == ownerShape(o):
-				match = MatchContent
-			case normName(o.Name) == normName(plain):
-				match = MatchName
-			default:
-				continue
-			}
-			out = append(out, Candidate{DeclaredKey: op.LocalKey, Name: name, TargetKey: o.Key, TargetName: o.Name, Type: o.Type, Match: match, UsedBy: o.UsedBy})
 		}
 	}
 	return out
+}
+
+// matchOf is why an owner object looks like a declared one ("" if not).
+func matchOf(o profiles.ObjectInfo, t profiles.ObjectType, name, content string) string {
+	switch {
+	case o.Type != t || o.Origin != "database":
+		return ""
+	case content != "" && content == ownerShape(o):
+		return MatchContent
+	case normName(o.Name) == normName(name):
+		return MatchName
+	}
+	return ""
 }
 
 func created(p Plan, op profiles.ProviderOp) bool {

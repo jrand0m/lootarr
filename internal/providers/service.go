@@ -227,20 +227,10 @@ func (s *Service) generate(ctx context.Context, mod Module, row store.ProviderRo
 	}
 	defer closeFn()
 	host := s.d.Host()
-	g := generation{mod: mod, host: HostHash(host)}
-	if d, err := p.Describe(ctx); err == nil && len(CheckDescribe(d, mod.Schema)) == 0 {
-		g.dataVersion = d.DataVersion
-	}
-	raw, err := p.Generate(ctx, abi.GenerateRequest{Settings: schema.ModuleValues(mod.Schema, settings), Host: host})
+	g := generation{mod: mod, host: HostHash(host), dataVersion: dataVersion(ctx, p, mod.Schema)}
+	v, err := declare(ctx, p, mod, settings, host)
 	if err != nil {
-		if fe, ok := fieldError(err, mod.Schema); ok {
-			return generation{}, fe
-		}
-		return generation{}, GenerateError{Msg: "the plugin failed to generate: " + err.Error()}
-	}
-	v, errs := Parse(raw, host, mod.ID)
-	if len(errs) > 0 {
-		return generation{}, GenerateError{Msg: "the plugin returned formats or profiles corsarr refuses", Paths: errs}
+		return generation{}, err
 	}
 	g.v = v
 	objs, err := s.d.Profiles.Objects(ctx)
@@ -250,6 +240,30 @@ func (s *Service) generate(ctx context.Context, mod Module, row store.ProviderRo
 	g.plan = Diff(objs, v, State{Detached: row.Detached, Adopted: row.Adopted, ShortName: mod.Name})
 	g.plan.Adoption = Candidates(objs, g.plan, mod.Name)
 	return g, nil
+}
+
+// dataVersion is the module's data version ("" when describe fails).
+func dataVersion(ctx context.Context, p plugin.ProfileProvider, sc abi.Schema) string {
+	if d, err := p.Describe(ctx); err == nil && len(CheckDescribe(d, sc)) == 0 {
+		return d.DataVersion
+	}
+	return ""
+}
+
+// declare runs generate and parses the answer.
+func declare(ctx context.Context, p plugin.ProfileProvider, mod Module, settings map[string]any, host abi.HostModel) (Validated, error) {
+	raw, err := p.Generate(ctx, abi.GenerateRequest{Settings: schema.ModuleValues(mod.Schema, settings), Host: host})
+	if err != nil {
+		if fe, ok := fieldError(err, mod.Schema); ok {
+			return Validated{}, fe
+		}
+		return Validated{}, GenerateError{Msg: "the plugin failed to generate: " + err.Error()}
+	}
+	v, errs := Parse(raw, host, mod.ID)
+	if len(errs) > 0 {
+		return Validated{}, GenerateError{Msg: "the plugin returned formats or profiles corsarr refuses", Paths: errs}
+	}
+	return v, nil
 }
 
 // fail records a generation error as the provider's health; the managed set
