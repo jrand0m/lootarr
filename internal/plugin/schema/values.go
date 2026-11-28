@@ -96,11 +96,17 @@ func listEnumProblem(f Field, v any) string {
 	if limit := orDefault(f.MaxItems, MaxItems); len(items) > limit {
 		return fmt.Sprintf("must have at most %d entries", limit)
 	}
-	seen := map[string]bool{}
-	byValue := make(map[string]Option, len(f.Options))
-	for _, o := range f.Options {
+	return choiceProblem(f.Options, items)
+}
+
+// choiceProblem checks the chosen values: listed, each once, an exclusive
+// option alone.
+func choiceProblem(options []Option, items []any) string {
+	byValue := make(map[string]Option, len(options))
+	for _, o := range options {
 		byValue[o.Value] = o
 	}
+	seen := map[string]bool{}
 	for _, it := range items {
 		s, _ := it.(string)
 		o, found := byValue[s]
