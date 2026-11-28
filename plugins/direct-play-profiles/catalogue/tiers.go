@@ -1,0 +1,74 @@
+package catalogue
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strconv"
+)
+
+// Tiers is the decoded tier table.
+type Tiers struct {
+	Schema int    `json:"schema"`
+	Tiers  []Tier `json:"tiers"`
+}
+
+// Tier is one size tier: allowed resolutions and, per resolution, size
+// limits in MB per minute (min, preferred, max).
+type Tier struct {
+	ID          string                `json:"id"`
+	Label       string                `json:"label"`
+	Text        string                `json:"text"`
+	Resolutions []int                 `json:"resolutions"`
+	Sizes       map[string][3]float64 `json:"sizes"`
+}
+
+// Size returns the limits for a resolution.
+func (t Tier) Size(res int) ([3]float64, bool) {
+	s, ok := t.Sizes[strconv.Itoa(res)]
+	return s, ok
+}
+
+// DecodeTiers parses the tier table strictly.
+func DecodeTiers(data []byte) (Tiers, error) {
+	var t Tiers
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&t); err != nil {
+		return Tiers{}, fmt.Errorf("tiers: %w", err)
+	}
+	return t, nil
+}
+
+// CheckTiers enforces the tier rules: ids, plain text, ascending
+// resolutions each with sizes, and min < preferred <= max.
+func CheckTiers(t Tiers) []error {
+	c := &checker{}
+	if t.Schema != Schema {
+		c.add("tiers: schema is %d; this build reads %d", t.Schema, Schema)
+	}
+	seen := map[string]bool{}
+	for i, tier := range t.Tiers {
+		path := fmt.Sprintf("tiers[%d] %s", i, tier.ID)
+		if !idRe.MatchString(tier.ID) || seen[tier.ID] {
+			c.add("%s: id is invalid or repeated", path)
+		}
+		seen[tier.ID] = true
+		c.text(path+".label", tier.Label, 80)
+		c.text(path+".text", tier.Text, 200)
+		if len(tier.Resolutions) == 0 || !slices.IsSorted(tier.Resolutions) {
+			c.add("%s: resolutions must be listed lowest first", path)
+		}
+		for _, r := range tier.Resolutions {
+			s, ok := tier.Size(r)
+			if !ok || !(s[0] >= 0 && s[0] < s[1] && s[1] <= s[2]) {
+				c.add("%s: sizes for %d must satisfy 0 <= min < preferred <= max", path, r)
+			}
+		}
+		if len(tier.Sizes) != len(tier.Resolutions) {
+			c.add("%s: sizes must cover exactly the allowed resolutions", path)
+		}
+	}
+	return c.errs
+}
