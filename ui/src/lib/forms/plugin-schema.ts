@@ -29,7 +29,7 @@ const IDENT = '^[a-z][a-zA-Z0-9]{0,47}$';
 const identRe = new RegExp(IDENT);
 const HOSTNAME = '^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$';
 
-const types = new Set(['string', 'secret', 'bool', 'int', 'number', 'enum', 'duration', 'list<string>', 'list<int>', 'map<string,string>']);
+const types = new Set(['string', 'secret', 'bool', 'int', 'number', 'enum', 'duration', 'list<string>', 'list<int>', 'map<string,string>', 'list<enum>']);
 const patterns = new Set(['hostname', 'url-http', 'path-absolute', 'identifier']);
 
 type Build = (f: ModuleField, base: SchemaField) => SchemaField;
@@ -66,7 +66,22 @@ const builders: Record<string, Build> = {
   'list<string>': (f, base) => ({ ...base, type: 'list', validation: itemLimit(f) }),
   'list<int>': (f, base) => ({ ...base, type: 'list', mono: true, default: Array.isArray(f.default) ? f.default.map(String) : undefined, validation: itemLimit(f) }),
   'map<string,string>': (_f, base) => ({ ...base, type: 'map', mono: true }),
+  'list<enum>': listEnumField,
 };
+
+/** A multi-select of the module's options: MultiselectField in settings, cards in onboarding. */
+function listEnumField(f: ModuleField, base: SchemaField): SchemaField {
+  const options = (f.options ?? []).map((o) => ({ value: String(o.value), label: String(o.label), group: o.group ? String(o.group) : undefined,
+    exclusive: o.exclusive === true || undefined }));
+  const def = Array.isArray(f.default) ? f.default.map(String) : undefined;
+  return { ...base, type: 'multiselect', options, default: def, required: (f.minItems ?? 0) > 0 || base.required,
+    validation: { maxItems: f.maxItems || undefined, minItems: f.minItems || undefined } };
+}
+
+/** The same schema with every multi-select shown as cards (onboarding steps). */
+export function asCards(s: SettingsSchema): SettingsSchema {
+  return { ...s, fields: s.fields.map((f) => (f.type === 'multiselect' ? { ...f, appearance: 'cards' as const } : f)) };
+}
 
 /** Throws UnsupportedSchema unless the field is an object with an identifier key, a known type and pattern. */
 function checkField(f: ModuleField): void {
@@ -165,7 +180,7 @@ const readers = new Map<string, (v: unknown) => unknown>([
   ['int', Number], ['number', Number],
   ['bool', (v) => v === true || v === 'true'],
   ['duration', (v) => (typeof v === 'number' ? v : parseGoDuration(String(v)))],
-  ['list<int>', toList], ['list<string>', toList],
+  ['list<int>', toList], ['list<string>', toList], ['list<enum>', toList],
 ]);
 
 /** Config or server values (the env export gives strings) → the shapes SchemaForm binds. */

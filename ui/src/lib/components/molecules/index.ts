@@ -7,6 +7,8 @@ export { default as NumberField } from './NumberField/NumberField.svelte';
 export { default as BoolField } from './BoolField/BoolField.svelte';
 export { default as EnumField } from './EnumField/EnumField.svelte';
 export { default as MultiselectField } from './MultiselectField/MultiselectField.svelte';
+export { default as ChoiceCardGroup } from './ChoiceCardGroup/ChoiceCardGroup.svelte';
+export type { ChoiceOption } from './ChoiceCardGroup/choices';
 export { default as DurationField } from './DurationField/DurationField.svelte';
 export { default as SizeField } from './SizeField/SizeField.svelte';
 export { default as UrlField } from './UrlField/UrlField.svelte';

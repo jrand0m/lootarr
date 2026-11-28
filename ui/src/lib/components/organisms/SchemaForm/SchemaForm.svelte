@@ -20,6 +20,7 @@
   import BoolField from '../../molecules/BoolField/BoolField.svelte';
   import EnumField from '../../molecules/EnumField/EnumField.svelte';
   import MultiselectField from '../../molecules/MultiselectField/MultiselectField.svelte';
+  import ChoiceCardGroup from '../../molecules/ChoiceCardGroup/ChoiceCardGroup.svelte';
   import DurationField from '../../molecules/DurationField/DurationField.svelte';
   import SizeField from '../../molecules/SizeField/SizeField.svelte';
   import UrlField from '../../molecules/UrlField/UrlField.svelte';
@@ -217,7 +218,7 @@
       <EnumField
         {...common}
         options={optionsOf(f)}
-        appearance={f.appearance}
+        appearance={f.appearance === 'cards' ? undefined : f.appearance}
         placeholder={st?.status === 'loading' ? 'Loading options…' : (f.placeholder ?? `Choose a ${f.label.toLowerCase()}`)}
         error={common.error ?? (st?.status === 'error' ? `Couldn't load the options: ${st.error}` : undefined)}
         bind:value={() => get<string>(f.key), (x) => set(f.key, x)}
@@ -225,6 +226,8 @@
       {#if f.dynamicOptions && st?.status !== 'loading' && !m.managed}
         <div class="reload"><Button size="sm" variant="ghost" icon="refresh" onclick={() => load(f)}>Reload options</Button></div>
       {/if}
+    {:else if f.type === 'multiselect' && f.appearance === 'cards'}
+      <ChoiceCardGroup {...common} options={optionsOf(f)} min={v.minItems ?? 0} max={v.maxItems ?? 0} bind:value={() => get<string[]>(f.key), (x) => set(f.key, x)} />
     {:else if f.type === 'multiselect'}
       <MultiselectField {...common} options={optionsOf(f)} columns={optionsOf(f).length > 6 ? 2 : 1} bind:value={() => get<string[]>(f.key), (x) => set(f.key, x)} />
     {:else if f.type === 'duration'}

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   UnsupportedSchema, configSnippet, formatGoDuration, fromFormValues, parseGoDuration, permissionDiff, problemErrors,
-  instanceMeta, sectionFor, toFormSchema, toFormValues,
+  instanceMeta, sectionFor, toFormSchema, toFormValues, asCards,
 } from './plugin-schema';
 import type { ModuleField, ModulePermissions, ModuleSchema } from './plugin-types';
+import { validateField } from './schema';
 
 const every: ModuleSchema = {
   fields: [
@@ -319,5 +320,32 @@ describe('configSnippet edge cases', () => {
       { key: 'host', type: 'string', label: 'H' },
     ], values: { slots: 4, tags: [], paths: {}, gone: null, url: '${env:INDEXER_URL}', ratio: 2, host: 'true' } });
     expect(yaml).toBe(['indexers:', '  one:', '    type: torznab', '    url: ${env:INDEXER_URL}', '    ratio: 2', '    host: "true"', ''].join('\n'));
+  });
+});
+
+describe('list<enum>', () => {
+  const schema = {
+    fields: [{ key: 'g1Devices', type: 'list<enum>', label: 'Devices', minItems: 1, maxItems: 5, default: ['any'],
+      options: [{ value: 'any', label: 'Any device', exclusive: true }, { value: 'ps5', label: 'PlayStation 5', group: 'Consoles' }] }],
+  };
+  it('becomes a grouped multi-select with item bounds', () => {
+    const f = toFormSchema(schema).schema.fields[0];
+    expect(f.type).toBe('multiselect');
+    expect(f.required).toBe(true);
+    expect(f.default).toEqual(['any']);
+    expect(f.validation).toEqual({ maxItems: 5, minItems: 1 });
+    expect(f.options).toEqual([{ value: 'any', label: 'Any device', group: undefined, exclusive: true },
+      { value: 'ps5', label: 'PlayStation 5', group: 'Consoles', exclusive: undefined }]);
+  });
+  it('shows cards in onboarding and converts values both ways', () => {
+    const cards = asCards(toFormSchema(schema).schema);
+    expect(cards.fields[0].appearance).toBe('cards');
+    expect(toFormValues(schema.fields, { g1Devices: 'ps5' })).toEqual({ g1Devices: ['ps5'] });
+    expect(fromFormValues(schema.fields, { g1Devices: ['ps5'] })).toEqual({ g1Devices: ['ps5'] });
+  });
+  it('checks the fewest values on the client', () => {
+    const f = toFormSchema(schema).schema.fields[0];
+    expect(validateField({ ...f, required: false }, ['a'], {})).toBeUndefined();
+    expect(validateField({ ...f, required: false, validation: { minItems: 2 } }, ['a'], {})).toBe('Choose at least 2');
   });
 });
