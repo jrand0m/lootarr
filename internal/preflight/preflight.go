@@ -1,4 +1,4 @@
-// Package preflight checks the process environment before corsarr opens
+// Package preflight checks the process environment before lootarr opens
 // anything: it refuses to run as root unless explicitly allowed, applies the
 // file creation mask and verifies that the data and temp dirs are writable.
 // It never changes ownership or permissions; when something is wrong the
@@ -67,7 +67,7 @@ func Root(id Identity, allowRoot, container bool) (warning string, err error) {
 	case container:
 		return "", errors.New("refusing to run as root inside a container: start it with a non-root user (e.g. --user 65532:65532) or pass --allow-root")
 	}
-	return "", errors.New("refusing to run as root: run corsarr as a dedicated unprivileged user or pass --allow-root")
+	return "", errors.New("refusing to run as root: run lootarr as a dedicated unprivileged user or pass --allow-root")
 }
 
 // Writable creates dir when it is missing (without changing anything that
@@ -89,7 +89,7 @@ func probe(dir string) error {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, ".corsarr-write-check-*")
+	f, err := os.CreateTemp(dir, ".lootarr-write-check-*")
 	if err != nil {
 		return err
 	}

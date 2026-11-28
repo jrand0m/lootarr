@@ -2,7 +2,7 @@
   Settings › Plugins & integrations › Catalogue (view): the verified module catalogue with where
   it came from and how fresh it is (a stale copy shows its age and the fetch error; no copy shows
   the error alone). Each offer says whether it is new, installed, an update, an update waiting for
-  approval because it asks for more, or incompatible with this corsarr. Install and update open
+  approval because it asks for more, or incompatible with this lootarr. Install and update open
   PluginInstallDialog with the exact version shown; the config lock turns them off.
 -->
 <script lang="ts">

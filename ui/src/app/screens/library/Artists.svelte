@@ -129,7 +129,7 @@
 
 {#snippet emptyLibrary()}
   <EmptyState title="No artists yet" icon="music" level={2}>
-    Add an artist by name or MusicBrainz id; corsarr keeps their discography and fetches the albums you monitor.
+    Add an artist by name or MusicBrainz id; lootarr keeps their discography and fetches the albums you monitor.
     {#snippet actions()}<Button variant="primary" icon="plus" href="#/library/music/add">Add artist</Button>{/snippet}
   </EmptyState>
 {/snippet}

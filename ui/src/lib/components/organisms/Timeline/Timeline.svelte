@@ -1,6 +1,6 @@
 <!--
   Timeline: what happened to one thing, in order. State transitions (from → to badges),
-  observations (what corsarr saw), attempts (retries, searches, with their outcome) and applies
+  observations (what lootarr saw), attempts (retries, searches, with their outcome) and applies
   (config plans, rule actions). Grouped by day, newest first by default; long histories collapse
   behind "Show earlier". Entries can link to their explanation and carry detail fields.
 -->

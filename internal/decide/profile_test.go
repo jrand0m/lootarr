@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func mustCond(t *testing.T, name, pattern string, negate, required bool) Condition {

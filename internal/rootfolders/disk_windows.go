@@ -32,7 +32,7 @@ func ProbePath(path string) Probe {
 }
 
 func canWrite(dir string) bool {
-	f, err := os.CreateTemp(dir, ".corsarr-probe-*")
+	f, err := os.CreateTemp(dir, ".lootarr-probe-*")
 	if err != nil {
 		return false
 	}

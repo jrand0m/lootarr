@@ -9,8 +9,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // URLRequest adds a download by hand from a magnet link or a .torrent or

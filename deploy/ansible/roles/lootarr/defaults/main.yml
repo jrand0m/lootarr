@@ -1,0 +1,40 @@
+---
+# binary: the release archive, a lootarr user and the hardened systemd unit
+# container: the image under Docker, unprivileged and read-only (needs community.docker)
+lootarr_install_mode: binary
+
+lootarr_version: "0.4.0"
+lootarr_release_url: "https://github.com/jrand0m/lootarr/releases/download/v{{ lootarr_version }}"
+# Checksums of the release archives, from the release's SHA256SUMS:
+lootarr_archive_sha256:
+  # https://github.com/jrand0m/lootarr/releases/download/v0.4.0/lootarr-linux-amd64.tar.gz
+  amd64: e8063b0ed93fcec330a220ff5bb0e60963a4af419a3be0098d262b3c4b14169a
+  # https://github.com/jrand0m/lootarr/releases/download/v0.4.0/lootarr-linux-arm64.tar.gz
+  arm64: 83a5bd2545a401408293a7e4865f7f4a114911c2329ab6f38b8e0ede3fafb5c1
+lootarr_image: "ghcr.io/jrand0m/lootarr:v{{ lootarr_version }}"
+
+lootarr_port: 8090
+# Downloads and the library, on one filesystem; /media inside the container.
+lootarr_media_dir: /srv/media
+# Shadow mode: lootarr only reads the media.
+lootarr_media_readonly: false
+
+# Settings merged over the defaults below and written to /etc/lootarr/lootarr.yml.
+# Secrets only as references: "${env:NAME}" with the value in lootarr_env.
+lootarr_config: {}
+#   metadata:
+#     tmdb: { type: tmdb, apiKey: "${env:TMDB_API_KEY}" }
+# Values for ${env:NAME} references, kept in /etc/lootarr/lootarr.env (mode 0600).
+lootarr_env: {}
+
+# binary mode
+lootarr_user: lootarr
+lootarr_group: lootarr
+lootarr_bin: /usr/local/bin/lootarr
+# false installs everything but leaves the service alone (images without systemd)
+lootarr_service_manage: true
+
+# container mode
+lootarr_container_name: lootarr
+lootarr_container_volume: lootarr-data
+lootarr_container_user: "65532:65532"

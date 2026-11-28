@@ -60,7 +60,7 @@ func copyFile(src, dest string, freeSpace func(string) int64) error {
 			return err
 		}
 	}
-	tmp := dest + ".corsarr-partial"
+	tmp := dest + ".lootarr-partial"
 	if err := writeVerified(in, tmp, st.Size()); err != nil {
 		os.Remove(tmp)
 		return fmt.Errorf("copy of %s: %w", src, err)

@@ -11,9 +11,9 @@ import (
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/plugin/schema"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin/schema"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Module is one verified, compiled module version.
@@ -70,7 +70,7 @@ func checkLinks(c wazero.CompiledModule) error {
 		mod, name, _ := d.Import()
 		sig, ok := allowedImport(mod, name)
 		if !ok {
-			return refuse("imports %s.%s, which this corsarr does not provide", mod, name)
+			return refuse("imports %s.%s, which this lootarr does not provide", mod, name)
 		}
 		if !slices.Equal(sig.params, d.ParamTypes()) || !slices.Equal(sig.results, d.ResultTypes()) {
 			return refuse("imports %s.%s with the wrong signature", mod, name)
@@ -98,10 +98,10 @@ func checkMarker(ex map[string]api.FunctionDefinition) error {
 	}
 	for name := range ex {
 		if v, found := strings.CutPrefix(name, abi.ExportMarkerBase); found {
-			return refuse("module speaks ABI v%s, this corsarr supports v%d", v, abi.Version)
+			return refuse("module speaks ABI v%s, this lootarr supports v%d", v, abi.Version)
 		}
 	}
-	return refuse("not a corsarr plugin module (no %s export)", abi.ExportMarker)
+	return refuse("not a lootarr plugin module (no %s export)", abi.ExportMarker)
 }
 
 func checkSignatures(ex map[string]api.FunctionDefinition) error {
@@ -138,7 +138,7 @@ func (m *Module) probe(ctx context.Context) error {
 
 func (s KindSpec) checkCaps(man abi.Manifest, caps abi.Capabilities) error {
 	if caps.ABI != abi.Version {
-		return refuse("module reports ABI v%d, this corsarr supports v%d", caps.ABI, abi.Version)
+		return refuse("module reports ABI v%d, this lootarr supports v%d", caps.ABI, abi.Version)
 	}
 	if caps.Kind != ManifestKind(man) {
 		return refuse("module implements %q but its manifest says %q", caps.Kind, ManifestKind(man))

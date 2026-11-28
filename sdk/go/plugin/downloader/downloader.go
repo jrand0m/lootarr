@@ -1,12 +1,12 @@
 // Package downloader helps write download-client modules: implement
 // Downloader (and any optional interfaces your client supports), then call
 // Serve from init. Serve registers exactly the operations the value
-// implements, so corsarr offers exactly those actions.
+// implements, so lootarr offers exactly those actions.
 package downloader
 
 import (
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
 )
 
 // Downloader is the core every download-client module implements.
@@ -51,7 +51,7 @@ type (
 		Trackers(id string) ([]abi.Tracker, error)
 	}
 	// DataKeeper is implemented by clients that cannot delete files on
-	// remove; corsarr then removes without data.
+	// remove; lootarr then removes without data.
 	DataKeeper interface{ KeepsDataOnRemove() bool }
 )
 

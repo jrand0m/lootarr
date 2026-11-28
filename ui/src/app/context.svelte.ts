@@ -62,7 +62,7 @@ export interface AppContext {
 }
 
 /** The context key of the app state (tests render a screen with it). */
-export const appContextKey = Symbol('corsarr-app');
+export const appContextKey = Symbol('lootarr-app');
 const KEY = appContextKey;
 
 export const setApp = (ctx: AppContext) => setContext(KEY, ctx);

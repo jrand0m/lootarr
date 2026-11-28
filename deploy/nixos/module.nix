@@ -1,25 +1,25 @@
-# services.corsarr: the release binary as a hardened systemd service, the same
-# sandbox as deploy/systemd/corsarr.service.
+# services.lootarr: the release binary as a hardened systemd service, the same
+# sandbox as deploy/systemd/lootarr.service.
 self:
 { config, lib, pkgs, ... }:
 
 let
-  cfg = config.services.corsarr;
+  cfg = config.services.lootarr;
   yaml = pkgs.formats.yaml { };
   configFile =
     if cfg.configFile != null then cfg.configFile
-    else yaml.generate "corsarr.yml" cfg.settings;
+    else yaml.generate "lootarr.yml" cfg.settings;
   inherit (lib) mkOption mkEnableOption mkIf mkDefault types;
 in
 {
-  options.services.corsarr = {
-    enable = mkEnableOption "corsarr, the media automation server";
+  options.services.lootarr = {
+    enable = mkEnableOption "lootarr, the media automation server";
 
     package = mkOption {
       type = types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.corsarr;
-      defaultText = lib.literalExpression "corsarr.packages.\${system}.corsarr";
-      description = "The corsarr package.";
+      default = self.packages.${pkgs.stdenv.hostPlatform.system}.lootarr;
+      defaultText = lib.literalExpression "lootarr.packages.\${system}.lootarr";
+      description = "The lootarr package.";
     };
 
     port = mkOption {
@@ -44,13 +44,13 @@ in
           # secrets as references, never values
           metadata.tmdb = {
             type = "tmdb";
-            apiKey = "\''${file:/run/credentials/corsarr.service/tmdb_api_key}";
+            apiKey = "\''${file:/run/credentials/lootarr.service/tmdb_api_key}";
           };
         }
       '';
       description = ''
-        corsarr.yml as Nix, written to /etc/corsarr/corsarr.yml. Every option is listed
-        by `corsarr config defaults --format=yaml`. Keep data.dir at /var/lib/corsarr
+        lootarr.yml as Nix, written to /etc/lootarr/lootarr.yml. Every option is listed
+        by `lootarr config defaults --format=yaml`. Keep data.dir at /var/lib/lootarr
         (the state directory).
       '';
     };
@@ -58,32 +58,32 @@ in
     configFile = mkOption {
       type = types.nullOr types.path;
       default = null;
-      description = "A corsarr.yml to use instead of `settings`.";
+      description = "A lootarr.yml to use instead of `settings`.";
     };
 
     user = mkOption {
       type = types.str;
-      default = "corsarr";
-      description = "User corsarr runs as (created when left at the default).";
+      default = "lootarr";
+      description = "User lootarr runs as (created when left at the default).";
     };
 
     group = mkOption {
       type = types.str;
-      default = "corsarr";
-      description = "Group corsarr runs as; a shared media group lets it write the library.";
+      default = "lootarr";
+      description = "Group lootarr runs as; a shared media group lets it write the library.";
     };
 
     mediaPaths = mkOption {
       type = types.listOf types.str;
       default = [ ];
       example = [ "/srv/media" ];
-      description = "Paths corsarr may write (downloads and library, on one filesystem).";
+      description = "Paths lootarr may write (downloads and library, on one filesystem).";
     };
 
     readOnlyMediaPaths = mkOption {
       type = types.listOf types.str;
       default = [ ];
-      description = "Paths corsarr may only read (shadow mode).";
+      description = "Paths lootarr may only read (shadow mode).";
     };
 
     credentials = mkOption {
@@ -92,7 +92,7 @@ in
       example = { tmdb_api_key = "/run/secrets/tmdb_api_key"; };
       description = ''
         Secret files handed to the service with LoadCredential=; reference them in
-        settings as ''${file:/run/credentials/corsarr.service/<name>}.
+        settings as ''${file:/run/credentials/lootarr.service/<name>}.
       '';
     };
 
@@ -104,30 +104,30 @@ in
   };
 
   config = mkIf cfg.enable {
-    services.corsarr.settings = {
+    services.lootarr.settings = {
       version = mkDefault 1;
       server.address = mkDefault ":${toString cfg.port}";
-      data.dir = mkDefault "/var/lib/corsarr";
+      data.dir = mkDefault "/var/lib/lootarr";
       log.level = mkDefault "info";
       auth.mode = mkDefault "password";
     };
 
-    users.users = mkIf (cfg.user == "corsarr") {
-      corsarr = {
+    users.users = mkIf (cfg.user == "lootarr") {
+      lootarr = {
         isSystemUser = true;
         inherit (cfg) group;
-        home = "/var/lib/corsarr";
+        home = "/var/lib/lootarr";
       };
     };
-    users.groups = mkIf (cfg.group == "corsarr") { corsarr = { }; };
+    users.groups = mkIf (cfg.group == "lootarr") { lootarr = { }; };
 
-    environment.etc."corsarr/corsarr.yml".source = configFile;
+    environment.etc."lootarr/lootarr.yml".source = configFile;
     environment.systemPackages = [ cfg.package ];
     networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [ cfg.port ];
 
-    systemd.services.corsarr = {
-      description = "corsarr media automation server";
-      documentation = [ "https://github.com/jrand0m/corsarr" ];
+    systemd.services.lootarr = {
+      description = "lootarr media automation server";
+      documentation = [ "https://github.com/jrand0m/lootarr" ];
       wantedBy = [ "multi-user.target" ];
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
@@ -137,11 +137,11 @@ in
         Type = "simple";
         User = cfg.user;
         Group = cfg.group;
-        ExecStart = "${lib.getExe cfg.package} --configFile=/etc/corsarr/corsarr.yml";
+        ExecStart = "${lib.getExe cfg.package} --configFile=/etc/lootarr/lootarr.yml";
         Restart = "on-failure";
         RestartSec = "5s";
         TimeoutStopSec = "30s";
-        StateDirectory = "corsarr";
+        StateDirectory = "lootarr";
         StateDirectoryMode = "0750";
         UMask = "0002";
         MemoryMax = "256M";

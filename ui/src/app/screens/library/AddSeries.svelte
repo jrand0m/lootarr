@@ -87,7 +87,7 @@
 
   const locations = $derived((roots.data ?? []).filter((r) => r.kind === 'tv').map((r) => ({
     path: r.path, label: 'TV', free: r.freeSpace || undefined, access: r.accessible ? 'writable' as const : 'unreachable' as const,
-    problem: r.accessible ? undefined : 'corsarr cannot reach this folder',
+    problem: r.accessible ? undefined : 'lootarr cannot reach this folder',
   })));
   const facts = (r: SeriesRecord) => [
     r.network ?? '', r.status ? seriesStatusLabel[r.status] : '', r.seasonCount ? count(r.seasonCount, 'season') : '', r.runtimeMin ? `${r.runtimeMin}m` : '',

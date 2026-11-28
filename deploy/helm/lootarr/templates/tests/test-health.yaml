@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "lootarr.fullname" . }}-test-health
+  labels:
+    {{- include "lootarr.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    {{- toYaml .Values.podSecurityContext | nindent 4 }}
+  containers:
+    - name: health
+      image: {{ include "lootarr.image" . | quote }}
+      # The image has no shell; its own healthcheck command probes the service.
+      args: ["healthcheck", "--server.address={{ include "lootarr.fullname" . }}:{{ .Values.service.port }}"]
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      resources:
+        limits:
+          memory: 64Mi

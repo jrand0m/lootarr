@@ -5,39 +5,39 @@ Built with [nfpm](https://nfpm.goreleaser.com) from the release binary
 
 | Path | What |
 |---|---|
-| `/usr/bin/corsarr` | the static binary |
-| `/etc/corsarr/corsarr.yml` | default config (kept when edited) from [`../systemd/corsarr.yml`](../systemd/corsarr.yml) |
-| `/etc/corsarr/secrets/` | root-only directory for `LoadCredential=` files |
-| `/usr/lib/systemd/system/corsarr.service` + `/usr/lib/sysusers.d/corsarr.conf` | hardened unit and system user (deb, rpm) |
-| `/etc/init.d/corsarr` | OpenRC service (apk) |
+| `/usr/bin/lootarr` | the static binary |
+| `/etc/lootarr/lootarr.yml` | default config (kept when edited) from [`../systemd/lootarr.yml`](../systemd/lootarr.yml) |
+| `/etc/lootarr/secrets/` | root-only directory for `LoadCredential=` files |
+| `/usr/lib/systemd/system/lootarr.service` + `/usr/lib/sysusers.d/lootarr.conf` | hardened unit and system user (deb, rpm) |
+| `/etc/init.d/lootarr` | OpenRC service (apk) |
 
-The `corsarr` system user is created on install. The service is not started on first
+The `lootarr` system user is created on install. The service is not started on first
 install; upgrades restart it when it was running. Removal stops it and keeps
-`/var/lib/corsarr`.
+`/var/lib/lootarr`.
 
 **Prerequisites**: Debian/Ubuntu, Fedora/RHEL/openSUSE or Alpine on amd64 or arm64.
 
 ```sh
-sudo apt install ./corsarr_0.4.0_amd64.deb          # Debian, Ubuntu
-sudo dnf install ./corsarr-0.4.0-1.x86_64.rpm       # Fedora, RHEL
-sudo apk add --allow-untrusted ./corsarr_0.4.0_x86_64.apk   # Alpine
-sudo systemctl enable --now corsarr                 # Alpine: rc-update add corsarr && rc-service corsarr start
+sudo apt install ./lootarr_0.4.0_amd64.deb          # Debian, Ubuntu
+sudo dnf install ./lootarr-0.4.0-1.x86_64.rpm       # Fedora, RHEL
+sudo apk add --allow-untrusted ./lootarr_0.4.0_x86_64.apk   # Alpine
+sudo systemctl enable --now lootarr                 # Alpine: rc-update add lootarr && rc-service lootarr start
 ```
 
 Open http://localhost:8090. Media paths, groups and secrets: see
 [`../systemd/README.md`](../systemd/README.md).
 
-**Data**: `/var/lib/corsarr`.
+**Data**: `/var/lib/lootarr`.
 
 **Upgrade**: install the newer package the same way.
 
-**Backup**: stop the service, archive `/var/lib/corsarr`, start it again.
+**Backup**: stop the service, archive `/var/lib/lootarr`, start it again.
 
 **Building locally** (from the repository root):
 
 ```sh
 just build go linux/amd64
-install -D bin/corsarr-linux-amd64 dist/package/corsarr
+install -D bin/lootarr-linux-amd64 dist/package/lootarr
 VERSION=0.4.0 ARCH=amd64 nfpm package --config deploy/packages/nfpm.yaml --packager deb --target dist/
 ```
 

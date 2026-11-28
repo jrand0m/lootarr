@@ -1,13 +1,13 @@
 # Transmission module
 
 A download-client module for [Transmission](https://transmissionbt.com) 3.x and 4.x over its
-RPC interface (JSON over HTTP). It is published with every corsarr release as
+RPC interface (JSON over HTTP). It is published with every lootarr release as
 `transmission-<version>.wasm`; `just build plugins transmission` builds the same file.
 
 ## Install
 
 ```sh
-corsarr plugin load transmission-1.0.0.wasm
+lootarr plugin load transmission-1.1.0.wasm
 ```
 
 or drop the file into the plugins folder. Then add a download client of type `transmission`:
@@ -17,7 +17,7 @@ downloadClients:
   seedbox:
     type: transmission
     url: http://transmission:9091
-    username: corsarr
+    username: lootarr
     password: ${env:TRANSMISSION_PASSWORD}
     categoryDirs:
       movies: /downloads/movies
@@ -32,9 +32,9 @@ downloadClients:
 | `url` | text, required | Web interface or RPC address. Without a path ending in `/rpc`, `/transmission/rpc` is appended, so a reverse-proxy sub-path works. |
 | `username`, `password` | text, secret | RPC credentials (basic auth); empty when authentication is off. |
 | `categoryDirs` | map | Download directory per category, as Transmission sees it. Optional on 3.00 and later; needed on older releases, where the directory is how a category is recognised. |
-| `pathMap` | map | Folder as Transmission sees it = the same folder as corsarr sees it. The longest prefix wins. |
+| `pathMap` | map | Folder as Transmission sees it = the same folder as lootarr sees it. The longest prefix wins. |
 | `addPaused` | on/off | Add every torrent stopped. |
-| `timeout` | duration, 1s to 60s | How long to wait for one answer. corsarr's per-call limit for modules (`plugins.callTimeout`) still applies. |
+| `timeout` | duration, 1s to 60s | How long to wait for one answer. lootarr's per-call limit for modules (`plugins.callTimeout`) still applies. |
 
 ## Permissions
 
@@ -65,5 +65,5 @@ downloadClients:
 ## Tests
 
 `plugins/transmission/fakerpc` is a recorded, stateful fake of Transmission 3.00 and 4.0.6. The
-module's own tests run against both, and corsarr's test suite runs `corsarr plugin test` on the
+module's own tests run against both, and lootarr's test suite runs `lootarr plugin test` on the
 built module against both.

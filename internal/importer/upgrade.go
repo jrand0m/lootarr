@@ -7,14 +7,14 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/movies"
-	"github.com/jrand0m/corsarr/internal/naming"
-	"github.com/jrand0m/corsarr/internal/parse"
-	"github.com/jrand0m/corsarr/internal/rootfolders"
-	"github.com/jrand0m/corsarr/internal/rules"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/naming"
+	"github.com/jrand0m/lootarr/internal/parse"
+	"github.com/jrand0m/lootarr/internal/rootfolders"
+	"github.com/jrand0m/lootarr/internal/rules"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // candidate is what the new file is, read from the grabbed release title.
@@ -135,7 +135,7 @@ func (s *Service) finish(ctx context.Context, d store.StoredDownload, m domain.M
 	return imported(d.ID, m, items, dest, replaced, outcome, cand.quality.Name)
 }
 
-var errConflict = errors.New("a file corsarr does not own is in the way")
+var errConflict = errors.New("a file lootarr does not own is in the way")
 
 // put places the new file first and then recycles the replaced one; when
 // both share a path the old one is recycled first.

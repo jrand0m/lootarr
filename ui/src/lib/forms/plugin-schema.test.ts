@@ -24,7 +24,7 @@ const every: ModuleSchema = {
     { key: 'paths', type: 'map<string,string>', label: 'Path mappings', maxEntries: 10 },
   ],
   groups: [
-    { title: 'Connection', description: 'How corsarr reaches it.', fields: ['host', 'url'] },
+    { title: 'Connection', description: 'How lootarr reaches it.', fields: ['host', 'url'] },
     { title: 'Downloads', fields: ['paused', 'slots'] },
   ],
   actions: [{ id: 'test', label: 'Test connection' }, { id: 'discover', label: 'Find categories' }],
@@ -58,7 +58,7 @@ describe('toFormSchema', () => {
   it('orders grouped fields as the group lists them and keeps loose fields first', () => {
     const { schema } = toFormSchema(every);
     expect(schema.groups).toEqual([
-      { id: 'g0', label: 'Connection', help: 'How corsarr reaches it.' },
+      { id: 'g0', label: 'Connection', help: 'How lootarr reaches it.' },
       { id: 'g1', label: 'Downloads', help: undefined },
     ]);
     const keys = schema.fields.map((f) => `${f.key}:${f.group ?? ''}`);
@@ -144,7 +144,7 @@ describe('configSnippet', () => {
       '    type: harbourdl',
       '    name: "Box: upstairs"',
       '    url: http://box:8080',
-      '    apiKey: ${env:CORSARR_SECRET_DOWNLOADCLIENTS_BOX_APIKEY}',
+      '    apiKey: ${env:LOOTARR_SECRET_DOWNLOADCLIENTS_BOX_APIKEY}',
       '    paused: true',
       '    timeout: 1m',
       '    tags:',
@@ -304,8 +304,8 @@ describe('configSnippet edge cases', () => {
     ], values: { cookie: '', token: 'typed' } });
     expect(yaml).toBe([
       'indexers:', '  one:', '    type: torznab',
-      '    apiKey: ${env:CORSARR_SECRET_INDEXERS_ONE_APIKEY}',
-      '    token: ${env:CORSARR_SECRET_INDEXERS_ONE_TOKEN}', '',
+      '    apiKey: ${env:LOOTARR_SECRET_INDEXERS_ONE_APIKEY}',
+      '    token: ${env:LOOTARR_SECRET_INDEXERS_ONE_TOKEN}', '',
     ].join('\n'));
   });
 

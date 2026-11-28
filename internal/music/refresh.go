@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // RefreshResult says what one artist refresh changed.

@@ -10,7 +10,7 @@ import { vocabulary } from '../lib/status/vocabulary';
 const entries: PlanEntry[] = [
   { id: 'sonarr:series:1', category: 'library', source: 'sonarr', name: 'Show (2020)', outcome: 'create', reason: 'new' },
   { id: 'sonarr:episodefile:2', category: 'files', source: 'sonarr', name: '/tv/a.mkv', outcome: 'fileMissing', reason: 'not found on disk' },
-  { id: 'corsarr:rules:all', category: 'modes', source: '', name: 'Automation rules', outcome: 'create', reason: 'dry-run' },
+  { id: 'lootarr:rules:all', category: 'modes', source: '', name: 'Automation rules', outcome: 'create', reason: 'dry-run' },
 ];
 
 describe('migration form', () => {
@@ -67,12 +67,12 @@ describe('migration report', () => {
   it('filters by facet and text', () => {
     const facets = planFacets(entries);
     expect(facets.map((f) => f.id)).toEqual(['outcome', 'category', 'source']);
-    expect(facets[2].options.map((o) => o.value)).toEqual(['corsarr', 'sonarr']);
+    expect(facets[2].options.map((o) => o.value)).toEqual(['lootarr', 'sonarr']);
     expect(facets[0].options.map((o) => [o.value, o.count])).toEqual([['create', 2], ['fileMissing', 1]]);
-    expect(facets[2].options.map((o) => [o.label, o.count])).toEqual([['corsarr', 1], ['Sonarr', 2]]);
+    expect(facets[2].options.map((o) => [o.label, o.count])).toEqual([['lootarr', 1], ['Sonarr', 2]]);
     expect(filterEntries(entries, { q: '', facets: { outcome: ['create'] } })).toHaveLength(2);
     expect(filterEntries(entries, { q: 'disk', facets: {} })).toEqual([entries[1]]);
-    expect(filterEntries(entries, { q: '', facets: { source: ['corsarr'] } })).toEqual([entries[2]]);
+    expect(filterEntries(entries, { q: '', facets: { source: ['lootarr'] } })).toEqual([entries[2]]);
   });
 
   it('tracks progress per source from the stream', () => {
@@ -98,11 +98,11 @@ describe('migration report', () => {
   });
 
   it('leaves out only what an apply would write', () => {
-    expect(entries.filter(writes).map((e) => e.id)).toEqual(['sonarr:series:1', 'corsarr:rules:all']);
+    expect(entries.filter(writes).map((e) => e.id)).toEqual(['sonarr:series:1', 'lootarr:rules:all']);
     expect(toggleExclude(toggleExclude([], 'a'), 'a')).toEqual([]);
     const profile: PlanEntry = { id: 'sonarr:profile:2', category: 'profiles', source: 'sonarr', name: 'Top', outcome: 'approximate', reason: 'x' };
     expect(writes(profile)).toBe(false);
-    expect(applyCount([...entries, profile], ['corsarr:rules:all'])).toBe(1);
+    expect(applyCount([...entries, profile], ['lootarr:rules:all'])).toBe(1);
     expect(applyCount(null, [])).toBe(0);
   });
 });
@@ -267,9 +267,9 @@ describe('source check', () => {
   });
 
   it('explains a check that got no answer and names an unknown app by its id', () => {
-    expect(sourceCheckView({ status: 'error' })).toEqual({ value: 'unreachable', detail: 'corsarr could not run the check: no answer' });
-    expect(sourceCheckView({ status: 'done' })).toEqual({ value: 'unreachable', detail: 'corsarr could not run the check: no answer' });
-    expect(sourceCheckView({ status: 'error', error: '' })).toEqual({ value: 'unreachable', detail: 'corsarr could not run the check: ' });
+    expect(sourceCheckView({ status: 'error' })).toEqual({ value: 'unreachable', detail: 'lootarr could not run the check: no answer' });
+    expect(sourceCheckView({ status: 'done' })).toEqual({ value: 'unreachable', detail: 'lootarr could not run the check: no answer' });
+    expect(sourceCheckView({ status: 'error', error: '' })).toEqual({ value: 'unreachable', detail: 'lootarr could not run the check: ' });
     const r: SourceCheck = { app: 'mylar' as SourceApp, state: 'reachable', version: '1.2', supported: '1.x' };
     expect(sourceCheckView({ status: 'done', result: r })).toEqual({ value: 'reachable', detail: 'mylar 1.2 · supported 1.x' });
   });
@@ -315,7 +315,7 @@ describe('path check', () => {
     expect(fromPrefixView(roots({ roots: [] }), '/x').value).toBe('warn');
   });
 
-  it('reports the corsarr prefix: exists and readable decide, writable is information', () => {
+  it('reports the lootarr prefix: exists and readable decide, writable is information', () => {
     expect(toPrefixView(roots(), '')).toMatchObject({ value: 'pass', detail: 'No rewrite.' });
     expect(toPrefixView(roots(), '/media').detail).toMatch(/Read-only, which is fine/);
     expect(toPrefixView(roots({ target: { path: '/media', exists: true, readable: true, writable: true } }), '/media').detail).toMatch(/writable/);
@@ -329,7 +329,7 @@ describe('path check', () => {
     expect(s.items).toEqual(['/data/media/tv → /media/tv: found', '/other: missing', 'Radarr: The app refused this API key.']);
     const ok = roots();
     ok.roots = [ok.roots[0]];
-    expect(sampleView(ok)).toMatchObject({ value: 'pass', detail: 'All 1 root folders exist for corsarr.' });
+    expect(sampleView(ok)).toMatchObject({ value: 'pass', detail: 'All 1 root folders exist for lootarr.' });
     const bad = roots();
     bad.roots = [bad.roots[1], { ...bad.roots[0], readable: false }];
     expect(sampleView(bad).value).toBe('fail');
@@ -341,7 +341,7 @@ describe('path check', () => {
     const ok = roots({ sources: [{ app: 'mylar' as SourceApp, reason: 'Unreachable.' }] });
     ok.roots = [ok.roots[0]];
     expect(sampleView(ok)).toEqual({
-      value: 'warn', detail: 'All 1 root folders exist for corsarr.', items: ['/data/media/tv → /media/tv: found', 'mylar: Unreachable.'],
+      value: 'warn', detail: 'All 1 root folders exist for lootarr.', items: ['/data/media/tv → /media/tv: found', 'mylar: Unreachable.'],
     });
   });
 });

@@ -1,8 +1,8 @@
 package automation
 
 import (
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // OutcomeStatus is what automatic search does with one release.

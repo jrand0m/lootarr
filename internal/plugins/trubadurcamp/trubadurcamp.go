@@ -6,8 +6,8 @@
 package trubadurcamp
 
 import (
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/plugins/sourcekit"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugins/sourcekit"
 )
 
 // ID is the plugin id used as `type:` in config.
@@ -21,7 +21,7 @@ var manifest = plugin.Manifest{
 	Capabilities: []string{"music", "search", "fetch"},
 	Settings: []plugin.Field{
 		{Key: "baseUrl", Type: plugin.FieldURL, Label: "Source address", Required: true,
-			Help: "Address of the TrubadurCamp source service corsarr searches and downloads through."},
+			Help: "Address of the TrubadurCamp source service lootarr searches and downloads through."},
 		{Key: "identity", Type: plugin.FieldSecret, Label: "Identity cookie",
 			Help: "The session cookie of your TrubadurCamp account; it unlocks the albums in your collection."},
 		{Key: "format", Type: plugin.FieldEnum, Label: "Download format", Default: "flac", Options: formats,

@@ -58,7 +58,7 @@
 </script>
 
 {#if done}
-  <AccessPage title="corsarr is ready" description="The admin password is set and you are signed in." width="wide">
+  <AccessPage title="lootarr is ready" description="The admin password is set and you are signed in." width="wide">
     <div class="form">
       <div class="key">
         <span class="label">API key for scripts and bots</span>
@@ -79,7 +79,7 @@
     {/snippet}
   </AccessPage>
 {:else}
-  <AccessPage title="Set up corsarr" description="Choose the admin password. Everyone in the household signs in with it; the user name is admin." width="wide">
+  <AccessPage title="Set up lootarr" description="Choose the admin password. Everyone in the household signs in with it; the user name is admin." width="wide">
     <form class="form" novalidate onsubmit={submit}>
       {#if error}<Banner tone="error" icon="alert-octagon" title="The password was not saved">{error}</Banner>{/if}
       <NewPasswordField value={password} showErrors={tried} disabled={saving} onchange={(s) => { password = s.value; valid = s.valid; }} />

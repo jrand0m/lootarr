@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Patch is a single-artist edit; nil fields stay. A metadata profile change

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Module change actions (the plugin admin's History actions).
@@ -77,7 +77,7 @@ func (s *Service) OnConfigApplied(ctx context.Context) {
 	}
 }
 
-// Start checks each maintained provider once: when corsarr's host model or
+// Start checks each maintained provider once: when lootarr's host model or
 // the module version changed since the last apply, it regenerates (no
 // polling afterwards; changes come as events).
 func (s *Service) Start(ctx context.Context) {

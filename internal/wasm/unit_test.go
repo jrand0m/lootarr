@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/httpx"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/wasm/wasmtest"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/httpx"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/wasm/wasmtest"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 func TestLinkChecks(t *testing.T) {
@@ -21,15 +21,15 @@ func TestLinkChecks(t *testing.T) {
 	man := wasmtest.HostileManifest()
 	full := []string{abi.ExportMarker, abi.ExportInit}
 	cases := map[string][]byte{
-		"imports env.foo, which this corsarr does not provide": wasmtest.Assemble([]wasmtest.Import{{Module: "env", Name: "foo"}}, full),
-		"imports corsarr_v1.exec":                              wasmtest.Assemble([]wasmtest.Import{{Module: abi.HostModule, Name: "exec"}}, full),
+		"imports env.foo, which this lootarr does not provide": wasmtest.Assemble([]wasmtest.Import{{Module: "env", Name: "foo"}}, full),
+		"imports lootarr_v1.exec":                              wasmtest.Assemble([]wasmtest.Import{{Module: abi.HostModule, Name: "exec"}}, full),
 		"imports wasi_snapshot_preview1.sock_open":             wasmtest.Assemble([]wasmtest.Import{{Module: wasiModule, Name: "sock_open"}}, full),
-		"imports corsarr_v1.log with the wrong signature":      wasmtest.Assemble([]wasmtest.Import{{Module: abi.HostModule, Name: abi.HostLog}}, full),
-		"module speaks ABI v2, this corsarr supports v1":       wasmtest.Assemble(nil, []string{"corsarr_abi_v2"}),
-		"not a corsarr plugin module":                          wasmtest.Assemble(nil, []string{"main"}),
+		"imports lootarr_v1.log with the wrong signature":      wasmtest.Assemble([]wasmtest.Import{{Module: abi.HostModule, Name: abi.HostLog}}, full),
+		"module speaks ABI v2, this lootarr supports v1":       wasmtest.Assemble(nil, []string{"lootarr_abi_v2"}),
+		"not a lootarr plugin module":                          wasmtest.Assemble(nil, []string{"main"}),
 		"built as a command; build it as a reactor":            wasmtest.Assemble(nil, []string{abi.ExportMarker, abi.ExportStart}),
 		"missing the _initialize export":                       wasmtest.Assemble(nil, []string{abi.ExportMarker}),
-		"missing or mistyped export corsarr_":                  wasmtest.Assemble(nil, []string{abi.ExportMarker, abi.ExportInit, abi.ExportAlloc}),
+		"missing or mistyped export lootarr_":                  wasmtest.Assemble(nil, []string{abi.ExportMarker, abi.ExportInit, abi.ExportAlloc}),
 		"not a valid WebAssembly module":                       []byte("\x00asm\x01\x00\x00\x00\xff\xff"),
 	}
 	for want, module := range cases {

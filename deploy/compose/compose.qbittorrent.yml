@@ -1,15 +1,15 @@
-# corsarr + qBittorrent on one host.
+# lootarr + qBittorrent on one host.
 #   cp .env.example .env                       # media path and API keys
 #   echo 'qbittorrent-password' > secrets/qbit_password.txt
 #   docker compose -f compose.qbittorrent.yml up -d
-# corsarr.yml already points at http://qbittorrent:8080.
+# lootarr.yml already points at http://qbittorrent:8080.
 #
 # Both containers mount the media filesystem at /media, so a download finished at
 # /media/downloads/x is hardlinked into /media/movies/x without a copy or a pathMap.
-name: corsarr
+name: lootarr
 services:
-  corsarr:
-    image: ghcr.io/jrand0m/corsarr:v0.4.0
+  lootarr:
+    image: ghcr.io/jrand0m/lootarr:v0.4.0
     restart: unless-stopped
     user: "65532:65532"
     read_only: true
@@ -17,7 +17,7 @@ services:
       - /tmp:size=64m,mode=1777
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    command: ["--configFile=/etc/corsarr/corsarr.yml"]
+    command: ["--configFile=/etc/lootarr/lootarr.yml"]
     environment:
       GOMEMLIMIT: 96MiB
       TMDB_API_KEY: ${TMDB_API_KEY:?set TMDB_API_KEY in .env}
@@ -26,11 +26,11 @@ services:
     ports:
       - "8090:8090"
     volumes:
-      - ./corsarr.yml:/etc/corsarr/corsarr.yml:ro
-      - corsarr-data:/data
+      - ./lootarr.yml:/etc/lootarr/lootarr.yml:ro
+      - lootarr-data:/data
       - ${MEDIA_DIR:-/srv/media}:/media
     healthcheck:
-      test: ["CMD", "/corsarr", "healthcheck"]
+      test: ["CMD", "/lootarr", "healthcheck"]
       interval: 30s
       timeout: 5s
       start_period: 15s
@@ -55,7 +55,7 @@ services:
       TZ: ${TZ:-Etc/UTC}
       WEBUI_PORT: "8080"
     ports:
-      - "8080:8080"                  # web UI; drop this if only corsarr talks to it
+      - "8080:8080"                  # web UI; drop this if only lootarr talks to it
       - "6881:6881"
       - "6881:6881/udp"
     volumes:
@@ -67,5 +67,5 @@ secrets:
     file: ./secrets/qbit_password.txt
 
 volumes:
-  corsarr-data: {}
+  lootarr-data: {}
   qbittorrent-config: {}

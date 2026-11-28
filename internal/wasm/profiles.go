@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Profiles makes a profile-provider module look like a built-in provider.

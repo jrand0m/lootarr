@@ -9,7 +9,7 @@ import (
 const SyncInterval = 10 * time.Second
 
 // Sync installs drop-ins and follows store changes made outside this process
-// (corsarr plugin load|unload on the same folder): a new active version is
+// (lootarr plugin load|unload on the same folder): a new active version is
 // loaded and swapped in, a cleared active pointer unloads the module.
 func (m *Manager) Sync(ctx context.Context) {
 	for _, d := range m.store.DropIns() {

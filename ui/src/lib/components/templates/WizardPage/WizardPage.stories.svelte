@@ -7,8 +7,8 @@
   import { torznabSchema, torznabValues, NOW } from '../../../storybook/fixtures';
 
   const steps = [
-    { id: 'plugin', label: 'Choose plugin', description: 'Built-in plugins ship with corsarr; others load from the plugins folder.' },
-    { id: 'connect', label: 'Connection', description: 'Where corsarr reaches the indexer and how it signs in.' },
+    { id: 'plugin', label: 'Choose plugin', description: 'Built-in plugins ship with lootarr; others load from the plugins folder.' },
+    { id: 'connect', label: 'Connection', description: 'Where lootarr reaches the indexer and how it signs in.' },
     { id: 'caps', label: 'Categories', description: 'Map the indexer’s categories to your media kinds.', optional: true },
     { id: 'review', label: 'Review', description: 'Check the settings, then add the indexer.' },
   ];
@@ -30,7 +30,7 @@
 {/snippet}
 {#snippet help()}
   <h2 style="font-size: var(--text-md); color: var(--ink)">What happens next</h2>
-  <p>corsarr tests the feed when you continue, reads its categories, and only saves once every check passes. Nothing is searched until you finish.</p>
+  <p>lootarr tests the feed when you continue, reads its categories, and only saves once every check passes. Nothing is searched until you finish.</p>
 {/snippet}
 
 <Story name="Add indexer" asChild globals={desktop}>

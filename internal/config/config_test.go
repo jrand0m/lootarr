@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 func f64(v float64) *float64 { return &v }
@@ -36,7 +36,7 @@ func testRegistry(t *testing.T) *plugin.Registry {
 			{Key: "url", Type: plugin.FieldURL, Required: true},
 			{Key: "username", Type: plugin.FieldText},
 			{Key: "password", Type: plugin.FieldSecret},
-			{Key: "category", Type: plugin.FieldText, Default: "corsarr"},
+			{Key: "category", Type: plugin.FieldText, Default: "lootarr"},
 		},
 	}})
 	return reg
@@ -66,7 +66,7 @@ func readMap(files map[string]string, p string) ([]byte, error) {
 const fileYAML = `version: 1
 server:
   address: ":9000"
-  basePath: /corsarr
+  basePath: /lootarr
 log:
   level: debug
 mediaKinds:
@@ -80,18 +80,18 @@ indexers:
     type: torznab
     name: Knaben
     url: https://torznab.example/api
-    apiKey: ${env:CORSARR_SECRET_INDEXERS_KNABEN_APIKEY}
+    apiKey: ${env:LOOTARR_SECRET_INDEXERS_KNABEN_APIKEY}
     categories: [2000, 5000]
     minSeeders: 3
 downloadClients:
   qbit:
     type: qbittorrent
     url: http://qbit:8080
-    password: ${env:CORSARR_SECRET_DOWNLOADCLIENTS_QBIT_PASSWORD}
+    password: ${env:LOOTARR_SECRET_DOWNLOADCLIENTS_QBIT_PASSWORD}
 `
 
 var sameArgs = []string{
-	"--server.address=:9000", "--server.basePath=/corsarr", "--log.level=debug",
+	"--server.address=:9000", "--server.basePath=/lootarr", "--log.level=debug",
 	"--mediaKinds.book.mode=shadow",
 	"--rootFolders.0.path=/data/media/movies", "--rootFolders.0.kind=movie",
 	"--indexers.knaben.type=torznab", "--indexers.knaben.name=Knaben",
@@ -103,19 +103,19 @@ var sameArgs = []string{
 }
 
 var sameEnv = []string{
-	"CORSARR_SERVER_ADDRESS=:9000", "CORSARR_SERVER_BASEPATH=/corsarr", "corsarr_log_level=debug",
-	"CORSARR_MEDIAKINDS_BOOK_MODE=shadow",
-	"CORSARR_ROOTFOLDERS_0_PATH=/data/media/movies", "CORSARR_ROOTFOLDERS_0_KIND=movie",
-	"CORSARR_INDEXERS_KNABEN_TYPE=torznab", "CORSARR_INDEXERS_KNABEN_NAME=Knaben",
-	"CORSARR_INDEXERS_KNABEN_URL=https://torznab.example/api", "CORSARR_INDEXERS_KNABEN_APIKEY=s3cret",
-	"CORSARR_INDEXERS_KNABEN_CATEGORIES_0=2000", "CORSARR_INDEXERS_KNABEN_CATEGORIES_1=5000",
-	"CORSARR_INDEXERS_KNABEN_MINSEEDERS=3",
-	"CORSARR_DOWNLOADCLIENTS_QBIT_TYPE=qbittorrent", "CORSARR_DOWNLOADCLIENTS_QBIT_URL=http://qbit:8080",
-	"CORSARR_DOWNLOADCLIENTS_QBIT_PASSWORD=hunter2",
+	"LOOTARR_SERVER_ADDRESS=:9000", "LOOTARR_SERVER_BASEPATH=/lootarr", "lootarr_log_level=debug",
+	"LOOTARR_MEDIAKINDS_BOOK_MODE=shadow",
+	"LOOTARR_ROOTFOLDERS_0_PATH=/data/media/movies", "LOOTARR_ROOTFOLDERS_0_KIND=movie",
+	"LOOTARR_INDEXERS_KNABEN_TYPE=torznab", "LOOTARR_INDEXERS_KNABEN_NAME=Knaben",
+	"LOOTARR_INDEXERS_KNABEN_URL=https://torznab.example/api", "LOOTARR_INDEXERS_KNABEN_APIKEY=s3cret",
+	"LOOTARR_INDEXERS_KNABEN_CATEGORIES_0=2000", "LOOTARR_INDEXERS_KNABEN_CATEGORIES_1=5000",
+	"LOOTARR_INDEXERS_KNABEN_MINSEEDERS=3",
+	"LOOTARR_DOWNLOADCLIENTS_QBIT_TYPE=qbittorrent", "LOOTARR_DOWNLOADCLIENTS_QBIT_URL=http://qbit:8080",
+	"LOOTARR_DOWNLOADCLIENTS_QBIT_PASSWORD=hunter2",
 }
 
 var secretEnv = []string{
-	"CORSARR_SECRET_INDEXERS_KNABEN_APIKEY=s3cret", "CORSARR_SECRET_DOWNLOADCLIENTS_QBIT_PASSWORD=hunter2",
+	"LOOTARR_SECRET_INDEXERS_KNABEN_APIKEY=s3cret", "LOOTARR_SECRET_DOWNLOADCLIENTS_QBIT_PASSWORD=hunter2",
 }
 
 func mustLoad(t *testing.T, in Inputs) *Config {
@@ -144,7 +144,7 @@ func TestSameSettingsViaFileArgsEnvExportIdenticalYAML(t *testing.T) {
 			t.Fatalf("export leaks secret %q:\n%s", secret, fy)
 		}
 	}
-	if !strings.Contains(string(fy), "${env:CORSARR_SECRET_INDEXERS_KNABEN_APIKEY}") {
+	if !strings.Contains(string(fy), "${env:LOOTARR_SECRET_INDEXERS_KNABEN_APIKEY}") {
 		t.Fatalf("secret not exported as reference:\n%s", fy)
 	}
 	if env.Instances["indexers"]["knaben"].Settings.String("apiKey") != "s3cret" {
@@ -160,7 +160,7 @@ func TestExportRoundTripsThroughFileAndEnv(t *testing.T) {
 		t.Fatalf("yaml round trip changed:\n%s\nvs\n%s", y, got)
 	}
 	envList := orig.ExportEnv(ExportOptions{})
-	if !strings.Contains(string(envList), "CORSARR_INDEXERS_KNABEN_APIKEY=\n") {
+	if !strings.Contains(string(envList), "LOOTARR_INDEXERS_KNABEN_APIKEY=\n") {
 		t.Fatalf("secret placeholder missing:\n%s", envList)
 	}
 	// fill the placeholders, as the export's variable list tells the owner to
@@ -192,13 +192,13 @@ func TestExportIsDeterministicAndOmitsDefaults(t *testing.T) {
 			t.Fatalf("full export misses %q:\n%s", want, full)
 		}
 	}
-	if !strings.HasPrefix(string(a), "# corsarr configuration. Set these environment variables: CORSARR_SECRET_DOWNLOADCLIENTS_QBIT_PASSWORD, CORSARR_SECRET_INDEXERS_KNABEN_APIKEY") {
+	if !strings.HasPrefix(string(a), "# lootarr configuration. Set these environment variables: LOOTARR_SECRET_DOWNLOADCLIENTS_QBIT_PASSWORD, LOOTARR_SECRET_INDEXERS_KNABEN_APIKEY") {
 		t.Fatalf("missing variable header:\n%s", a)
 	}
 }
 
 func TestDefaultsWhenNoSource(t *testing.T) {
-	c := mustLoad(t, inputs(nil, []string{"HOME=/x", "CORSARR_SECRET_FOO=1", "CORSARR_CONFIGFILE="}, nil))
+	c := mustLoad(t, inputs(nil, []string{"HOME=/x", "LOOTARR_SECRET_FOO=1", "LOOTARR_CONFIGFILE="}, nil))
 	if c.Source.Kind != SourceDefaults {
 		t.Fatalf("source %s", c.Source.Kind)
 	}
@@ -214,7 +214,7 @@ func TestDefaultsWhenNoSource(t *testing.T) {
 }
 
 func TestSelectionOrder(t *testing.T) {
-	files := map[string]string{"/etc/corsarr/corsarr.yml": "version: 1\n", "/home/u/.config/corsarr/corsarr.yaml": "version: 1\n"}
+	files := map[string]string{"/etc/lootarr/lootarr.yml": "version: 1\n", "/home/u/.config/lootarr/lootarr.yaml": "version: 1\n"}
 	cases := []struct {
 		name    string
 		in      Inputs
@@ -222,12 +222,12 @@ func TestSelectionOrder(t *testing.T) {
 		path    string
 		wantErr bool
 	}{
-		{"explicit arg wins", inputs([]string{"--configFile=/etc/corsarr/corsarr.yml", "--log.level=debug"}, nil, files), SourceFile, "/etc/corsarr/corsarr.yml", false},
-		{"explicit env", inputs(nil, []string{"CORSARR_CONFIGFILE=/home/u/.config/corsarr/corsarr.yaml"}, files), SourceFile, "/home/u/.config/corsarr/corsarr.yaml", false},
+		{"explicit arg wins", inputs([]string{"--configFile=/etc/lootarr/lootarr.yml", "--log.level=debug"}, nil, files), SourceFile, "/etc/lootarr/lootarr.yml", false},
+		{"explicit env", inputs(nil, []string{"LOOTARR_CONFIGFILE=/home/u/.config/lootarr/lootarr.yaml"}, files), SourceFile, "/home/u/.config/lootarr/lootarr.yaml", false},
 		{"explicit missing", inputs([]string{"--configfile=/nope.yml"}, nil, files), "", "", true},
-		{"default location", inputs([]string{"--log.level=debug"}, nil, files), SourceFile, "/etc/corsarr/corsarr.yml", false},
-		{"args before env", inputs([]string{"--log.level=debug", "--plan"}, []string{"CORSARR_LOG_LEVEL=warn"}, nil), SourceArgs, "", false},
-		{"env", inputs([]string{"--plan"}, []string{"CORSARR_LOG_LEVEL=warn"}, nil), SourceEnv, "", false},
+		{"default location", inputs([]string{"--log.level=debug"}, nil, files), SourceFile, "/etc/lootarr/lootarr.yml", false},
+		{"args before env", inputs([]string{"--log.level=debug", "--plan"}, []string{"LOOTARR_LOG_LEVEL=warn"}, nil), SourceArgs, "", false},
+		{"env", inputs([]string{"--plan"}, []string{"LOOTARR_LOG_LEVEL=warn"}, nil), SourceEnv, "", false},
 	}
 	for _, c := range cases {
 		c.in.Home = "/home/u"
@@ -239,10 +239,10 @@ func TestSelectionOrder(t *testing.T) {
 }
 
 func TestDefaultFilesIncludeXDGAndHome(t *testing.T) {
-	files := map[string]string{"/xdg/corsarr/corsarr.yml": "version: 1\n"}
+	files := map[string]string{"/xdg/lootarr/lootarr.yml": "version: 1\n"}
 	in := inputs(nil, nil, files)
 	in.XDG, in.Home = "/xdg", "/home/u"
-	if s, _ := Select(in); s.Path != "/xdg/corsarr/corsarr.yml" {
+	if s, _ := Select(in); s.Path != "/xdg/lootarr/lootarr.yml" {
 		t.Fatalf("xdg: %+v", s)
 	}
 }
@@ -250,9 +250,9 @@ func TestDefaultFilesIncludeXDGAndHome(t *testing.T) {
 // One warning names the ignored keys, never referenced or SECRET vars.
 func TestFileSourceWarnsAboutIgnoredKeysOnce(t *testing.T) {
 	file := "version: 1\ndownloadClients:\n  qbit:\n    type: qbittorrent\n    url: http://q\n    password: ${env:QBIT_PASS}\n"
-	env := []string{"CORSARR_LOG_LEVEL=debug", "QBIT_PASS=x", "CORSARR_SECRET_X=1", "CORSARR_CONFIGFILE=/c.yml"}
+	env := []string{"LOOTARR_LOG_LEVEL=debug", "QBIT_PASS=x", "LOOTARR_SECRET_X=1", "LOOTARR_CONFIGFILE=/c.yml"}
 	c := mustLoad(t, inputs([]string{"--server.address=:1"}, env, map[string]string{"/c.yml": file}))
-	if strings.Join(c.Source.Ignored, ",") != "--server.address,CORSARR_LOG_LEVEL" {
+	if strings.Join(c.Source.Ignored, ",") != "--server.address,LOOTARR_LOG_LEVEL" {
 		t.Fatalf("ignored: %v", c.Source.Ignored)
 	}
 	n := 0
@@ -264,12 +264,12 @@ func TestFileSourceWarnsAboutIgnoredKeysOnce(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("want one warning, got %v", c.Warnings)
 	}
-	one := mustLoad(t, inputs(nil, []string{"CORSARR_LOG_LEVEL=debug", "QBIT_PASS=x", "CORSARR_CONFIGFILE=/c.yml"}, map[string]string{"/c.yml": file}))
-	if !slices.Contains(one.Warnings, "config file in use; ignored keys from other sources: CORSARR_LOG_LEVEL") {
+	one := mustLoad(t, inputs(nil, []string{"LOOTARR_LOG_LEVEL=debug", "QBIT_PASS=x", "LOOTARR_CONFIGFILE=/c.yml"}, map[string]string{"/c.yml": file}))
+	if !slices.Contains(one.Warnings, "config file in use; ignored keys from other sources: LOOTARR_LOG_LEVEL") {
 		t.Fatalf("one ignored key: %v", one.Warnings)
 	}
-	// a file referencing a CORSARR_* variable keeps it out of the warning
-	file2 := file + "indexers:\n  k:\n    type: torznab\n    url: http://i\n    apiKey: ${env:CORSARR_LOG_LEVEL}\n"
+	// a file referencing a LOOTARR_* variable keeps it out of the warning
+	file2 := file + "indexers:\n  k:\n    type: torznab\n    url: http://i\n    apiKey: ${env:LOOTARR_LOG_LEVEL}\n"
 	c2 := mustLoad(t, inputs(nil, env, map[string]string{"/c.yml": file2}))
 	if len(c2.Source.Ignored) != 0 {
 		t.Fatalf("referenced var named: %v", c2.Source.Ignored)
@@ -344,8 +344,8 @@ downloadClients:
 }
 
 func TestEnvErrorsNameTheVariable(t *testing.T) {
-	_, err := Load(inputs(nil, []string{"CORSARR_LOG_LEVEL=loud", "CORSARR_SERVER_NOPE=1", "CORSARR_INDEXERS_MY=1"}, nil), testRegistry(t))
-	for _, frag := range []string{"log.level (CORSARR_LOG_LEVEL)", "server.nope (CORSARR_SERVER_NOPE): unknown key", "indexers.my (CORSARR_INDEXERS_MY): must be a section"} {
+	_, err := Load(inputs(nil, []string{"LOOTARR_LOG_LEVEL=loud", "LOOTARR_SERVER_NOPE=1", "LOOTARR_INDEXERS_MY=1"}, nil), testRegistry(t))
+	for _, frag := range []string{"log.level (LOOTARR_LOG_LEVEL)", "server.nope (LOOTARR_SERVER_NOPE): unknown key", "indexers.my (LOOTARR_INDEXERS_MY): must be a section"} {
 		if err == nil || !strings.Contains(err.Error(), frag) {
 			t.Errorf("missing %q in %v", frag, err)
 		}
@@ -420,7 +420,7 @@ func TestSecretsFromFileRefsAndClearTextWarning(t *testing.T) {
 		t.Fatalf("warnings: %v", c.Warnings)
 	}
 	y := string(c.ExportYAML(ExportOptions{}))
-	if !strings.Contains(y, "${file:"+p+"}") || !strings.Contains(y, "${env:CORSARR_SECRET_DOWNLOADCLIENTS_B_PASSWORD}") || strings.Contains(y, "clear") {
+	if !strings.Contains(y, "${file:"+p+"}") || !strings.Contains(y, "${env:LOOTARR_SECRET_DOWNLOADCLIENTS_B_PASSWORD}") || strings.Contains(y, "clear") {
 		t.Fatalf("export:\n%s", y)
 	}
 }
@@ -444,7 +444,7 @@ func TestSecretNeverPrints(t *testing.T) {
 
 func TestTypedConfigAccessors(t *testing.T) {
 	c := mustLoad(t, inputs(nil, sameEnv, nil))
-	if c.Server.Address != ":9000" || c.Server.BasePath != "/corsarr" || c.Log.Level != "debug" {
+	if c.Server.Address != ":9000" || c.Server.BasePath != "/lootarr" || c.Log.Level != "debug" {
 		t.Fatalf("bootstrap: %+v", c.Server)
 	}
 	if len(c.RootFolders) != 1 || c.RootFolders[0] != (RootFolder{Path: "/data/media/movies", Kind: domain.KindMovie}) {
@@ -457,7 +457,7 @@ func TestTypedConfigAccessors(t *testing.T) {
 	if got := k.Settings["categories"].([]any); len(got) != 2 || got[0] != "2000" {
 		t.Fatalf("list: %v", got)
 	}
-	if c.Location("server.address").Name != "CORSARR_SERVER_ADDRESS" {
+	if c.Location("server.address").Name != "LOOTARR_SERVER_ADDRESS" {
 		t.Fatalf("loc: %+v", c.Location("server.address"))
 	}
 	if !Live("indexers") || Live("server") || Live("version") {
@@ -473,22 +473,22 @@ func TestOSInputs(t *testing.T) {
 }
 
 func TestManagedBy(t *testing.T) {
-	file, err := LoadFrom(Source{Kind: SourceFile, Path: "/etc/corsarr.yml"},
+	file, err := LoadFrom(Source{Kind: SourceFile, Path: "/etc/lootarr.yml"},
 		Inputs{ReadFile: func(string) ([]byte, error) { return []byte("mediaKinds:\n  tv:\n    mode: shadow\n"), nil }}, plugin.Default)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m := file.ManagedBy("mediaKinds.tv.mode"); m == nil || m.Kind != SourceFile || m.File != "/etc/corsarr.yml" || m.Key != "mediaKinds.tv.mode" {
+	if m := file.ManagedBy("mediaKinds.tv.mode"); m == nil || m.Kind != SourceFile || m.File != "/etc/lootarr.yml" || m.Key != "mediaKinds.tv.mode" {
 		t.Fatalf("file: %+v", m)
 	}
 	if file.ManagedBy("mediaKinds.movie.mode") != nil || (*Config)(nil).ManagedBy("x") != nil {
 		t.Fatal("a default is not managed")
 	}
-	env, err := LoadFrom(Source{Kind: SourceEnv}, Inputs{Environ: []string{"CORSARR_MEDIAKINDS_TV_MODE=shadow"}}, plugin.Default)
+	env, err := LoadFrom(Source{Kind: SourceEnv}, Inputs{Environ: []string{"LOOTARR_MEDIAKINDS_TV_MODE=shadow"}}, plugin.Default)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m := env.ManagedBy("mediaKinds.tv.mode"); m == nil || m.Kind != SourceEnv || m.Name != "CORSARR_MEDIAKINDS_TV_MODE" {
+	if m := env.ManagedBy("mediaKinds.tv.mode"); m == nil || m.Kind != SourceEnv || m.Name != "LOOTARR_MEDIAKINDS_TV_MODE" {
 		t.Fatalf("env: %+v", m)
 	}
 	args, err := LoadFrom(Source{Kind: SourceArgs}, Inputs{Args: []string{"--mediaKinds.tv.mode=shadow"}}, plugin.Default)

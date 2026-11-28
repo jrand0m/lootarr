@@ -26,7 +26,7 @@ func TestCacheFileValues(t *testing.T) {
 }
 
 func TestCacheEnvValues(t *testing.T) {
-	env := []string{"CORSARR_CACHE_MAXSIZE=2GiB", "CORSARR_CACHE_IMAGES_DEGRADE_LOWWATER=0.6", "CORSARR_CACHE_IMAGES_DEGRADE_WIDTHFLOOR=200"}
+	env := []string{"LOOTARR_CACHE_MAXSIZE=2GiB", "LOOTARR_CACHE_IMAGES_DEGRADE_LOWWATER=0.6", "LOOTARR_CACHE_IMAGES_DEGRADE_WIDTHFLOOR=200"}
 	c := mustLoad(t, inputs(nil, env, nil)).Cache
 	if c.MaxSize != 2<<30 || c.Images.Degrade.LowWater != 0.6 || c.Images.Degrade.WidthFloor != 200 {
 		t.Fatalf("%+v", c)
@@ -35,10 +35,10 @@ func TestCacheEnvValues(t *testing.T) {
 
 func TestCacheRejectsBadValues(t *testing.T) {
 	for _, bad := range []string{
-		"CORSARR_CACHE_MAXSIZE=lots", "CORSARR_CACHE_MAXSIZE=100KiB", "CORSARR_CACHE_IMAGES_QUALITY=99",
-		"CORSARR_CACHE_DIR=relative/path", "CORSARR_CACHE_IMAGES_DEGRADE_WIDTHSTEP=1.5",
-		"CORSARR_CACHE_IMAGES_DEGRADE_LOWWATER=0.95", "CORSARR_CACHE_IMAGES_DEGRADE_QUALITYFLOOR=90",
-		"CORSARR_CACHE_IMAGES_DEGRADE_WIDTHFLOOR=900",
+		"LOOTARR_CACHE_MAXSIZE=lots", "LOOTARR_CACHE_MAXSIZE=100KiB", "LOOTARR_CACHE_IMAGES_QUALITY=99",
+		"LOOTARR_CACHE_DIR=relative/path", "LOOTARR_CACHE_IMAGES_DEGRADE_WIDTHSTEP=1.5",
+		"LOOTARR_CACHE_IMAGES_DEGRADE_LOWWATER=0.95", "LOOTARR_CACHE_IMAGES_DEGRADE_QUALITYFLOOR=90",
+		"LOOTARR_CACHE_IMAGES_DEGRADE_WIDTHFLOOR=900",
 	} {
 		_, err := Load(inputs(nil, []string{bad}, nil), testRegistry(t))
 		var errs Errors

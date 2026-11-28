@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/wasm/wasmtest"
-	"github.com/jrand0m/corsarr/plugins/example-downloader/fakeapi"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/wasm/wasmtest"
+	"github.com/jrand0m/lootarr/plugins/example-downloader/fakeapi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 type hostile struct {

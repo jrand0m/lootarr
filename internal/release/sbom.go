@@ -113,7 +113,7 @@ func ModuleSBOM(name string, module []byte, created time.Time, namespace string)
 	sum := sha256.Sum256(module)
 	doc := spdxDoc{SPDXVersion: "SPDX-2.3", DataLicense: "CC0-1.0", SPDXID: "SPDXRef-DOCUMENT", Name: name,
 		DocumentNamespace: namespace,
-		CreationInfo:      spdxCreation{Created: created.UTC().Format(time.RFC3339), Creators: []string{"Tool: corsarr-pluginindex"}},
+		CreationInfo:      spdxCreation{Created: created.UTC().Format(time.RFC3339), Creators: []string{"Tool: lootarr-pluginindex"}},
 		Packages: []spdxPackage{{Name: name, SPDXID: "SPDXRef-Module", DownloadLocation: "NOASSERTION",
 			Checksums: []spdxChecksum{{Algorithm: "SHA256", Value: hex.EncodeToString(sum[:])}}}},
 		Relationships: []spdxRelation{{Element: "SPDXRef-DOCUMENT", Type: "DESCRIBES", Related: "SPDXRef-Module"}},

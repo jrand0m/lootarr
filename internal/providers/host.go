@@ -11,8 +11,8 @@ import (
 	"encoding/json"
 	"slices"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // ModelVersion is the version of the host model's shape.
@@ -29,7 +29,7 @@ var valueKinds = []decide.ConditionKind{decide.CondSource, decide.CondResolution
 // regexKinds are the pattern condition kinds a provider may use.
 var regexKinds = []decide.ConditionKind{decide.CondTitle}
 
-// HostModel describes what this corsarr supports, for the generate request.
+// HostModel describes what this lootarr supports, for the generate request.
 func HostModel() abi.HostModel {
 	conds := map[string][]string{}
 	for _, k := range valueKinds {
@@ -50,7 +50,7 @@ func HostModel() abi.HostModel {
 	return abi.HostModel{Model: ModelVersion, Conditions: conds, Qualities: qs, SizeUnit: "MB/min", Limits: Limits}
 }
 
-// HostHash fingerprints a host model; a corsarr upgrade that changes the
+// HostHash fingerprints a host model; a lootarr upgrade that changes the
 // model changes the hash.
 func HostHash(h abi.HostModel) string { return hashJSON(h) }
 

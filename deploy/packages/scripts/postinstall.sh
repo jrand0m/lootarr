@@ -5,16 +5,16 @@ set -e
 
 if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
   systemctl daemon-reload || true
-  if systemctl is-active --quiet corsarr; then
-    systemctl restart corsarr || true
+  if systemctl is-active --quiet lootarr; then
+    systemctl restart lootarr || true
   else
-    echo "corsarr installed. Start it with: systemctl enable --now corsarr"
+    echo "lootarr installed. Start it with: systemctl enable --now lootarr"
   fi
 elif command -v rc-service >/dev/null 2>&1; then
-  if rc-service corsarr status >/dev/null 2>&1; then
-    rc-service corsarr restart || true
+  if rc-service lootarr status >/dev/null 2>&1; then
+    rc-service lootarr restart || true
   else
-    echo "corsarr installed. Start it with: rc-update add corsarr && rc-service corsarr start"
+    echo "lootarr installed. Start it with: rc-update add lootarr && rc-service lootarr start"
   fi
 fi
-echo "Config: /etc/corsarr/corsarr.yml  Data: /var/lib/corsarr  Web UI: http://localhost:8090"
+echo "Config: /etc/lootarr/lootarr.yml  Data: /var/lib/lootarr  Web UI: http://localhost:8090"

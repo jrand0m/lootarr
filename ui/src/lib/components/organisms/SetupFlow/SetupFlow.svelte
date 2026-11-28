@@ -163,7 +163,7 @@
         </Field>
       {:else}
         <TextField label="Username" bind:value={username} autocomplete="username" disabled={disabled || phase === 'submitting'} />
-        <Field label="Password" help="Used once to get a session. corsarr does not store it.">
+        <Field label="Password" help="Used once to get a session. lootarr does not store it.">
           {#snippet children(c)}
             <TextInput id={c.id} aria-describedby={c.describedby} type="password" bind:value={password} autocomplete="current-password" disabled={disabled || phase === 'submitting'} />
           {/snippet}

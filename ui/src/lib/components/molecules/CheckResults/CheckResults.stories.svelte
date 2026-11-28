@@ -9,7 +9,7 @@
     { id: 'reach', name: 'Reach 10.0.0.20:8080', status: 'pass', ms: 38 },
     { id: 'auth', name: 'Sign in', status: 'pass', ms: 120 },
     { id: 'version', name: 'qBittorrent version', status: 'warn', detail: '4.3.9 works, but 4.5 or later keeps categories on restart.', ms: 12 },
-    { id: 'path', name: 'Save path reachable from corsarr', status: 'fail', detail: '/downloads is not mounted in the corsarr container.', href: '#path-mapping', hrefLabel: 'Add a path mapping', ms: 4 },
+    { id: 'path', name: 'Save path reachable from lootarr', status: 'fail', detail: '/downloads is not mounted in the lootarr container.', href: '#path-mapping', hrefLabel: 'Add a path mapping', ms: 4 },
     { id: 'cat', name: 'Category exists', status: 'skipped', detail: 'Needs a reachable save path.' },
   ];
   const running: CheckResult[] = checks.map((c, i) => ({ ...c, status: i < 2 ? 'pass' : i === 2 ? 'running' : 'pending', detail: undefined, href: undefined, ms: i < 2 ? c.ms : undefined }));

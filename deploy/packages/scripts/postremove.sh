@@ -1,5 +1,5 @@
 #!/bin/sh
-# Data in /var/lib/corsarr and the corsarr user are kept; remove them by hand if wanted.
+# Data in /var/lib/lootarr and the lootarr user are kept; remove them by hand if wanted.
 set -e
 
 if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then

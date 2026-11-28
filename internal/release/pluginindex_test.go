@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/catalogue"
-	"github.com/jrand0m/corsarr/internal/wasm/wasmtest"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/catalogue"
+	"github.com/jrand0m/lootarr/internal/wasm/wasmtest"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 func moduleFile(t *testing.T, id, version string, mutate ...func(*abi.Manifest)) ModuleFile {
@@ -43,7 +43,7 @@ func TestBuildIndex(t *testing.T) {
 		t.Fatalf("%+v", idx)
 	}
 	a := idx.Plugins[0]
-	if a.ID != "alpha" || a.URL != "alpha-1.0.0.wasm" || a.MinCorsarr != "1.4.0" || a.Kind != "downloader" ||
+	if a.ID != "alpha" || a.URL != "alpha-1.0.0.wasm" || a.MinLootarr != "1.4.0" || a.Kind != "downloader" ||
 		a.ABIVersion != 1 || len(a.SHA256) != 64 || a.Size == 0 || a.License != "MIT" || a.Permissions.HTTP.Hosts[0] != "*.example.org" {
 		t.Errorf("%+v", a)
 	}
@@ -63,7 +63,7 @@ func TestBuildIndexRefuses(t *testing.T) {
 		t.Error("minimum version with a v accepted")
 	}
 	dev, err := BuildIndex("v1.4.0-3-gabc-dirty", "", sourceDate, nil)
-	if err != nil || strings.Contains(string(dev), "minCorsarr") || !strings.Contains(string(dev), `"plugins": []`) {
+	if err != nil || strings.Contains(string(dev), "minLootarr") || !strings.Contains(string(dev), `"plugins": []`) {
 		t.Errorf("dev build: %s %v", dev, err)
 	}
 	renamed := moduleFile(t, "alpha", "1.0.0")
@@ -152,7 +152,7 @@ func TestKeyParsing(t *testing.T) {
 	}
 }
 
-func TestReleaseIndexIsWhatCorsarrReads(t *testing.T) {
+func TestReleaseIndexIsWhatLootarrReads(t *testing.T) {
 	pub, key, _ := ed25519.GenerateKey(rand.Reader)
 	b, err := BuildIndex("v1.4.0", "1.4.0", sourceDate, []ModuleFile{moduleFile(t, "alpha", "1.0.0")})
 	if err != nil {

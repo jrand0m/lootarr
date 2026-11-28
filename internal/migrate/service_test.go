@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 var day = time.Date(2026, 11, 1, 20, 0, 0, 0, time.UTC)
@@ -107,7 +107,7 @@ func TestPlanOutcomesPerObject(t *testing.T) {
 		"sonarr:download:aaaa": OutCreate, "sonarr:download:bbbb": OutGone,
 		"sonarr:blocklist:9": OutCreate, "sonarr:history:70": OutCreate, "sonarr:history:71": OutSkip,
 		"radarr:movie:1": OutCreate, "radarr:moviefile:31": OutCreate, "radarr:movie:2": OutCreate,
-		"corsarr:mode:tv": OutCreate, "corsarr:mode:movie": OutCreate, "corsarr:rules:all": OutCreate,
+		"lootarr:mode:tv": OutCreate, "lootarr:mode:movie": OutCreate, "lootarr:rules:all": OutCreate,
 	}
 	for id, out := range want {
 		if e := entry(t, rep, id); e.Outcome != out {
@@ -191,7 +191,7 @@ func TestReapplyConvergesWithoutWrites(t *testing.T) {
 	}
 }
 
-func TestSourceChangeUpdatesAndCorsarrEditConflicts(t *testing.T) {
+func TestSourceChangeUpdatesAndLootarrEditConflicts(t *testing.T) {
 	r := newRig(t)
 	r.apply()
 	ctx := context.Background()
@@ -225,7 +225,7 @@ func TestExistingItemAndOwnerChoicesAreKept(t *testing.T) {
 	if e := entry(t, rep, "radarr:movie:1"); e.Outcome != OutConflict {
 		t.Fatalf("%+v", e)
 	}
-	if e := entry(t, rep, "corsarr:mode:tv"); e.Outcome != OutUnchanged {
+	if e := entry(t, rep, "lootarr:mode:tv"); e.Outcome != OutUnchanged {
 		t.Fatalf("%+v", e)
 	}
 }
@@ -306,7 +306,7 @@ func TestReportNeverCarriesSecrets(t *testing.T) {
 			t.Fatal("API key in a report")
 		}
 	}
-	if !strings.Contains(rep.Config, "${env:CORSARR_SECRET_DOWNLOADCLIENTS_QBITTORRENT_PASSWORD}") || strings.Contains(rep.Config, "****") {
+	if !strings.Contains(rep.Config, "${env:LOOTARR_SECRET_DOWNLOADCLIENTS_QBITTORRENT_PASSWORD}") || strings.Contains(rep.Config, "****") {
 		t.Fatalf("config snippet:\n%s", rep.Config)
 	}
 }

@@ -1,9 +1,9 @@
 // Package legacy is the compatibility API under /legacy/<app>: the subset of
 // the Sonarr, Radarr, Lidarr and Prowlarr HTTP APIs that request managers
 // (Jellyseerr, Overseerr) and dashboards (Homepage) use, so they can talk to
-// corsarr unchanged. Each app is off until legacy.<app>.enabled is set; a
+// lootarr unchanged. Each app is off until legacy.<app>.enabled is set; a
 // disabled app answers 404 like any unknown path. Requests authenticate with
-// the corsarr API key (X-Api-Key header or apikey query).
+// the lootarr API key (X-Api-Key header or apikey query).
 //
 // The package only translates: every read and write goes through the TV,
 // movie, music, queue and indexer services the native API uses, so adding a
@@ -21,16 +21,16 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/indexers"
-	"github.com/jrand0m/corsarr/internal/movies"
-	"github.com/jrand0m/corsarr/internal/musicauto"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/store"
-	"github.com/jrand0m/corsarr/internal/tv"
-	"github.com/jrand0m/corsarr/internal/tvauto"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/indexers"
+	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/musicauto"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/tvauto"
 )
 
 // TV is the tv module surface the Sonarr shim uses (tv.Service).

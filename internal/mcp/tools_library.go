@@ -7,17 +7,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/store"
-	"github.com/jrand0m/corsarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/tv"
 )
 
 // libraryTools read the library and system state and run its commands.
 func (s *Service) libraryTools() []Tool {
 	return []Tool{
-		{Name: "search_library", Title: "Search the library", Description: "Find movies, series and artists corsarr already has by title or name.",
+		{Name: "search_library", Title: "Search the library", Description: "Find movies, series and artists lootarr already has by title or name.",
 			Input: object(withPaging(map[string]schema{"query": str("Part of a title or name; empty lists everything."),
 				"kind": kindEnum("Limit to one kind.")})), Run: bind(s.searchLibrary)},
 		{Name: "get_item", Title: "Get an item", Description: "One library item in detail: a movie with its files, a series with seasons " +
@@ -25,7 +25,7 @@ func (s *Service) libraryTools() []Tool {
 			Input: object(map[string]schema{"kind": kindEnum("Media kind."), "id": integer("Library id: movie, series or artist."),
 				"albumId": integer("Music: an album's library id instead of id."), "season": integer("TV: list this season's episodes.")}, "kind"),
 			Run: bind(s.getItem)},
-		{Name: "list_wanted", Title: "List wanted", Description: "What corsarr is still looking for: missing items or ones below their quality cutoff.",
+		{Name: "list_wanted", Title: "List wanted", Description: "What lootarr is still looking for: missing items or ones below their quality cutoff.",
 			Input: object(withPaging(map[string]schema{"kind": kindEnum("Media kind."),
 				"reason": enum("missing (default) or cutoff_unmet.", "missing", "cutoff_unmet")}), "kind"), Run: bind(s.listWanted)},
 		{Name: "get_calendar", Title: "Calendar", Description: "Episodes airing and movies releasing in a date window (default: today and the next 7 days).",

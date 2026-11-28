@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Prompt is a ready-made request a person can pick in their assistant; the
@@ -90,7 +90,7 @@ func (s *Service) getPrompt(ctx context.Context, sess *Session, params json.RawM
 func (s *Service) weeklyDigest(ctx context.Context, _ map[string]string) (string, error) {
 	now := s.d.Now().UTC()
 	var b strings.Builder
-	b.WriteString("Write a short weekly digest of my corsarr media library: what was added and downloaded in the last 7 days, " +
+	b.WriteString("Write a short weekly digest of my lootarr media library: what was added and downloaded in the last 7 days, " +
 		"what is downloading now, what is still missing, what airs or releases in the next 7 days and anything unhealthy. " +
 		"Group it by media kind and keep it brief. Use get_history, get_queue, list_wanted and get_calendar for details.\n\n")
 	week := s.recentHistory(ctx, now.Add(-7*24*time.Hour))

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # check=skip=FromPlatformFlagConstDisallowed
-# Reproducible build of corsarr: the release archives (target "archives") and
+# Reproducible build of lootarr: the release archives (target "archives") and
 # the multi-arch runtime image (default target). Every input is pinned: base
 # images by digest, Node and Go by version, dependencies by lockfile and go.sum.
 # The UI is built once and Go cross-compiles on the build machine, so no
@@ -57,7 +57,7 @@ ARG COMMIT=
 ARG TAG=
 ARG DIRTY=false
 ARG SOURCE_DATE_EPOCH=0
-RUN scripts/gobuild.sh "$TARGETOS" "$TARGETARCH" /corsarr
+RUN scripts/gobuild.sh "$TARGETOS" "$TARGETARCH" /lootarr
 
 # The six release archives, Linux packages (.deb, .rpm, .apk for amd64 and
 # arm64; release versions only), the plugin modules (<id>-<version>.wasm, one
@@ -70,7 +70,7 @@ ARG DIRTY=false
 ARG SOURCE_DATE_EPOCH=0
 COPY --from=tools /go/bin/nfpm /usr/local/bin/nfpm
 COPY README.md LICENSE ./
-COPY deploy/corsarr.example.yml deploy/
+COPY deploy/lootarr.example.yml deploy/
 COPY deploy/systemd/ deploy/systemd/
 COPY deploy/packages/ deploy/packages/
 # file modes and times from the checkout depend on the umask and the clock;
@@ -81,15 +81,15 @@ RUN find README.md LICENSE deploy -type d -exec chmod 0755 {} + \
  && go build -o /usr/local/bin/repro ./scripts/repro \
  && mkdir -p /dist \
  && for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do \
-      os=${t%/*} arch=${t#*/} name="corsarr-${t%/*}-${t#*/}" ext= fmt=tar.gz; \
+      os=${t%/*} arch=${t#*/} name="lootarr-${t%/*}-${t#*/}" ext= fmt=tar.gz; \
       [ "$os" = windows ] && ext=.exe fmt=zip; \
-      mkdir -p "/stage/$name" && cp README.md LICENSE deploy/corsarr.example.yml "/stage/$name/" \
-      && scripts/gobuild.sh "$os" "$arch" "/stage/$name/corsarr$ext" \
+      mkdir -p "/stage/$name" && cp README.md LICENSE deploy/lootarr.example.yml "/stage/$name/" \
+      && scripts/gobuild.sh "$os" "$arch" "/stage/$name/lootarr$ext" \
       && repro pack "/stage/$name" "/dist/$name.$fmt" || exit 1; \
     done \
  && case "$VERSION" in v[0-9]*) \
       for arch in amd64 arm64; do \
-        install -D -m 0755 "/stage/corsarr-linux-$arch/corsarr" dist/package/corsarr \
+        install -D -m 0755 "/stage/lootarr-linux-$arch/lootarr" dist/package/lootarr \
         && for p in deb rpm apk; do \
              VERSION="${VERSION#v}" ARCH=$arch nfpm package --config deploy/packages/nfpm.yaml --packager $p --target /dist/ || exit 1; \
            done; \
@@ -98,9 +98,9 @@ RUN find README.md LICENSE deploy -type d -exec chmod 0755 {} + \
  && scripts/plugins.sh build /stage/plugins all \
  && cp /stage/plugins/*.wasm /dist/ \
  && min= && case "$TAG" in v[0-9]*) min=${TAG#v} ;; esac \
- && go run ./scripts/pluginindex build -release "$VERSION" -min-corsarr "$min" -epoch "$SOURCE_DATE_EPOCH" \
+ && go run ./scripts/pluginindex build -release "$VERSION" -min-lootarr "$min" -epoch "$SOURCE_DATE_EPOCH" \
       -o /dist/plugins-index.json /dist/*.wasm \
- && cd /dist && sha256sum corsarr[-_]* *.wasm plugins-index.json > SHA256SUMS
+ && cd /dist && sha256sum lootarr[-_]* *.wasm plugins-index.json > SHA256SUMS
 
 FROM scratch AS archives
 COPY --from=pack /dist/ /
@@ -122,16 +122,16 @@ FROM scratch
 ARG VERSION=dev
 ARG COMMIT=
 COPY --from=rootfs /rootfs/ /
-COPY --from=bin /corsarr /corsarr
-LABEL org.opencontainers.image.source="https://github.com/jrand0m/corsarr" \
+COPY --from=bin /lootarr /lootarr
+LABEL org.opencontainers.image.source="https://github.com/jrand0m/lootarr" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${COMMIT}"
 # Defaults: data.dir=/data, server.address=:8090; configure with
-# /etc/corsarr/corsarr.yml, --args or CORSARR_* environment variables.
+# /etc/lootarr/lootarr.yml, --args or LOOTARR_* environment variables.
 ENV GOMEMLIMIT=96MiB GOGC=50
-HEALTHCHECK --interval=30s --timeout=5s CMD ["/corsarr", "healthcheck"]
+HEALTHCHECK --interval=30s --timeout=5s CMD ["/lootarr", "healthcheck"]
 VOLUME ["/data"]
 EXPOSE 8090
 USER 65532:65532
-ENTRYPOINT ["/corsarr"]
+ENTRYPOINT ["/lootarr"]

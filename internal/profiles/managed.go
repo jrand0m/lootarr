@@ -9,8 +9,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Formats and profiles a profile-provider module maintains: they carry the

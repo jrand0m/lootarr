@@ -3,8 +3,8 @@ package config
 import (
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Config-as-code for custom formats and quality profiles: two live

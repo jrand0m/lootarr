@@ -1,7 +1,7 @@
 // Theme preference: "system" follows the OS (color-scheme: light dark); "light"/"dark" pin it
 // via <html data-theme>. Persisted per browser; storage failures fall back to system.
 export type ThemePreference = 'system' | 'light' | 'dark';
-const KEY = 'corsarr.theme';
+const KEY = 'lootarr.theme';
 
 export function readTheme(): ThemePreference {
   try {

@@ -36,7 +36,7 @@
 {/snippet}
 
 <Shell path="/system/tasks">
-  <ListPage title="Tasks" description="Background work corsarr runs on a schedule" {rows} {columns} rowKey={(r) => r.id} {cell} noun="task"
+  <ListPage title="Tasks" description="Background work lootarr runs on a schedule" {rows} {columns} rowKey={(r) => r.id} {cell} noun="task"
     rowActions={(r) => r.result === 'running'
       ? [{ id: 'cancel', label: 'Cancel', icon: 'x' }]
       : [{ id: 'run', label: 'Run now', icon: 'play' }, { id: 'interval', label: 'Change interval…', icon: 'clock' }]} />

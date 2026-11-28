@@ -1,4 +1,4 @@
-<!-- Activity › Blocklist: releases corsarr will not grab again; lift a block with undo in the toast. -->
+<!-- Activity › Blocklist: releases lootarr will not grab again; lift a block with undo in the toast. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import ListPage from '../../../lib/components/templates/ListPage/ListPage.svelte';
@@ -68,7 +68,7 @@
     all = all.filter((r) => !done.includes(r));
     toasts.push({
       message: done.length === 1 ? `Lifted the block on ${done[0].release.title}` : `Lifted ${done.length} blocks`,
-      detail: 'corsarr may grab these releases again.', tone: 'ok',
+      detail: 'lootarr may grab these releases again.', tone: 'ok',
       onundo: async () => {
         for (const e of done) {
           await api.post('blocklist', { movieId: e.item.id, release: e.release, reason: e.reason }).catch((err) =>
@@ -95,7 +95,7 @@
   {:else}{c.value?.(r)}{/if}
 {/snippet}
 
-<ListPage title="Blocklist" description={all.length ? `${all.length}${cursor ? '+' : ''} ${all.length === 1 && !cursor ? 'release' : 'releases'} corsarr will not grab again` : undefined} {facets} bind:filter bind:selected syncUrl
+<ListPage title="Blocklist" description={all.length ? `${all.length}${cursor ? '+' : ''} ${all.length === 1 && !cursor ? 'release' : 'releases'} lootarr will not grab again` : undefined} {facets} bind:filter bind:selected syncUrl
   searchLabel="Filter blocklist" placeholder="Filter by release or item" {rows} {columns} rowKey={(r) => String(r.id)} {cell} selectable noun="release"
   loading={first.loading && !first.data} error={first.error?.message} errorCode={first.error?.label} onretry={first.retry} hasMore={!!cursor} {loadingMore} onloadmore={more}
   rowActions={(r) => [{ id: 'lift', label: 'Lift block', icon: 'unlock' }, ...(r.item.kind === 'movie' ? [{ id: 'item', label: 'Open item', icon: 'arrow-right' as const }] : [])]}

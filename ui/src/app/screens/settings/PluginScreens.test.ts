@@ -7,12 +7,12 @@ import { catalogue, catalogueFailed, catalogueStale, harbourEnvExport, harbourMo
 import { parseEnvExport } from '../../model';
 import { changeError, instanceViews, lockOf, permissionSummary } from './plugin-modules';
 
-const fileSource = { kind: 'file', path: '/config/corsarr.yml' };
+const fileSource = { kind: 'file', path: '/config/lootarr.yml' };
 
 describe('plugin module helpers', () => {
   it('finds the lock and words refusals and permissions', () => {
     expect(lockOf(policyOpen, fileSource)).toBeUndefined();
-    expect(lockOf(policyLocked, fileSource)).toEqual({ key: 'plugins.uiInstall', kind: 'file', file: '/config/corsarr.yml' });
+    expect(lockOf(policyLocked, fileSource)).toEqual({ key: 'plugins.uiInstall', kind: 'file', file: '/config/lootarr.yml' });
     expect(changeError('catalogue_changed', 'x')).toContain('confirm again');
     expect(changeError('verify_failed', 'sha256 mismatch')).toBe('The file did not pass the checks: sha256 mismatch');
     expect(permissionSummary({ http: { hosts: ['a', 'b'] }, secrets: ['k'] })).toBe('2 hosts · 1 secret');
@@ -22,7 +22,7 @@ describe('plugin module helpers', () => {
   it('reads instance values and secret references from the config export', () => {
     const [v] = instanceViews(harbourModule, parseEnvExport(harbourEnvExport).instances);
     expect(v.values).toMatchObject({ url: 'http://10.0.0.20:8080', username: 'media', slots: '6', timeout: '1m', trackers: ['udp://tracker.example:1337'], paths: { downloads: '/data/downloads' } });
-    expect(v.meta.apiKey).toEqual({ managed: 'downloadClients.upstairs.apiKey', isSet: true, ref: '${env:CORSARR_SECRET_DOWNLOADCLIENTS_UPSTAIRS_APIKEY}' });
+    expect(v.meta.apiKey).toEqual({ managed: 'downloadClients.upstairs.apiKey', isSet: true, ref: '${env:LOOTARR_SECRET_DOWNLOADCLIENTS_UPSTAIRS_APIKEY}' });
   });
 });
 
@@ -38,7 +38,7 @@ describe('PluginModulesView', () => {
   it('shows the lock with its source', () => {
     const { container } = render(PluginModulesView, { modules, policy: policyLocked, source: fileSource });
     expect(container.textContent).toContain('Module changes are off');
-    expect(container.querySelector('[title*="plugins.uiInstall"]')!.getAttribute('title')).toContain('/config/corsarr.yml');
+    expect(container.querySelector('[title*="plugins.uiInstall"]')!.getAttribute('title')).toContain('/config/lootarr.yml');
   });
 });
 
@@ -48,7 +48,7 @@ describe('PluginModuleView', () => {
   it('shows the manifest as text with the homepage unlinked', () => {
     const { container } = render(PluginModuleView, { id: 'harbourdl', module: harbourModule, instances, policy: policyOpen });
     expect(container.textContent).toContain('Works with Harbour 2.0 and later ✅');
-    expect(container.textContent).toContain('https://harbour.example/corsarr');
+    expect(container.textContent).toContain('https://harbour.example/lootarr');
     expect(container.querySelector('a[href*="harbour.example"]')).toBeNull();
     expect(container.textContent).toContain('May contact the host in the Address setting');
   });
@@ -72,7 +72,7 @@ describe('PluginModuleView', () => {
     await fireEvent.input(within(draft).getByLabelText(/^API key/), { target: { value: 'sk-secret' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Check and show YAML' }));
     await waitFor(() => expect(onvalidate).toHaveBeenCalledWith(expect.objectContaining({ url: 'http://10.0.0.30:8080', apiKey: 'sk-secret' })));
-    await waitFor(() => expect(container.textContent).toContain('CORSARR_SECRET_DOWNLOADCLIENTS_CELLAR_APIKEY'));
+    await waitFor(() => expect(container.textContent).toContain('LOOTARR_SECRET_DOWNLOADCLIENTS_CELLAR_APIKEY'));
     expect(container.textContent).toContain('downloadClients:');
     expect(container.textContent).not.toContain('sk-secret');
   });
@@ -101,7 +101,7 @@ describe('PluginCatalogueView', () => {
     for (const label of ['Available', 'Update available', 'Update needs approval', 'Installed', 'Newer installed', 'Incompatible']) {
       expect(container.textContent).toContain(label);
     }
-    expect(container.textContent).toContain('needs corsarr ≥ 1.5.0');
+    expect(container.textContent).toContain('needs lootarr ≥ 1.5.0');
     expect(container.querySelector('a[href*="dock.example"]')).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Install' }));
     const dialog = await screen.findByRole('dialog');

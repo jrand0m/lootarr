@@ -7,9 +7,10 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/naming"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/naming"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // configDoc collects the config-managed objects a migration found, written
@@ -45,7 +46,7 @@ func (c *configDoc) root(path string, k domain.MediaKind) {
 // secretEnv names the variable a secret field reads, in the config's own
 // convention for secret references.
 func (c *configDoc) secretEnv(section, key, field string) string {
-	name := "CORSARR_SECRET_" + strings.ToUpper(section+"_"+key+"_"+field)
+	name := config.SecretEnv(section, key, field)
 	c.env = append(c.env, name)
 	return name
 }

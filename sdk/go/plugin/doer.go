@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // DefaultMaxResponse caps a response body read through Doer when MaxBytes is

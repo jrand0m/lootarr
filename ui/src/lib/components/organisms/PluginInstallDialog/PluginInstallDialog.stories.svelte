@@ -8,7 +8,7 @@
   const dock = catalogue.offers![0];
   const quay = catalogue.offers![2];
   const labels = { url: 'Address', token: 'Access token' };
-  const lock = { key: 'plugins.uiInstall', kind: 'file', file: '/config/corsarr.yml' };
+  const lock = { key: 'plugins.uiInstall', kind: 'file', file: '/config/lootarr.yml' };
   const usedBy = [
     { section: 'downloadClients', key: 'upstairs', name: 'Upstairs box', enabled: true },
     { section: 'downloadClients', key: 'cellar', name: 'Cellar', enabled: false },

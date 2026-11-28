@@ -36,7 +36,7 @@
     banner?: Snippet;
     /** Managed by config: `true` or the source key ("indexers.dock_feeds"). */
     managed?: boolean | string;
-    /** Where in the config file: "corsarr.yaml, line 42". */
+    /** Where in the config file: "lootarr.yaml, line 42". */
     managedSource?: string;
     /** Buttons on the managed banner ("Copy as YAML"). */
     managedActions?: Snippet;
@@ -97,7 +97,7 @@
     {#if managed}
       <Banner preset="managed">
         Set in the config file{typeof managed === 'string' ? ' under ' : ''}{#if typeof managed === 'string'}<code>{managed}</code>{/if}{managedSource ? ` (${managedSource})` : ''}.
-        Change it there; corsarr applies the file on save.
+        Change it there; lootarr applies the file on save.
         {#snippet actions()}{#if managedActions}{@render managedActions()}{/if}{/snippet}
       </Banner>
     {/if}

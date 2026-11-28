@@ -16,7 +16,7 @@ func TestMCPDefaultsAndFileValues(t *testing.T) {
 		m.AllowedOrigins[0] != "http://localhost:6274" {
 		t.Fatalf("%+v", m)
 	}
-	for _, bad := range []string{"CORSARR_MCP_SCOPE=admin", "CORSARR_MCP_RATELIMIT=-1"} {
+	for _, bad := range []string{"LOOTARR_MCP_SCOPE=admin", "LOOTARR_MCP_RATELIMIT=-1"} {
 		if _, err := Load(inputs(nil, []string{bad}, nil), testRegistry(t)); err == nil {
 			t.Errorf("%s accepted", bad)
 		}

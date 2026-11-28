@@ -4,8 +4,8 @@ import (
 	"encoding/xml"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // parsedCaps is the Torznab capabilities document parsed once at the boundary.

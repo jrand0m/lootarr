@@ -14,7 +14,7 @@
   interface Props {
     open?: boolean;
     title: string;
-    /** Line under the title: "qBittorrent · tv-corsarr". */
+    /** Line under the title: "qBittorrent · tv-lootarr". */
     subtitle?: string;
     size?: 'sm' | 'md' | 'lg';
     closeLabel?: string;

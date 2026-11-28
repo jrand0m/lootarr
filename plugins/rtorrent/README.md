@@ -2,7 +2,7 @@
 
 A download-client module for [rTorrent](https://github.com/rakshasa/rtorrent) over XML-RPC on
 HTTP: the `/RPC2` endpoint that ruTorrent, Flood or a reverse proxy in front of rTorrent's SCGI
-socket provides. It is published with every corsarr release as `rtorrent-<version>.wasm`;
+socket provides. It is published with every lootarr release as `rtorrent-<version>.wasm`;
 `just build plugins rtorrent` builds the same file.
 
 Modules have no raw sockets, so an SCGI port or socket cannot be used directly. Expose it over
@@ -20,7 +20,7 @@ location /RPC2 {
 ## Install
 
 ```sh
-corsarr plugin load rtorrent-1.0.0.wasm
+lootarr plugin load rtorrent-1.1.0.wasm
 ```
 
 ```yaml
@@ -28,7 +28,7 @@ downloadClients:
   rt:
     type: rtorrent
     url: https://seedbox.example/RPC2
-    username: corsarr
+    username: lootarr
     password: ${env:RTORRENT_PASSWORD}
     pathMap:
       /home/rt/downloads: /mnt/media/downloads
@@ -40,9 +40,9 @@ downloadClients:
 | --- | --- | --- |
 | `url` | text, required | The XML-RPC endpoint; an address without a path gets `/RPC2`. |
 | `username`, `password` | text, secret | Basic auth of the endpoint, if any. |
-| `pathMap` | map | Folder as rTorrent sees it = the same folder as corsarr sees it. |
+| `pathMap` | map | Folder as rTorrent sees it = the same folder as lootarr sees it. |
 | `labelField` | custom1 … custom4 | The custom field holding the label (category); web front ends use `custom1`. `custom5` stays free for the front end's data-erasing flag. |
-| `timeout` | duration, 1s to 60s | How long to wait for one answer (corsarr's per-call module limit still applies). |
+| `timeout` | duration, 1s to 60s | How long to wait for one answer (lootarr's per-call module limit still applies). |
 
 ## Permissions
 
@@ -65,7 +65,7 @@ downloadClients:
 - **Priority**: rTorrent has no queue order; moves map to priorities (top = high, bottom = low,
   up and down one step), levels low, normal and high set `d.priority`, force is high.
 - **Remove**: `d.erase`. rTorrent never deletes data itself, so the module declares that removes
-  keep the data and corsarr removes without it. A remove that still asks for the data uses the
+  keep the data and lootarr removes without it. A remove that still asks for the data uses the
   front end's `erasedata` handler when the server has one, and is refused before anything is
   removed when it does not. The settings form's test button says which applies.
 - **Optional capabilities**: files, priority levels, pause all and resume all (pausing keeps
@@ -77,5 +77,5 @@ downloadClients:
 ## Tests
 
 `plugins/rtorrent/fakexmlrpc` is a recorded, stateful fake of a plain rTorrent 0.9.8 and of
-rTorrent 0.10 behind a web front end. The module's own tests run against both, and corsarr's
-test suite runs `corsarr plugin test` on the built module against both.
+rTorrent 0.10 behind a web front end. The module's own tests run against both, and lootarr's
+test suite runs `lootarr plugin test` on the built module against both.

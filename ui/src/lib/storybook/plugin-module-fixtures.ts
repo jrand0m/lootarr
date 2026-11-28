@@ -9,7 +9,7 @@ export const harbourSchema: ModuleSchema = {
     { key: 'url', type: 'string', label: 'Address', pattern: 'url-http', required: true, description: 'Where the Harbour web UI listens, with the port.', hint: 'For example http://10.0.0.20:8080' },
     { key: 'username', type: 'string', label: 'Username', maxLength: 64 },
     { key: 'apiKey', type: 'secret', label: 'API key', required: true, description: 'Settings › Remote access in Harbour 🔑' },
-    { key: 'category', type: 'string', label: 'Category', pattern: 'identifier', default: 'corsarr' },
+    { key: 'category', type: 'string', label: 'Category', pattern: 'identifier', default: 'lootarr' },
     { key: 'paused', type: 'bool', label: 'Add paused', default: false, description: 'Queue downloads without starting them.' },
     { key: 'slots', type: 'int', label: 'Parallel downloads', min: 1, max: 20, default: 4 },
     { key: 'ratio', type: 'number', label: 'Seed ratio', min: 0, max: 10, decimals: 2 },
@@ -17,10 +17,10 @@ export const harbourSchema: ModuleSchema = {
     { key: 'timeout', type: 'duration', label: 'Request timeout', minDuration: '5s', maxDuration: '5m', default: '30s' },
     { key: 'trackers', type: 'list<string>', label: 'Extra trackers', maxItems: 10 },
     { key: 'ports', type: 'list<int>', label: 'Listen ports', maxItems: 3 },
-    { key: 'paths', type: 'map<string,string>', label: 'Path mappings', maxEntries: 10, description: 'Harbour folder → corsarr folder 📁' },
+    { key: 'paths', type: 'map<string,string>', label: 'Path mappings', maxEntries: 10, description: 'Harbour folder → lootarr folder 📁' },
   ],
   groups: [
-    { title: 'Connection', description: 'How corsarr reaches Harbour.', fields: ['url', 'username', 'apiKey'] },
+    { title: 'Connection', description: 'How lootarr reaches Harbour.', fields: ['url', 'username', 'apiKey'] },
     { title: 'Downloads', fields: ['category', 'paused', 'slots', 'ratio', 'priority', 'timeout', 'trackers', 'ports', 'paths'] },
   ],
   actions: [{ id: 'test', label: 'Test connection' }, { id: 'discover', label: 'Find categories' }],
@@ -29,7 +29,7 @@ export const harbourSchema: ModuleSchema = {
 export const harbourManifest: ModuleManifest = {
   id: 'harbourdl', name: 'Harbour', version: '1.3.0', kind: 'downloader', abiVersion: 1,
   description: 'Sends downloads to a Harbour client and follows their progress.\nWorks with Harbour 2.0 and later ✅',
-  author: 'Harbour contributors', license: 'MIT', homepage: 'https://harbour.example/corsarr',
+  author: 'Harbour contributors', license: 'MIT', homepage: 'https://harbour.example/lootarr',
   permissions: { http: { hosts: ['$setting:url'] }, secrets: ['apiKey'] },
   limits: { memoryMiB: 32, callTimeoutMs: 5000, concurrency: 2 },
   settings: harbourSchema,
@@ -62,15 +62,15 @@ export const modules: ModuleInfo[] = [
 
 /** The env export the instance pages read values from. */
 export const harbourEnvExport = [
-  'CORSARR_DOWNLOADCLIENTS_UPSTAIRS_TYPE=harbourdl',
-  'CORSARR_DOWNLOADCLIENTS_UPSTAIRS_NAME=Upstairs box',
-  'CORSARR_DOWNLOADCLIENTS_UPSTAIRS_URL=http://10.0.0.20:8080',
-  'CORSARR_DOWNLOADCLIENTS_UPSTAIRS_USERNAME=media',
-  'CORSARR_DOWNLOADCLIENTS_UPSTAIRS_APIKEY=',
-  'CORSARR_DOWNLOADCLIENTS_UPSTAIRS_SLOTS=6',
-  'CORSARR_DOWNLOADCLIENTS_UPSTAIRS_TIMEOUT=1m',
-  'CORSARR_DOWNLOADCLIENTS_UPSTAIRS_TRACKERS_0=udp://tracker.example:1337',
-  'CORSARR_DOWNLOADCLIENTS_UPSTAIRS_PATHS_DOWNLOADS=/data/downloads',
+  'LOOTARR_DOWNLOADCLIENTS_UPSTAIRS_TYPE=harbourdl',
+  'LOOTARR_DOWNLOADCLIENTS_UPSTAIRS_NAME=Upstairs box',
+  'LOOTARR_DOWNLOADCLIENTS_UPSTAIRS_URL=http://10.0.0.20:8080',
+  'LOOTARR_DOWNLOADCLIENTS_UPSTAIRS_USERNAME=media',
+  'LOOTARR_DOWNLOADCLIENTS_UPSTAIRS_APIKEY=',
+  'LOOTARR_DOWNLOADCLIENTS_UPSTAIRS_SLOTS=6',
+  'LOOTARR_DOWNLOADCLIENTS_UPSTAIRS_TIMEOUT=1m',
+  'LOOTARR_DOWNLOADCLIENTS_UPSTAIRS_TRACKERS_0=udp://tracker.example:1337',
+  'LOOTARR_DOWNLOADCLIENTS_UPSTAIRS_PATHS_DOWNLOADS=/data/downloads',
 ].join('\n');
 
 const entry = (id: string, name: string, version: string, over: Partial<CatalogueEntry> = {}): CatalogueEntry => ({
@@ -91,7 +91,7 @@ export const catalogue: CatalogueView = {
     },
     { state: 'installed', installed: '2.0.0', entry: entry('pierdl', 'Pier', '2.0.0') },
     { state: 'older', installed: '3.1.0', entry: entry('wharfdl', 'Wharf', '3.0.0') },
-    { state: 'incompatible', reason: 'needs corsarr ≥ 1.5.0', entry: entry('jettydl', 'Jetty', '1.0.0', { minCorsarr: '1.5.0' }) },
+    { state: 'incompatible', reason: 'needs lootarr ≥ 1.5.0', entry: entry('jettydl', 'Jetty', '1.0.0', { minLootarr: '1.5.0' }) },
   ],
 };
 

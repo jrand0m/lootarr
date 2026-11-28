@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Patch is a single-series edit; nil fields stay. Monitor applies a

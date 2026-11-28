@@ -271,8 +271,8 @@ const sections: Record<string, string> = {
 /** The config section that holds instances of a module kind. */
 export const sectionFor = (kind: string): string => sections[kind] ?? kind;
 
-/** The env variable a secret reference names: CORSARR_SECRET_<SECTION>_<KEY>_<FIELD>. */
-export const secretVar = (section: string, key: string, field: string) => `CORSARR_SECRET_${section}_${key}_${field}`.toUpperCase();
+/** The env variable a secret reference names: LOOTARR_SECRET_<SECTION>_<KEY>_<FIELD>. */
+export const secretVar = (section: string, key: string, field: string) => `LOOTARR_SECRET_${section}_${key}_${field}`.toUpperCase();
 
 const plain = /^[A-Za-z0-9_./@-][A-Za-z0-9_ ./:@-]*$/;
 const reserved = /^(true|false|yes|no|on|off|y|n|null|~|[-+]?(\d[\d_]*)?(\.\d+)?([eE][-+]?\d+)?|0x[0-9a-fA-F]+|\.inf|\.nan)$/i;
@@ -298,7 +298,7 @@ export interface SnippetInput {
 
 /**
  * YAML for a new instance under its config section. Secret fields that were typed (or are
- * required) become `${env:CORSARR_SECRET_…}` references; the typed value never appears.
+ * required) become `${env:LOOTARR_SECRET_…}` references; the typed value never appears.
  * Values equal to the field's default are left out.
  */
 export function configSnippet(i: SnippetInput): string {

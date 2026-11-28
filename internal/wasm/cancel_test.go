@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 func TestCallerCancelIsNotAFailure(t *testing.T) {

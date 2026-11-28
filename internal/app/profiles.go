@@ -3,8 +3,8 @@ package app
 import (
 	"context"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/profiles"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/profiles"
 )
 
 // newProfiles builds the custom format and profile service and puts the

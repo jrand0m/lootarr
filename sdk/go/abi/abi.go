@@ -1,15 +1,15 @@
-// Package abi is the wire contract between corsarr and a plugin module: the
+// Package abi is the wire contract between lootarr and a plugin module: the
 // names of the imports and exports, the operation names and the JSON shapes
 // that cross the module's linear memory. Both the host and the module SDK use
 // these types, so there is exactly one definition of every message.
 //
 // Calling convention (version 1):
 //
-//   - The module exports corsarr_abi_v1 (a marker), corsarr_alloc(size) ptr,
-//     corsarr_free(ptr) and corsarr_call(opPtr, opLen, reqPtr, reqLen) i64.
-//     corsarr_call returns the module-owned response as (ptr<<32 | len); the
-//     host copies it and frees it with corsarr_free.
-//   - The host exports functions in the import module "corsarr_v1"; each
+//   - The module exports lootarr_abi_v1 (a marker), lootarr_alloc(size) ptr,
+//     lootarr_free(ptr) and lootarr_call(opPtr, opLen, reqPtr, reqLen) i64.
+//     lootarr_call returns the module-owned response as (ptr<<32 | len); the
+//     host copies it and frees it with lootarr_free.
+//   - The host exports functions in the import module "lootarr_v1"; each
 //     takes (reqPtr, reqLen) and returns the length of its JSON response,
 //     which the module then copies with take(ptr, len).
 //   - Every message is a JSON envelope: {"result": …} or {"error": {…}}.
@@ -22,17 +22,17 @@ const Version = 1
 
 // Names of the module exports.
 const (
-	ExportMarker     = "corsarr_abi_v1"
-	ExportMarkerBase = "corsarr_abi_v"
-	ExportAlloc      = "corsarr_alloc"
-	ExportFree       = "corsarr_free"
-	ExportCall       = "corsarr_call"
+	ExportMarker     = "lootarr_abi_v1"
+	ExportMarkerBase = "lootarr_abi_v"
+	ExportAlloc      = "lootarr_alloc"
+	ExportFree       = "lootarr_free"
+	ExportCall       = "lootarr_call"
 	ExportInit       = "_initialize"
 	ExportStart      = "_start"
 )
 
 // HostModule is the import module name of the host functions.
-const HostModule = "corsarr_v1"
+const HostModule = "lootarr_v1"
 
 // Host function names (imports of the module).
 const (

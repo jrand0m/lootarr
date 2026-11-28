@@ -1,4 +1,4 @@
-// Package plugin is the Go SDK for corsarr plugin modules. A module is a Go
+// Package plugin is the Go SDK for lootarr plugin modules. A module is a Go
 // main package built as a WebAssembly reactor:
 //
 //	GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o mymodule.wasm .
@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Handler answers one operation: req is the request JSON, the result is
@@ -121,7 +121,7 @@ func envelope(res any, err error) []byte {
 
 // ── errors ───────────────────────────────────────────────────────────────────
 
-// Error is a classified module error; the class tells corsarr how to treat
+// Error is a classified module error; the class tells lootarr how to treat
 // the failure (auth, unreachable, rate_limited, …).
 type Error = abi.Error
 

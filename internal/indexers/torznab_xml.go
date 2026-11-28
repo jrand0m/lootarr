@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // Torznab error codes (public protocol description).
@@ -288,7 +288,7 @@ type attr struct {
 }
 
 // ResultsDoc renders releases as a Torznab RSS document (pure); link gives
-// each release's download address through corsarr.
+// each release's download address through lootarr.
 func ResultsDoc(title string, rels []domain.Release, link func(domain.Release) string) []byte {
 	doc := rssDoc{Version: "2.0", Atom: "http://www.w3.org/2005/Atom", NS: "http://torznab.com/schemas/2015/feed", Channel: channel{Title: title}}
 	for _, r := range rels {

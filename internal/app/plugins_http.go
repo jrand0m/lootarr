@@ -4,12 +4,12 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/catalogue"
-	"github.com/jrand0m/corsarr/internal/modules"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/plugin/schema"
-	"github.com/jrand0m/corsarr/internal/wasm"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/catalogue"
+	"github.com/jrand0m/lootarr/internal/modules"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin/schema"
+	"github.com/jrand0m/lootarr/internal/wasm"
 )
 
 // Mount adds the plugin module routes.

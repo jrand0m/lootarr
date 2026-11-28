@@ -1,5 +1,5 @@
 <!--
-  MonitorToggle: whether corsarr looks for and upgrades an item. A toggle button with a
+  MonitorToggle: whether lootarr looks for and upgrades an item. A toggle button with a
   stable name ("Monitor S02E03") and aria-pressed. `pinned` freezes the item with a reason
   ("keeping the director's cut"): it cannot be toggled; with `onunpin` the button unpins it.
   `appearance="icon"` for table rows, `"labelled"` for headers and cards.
@@ -31,7 +31,7 @@
   const text: Record<MonitorState, string> = { monitored: 'Monitored', unmonitored: 'Not monitored', pinned: 'Pinned' };
   const pinned = $derived(state === 'pinned');
   const name = $derived(pinned ? (onunpin ? `Unpin ${item}` : `${item} is pinned`) : `Monitor ${item}`);
-  const tip = $derived(pinned ? `Pinned${reason ? `: ${reason}` : ''}` : state === 'monitored' ? 'Monitored: corsarr searches and upgrades it' : 'Not monitored: corsarr leaves it alone');
+  const tip = $derived(pinned ? `Pinned${reason ? `: ${reason}` : ''}` : state === 'monitored' ? 'Monitored: lootarr searches and upgrades it' : 'Not monitored: lootarr leaves it alone');
 
   function click() {
     if (pinned) { onunpin?.(); return; }

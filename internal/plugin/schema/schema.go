@@ -12,8 +12,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/plaintext"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/plaintext"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Re-exported wire types: the schema is defined once, in the ABI package.

@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 type queueSlot struct {
@@ -77,7 +77,7 @@ func jobName(p plugin.Payload) string {
 		src = []byte(p.URL)
 	}
 	sum := sha1.Sum(src)
-	return "corsarr-" + hex.EncodeToString(sum[:6])
+	return "lootarr-" + hex.EncodeToString(sum[:6])
 }
 
 // Add hands an NZB to the service and returns its job id. A job with the same

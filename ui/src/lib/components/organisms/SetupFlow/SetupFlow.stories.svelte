@@ -8,8 +8,8 @@
   const now = Date.parse('2026-11-22T14:05:00Z');
   const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const never = () => new Promise<never>(() => {});
-  const pin: SetupFlowSpec = { kind: 'pinPairing', label: 'Pair with Plex', help: 'corsarr shows a code; enter it at plex.tv/link while signed in.', fills: ['token'] };
-  const device: SetupFlowSpec = { kind: 'oauthDevice', label: 'Connect a Trakt account', help: 'Approve corsarr on Trakt with a one-time code.', fills: ['accessToken', 'refreshToken'] };
+  const pin: SetupFlowSpec = { kind: 'pinPairing', label: 'Pair with Plex', help: 'lootarr shows a code; enter it at plex.tv/link while signed in.', fills: ['token'] };
+  const device: SetupFlowSpec = { kind: 'oauthDevice', label: 'Connect a Trakt account', help: 'Approve lootarr on Trakt with a one-time code.', fills: ['accessToken', 'refreshToken'] };
   const cookie: SetupFlowSpec = { kind: 'cookiePaste', label: 'Use a browser session', fills: ['cookie'] };
   const login: SetupFlowSpec = { kind: 'loginForm', label: 'Sign in to the tracker', help: 'Trades your password for a session cookie once.', fills: ['cookie'], otp: true };
 

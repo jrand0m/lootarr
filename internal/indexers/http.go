@@ -4,8 +4,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Mount registers the indexer settings API and the outbound Torznab endpoint.

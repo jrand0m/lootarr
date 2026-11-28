@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/queue"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/queue"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 func grabOf(c *calls, kind string, id int64, release string, confirm bool, to domain.ObjectKey) (domain.Grab, automation.Decided, error) {

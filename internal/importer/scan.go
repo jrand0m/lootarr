@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/decide"
 )
 
 // Class is a file's role in a payload.

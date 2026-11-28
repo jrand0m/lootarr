@@ -3,8 +3,8 @@ package tvauto
 import (
 	"context"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // OnEvent keeps the wanted index current and runs the searches on add (when

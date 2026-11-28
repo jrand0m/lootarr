@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func TestGrabToChosenDownloader(t *testing.T) {

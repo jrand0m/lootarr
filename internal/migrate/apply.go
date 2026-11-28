@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Target is where an apply writes (the store in production).
@@ -32,8 +32,8 @@ type op interface {
 	apply(ctx context.Context, a *applier) (string, error)
 }
 
-// errNoItem says an entry's item is not in corsarr (its parent was skipped).
-var errNoItem = errors.New("the item is not in corsarr")
+// errNoItem says an entry's item is not in lootarr (its parent was skipped).
+var errNoItem = errors.New("the item is not in lootarr")
 
 // itemKey names an item by its external join key: a TMDB id (and an
 // episode's place), or an artist's and an album's MusicBrainz ids.
@@ -53,7 +53,7 @@ type applier struct {
 	albums map[string]map[string]int64
 }
 
-// resolve finds the corsarr item of a key after the library was adopted.
+// resolve finds the lootarr item of a key after the library was adopted.
 func (a *applier) resolve(ctx context.Context, k itemKey) (domain.ItemRef, error) {
 	switch k.Kind {
 	case domain.KindMovie:
@@ -197,7 +197,7 @@ func (o artistOp) apply(ctx context.Context, a *applier) (string, error) {
 	return fmt.Sprintf("music:%d", id), err
 }
 
-// originMigrated marks a grab corsarr adopted instead of sending.
+// originMigrated marks a grab lootarr adopted instead of sending.
 const originMigrated = domain.SearchOrigin("migrated")
 
 type downloadOp struct {

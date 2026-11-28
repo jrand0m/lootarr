@@ -1,6 +1,6 @@
 // Package conformance holds the reusable per-extension-point checks every
 // plugin must pass. Built-ins call them from
-// their tests; `corsarr plugin test` can reuse them.
+// their tests; `lootarr plugin test` can reuse them.
 package conformance
 
 import (
@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 var (

@@ -5,7 +5,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // TopReasons is how many rejection rules a search result keeps.

@@ -10,11 +10,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/wasm"
-	"github.com/jrand0m/corsarr/plugins/rtorrent/client"
-	"github.com/jrand0m/corsarr/plugins/rtorrent/fakexmlrpc"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugintest"
+	"github.com/jrand0m/lootarr/internal/wasm"
+	"github.com/jrand0m/lootarr/plugins/rtorrent/client"
+	"github.com/jrand0m/lootarr/plugins/rtorrent/fakexmlrpc"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugintest"
 )
 
 const (

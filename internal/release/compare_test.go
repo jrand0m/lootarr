@@ -44,12 +44,12 @@ func TestCompareArchives(t *testing.T) {
 
 func TestComparePackages(t *testing.T) {
 	a, b := t.TempDir(), t.TempDir()
-	for _, n := range []string{"corsarr_1.0.0_amd64.deb", "corsarr-1.0.0-1.x86_64.rpm", "corsarr_1.0.0_x86_64.apk", "notes.txt",
+	for _, n := range []string{"lootarr_1.0.0_amd64.deb", "lootarr-1.0.0-1.x86_64.rpm", "lootarr_1.0.0_x86_64.apk", "notes.txt",
 		"transmission-1.0.0.wasm", "plugins-index.json"} {
 		must(t, os.WriteFile(filepath.Join(a, n), []byte("same"), 0o644))
 		must(t, os.WriteFile(filepath.Join(b, n), []byte("same"), 0o644))
 	}
-	must(t, os.WriteFile(filepath.Join(b, "corsarr_1.0.0_amd64.deb"), []byte("other!"), 0o644))
+	must(t, os.WriteFile(filepath.Join(b, "lootarr_1.0.0_amd64.deb"), []byte("other!"), 0o644))
 	must(t, os.WriteFile(filepath.Join(b, "transmission-1.0.0.wasm"), []byte("changed"), 0o644))
 	got, err := CompareArchives(a, b)
 	must(t, err)

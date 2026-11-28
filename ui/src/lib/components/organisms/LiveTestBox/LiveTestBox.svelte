@@ -1,5 +1,5 @@
 <!--
-  LiveTestBox: paste a release title (or any input), see at once how corsarr reads it:
+  LiveTestBox: paste a release title (or any input), see at once how lootarr reads it:
   the fields it recognised and which it did not (parse tester), and whether each condition
   matches (custom formats, quality), with an overall verdict and score.
 

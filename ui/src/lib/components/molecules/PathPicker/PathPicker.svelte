@@ -1,6 +1,6 @@
 <!--
-  PathPicker: choose a folder corsarr can write to. Known locations (root folders,
-  download folders) show their free space and whether corsarr can reach and write them; the
+  PathPicker: choose a folder lootarr can write to. Known locations (root folders,
+  download folders) show their free space and whether lootarr can reach and write them; the
   owner picks one or types another path. Native radios, so it works by keyboard and on phones.
   With no known locations it is a plain path input.
 -->

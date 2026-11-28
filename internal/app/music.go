@@ -3,13 +3,13 @@ package app
 import (
 	"context"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/instances"
-	"github.com/jrand0m/corsarr/internal/music"
-	"github.com/jrand0m/corsarr/internal/musicauto"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/instances"
+	"github.com/jrand0m/lootarr/internal/music"
+	"github.com/jrand0m/lootarr/internal/musicauto"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/scheduler"
 )
 
 // The music media kind's wiring: the music module, its automation, their

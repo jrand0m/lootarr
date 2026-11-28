@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // Placeholders stand for parts of a key the owner chooses.
@@ -31,7 +31,7 @@ type Row struct {
 // Key is the dotted key, e.g. server.address.
 func (r Row) Key() string { return strings.Join(r.Path, ".") }
 
-// Env is the environment variable form, e.g. CORSARR_SERVER_ADDRESS.
+// Env is the environment variable form, e.g. LOOTARR_SERVER_ADDRESS.
 func (r Row) Env() string { return envPrefix + envName(r.Path) }
 
 // Flag is the command-line form, e.g. --server.address=.

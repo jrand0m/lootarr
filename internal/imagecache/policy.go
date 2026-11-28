@@ -4,7 +4,7 @@ import (
 	"math"
 	"sort"
 
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Settings are the cache's configuration.

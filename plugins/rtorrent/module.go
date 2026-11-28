@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/jrand0m/corsarr/plugins/rtorrent/client"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/plugins/rtorrent/client"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
 )
 
 // module is the rTorrent download client: the downloader core and every
@@ -70,7 +70,7 @@ func (module) Test() error {
 
 func (module) Protocols() []string { return []string{"torrent"} }
 
-// KeepsDataOnRemove declares that corsarr removes rTorrent downloads without
+// KeepsDataOnRemove declares that lootarr removes rTorrent downloads without
 // their data: rTorrent never deletes data itself, and only some servers have
 // a front end's data-erasing handler.
 func (module) KeepsDataOnRemove() bool { return true }
@@ -102,14 +102,14 @@ func (module) List(categories []string) ([]abi.Snapshot, error) {
 	return out, err
 }
 
-// queueStates fold rTorrent's states onto corsarr's queue states.
+// queueStates fold rTorrent's states onto lootarr's queue states.
 var queueStates = map[client.State]string{
 	client.StateQueued: "queued", client.StatePaused: "queued", client.StateDownloading: "downloading",
 	client.StateStalled: "stalled", client.StateSeeding: "completed", client.StateCompleted: "completed",
 	client.StateChecking: "downloading", client.StateFailed: "stalled",
 }
 
-// snapshot reports a download in corsarr's queue states. A download rTorrent
+// snapshot reports a download in lootarr's queue states. A download rTorrent
 // stopped by itself with a message is stalled with that message as the
 // reason: the cause (a full disk, a missing mount) is outside the download,
 // so it must not be blocklisted.

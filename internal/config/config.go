@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/naming"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/naming"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // maxFileSize is the size above which a config file is refused.
@@ -21,7 +21,7 @@ const maxFileSize = 5 << 20
 type Source struct {
 	Kind    SourceKind `json:"kind"`
 	Path    string     `json:"path,omitempty"`
-	Ignored []string   `json:"ignored,omitempty"` // CORSARR_* / --args ignored because a file won
+	Ignored []string   `json:"ignored,omitempty"` // LOOTARR_* / --args ignored because a file won
 }
 
 // Inputs is everything source selection may look at; cmd fills it from the
@@ -202,7 +202,7 @@ func readSource(src Source, in Inputs) (*raw, error) {
 }
 
 // Select picks the one config source in this order: explicit file → default file locations →
-// named args → CORSARR_* env → defaults.
+// named args → LOOTARR_* env → defaults.
 func Select(in Inputs) (Source, error) {
 	if p := explicitFile(in); p != "" {
 		if !in.Exists(p) {
@@ -241,21 +241,21 @@ func explicitFile(in Inputs) string {
 }
 
 func defaultFiles(in Inputs) []string {
-	dirs := []string{"/etc/corsarr"}
+	dirs := []string{"/etc/lootarr"}
 	if in.XDG != "" {
-		dirs = append(dirs, filepath.Join(in.XDG, "corsarr"))
+		dirs = append(dirs, filepath.Join(in.XDG, "lootarr"))
 	}
 	if in.Home != "" {
-		dirs = append(dirs, filepath.Join(in.Home, ".config", "corsarr"))
+		dirs = append(dirs, filepath.Join(in.Home, ".config", "lootarr"))
 	}
 	var out []string
 	for _, d := range dirs {
-		out = append(out, filepath.Join(d, "corsarr.yml"), filepath.Join(d, "corsarr.yaml"))
+		out = append(out, filepath.Join(d, "lootarr.yml"), filepath.Join(d, "lootarr.yaml"))
 	}
-	return append(out, "corsarr.yml", "corsarr.yaml")
+	return append(out, "lootarr.yml", "lootarr.yaml")
 }
 
-// ignoredKeys names CORSARR_* env keys and --args a file source ignores,
+// ignoredKeys names LOOTARR_* env keys and --args a file source ignores,
 // minus variables the file references through ${env:…}.
 func ignoredKeys(in Inputs, r *raw) []string {
 	refs := map[string]bool{}

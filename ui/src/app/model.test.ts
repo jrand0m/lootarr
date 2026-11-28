@@ -145,7 +145,7 @@ describe('events', () => {
   it('names who acted', () => {
     expect(actorLabel('user')).toBe('You');
     expect(actorLabel('automation')).toBe('Automation');
-    expect(actorLabel('system')).toBe('corsarr');
+    expect(actorLabel('system')).toBe('lootarr');
     expect(actorLabel('plugin:harbourdl')).toBe('Plugin harbourdl');
     expect(actorLabel('import:radarr')).toBe('Imported from radarr');
     expect(actorLabel('rule:7')).toBe('Rule');
@@ -161,59 +161,66 @@ describe('events', () => {
 describe('parseEnvExport', () => {
   it('reads list and map entries after a plain base value of the same field', () => {
     const v = parseEnvExport([
-      'CORSARR_NOTIFICATIONS_NTFY_TYPE=ntfy', 'CORSARR_NOTIFICATIONS_NTFY_URLS=x', 'CORSARR_NOTIFICATIONS_NTFY_URLS_0=ntfy://a',
-      'CORSARR_DOWNLOADCLIENTS_QBIT_TYPE=qbittorrent', 'CORSARR_DOWNLOADCLIENTS_QBIT_CATEGORIES=x', 'CORSARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_MOVIE=movies',
+      'LOOTARR_NOTIFICATIONS_NTFY_TYPE=ntfy', 'LOOTARR_NOTIFICATIONS_NTFY_URLS=x', 'LOOTARR_NOTIFICATIONS_NTFY_URLS_0=ntfy://a',
+      'LOOTARR_DOWNLOADCLIENTS_QBIT_TYPE=qbittorrent', 'LOOTARR_DOWNLOADCLIENTS_QBIT_CATEGORIES=x', 'LOOTARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_MOVIE=movies',
     ].join('\n'));
     expect(v.instances.find((i) => i.key === 'ntfy')!.values.urls).toEqual(['ntfy://a']);
     expect(v.instances.find((i) => i.key === 'qbit')!.values.categories).toEqual({ movie: 'movies' });
-    const mixed = parseEnvExport(['CORSARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_0=a', 'CORSARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_TV=tv'].join('\n'));
+    const mixed = parseEnvExport(['LOOTARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_0=a', 'LOOTARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_TV=tv'].join('\n'));
     expect(mixed.instances[0].values.categories).toEqual({ tv: 'tv' });
   });
   it('reads kinds, root folders, instances and secret references', () => {
     const v = parseEnvExport([
-      '# comment', 'CORSARR_SERVER_ADDRESS=127.0.0.1:8090', 'CORSARR_MEDIAKINDS_MUSIC_MODE=shadow', 'CORSARR_MEDIAKINDS_BOOK_MODE=disabled',
-      'CORSARR_ROOTFOLDERS_0_PATH=/data/movies', 'CORSARR_ROOTFOLDERS_0_KIND=movie',
-      'CORSARR_INDEXERS_KNABEN_TYPE=torznab', 'CORSARR_INDEXERS_KNABEN_NAME=Knaben', 'CORSARR_INDEXERS_KNABEN_URL=http://x/api',
-      'CORSARR_INDEXERS_KNABEN_APIKEY=', 'CORSARR_INDEXERS_KNABEN_PRIORITY=10',
-      'CORSARR_NOTIFICATIONS_NTFY_URLS_0=ntfy://a', 'CORSARR_NOTIFICATIONS_NTFY_URLS_1=ntfy://b',
-      'CORSARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_MOVIE=movies',
+      '# comment', 'LOOTARR_SERVER_ADDRESS=127.0.0.1:8090', 'LOOTARR_MEDIAKINDS_MUSIC_MODE=shadow', 'LOOTARR_MEDIAKINDS_BOOK_MODE=disabled',
+      'LOOTARR_ROOTFOLDERS_0_PATH=/data/movies', 'LOOTARR_ROOTFOLDERS_0_KIND=movie',
+      'LOOTARR_INDEXERS_KNABEN_TYPE=torznab', 'LOOTARR_INDEXERS_KNABEN_NAME=Knaben', 'LOOTARR_INDEXERS_KNABEN_URL=http://x/api',
+      'LOOTARR_INDEXERS_KNABEN_APIKEY=', 'LOOTARR_INDEXERS_KNABEN_PRIORITY=10',
+      'LOOTARR_NOTIFICATIONS_NTFY_URLS_0=ntfy://a', 'LOOTARR_NOTIFICATIONS_NTFY_URLS_1=ntfy://b',
+      'LOOTARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_MOVIE=movies',
     ].join('\n'));
     expect(v.kinds).toEqual({ music: 'shadow', book: 'disabled' });
     expect(v.rootFolders).toEqual([{ path: '/data/movies', kind: 'movie' }]);
     expect(v.server['server.address']).toBe('127.0.0.1:8090');
     const k = v.instances.find((i) => i.key === 'knaben')!;
     expect(k).toMatchObject({ section: 'indexers', plugin: 'torznab', name: 'Knaben', values: { url: 'http://x/api', priority: '10' } });
-    expect(k.secrets).toEqual({ apikey: 'CORSARR_SECRET_INDEXERS_KNABEN_APIKEY' });
+    expect(k.secrets).toEqual({ apikey: 'LOOTARR_SECRET_INDEXERS_KNABEN_APIKEY' });
     expect(v.instances.find((i) => i.key === 'ntfy')!.values.urls).toEqual(['ntfy://a', 'ntfy://b']);
     expect(v.instances.find((i) => i.key === 'qbit')!.values.categories).toEqual({ movie: 'movies' });
-    const mixed = parseEnvExport(['CORSARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_0=a', 'CORSARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_TV=tv'].join('\n'));
+    const mixed = parseEnvExport(['LOOTARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_0=a', 'LOOTARR_DOWNLOADCLIENTS_QBIT_CATEGORIES_TV=tv'].join('\n'));
     expect(mixed.instances[0].values.categories).toEqual({ tv: 'tv' });
     expect(v.mcp).toEqual({ enabled: false, scope: 'read', tools: [] });
   });
 
   it('reads the assistant endpoint settings', () => {
-    const v = parseEnvExport(['CORSARR_MCP_ENABLED=true', 'CORSARR_MCP_SCOPE=write', 'CORSARR_MCP_RATELIMIT=30',
-      'CORSARR_MCP_TOOLS_0=find_media', 'CORSARR_MCP_TOOLS_1=request_status', 'CORSARR_MCP_TOOLS=', 'CORSARR_MCP_ALLOWEDORIGINS_0=http://x'].join('\n'));
+    const v = parseEnvExport(['LOOTARR_MCP_ENABLED=true', 'LOOTARR_MCP_SCOPE=write', 'LOOTARR_MCP_RATELIMIT=30',
+      'LOOTARR_MCP_TOOLS_0=find_media', 'LOOTARR_MCP_TOOLS_1=request_status', 'LOOTARR_MCP_TOOLS=', 'LOOTARR_MCP_ALLOWEDORIGINS_0=http://x'].join('\n'));
     expect(v.mcp).toEqual({ enabled: true, scope: 'write', rateLimit: 30, tools: ['find_media', 'request_status'] });
+  });
+
+  it('reads only LOOTARR_ lines; the previous project prefix is another variable', () => {
+    const previous = 'COR' + 'SARR_';
+    const v = parseEnvExport([`${previous}SERVER_ADDRESS=:1`, `${previous}MEDIAKINDS_TV_MODE=active`, 'LOOTARR_SERVER_ADDRESS=:9000'].join('\n'));
+    expect(v.server).toEqual({ 'server.address': ':9000' });
+    expect(v.kinds).toEqual({});
   });
 
   it('skips lines it cannot place', () => {
     const v = parseEnvExport([
-      '', '   ', 'CORSARR_SERVER_PORT', 'OTHER_SERVER_ADDRESS=x', 'CORSARR_MEDIAKINDS_MOVIE_ENABLED=true', 'CORSARR_UNKNOWN_A_B=1',
-      'CORSARR_INDEXERS_KNABEN=1', 'CORSARR_ROOTFOLDERS_1_PATH=/data/tv', 'CORSARR_ROOTFOLDERS_1_FREE=9', 'CORSARR_MCP_TOOLS_0=',
-      'CORSARR_MCP_OTHER=1', '  CORSARR_DATA_DIR=/var/lib/corsarr  ', 'CORSARR_LOG_LEVEL=debug', 'CORSARR_AUTH_MODE=basic',
+      '', '   ', 'LOOTARR_SERVER_PORT', 'OTHER_SERVER_ADDRESS=x', 'LOOTARR_MEDIAKINDS_MOVIE_ENABLED=true', 'LOOTARR_UNKNOWN_A_B=1',
+      'LOOTARR_INDEXERS_KNABEN=1', 'LOOTARR_ROOTFOLDERS_1_PATH=/data/tv', 'LOOTARR_ROOTFOLDERS_1_FREE=9', 'LOOTARR_MCP_TOOLS_0=',
+      'LOOTARR_MCP_OTHER=1', '  LOOTARR_DATA_DIR=/var/lib/lootarr  ', 'LOOTARR_LOG_LEVEL=debug', 'LOOTARR_AUTH_MODE=basic',
     ].join('\n'));
     expect(v.kinds).toEqual({});
     expect(v.instances).toEqual([]);
     expect(v.rootFolders).toEqual([{ path: '/data/tv', kind: '' }]);
     expect(v.mcp).toEqual({ enabled: false, scope: 'read', tools: [] });
-    expect(v.server).toEqual({ 'data.dir': '/var/lib/corsarr', 'log.level': 'debug', 'auth.mode': 'basic' });
+    expect(v.server).toEqual({ 'data.dir': '/var/lib/lootarr', 'log.level': 'debug', 'auth.mode': 'basic' });
   });
 
   it('keeps instances of each section apart and groups their fields', () => {
     const v = parseEnvExport([
-      'CORSARR_SOURCES_A_TYPE=s', 'CORSARR_MEDIASERVERS_A_TYPE=jellyfin', 'CORSARR_MEDIASERVERS_A_LIBRARY_IDS_0=x',
-      'CORSARR_METADATA_TMDB_LANGUAGE=en', 'CORSARR_CHATBOTS_TG_TYPE=telegram',
+      'LOOTARR_SOURCES_A_TYPE=s', 'LOOTARR_MEDIASERVERS_A_TYPE=jellyfin', 'LOOTARR_MEDIASERVERS_A_LIBRARY_IDS_0=x',
+      'LOOTARR_METADATA_TMDB_LANGUAGE=en', 'LOOTARR_CHATBOTS_TG_TYPE=telegram',
     ].join('\n'));
     expect(v.instances.map((i) => `${i.section}.${i.key}:${i.plugin}`)).toEqual(['sources.a:s', 'mediaServers.a:jellyfin', 'metadata.tmdb:', 'chatbots.tg:telegram']);
     expect(v.instances[1].values).toEqual({ library: { ids_0: 'x' } });
@@ -236,13 +243,13 @@ describe('plugin form', () => {
     expect(toSchemaField({ key: 'mode', type: 'enum', label: 'Mode', options: ['a', 'b'], showIf: 'on=true' }))
       .toMatchObject({ type: 'select', options: [{ value: 'a', label: 'a' }, { value: 'b', label: 'b' }], visibleWhen: { field: 'on', equals: true } });
     const v = instanceView(
-      { section: 'indexers', key: 'knaben', plugin: 'torznab', name: 'Knaben', values: { url: 'http://x', priority: '10' }, secrets: { apikey: 'CORSARR_SECRET_INDEXERS_KNABEN_APIKEY' } },
+      { section: 'indexers', key: 'knaben', plugin: 'torznab', name: 'Knaben', values: { url: 'http://x', priority: '10' }, secrets: { apikey: 'LOOTARR_SECRET_INDEXERS_KNABEN_APIKEY' } },
       { id: 'torznab', kind: 'indexer', version: '1', apiVersion: 1, name: 'Torznab', delivery: 'builtin', settings: [
         { key: 'url', type: 'url', label: 'URL' }, { key: 'apiKey', type: 'secret', label: 'API key' }, { key: 'priority', type: 'number', label: 'Priority' },
       ] },
     );
     expect(v.values).toEqual({ name: 'Knaben', url: 'http://x', priority: 10 });
-    expect(v.meta.apiKey).toEqual({ managed: 'indexers.knaben.apiKey', isSet: true, ref: '${env:CORSARR_SECRET_INDEXERS_KNABEN_APIKEY}' });
+    expect(v.meta.apiKey).toEqual({ managed: 'indexers.knaben.apiKey', isSet: true, ref: '${env:LOOTARR_SECRET_INDEXERS_KNABEN_APIKEY}' });
     expect(v.meta.url).toEqual({ managed: 'indexers.knaben.url' });
   });
 });

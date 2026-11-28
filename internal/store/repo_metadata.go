@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // MetadataEntry is one cached provider record (the record as JSON).

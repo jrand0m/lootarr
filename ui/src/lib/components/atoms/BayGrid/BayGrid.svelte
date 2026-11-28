@@ -1,5 +1,5 @@
 <!--
-  BayGrid: corsarr's signature mark, a stowage-plan grid with one cell per unit (episodes in
+  BayGrid: lootarr's signature mark, a stowage-plan grid with one cell per unit (episodes in
   a season, tracks on an album, files in a download). Each state has its own fill pattern as
   well as its tone, so the grid reads without colour. Static grids are one image with a
   counted summary; pass `onselect` to make cells keyboard-navigable buttons (roving focus,

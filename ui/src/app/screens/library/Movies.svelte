@@ -134,7 +134,7 @@
 
 {#snippet emptyLibrary()}
   <EmptyState title="No movies yet" icon="film" level={2}>
-    Add a movie by name or TMDB id; corsarr searches for it and imports it into your root folder.
+    Add a movie by name or TMDB id; lootarr searches for it and imports it into your root folder.
     {#snippet actions()}<Button variant="primary" icon="plus" href="#/library/movies/add">Add movie</Button>{/snippet}
   </EmptyState>
 {/snippet}

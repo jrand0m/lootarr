@@ -13,7 +13,7 @@
   let valid = $state(false);
 </script>
 
-<AccessPage title="Set up corsarr" description="Choose the admin password. Everyone in the household signs in with it; you can change it later in Settings." width="wide">
+<AccessPage title="Set up lootarr" description="Choose the admin password. Everyone in the household signs in with it; you can change it later in Settings." width="wide">
   <form class="form" novalidate onsubmit={(e) => { e.preventDefault(); tried = true; }}>
     <NewPasswordField {value} {confirm} showErrors={tried} disabled={saving} {error} onchange={(s) => (valid = s.valid)} />
     <Button type="submit" variant="primary" loading={saving} disabled={saving}>{saving ? 'Saving' : 'Set password and continue'}</Button>
@@ -24,7 +24,7 @@
       <CopyableValue label="API key" value="c0rs-4f9e1b7a2d6c4e08b3a5" secret />
       <span class="hint">Shown again under Settings › General. It is not needed to use the web interface.</span>
     </div>
-    <p class="source"><Icon name="file" size="sm" /><span>Configuration comes from <code>/config/corsarr.yaml</code>.</span></p>
+    <p class="source"><Icon name="file" size="sm" /><span>Configuration comes from <code>/config/lootarr.yaml</code>.</span></p>
   {/snippet}
 </AccessPage>
 

@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Mount registers the series endpoints (search endpoints are mounted by

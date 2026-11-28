@@ -1,8 +1,8 @@
-// Build provenance as label/value rows for the About screen; same fields as `corsarr version --json`.
+// Build provenance as label/value rows for the About screen; same fields as `lootarr version --json`.
 import type { Property } from '../lib/components/molecules/PropertyList/PropertyList.svelte';
 import type { BuildInfo } from './api/types';
 
-const REPO = 'https://github.com/jrand0m/corsarr';
+const REPO = 'https://github.com/jrand0m/lootarr';
 
 export function buildProperties(b: Partial<BuildInfo>): Property[] {
   const tree = b.commit ? (b.dirty ? 'Uncommitted changes' : 'Clean') : undefined;

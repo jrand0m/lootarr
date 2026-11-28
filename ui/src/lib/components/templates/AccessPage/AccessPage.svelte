@@ -23,7 +23,7 @@
   <header class="band">
     <span class="brand">
       <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 11h10v6H2zM8 4h10v6H8z" /></svg>
-      <span>corsarr</span>
+      <span>lootarr</span>
     </span>
   </header>
   <main class={['col', width]}>

@@ -31,7 +31,7 @@
 </script>
 
 <Shell path="/settings">
-  <SettingsPage sections={settingsSections} current="general" title="General" description="Where media lives, how other tools reach corsarr, and which kinds it manages.">
+  <SettingsPage sections={settingsSections} current="general" title="General" description="Where media lives, how other tools reach lootarr, and which kinds it manages.">
     <section class="block" aria-labelledby="sg-roots">
       <h2 id="sg-roots">Root folders</h2>
       <ul class="roots">
@@ -47,7 +47,7 @@
         {/each}
       </ul>
       <div class="add">
-        <div class="add-path"><PathField label="Add a root folder" help="Folders the server can see; corsarr checks it can write there." bind:value={newFolder} locations={[{ path: '/data/media/music', label: 'Music share', free: 920e9, total: 4e12, access: 'writable' }]} placeholder="/data/media/music" /></div>
+        <div class="add-path"><PathField label="Add a root folder" help="Folders the server can see; lootarr checks it can write there." bind:value={newFolder} locations={[{ path: '/data/media/music', label: 'Music share', free: 920e9, total: 4e12, access: 'writable' }]} placeholder="/data/media/music" /></div>
         <Button icon="plus" disabled={!newFolder}>Add folder</Button>
       </div>
     </section>
@@ -63,7 +63,7 @@
 
     <section class="block" aria-labelledby="sg-kinds">
       <h2 id="sg-kinds">Media kinds</h2>
-      <Banner preset="shadow">Music is in shadow mode: corsarr logs what it would grab and import, and changes nothing until you switch it to Active.</Banner>
+      <Banner preset="shadow">Music is in shadow mode: lootarr logs what it would grab and import, and changes nothing until you switch it to Active.</Banner>
       <ul class="kinds">
         {#each kindModes as k (k.kind)}
           <li class="kind">

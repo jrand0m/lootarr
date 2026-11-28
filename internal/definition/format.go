@@ -1,4 +1,4 @@
-// Package definition is corsarr's declarative tracker definition format and
+// Package definition is lootarr's declarative tracker definition format and
 // the pure engine that evaluates it: request templates per search mode,
 // response parsing for JSON APIs and HTML pages, value filters, and the
 // mapping of extracted fields onto releases. A definition is data only; every

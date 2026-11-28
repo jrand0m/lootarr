@@ -10,5 +10,5 @@ while read -r pkg; do
   if ! grep -qx "$top" <<<"$copied"; then
     echo "Dockerfile does not copy $top/ but the binary imports $pkg"; missing=1
   fi
-done < <(go list -deps ./cmd/corsarr | grep "^$mod/" | sort -u)
+done < <(go list -deps ./cmd/lootarr | grep "^$mod/" | sort -u)
 exit "$missing"

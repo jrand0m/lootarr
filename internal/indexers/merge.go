@@ -1,17 +1,17 @@
 // Package indexers manages indexer instances from the web UI next to those
 // from the config file: adding, editing, testing and enabling them, the
 // definition catalogue, and an outbound Torznab endpoint so other tools can
-// search through corsarr's indexers with its limits and health.
+// search through lootarr's indexers with its limits and health.
 package indexers
 
 import (
 	"maps"
 	"strconv"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Section is the config section of indexer instances.

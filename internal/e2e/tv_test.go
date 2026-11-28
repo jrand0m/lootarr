@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 // The TV pipeline: add a series with search → season pack search by tvdb id
@@ -45,9 +45,9 @@ func TestTVPipelineEndToEnd(t *testing.T) {
 		}
 	}
 	testkit.Eventually(t, 5*time.Second, "Plex refresh of the season folder", func() bool { return has(s.plex.refreshed(), season) })
-	testkit.Eventually(t, 5*time.Second, "one ntfy message", func() bool { return len(s.ntfy.messages("/corsarr")) >= 1 })
+	testkit.Eventually(t, 5*time.Second, "one ntfy message", func() bool { return len(s.ntfy.messages("/lootarr")) >= 1 })
 	time.Sleep(300 * time.Millisecond)
-	if msgs := s.ntfy.messages("/corsarr"); len(msgs) != 1 || msgs[0] != "Imported: Example Show · S01 · 2 episodes" {
+	if msgs := s.ntfy.messages("/lootarr"); len(msgs) != 1 || msgs[0] != "Imported: Example Show · S01 · 2 episodes" {
 		t.Fatalf("ntfy got %v", msgs)
 	}
 	hist := s.history(t)

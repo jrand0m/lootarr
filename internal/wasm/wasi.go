@@ -11,7 +11,7 @@ import (
 	"github.com/tetratelabs/wazero/sys"
 )
 
-// wasiModule is the WASI preview 1 import module. corsarr implements only what
+// wasiModule is the WASI preview 1 import module. lootarr implements only what
 // Go's wasip1 runtime touches, with no filesystem, sockets, arguments or
 // environment: clocks and randomness come from the host, stdout and stderr go
 // to the plugin log, sleeping honours the call deadline, and every other

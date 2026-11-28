@@ -5,9 +5,9 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/jrand0m/corsarr/internal/plugin/schema"
-	"github.com/jrand0m/corsarr/internal/profiles"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/plugin/schema"
+	"github.com/jrand0m/lootarr/internal/profiles"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 type schemaProblem = schema.Problem

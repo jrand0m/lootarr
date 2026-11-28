@@ -1,0 +1,11 @@
+{{- if not .Values.existingConfigMap }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "lootarr.fullname" . }}
+  labels:
+    {{- include "lootarr.labels" . | nindent 4 }}
+data:
+  lootarr.yml: |
+    {{- toYaml .Values.config | nindent 4 }}
+{{- end }}

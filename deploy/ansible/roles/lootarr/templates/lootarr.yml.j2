@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+# lootarr configuration: the role's defaults merged with lootarr_config. Every option is
+# listed by `lootarr config defaults --format=yaml`. Secrets only as ${env:NAME} or
+# ${file:/path} references.
+{% set base = {
+  'version': 1,
+  'server': {'address': ':' ~ lootarr_listen_port},
+  'data': {'dir': lootarr_data_dir},
+  'log': {'level': 'info'},
+  'auth': {'mode': 'password'},
+} %}
+{{ base | combine(lootarr_config, recursive=True) | to_nice_yaml(indent=2, sort_keys=False) }}

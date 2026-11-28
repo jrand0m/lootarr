@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/parse"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/parse"
 )
 
 // SyncRSS reads every indexer's feed from its cursor, matches each release

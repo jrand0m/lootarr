@@ -4,9 +4,9 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/naming"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/naming"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // ApplyRecord copies a provider record's metadata onto a series.

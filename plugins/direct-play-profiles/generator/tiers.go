@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/catalogue"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/plugins/direct-play-profiles/catalogue"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Scores of the generated profiles.
@@ -97,7 +97,7 @@ func tierProfile(g int, name string, c capped, host abi.HostModel) (abi.ProfileD
 		grp := qualityGroup(host, res)
 		if len(grp.Qualities) == 0 {
 			warns = append(warns, abi.Warning{Code: abi.WarnQualityMissing,
-				Text: fmt.Sprintf("This corsarr has no %dp web or Blu-ray qualities; %s leaves %dp out.", res, c.tier.Label, res)})
+				Text: fmt.Sprintf("This lootarr has no %dp web or Blu-ray qualities; %s leaves %dp out.", res, c.tier.Label, res)})
 			continue
 		}
 		prof.Groups = append(prof.Groups, grp)

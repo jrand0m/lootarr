@@ -1,5 +1,5 @@
 // Quick setup: one copy-paste path per platform. Every command here is transcribed from the
-// deployment samples in deploy/ (and README.md), under the current name; version-bearing
+// deployment samples in deploy/ (and README.md); version-bearing
 // commands use the release those samples pin. Nothing is added that a sample does not have.
 import { image, nasCompose, raw, repo, tag, version } from './samples';
 

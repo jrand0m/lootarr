@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Service]
+ExecStart=
+ExecStart={{ lootarr_bin }} --configFile=/etc/lootarr/lootarr.yml
+User={{ lootarr_user }}
+Group={{ lootarr_group }}
+EnvironmentFile=-/etc/lootarr/lootarr.env
+{% if lootarr_media_readonly | bool %}
+ReadOnlyPaths=-{{ lootarr_media_dir }}
+{% else %}
+ReadWritePaths=-{{ lootarr_media_dir }}
+{% endif %}

@@ -36,7 +36,7 @@
   interface Props {
     code: string;
     language?: CodeLanguage;
-    /** Shown in the header and used for download: "corsarr.yaml". */
+    /** Shown in the header and used for download: "lootarr.yaml". */
     filename?: string;
     /** Accessible name of the code region; defaults to the filename. */
     label?: string;
@@ -67,7 +67,7 @@
     const url = URL.createObjectURL(new Blob([code], { type: mime[language] }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename ?? `corsarr.${language === 'text' ? 'txt' : language}`;
+    a.download = filename ?? `lootarr.${language === 'text' ? 'txt' : language}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }

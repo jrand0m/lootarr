@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Backlog search: an hourly job searches wanted items that are due, least

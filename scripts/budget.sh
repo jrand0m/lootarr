@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Footprint budget gate: binary size and idle memory. Usage: scripts/budget.sh [binary]
 set -euo pipefail
-bin="${1:-$(ls -t bin/corsarr-* 2>/dev/null | head -1)}"
+bin="${1:-$(ls -t bin/lootarr-* 2>/dev/null | head -1)}"
 max_bin_mib=30
 size=$(wc -c < "$bin")
 mib=$(( size / 1048576 ))

@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // keyed serves the endpoint with a scope chosen by the X-Test-Key header.
@@ -137,7 +137,7 @@ func TestStreamDeliversResourceUpdates(t *testing.T) {
 	t.Cleanup(func() { KeepAlive = old })
 	srv := h.server(t)
 	id := send(t, srv, "POST", "full", "", initMsg).Header.Get(headerSession)
-	send(t, srv, "POST", "full", id, `{"jsonrpc":"2.0","id":2,"method":"resources/subscribe","params":{"uri":"corsarr://queue"}}`)
+	send(t, srv, "POST", "full", id, `{"jsonrpc":"2.0","id":2,"method":"resources/subscribe","params":{"uri":"lootarr://queue"}}`)
 	if resp := send(t, srv, "GET", "full", "", ""); resp.StatusCode != 400 {
 		t.Fatal("a stream needs a session")
 	}
@@ -159,7 +159,7 @@ func TestStreamDeliversResourceUpdates(t *testing.T) {
 	waitLine(t, rd, ": keep-alive")
 	time.Sleep(50 * time.Millisecond) // Run has subscribed
 	_, _ = h.bus.Publish(domain.Event{Type: domain.EvGrabSent, Actor: "test"})
-	if line := waitLine(t, rd, "data:"); !strings.Contains(line, `"uri":"corsarr://queue"`) {
+	if line := waitLine(t, rd, "data:"); !strings.Contains(line, `"uri":"lootarr://queue"`) {
 		t.Fatal(line)
 	}
 }
@@ -207,7 +207,7 @@ func TestStdioForwardsNotifications(t *testing.T) {
 	var out safeBuffer
 	done := make(chan error, 1)
 	go func() { done <- h.s.ServeStdio(context.Background(), pr, &out) }()
-	_, _ = io.WriteString(pw, `{"jsonrpc":"2.0","id":1,"method":"resources/subscribe","params":{"uri":"corsarr://health"}}`+"\n")
+	_, _ = io.WriteString(pw, `{"jsonrpc":"2.0","id":1,"method":"resources/subscribe","params":{"uri":"lootarr://health"}}`+"\n")
 	deadline := time.Now().Add(2 * time.Second)
 	for !strings.Contains(out.String(), `"id":1`) && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
@@ -217,7 +217,7 @@ func TestStdioForwardsNotifications(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	pw.Close()
-	if err := <-done; err != nil || !strings.Contains(out.String(), "corsarr://health") {
+	if err := <-done; err != nil || !strings.Contains(out.String(), "lootarr://health") {
 		t.Fatal(err, out.String())
 	}
 }
@@ -246,13 +246,13 @@ func TestResources(t *testing.T) {
 		NextCursor string         `json:"nextCursor"`
 	}
 	_ = json.Unmarshal(h.rpc(t, "resources/list", nil).Result, &list)
-	if len(list.Resources) != 4 || list.Resources[0].URI != URIQueue || list.Resources[2].URI != "corsarr://item/movie/1" || list.NextCursor != "1:0" {
+	if len(list.Resources) != 4 || list.Resources[0].URI != URIQueue || list.Resources[2].URI != "lootarr://item/movie/1" || list.NextCursor != "1:0" {
 		t.Fatalf("%+v", list)
 	}
 	cursor := list.NextCursor
 	list.Resources, list.NextCursor = nil, ""
 	_ = json.Unmarshal(h.rpc(t, "resources/list", map[string]string{"cursor": cursor}).Result, &list)
-	if len(list.Resources) != 1 || list.Resources[0].URI != "corsarr://item/tv/1" || list.NextCursor != "2:0" {
+	if len(list.Resources) != 1 || list.Resources[0].URI != "lootarr://item/tv/1" || list.NextCursor != "2:0" {
 		t.Fatalf("%+v", list)
 	}
 	list.NextCursor = ""
@@ -269,25 +269,25 @@ func TestResources(t *testing.T) {
 	if out := h.rpc(t, "resources/templates/list", nil); !strings.Contains(string(out.Result), itemTemplate) {
 		t.Fatal(string(out.Result))
 	}
-	for uri, want := range map[string]string{URIQueue: "Show.S01", URIHealth: "integrations", "corsarr://item/movie/1": "Alpha", "corsarr://item/music/1": "Band"} {
+	for uri, want := range map[string]string{URIQueue: "Show.S01", URIHealth: "integrations", "lootarr://item/movie/1": "Alpha", "lootarr://item/music/1": "Band"} {
 		if out := h.rpc(t, "resources/read", map[string]string{"uri": uri}); out.Error != nil || !strings.Contains(string(out.Result), want) {
 			t.Errorf("%s: %s %v", uri, out.Result, out.Error)
 		}
 	}
-	for _, uri := range []string{"corsarr://nope", "corsarr://item/movie/x", "corsarr://item/movie/9"} {
+	for _, uri := range []string{"lootarr://nope", "lootarr://item/movie/x", "lootarr://item/movie/9"} {
 		if out := h.rpc(t, "resources/read", map[string]string{"uri": uri}); out.Error == nil || out.Error.Code != codeNotFound {
 			t.Errorf("%s: %+v", uri, out.Error)
 		}
 	}
-	if out := h.rpc(t, "resources/subscribe", map[string]string{"uri": "corsarr://nope"}); out.Error == nil {
+	if out := h.rpc(t, "resources/subscribe", map[string]string{"uri": "lootarr://nope"}); out.Error == nil {
 		t.Fatal("unknown uri")
 	}
-	h.rpc(t, "resources/subscribe", map[string]string{"uri": "corsarr://item/tv/1"})
-	if !h.sess.subscribed("corsarr://item/tv/1") {
+	h.rpc(t, "resources/subscribe", map[string]string{"uri": "lootarr://item/tv/1"})
+	if !h.sess.subscribed("lootarr://item/tv/1") {
 		t.Fatal("subscribed")
 	}
-	h.rpc(t, "resources/unsubscribe", map[string]string{"uri": "corsarr://item/tv/1"})
-	if h.sess.subscribed("corsarr://item/tv/1") {
+	h.rpc(t, "resources/unsubscribe", map[string]string{"uri": "lootarr://item/tv/1"})
+	if h.sess.subscribed("lootarr://item/tv/1") {
 		t.Fatal("unsubscribed")
 	}
 	if out := h.rpc(t, "resources/read", "x"); out.Error == nil {
@@ -309,7 +309,7 @@ func TestEventsMapToResources(t *testing.T) {
 		{Ref: domain.ItemRef{Kind: domain.KindMusic, ID: 5, Variant: domain.VariantTrack}},
 	}
 	got := h.s.urisOf(ctx, domain.Event{Type: domain.EvImportCompleted, Items: items})
-	want := "corsarr://queue corsarr://item/movie/1 corsarr://item/tv/1 corsarr://item/tv/1 corsarr://item/music/1 corsarr://item/music/1"
+	want := "lootarr://queue lootarr://item/movie/1 lootarr://item/tv/1 lootarr://item/tv/1 lootarr://item/music/1 lootarr://item/music/1"
 	if strings.Join(got, " ") != want {
 		t.Fatal(got)
 	}

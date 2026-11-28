@@ -3,12 +3,12 @@ package app
 import (
 	"context"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/scheduler"
-	"github.com/jrand0m/corsarr/internal/tv"
-	"github.com/jrand0m/corsarr/internal/tvauto"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/tvauto"
 )
 
 // The TV media kind's wiring: the tv module, its automation, their jobs,

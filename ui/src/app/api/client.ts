@@ -45,7 +45,7 @@ export interface ClientOptions {
 export function toApiError(e: unknown): ApiError {
   if (e instanceof ApiError) return e;
   if (e instanceof DOMException && e.name === 'AbortError') return new ApiError(0, { code: 'aborted', message: 'The request was cancelled.' });
-  return new ApiError(0, { code: 'network', message: 'corsarr is not answering. Check that the server is running and reachable.' });
+  return new ApiError(0, { code: 'network', message: 'lootarr is not answering. Check that the server is running and reachable.' });
 }
 
 export function buildUrl(base: string, path: string, query?: Query): string {

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/catalogue"
+	"github.com/jrand0m/lootarr/plugins/direct-play-profiles/catalogue"
 )
 
 //go:embed data/devices.json

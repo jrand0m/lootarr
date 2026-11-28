@@ -24,7 +24,7 @@ export const sourceLabels: Record<RateCeiling['source'], string> = {
 /** "10 per second (found when throttled)". */
 export const ceilingText = (c: RateCeiling) => `${trim(c.limit)} ${perWindow(c.windowSeconds)} (${sourceLabels[c.source]})`;
 
-/** The pace corsarr keeps: "8.5 a second", "12 a minute", "not paced". */
+/** The pace lootarr keeps: "8.5 a second", "12 a minute", "not paced". */
 export function paceText(perSecond: number): string {
   if (perSecond <= 0) return 'Not paced';
   if (perSecond >= 1) return `${trim(perSecond)} a second`;

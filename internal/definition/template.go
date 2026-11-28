@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/charset"
+	"github.com/jrand0m/lootarr/internal/charset"
 )
 
 // Template is a parsed text template: literal text with {{ name|filter:arg }}

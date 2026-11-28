@@ -4,7 +4,7 @@ import type { FieldMeta, FormValues, SettingsSchema } from '../forms/schema';
 
 export const everyFieldSchema: SettingsSchema = {
   groups: [
-    { id: 'connection', label: 'Connection', help: 'Where corsarr reaches the download client.' },
+    { id: 'connection', label: 'Connection', help: 'Where lootarr reaches the download client.' },
     { id: 'behaviour', label: 'Behaviour' },
     { id: 'advanced', label: 'Advanced' },
   ],
@@ -36,7 +36,7 @@ export const everyFieldSchema: SettingsSchema = {
 export const everyFieldValues: FormValues = {
   name: 'Harbour box',
   url: 'http://10.0.0.20:8080',
-  username: 'corsarr',
+  username: 'lootarr',
   category: 'tv-sonar',
   priority: 'normal',
   startPaused: false,
@@ -47,7 +47,7 @@ export const everyFieldValues: FormValues = {
   completedPath: '/downloads/complete',
   ignore: '\\.(nfo|txt)$',
   trackers: ['udp://tracker.example.net:6969/announce'],
-  headers: { 'X-Box-Client': 'corsarr' },
+  headers: { 'X-Box-Client': 'lootarr' },
 };
 
 export const everyFieldMeta: Record<string, FieldMeta> = {
@@ -63,7 +63,7 @@ export const categoryOptions = [
 
 export const plexSchema: SettingsSchema = {
   setup: [
-    { kind: 'pinPairing', label: 'Pair with Plex', help: 'corsarr shows a code; enter it at plex.tv/link while signed in.', fills: ['token'] },
+    { kind: 'pinPairing', label: 'Pair with Plex', help: 'lootarr shows a code; enter it at plex.tv/link while signed in.', fills: ['token'] },
   ],
   fields: [
     { key: 'url', type: 'url', label: 'Server address', required: true },

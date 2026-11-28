@@ -7,14 +7,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
-// Pure mappings of a music source onto corsarr's music model.
+// Pure mappings of a music source onto lootarr's music model.
 
-// musicFloor is the lowest audio quality corsarr's music profiles grab.
+// musicFloor is the lowest audio quality lootarr's music profiles grab.
 const musicFloor decide.QualityID = "mp3-128"
 
 // audioQualityID maps a source audio quality name onto the audio ladder;
@@ -39,7 +39,7 @@ func audioQualityID(name string) (decide.QualityID, bool) {
 	return decide.AudioUnknown, false
 }
 
-// belowMusicFloor lists the allowed source qualities corsarr never grabs.
+// belowMusicFloor lists the allowed source qualities lootarr never grabs.
 func belowMusicFloor(allowed []string) []string {
 	floor, _ := decide.LookupQuality(musicFloor)
 	var out []string
@@ -52,7 +52,7 @@ func belowMusicFloor(allowed []string) []string {
 	return out
 }
 
-// MetaMapping is how one source metadata profile lands in corsarr.
+// MetaMapping is how one source metadata profile lands in lootarr.
 type MetaMapping struct {
 	Key    string
 	Exact  bool
@@ -65,7 +65,7 @@ func mapMetaProfile(p SrcMetaProfile) MetaMapping {
 	primary, secondary := primaryTypes(p.Primary), withoutStudio(p.Secondary)
 	notes := ""
 	if len(p.Statuses) > 0 && !slices.Equal(p.Statuses, []string{"official"}) {
-		notes = fmt.Sprintf("; corsarr does not filter by release status (the source allowed %s)", strings.Join(p.Statuses, ", "))
+		notes = fmt.Sprintf("; lootarr does not filter by release status (the source allowed %s)", strings.Join(p.Statuses, ", "))
 	}
 	for _, m := range domain.MetadataProfiles {
 		if slices.Equal(primary, sortedTypes(m.Primary)) && slices.Equal(secondary, sorted(m.Secondary)) {
@@ -136,7 +136,7 @@ func metaProfileKey(profiles map[int]SrcMetaProfile, id int) string {
 	return domain.DefaultMetadataProfile
 }
 
-// artistTarget maps a source artist onto corsarr's artist and albums, each
+// artistTarget maps a source artist onto lootarr's artist and albums, each
 // album with the tracks of its selected edition. Notes say what was folded.
 func artistTarget(a SrcArtist, snap Snapshot, rw Rewrite) (domain.Artist, []store.AdoptAlbum, []string) {
 	var notes []string
@@ -200,7 +200,7 @@ func editionOf(al domain.Album, s SrcAlbum) store.AdoptAlbum {
 }
 
 // ArtistTargetHash fingerprints the settings and album monitoring a
-// migration writes for an artist; it tells a corsarr edit from an untouched
+// migration writes for an artist; it tells a lootarr edit from an untouched
 // object.
 func ArtistTargetHash(a domain.Artist, albums []domain.Album) string {
 	mon := make([]string, 0, len(albums))

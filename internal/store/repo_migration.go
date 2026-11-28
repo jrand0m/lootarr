@@ -7,7 +7,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // ── migration runs, provenance and adoption ──────────────────────────────────
@@ -29,7 +29,7 @@ type ProvenanceKey struct {
 	App, Instance, ObjectType, ObjectID string
 }
 
-// Provenance links a source object to the corsarr object it became.
+// Provenance links a source object to the lootarr object it became.
 type Provenance struct {
 	Key        ProvenanceKey
 	TargetKind string

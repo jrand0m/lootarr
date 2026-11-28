@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // HTTPDoer is the shared outbound client every plugin must use.

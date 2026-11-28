@@ -14,13 +14,13 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/events"
-	"github.com/jrand0m/corsarr/internal/health"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/scheduler"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/events"
+	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 type fakeJobs struct{ ran []string }
@@ -47,7 +47,7 @@ type env struct {
 }
 
 var ui = fstest.MapFS{
-	"index.html":    {Data: []byte("<html><head><title>corsarr</title></head></html>")},
+	"index.html":    {Data: []byte("<html><head><title>lootarr</title></head></html>")},
 	"assets/app.js": {Data: []byte("console.log(1)")},
 }
 
@@ -65,7 +65,7 @@ func newEnv(t *testing.T, mutate func(*Deps)) *env {
 	if err := EnsureAPIKey(ctx, st.Auth()); err != nil { // idempotent
 		t.Fatal(err)
 	}
-	cfg, err := config.Load(config.Inputs{Environ: []string{"CORSARR_MEDIAKINDS_BOOK_MODE=shadow"}, Exists: func(string) bool { return false }}, plugin.NewRegistry())
+	cfg, err := config.Load(config.Inputs{Environ: []string{"LOOTARR_MEDIAKINDS_BOOK_MODE=shadow"}, Exists: func(string) bool { return false }}, plugin.NewRegistry())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +299,7 @@ func TestConfigSchemaAndExport(t *testing.T) {
 		t.Fatalf("yaml: %s", body)
 	}
 	_, body = get(t, e, "/api/v1/config/export?format=env")
-	if !strings.Contains(body, "CORSARR_MEDIAKINDS_BOOK_MODE=shadow") {
+	if !strings.Contains(body, "LOOTARR_MEDIAKINDS_BOOK_MODE=shadow") {
 		t.Fatalf("env: %s", body)
 	}
 	_, body = get(t, e, "/api/v1/config/export?full=true")
@@ -366,28 +366,28 @@ func TestSSERequiresAuthAndStreams(t *testing.T) {
 }
 
 func TestStaticSPAWithBasePath(t *testing.T) {
-	e := newEnv(t, func(d *Deps) { d.BasePath = "/corsarr" })
-	resp, body := get(t, e, "/corsarr/movies/42")
-	if resp.StatusCode != 200 || !strings.Contains(body, `<base href="/corsarr/">`) {
+	e := newEnv(t, func(d *Deps) { d.BasePath = "/lootarr" })
+	resp, body := get(t, e, "/lootarr/movies/42")
+	if resp.StatusCode != 200 || !strings.Contains(body, `<base href="/lootarr/">`) {
 		t.Fatalf("spa fallback: %d %s", resp.StatusCode, body)
 	}
-	resp, body = get(t, e, "/corsarr/assets/app.js")
+	resp, body = get(t, e, "/lootarr/assets/app.js")
 	if body != "console.log(1)" || !strings.Contains(resp.Header.Get("Cache-Control"), "immutable") {
 		t.Fatalf("asset: %q %v", body, resp.Header)
 	}
-	if resp, _ := get(t, e, "/corsarr/api/v1/health"); resp.StatusCode != 200 {
+	if resp, _ := get(t, e, "/lootarr/api/v1/health"); resp.StatusCode != 200 {
 		t.Fatal("api under base path")
 	}
 	if resp, _ := get(t, e, "/other"); resp.StatusCode != 404 {
 		t.Fatal("outside base path")
 	}
 	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	r, err := noRedirect.Get(e.srv.URL + "/corsarr")
+	r, err := noRedirect.Get(e.srv.URL + "/lootarr")
 	if err != nil {
 		t.Fatal(err)
 	}
 	r.Body.Close()
-	if r.StatusCode != 301 || r.Header.Get("Location") != "/corsarr/" {
+	if r.StatusCode != 301 || r.Header.Get("Location") != "/lootarr/" {
 		t.Fatalf("redirect: %d %s", r.StatusCode, r.Header.Get("Location"))
 	}
 }

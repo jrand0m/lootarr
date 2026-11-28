@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/health"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/store"
-	"github.com/jrand0m/corsarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 var ctx = context.Background()
@@ -277,7 +277,7 @@ func TestEventsOfOneDownloadBecomeOneMessage(t *testing.T) {
 
 func TestConnectionTemplateOverrideAndTest(t *testing.T) {
 	e := newEnv(t)
-	tpl, err := ParseTemplate("[corsarr] {{.Title}}", "{{.Event}} of {{.Items}}: {{.Body}}")
+	tpl, err := ParseTemplate("[lootarr] {{.Title}}", "{{.Event}} of {{.Items}}: {{.Body}}")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,7 +286,7 @@ func TestConnectionTemplateOverrideAndTest(t *testing.T) {
 	e.svc.OnEvent(ctx, importEvent("ev1", "imported"))
 	e.svc.Flush(ctx)
 	m := e.phone.msgs[0]
-	if m.Title != "[corsarr] Imported: Example Movie" || !strings.HasPrefix(m.Body, "import.completed of Example Movie: /m/") {
+	if m.Title != "[lootarr] Imported: Example Movie" || !strings.HasPrefix(m.Body, "import.completed of Example Movie: /m/") {
 		t.Fatalf("%+v", m)
 	}
 	if title, _ := RenderWith(Template{}, importEvent("x", "imported")); title != "Imported: Example Movie" {
@@ -300,7 +300,7 @@ func TestConnectionTemplateOverrideAndTest(t *testing.T) {
 	}
 	srv := testkit.Serve(t, func(mx testkit.Mux) { e.svc.Mount(mx) })
 	code, body := testkit.Do(t, srv, "POST", "/api/v1/notifications/phone/test?send=false", "")
-	if code != 200 || !strings.Contains(body, `"title":"[corsarr] Imported: Example Movie"`) || !strings.Contains(body, `"sent":false`) || e.phone.count() != 1 {
+	if code != 200 || !strings.Contains(body, `"title":"[lootarr] Imported: Example Movie"`) || !strings.Contains(body, `"sent":false`) || e.phone.count() != 1 {
 		t.Fatalf("preview: %d %s", code, body)
 	}
 	if code, body := testkit.Do(t, srv, "POST", "/api/v1/notifications/phone/test", ""); code != 200 || !strings.Contains(body, `"sent":true`) || e.phone.count() != 2 {

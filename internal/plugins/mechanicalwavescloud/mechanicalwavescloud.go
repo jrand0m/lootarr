@@ -5,8 +5,8 @@
 package mechanicalwavescloud
 
 import (
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/plugins/sourcekit"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugins/sourcekit"
 )
 
 // ID is the plugin id used as `type:` in config.
@@ -18,7 +18,7 @@ var manifest = plugin.Manifest{
 	Capabilities: []string{"music", "search", "fetch"},
 	Settings: []plugin.Field{
 		{Key: "baseUrl", Type: plugin.FieldURL, Label: "Source address", Required: true,
-			Help: "Address of the MechanicalWavesCloud source service corsarr searches and downloads through."},
+			Help: "Address of the MechanicalWavesCloud source service lootarr searches and downloads through."},
 		{Key: "token", Type: plugin.FieldSecret, Label: "Access token",
 			Help: "An access token of your MechanicalWavesCloud account; it unlocks liked and private uploads."},
 		{Key: "format", Type: plugin.FieldEnum, Label: "Download format", Default: "original", Options: []string{"original", "mp3"},

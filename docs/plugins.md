@@ -1,14 +1,14 @@
 # Plugin modules
 
-corsarr's integrations are plugins. Most are compiled into the binary; a
+lootarr's integrations are plugins. Most are compiled into the binary; a
 **plugin module** is one more that you add at run time: a single WebAssembly
-file (WASI preview 1) plus a manifest. corsarr runs it in-process with a
+file (WASI preview 1) plus a manifest. lootarr runs it in-process with a
 pure-Go runtime, so one module file works on every OS and architecture
-corsarr ships for, and the binary stays static.
+lootarr ships for, and the binary stays static.
 
 Modules are sandboxed. A module has no filesystem, no sockets, no
 environment, no arguments and no clock of its own. Everything it does goes
-through a small set of host functions: logging, HTTP through corsarr's shared
+through a small set of host functions: logging, HTTP through lootarr's shared
 client (only to hosts it declared), its own settings, the secrets it declared,
 the time, sleeping and a few whitelisted events.
 
@@ -43,17 +43,17 @@ build it yourself with `just build plugins <id>`.
   `plugins.dir` says otherwise. A running server installs it within ten
   seconds. A refused file is renamed to `mymodule.wasm.rejected` with the
   reason in `mymodule.wasm.rejected.txt`.
-- **CLI**: `corsarr plugin load mymodule.wasm [--sha256=<hex>]` verifies and
+- **CLI**: `lootarr plugin load mymodule.wasm [--sha256=<hex>]` verifies and
   installs it, printing the hosts it may contact and the secrets it may read.
   A running server picks it up within seconds.
 
 - **Catalogue**: Settings › Plugins & integrations › Catalogue lists the
   modules your release offers. Install shows the hosts a module may contact
-  and the secrets it may read and asks you to confirm; corsarr downloads,
+  and the secrets it may read and asks you to confirm; lootarr downloads,
   verifies and loads it without a restart. Update, roll back and uninstall
   work the same way. An update that asks for new permissions shows what grew.
 - **Config**: `plugins.install` lists modules (`id`, optional `version`) that
-  corsarr installs from the catalogue when it starts, before the rest of the
+  lootarr installs from the catalogue when it starts, before the rest of the
   configuration is read.
 
 Installing verifies the manifest, the imports and exports, starts the module
@@ -62,11 +62,11 @@ is recorded and checked again every time it is loaded.
 
 | Command | What it does |
 | --- | --- |
-| `corsarr plugin list` | built-in plugins and installed modules with their status |
-| `corsarr plugin test <file.wasm> [--settings=s.json]` | verify a module and run its kind's conformance suite |
-| `corsarr plugin load <file.wasm> [--sha256=hex]` | install and activate a module |
-| `corsarr plugin unload <id>` | deactivate a module; its files stay |
-| `corsarr plugin rollback <id>` | make the previous version active again |
+| `lootarr plugin list` | built-in plugins and installed modules with their status |
+| `lootarr plugin test <file.wasm> [--settings=s.json]` | verify a module and run its kind's conformance suite |
+| `lootarr plugin load <file.wasm> [--sha256=hex]` | install and activate a module |
+| `lootarr plugin unload <id>` | deactivate a module; its files stay |
+| `lootarr plugin rollback <id>` | make the previous version active again |
 
 Installed modules live in `<plugins>/<id>/<version>/` (the module, its
 manifest and its recorded digest). `<plugins>/<id>/active` names the active
@@ -94,12 +94,12 @@ downloadClients:
 
 Each release publishes `plugins-index.json`, its signature
 `plugins-index.json.sig` and one `<id>-<version>.wasm` per module (with the
-manifest embedded). corsarr reads the index of its own release unless
+manifest embedded). lootarr reads the index of its own release unless
 `plugins.catalogue.url` names another one.
 
 Nothing from an index is used until its signature verifies: Ed25519 over the
-bytes `corsarr-plugin-index-v1`, a newline, then the index exactly as
-published, checked against the public keys compiled into corsarr
+bytes `lootarr-plugin-index-v1`, a newline, then the index exactly as
+published, checked against the public keys compiled into lootarr
 (`internal/catalogue/trusted/<keyId>.pub`). A missing or wrong signature, or a
 key the build does not trust, refuses the whole catalogue. Each download must
 then have the size and SHA-256 the index lists and an embedded manifest whose
@@ -158,7 +158,7 @@ the call, because WebAssembly memory never shrinks.
 ## Network access
 
 A module reaches the network only through `http_do`, which goes through
-corsarr's shared outbound client (timeouts, retries, per-host rate limits,
+lootarr's shared outbound client (timeouts, retries, per-host rate limits,
 `server.egressAllow`). On top of that the host enforces the module's declared
 hosts:
 
@@ -195,9 +195,9 @@ The SDK lives in this repository under `sdk/go`:
 package main
 
 import (
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
-	"github.com/jrand0m/corsarr/sdk/go/plugin/downloader"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/sdk/go/plugin/downloader"
 )
 
 var manifest = plugin.Manifest{
@@ -223,18 +223,18 @@ Build the module as a WebAssembly reactor, then embed the manifest:
 ```sh
 GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o mydl.wasm .
 go run . -embed mydl.wasm -o mydl.wasm   # or: go run . > mydl.json (sidecar)
-corsarr plugin test mydl.wasm --settings=test-instance.json
+lootarr plugin test mydl.wasm --settings=test-instance.json
 ```
 
 `-buildmode=c-shared` matters: a plain `go build` produces a command module
-that exits after `main`, and corsarr refuses it with that reason. Run natively,
+that exits after `main`, and lootarr refuses it with that reason. Run natively,
 `plugin.Main` prints the manifest (`go run .`) or writes a copy of a module
 with the manifest embedded (`-embed`).
 
 Handlers run one call at a time per module instance and have no context
 argument: the host enforces the deadline and stops a call that runs too long.
 Return classified errors (`plugin.Errorf(abi.ClassAuth, …)`,
-`plugin.NotFound`, `plugin.Unsupported`) so corsarr reports health correctly;
+`plugin.NotFound`, `plugin.Unsupported`) so lootarr reports health correctly;
 `plugin.Client.JSON` classifies HTTP statuses for you. A panic in a handler is
 answered as `server_error` instead of crashing the instance.
 
@@ -249,13 +249,13 @@ differ; the SDK targets the standard Go toolchain.
 
 ### Testing
 
-`corsarr plugin test <file.wasm>` runs the same load checks as the server
+`lootarr plugin test <file.wasm>` runs the same load checks as the server
 (with the interpreter, so there is no compile wait), checks the start time
 and, given `--settings` with a test instance's
 settings, runs the conformance suite of its kind against it (for a downloader:
 add, list, pause, resume, priority moves, every optional capability, remove).
 Point it at a test client: it adds a paused magnet in the
-`corsarr-conformance` category and removes it again.
+`lootarr-conformance` category and removes it again.
 
 In unit tests, `plugintest.New(plugintest.Host{Settings: …, Secrets: …})`
 installs an in-process host so `Call(op, req, &resp)` runs your handlers
@@ -274,7 +274,7 @@ The release builds every module inside the pinned builder next to the
 binaries, so the two independent release builds must agree on the modules
 byte for byte. The release lists each module in `SHA256SUMS`, attests it
 (build provenance and an SPDX SBOM of the Go modules linked into it) and
-publishes it with `plugins-index.json`, the catalogue corsarr reads:
+publishes it with `plugins-index.json`, the catalogue lootarr reads:
 
 ```json
 {
@@ -283,17 +283,17 @@ publishes it with `plugins-index.json`, the catalogue corsarr reads:
   "generated": "2026-11-28T10:00:00Z",
   "plugins": [
     { "id": "transmission", "name": "Transmission", "version": "1.0.0", "kind": "downloader",
-      "abiVersion": 1, "description": "…", "author": "corsarr", "license": "AGPL-3.0-or-later",
-      "homepage": "https://github.com/jrand0m/corsarr",
+      "abiVersion": 1, "description": "…", "author": "lootarr", "license": "AGPL-3.0-or-later",
+      "homepage": "https://github.com/jrand0m/lootarr",
       "permissions": { "http": { "hosts": ["$setting:url"] }, "secrets": ["password"] },
-      "minCorsarr": "1.4.0", "size": 7131778, "sha256": "…", "url": "transmission-1.0.0.wasm" }
+      "minLootarr": "1.4.0", "size": 7131778, "sha256": "…", "url": "transmission-1.0.0.wasm" }
   ]
 }
 ```
 
 Entries are copied from each module's embedded manifest and sorted by id;
 `generated` is the release's commit time, so the index is reproducible too.
-`plugins-index.json.sig` signs the line `corsarr-plugin-index-v1` followed by
+`plugins-index.json.sig` signs the line `lootarr-plugin-index-v1` followed by
 the exact index bytes with Ed25519:
 `{"schema":1,"alg":"ed25519","keyId":"<16 hex>","signature":"<base64>"}`,
 where the key id is the start of the SHA-256 of the raw public key.
@@ -313,10 +313,10 @@ memory. Each answer is an envelope: `{"result": …}` or
 | Export | Signature | Purpose |
 | --- | --- | --- |
 | `_initialize` | `() → ()` | runtime and package initialisation, called once per module instance |
-| `corsarr_abi_v1` | `() → ()` | marks the ABI version |
-| `corsarr_alloc` | `(size i32) → ptr i32` | a buffer the host writes a request into |
-| `corsarr_free` | `(ptr i32) → ()` | releases a buffer |
-| `corsarr_call` | `(opPtr, opLen, reqPtr, reqLen i32) → i64` | runs an operation; returns the answer as `ptr << 32 \| len` |
+| `lootarr_abi_v1` | `() → ()` | marks the ABI version |
+| `lootarr_alloc` | `(size i32) → ptr i32` | a buffer the host writes a request into |
+| `lootarr_free` | `(ptr i32) → ()` | releases a buffer |
+| `lootarr_call` | `(opPtr, opLen, reqPtr, reqLen i32) → i64` | runs an operation; returns the answer as `ptr << 32 \| len` |
 
 Operations are named strings. Every module answers `capabilities`
 (`{"abi": 1, "kind": "downloader", "ops": […], "flags": […]}`), `test` and,
@@ -337,7 +337,7 @@ The message shapes are the types in `sdk/go/abi/downloader.go`.
 
 ### Imports (host → module)
 
-Import module `corsarr_v1`; every function takes `(reqPtr, reqLen i32)` and
+Import module `lootarr_v1`; every function takes `(reqPtr, reqLen i32)` and
 returns the length of its JSON answer (or -1 when the request could not be
 read), which the module copies with `take(ptr, len i32) → i32`.
 
@@ -360,7 +360,7 @@ refused with the name of the import.
 
 ## The manifest
 
-`plugin.json`, embedded as the `corsarr.manifest` custom section or next to
+`plugin.json`, embedded as the `lootarr.manifest` custom section or next to
 the module as a sidecar:
 
 | Field | Rules |
@@ -385,7 +385,7 @@ position 5`.
 ## The settings schema
 
 A module never sends markup, styles, scripts or layout. It sends a typed
-schema; corsarr renders it with its own form components and binds every value
+schema; lootarr renders it with its own form components and binds every value
 as text. The server validates the schema when the module loads and every value
 when it is saved.
 
@@ -427,15 +427,15 @@ Every field has a `key`, a `type`, a `label` and optionally `description`,
 ## Profile providers
 
 A module of kind `profiles` declares custom formats and quality profiles for
-corsarr to create and keep up to date. It needs no network access: corsarr
-sends it the settings and a description of what this corsarr supports, and
+lootarr to create and keep up to date. It needs no network access: lootarr
+sends it the settings and a description of what this lootarr supports, and
 it answers with a declaration.
 
 Operations (besides `capabilities`): `describe` and `generate`.
 
 - `describe` answers `{dataVersion, onboarding}`. `onboarding` is optional: a
   title, a description and up to 5 steps of up to 4 setting keys each. When
-  present, corsarr offers the provider at first run and on an empty Profiles
+  present, lootarr offers the provider at first run and on an empty Profiles
   page and renders the steps from the settings schema, followed by its own
   preview.
 - `generate` takes `{settings, host}` and answers the declaration. `host`
@@ -447,7 +447,7 @@ The declaration has `formats` (`key`, `name`, `conditions`), `profiles`
 (`key`, `name`, `kinds` within `tv` and `movie`, `groups`, `cutoff` naming a
 group or a quality, `upgrades`, `scores` with `reject`, `minScore`,
 `cutoffScore`, `step`, `sizes` in MB per minute), `summary` lines, coded
-`warnings` and `explain` sections. corsarr checks it as a whole and refuses
+`warnings` and `explain` sections. lootarr checks it as a whole and refuses
 all of it on any problem, with the path of every problem:
 
 - keys match `^[a-z][a-z0-9]{0,23}$` and are unique per object type; names
@@ -463,14 +463,14 @@ Warning codes: `emptyIntersection`, `limitingDevice`, `tierCapped`,
 `tierMerged`, `retiredDevice`, `notCheckedBeforeDownload`, `qualityMissing`
 and `notice` (any other code is shown as `notice`).
 
-corsarr stores the objects under keys prefixed with the module id (letters
+lootarr stores the objects under keys prefixed with the module id (letters
 and digits, at most 16, plus `x`), shows them read-only as "Managed by plugin
 <name>" and refuses edits until you detach one. It plans every change first
 (create, update, retire, kept because in use, detached, set by the config
 file), applies a plan in one transaction and writes nothing when the plan is
 empty. It regenerates when you save the settings, when the module is
 installed, updated or rolled back, when the config file changes the
-provider's entry, and once at start after a corsarr upgrade changed the host
+provider's entry, and once at start after a lootarr upgrade changed the host
 model. Changes after an update wait for you unless `applyUpdates` is `auto`
 (new and changed objects apply; removals still wait). Uninstalling keeps the
 objects as yours; reinstalling offers to re-attach them.
@@ -488,6 +488,6 @@ profileProviders:
 ```
 
 `type`, `name`, `enabled` and `applyUpdates` are entry fields, so a provider
-should not use them as setting keys. `corsarr plugin test <file.wasm>` runs
+should not use them as setting keys. `lootarr plugin test <file.wasm>` runs
 the provider checks (describe, generate on the defaults, determinism) without
 a settings file.

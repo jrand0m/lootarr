@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/health"
 )
 
 type sleeps struct {
@@ -62,7 +62,7 @@ func TestRetriesIdempotentOn5xxWithJitteredBackoffAndUA(t *testing.T) {
 		t.Fatalf("%v %v", resp, err)
 	}
 	defer resp.Body.Close()
-	if n.Load() != 3 || resp.Header.Get("X-UA") != "corsarr/1.2.3" {
+	if n.Load() != 3 || resp.Header.Get("X-UA") != "lootarr/1.2.3" {
 		t.Fatalf("attempts %d ua %q", n.Load(), resp.Header.Get("X-UA"))
 	}
 	if len(sl.d) != 2 || sl.d[0] != 250*time.Millisecond || sl.d[1] != 500*time.Millisecond {

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func TestSearchMusicByArtistAlbumAndYear(t *testing.T) {

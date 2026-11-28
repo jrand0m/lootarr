@@ -1,5 +1,5 @@
 /*
- * corsarr design tokens. Normative source; DESIGN.md documents them.
+ * lootarr design tokens. Normative source; DESIGN.md documents them.
  * Theme: OS default via `color-scheme: light dark`; the user override sets
  * <html data-theme="light|dark">. Every colour token is light-dark(light, dark).
  * Browsers resolve light-dark() where the custom property is declared, so the

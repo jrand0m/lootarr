@@ -18,10 +18,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/plaintext"
-	"github.com/jrand0m/corsarr/internal/plugin/schema"
-	"github.com/jrand0m/corsarr/internal/wasm"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/plaintext"
+	"github.com/jrand0m/lootarr/internal/plugin/schema"
+	"github.com/jrand0m/lootarr/internal/wasm"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // SchemaVersion is the index format this build reads.
@@ -54,7 +54,7 @@ type Entry struct {
 	License     string          `json:"license,omitempty"`
 	Homepage    string          `json:"homepage,omitempty"`
 	Permissions abi.Permissions `json:"permissions"`
-	MinCorsarr  string          `json:"minCorsarr,omitempty"`
+	MinLootarr  string          `json:"minLootarr,omitempty"`
 	Size        int64           `json:"size"`
 	SHA256      string          `json:"sha256"`
 	URL         string          `json:"url"`
@@ -106,7 +106,7 @@ func Check(ix Index, maxModule int64) schema.Problems {
 		ps = append(ps, schema.Problem{Path: path, Msg: fmt.Sprintf(format, a...)})
 	}
 	if ix.Schema != SchemaVersion {
-		add("schema", "is format %d; this corsarr reads format %d and needs an update for this catalogue", ix.Schema, SchemaVersion)
+		add("schema", "is format %d; this lootarr reads format %d and needs an update for this catalogue", ix.Schema, SchemaVersion)
 		return ps
 	}
 	if !releaseRe.MatchString(ix.Release) {
@@ -141,8 +141,8 @@ func CheckEntry(e Entry, maxModule int64) schema.Problems {
 	if e.ABIVersion < 1 {
 		c.add("abiVersion", "must be 1 or more")
 	}
-	if e.MinCorsarr != "" && !semverRe.MatchString(e.MinCorsarr) {
-		c.add("minCorsarr", "must be a version such as 1.4.0")
+	if e.MinLootarr != "" && !semverRe.MatchString(e.MinLootarr) {
+		c.add("minLootarr", "must be a version such as 1.4.0")
 	}
 	checkPermissions(c, e.Permissions)
 	checkArtifact(c, e, maxModule)

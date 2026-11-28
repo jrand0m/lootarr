@@ -18,7 +18,7 @@ import (
 
 // MessagePrefix starts every signed message, so a signature made for other
 // data cannot pass as an index signature.
-const MessagePrefix = "corsarr-plugin-index-v1\n"
+const MessagePrefix = "lootarr-plugin-index-v1\n"
 
 // SigAlg is the only signature algorithm.
 const SigAlg = "ed25519"

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func allowedType(name string, allowed bool) map[string]any {
@@ -117,7 +117,7 @@ func TestLidarrPlanOutcomesPerObject(t *testing.T) {
 		"lidarr:naming:music": OutManaged, "lidarr:downloadclient:1": OutManaged,
 		"lidarr:download:dddd": OutCreate, "lidarr:blocklist:5": OutCreate,
 		"lidarr:history:80": OutCreate, "lidarr:history:81": OutCreate, "lidarr:history:82": OutCreate,
-		"corsarr:mode:music": OutCreate, "corsarr:rules:all": OutCreate,
+		"lootarr:mode:music": OutCreate, "lootarr:rules:all": OutCreate,
 	}
 	for id, out := range want {
 		if e := entry(t, rep, id); e.Outcome != out {
@@ -243,7 +243,7 @@ func TestLidarrSourceChangeUpdatesTheArtist(t *testing.T) {
 	}
 }
 
-func TestLidarrArtistAlreadyInCorsarrIsKept(t *testing.T) {
+func TestLidarrArtistAlreadyInLootarrIsKept(t *testing.T) {
 	r := newMusicRig(t)
 	if _, _, err := r.st.Music().AddArtist(context.Background(), domain.Artist{MBID: "mb-artist-1", Name: "The Band",
 		RootFolder: "/m", Path: "/m/b", ProfileKey: "any", MetadataProfile: "standard", MonitorNew: domain.MonitorNewItemsAll,

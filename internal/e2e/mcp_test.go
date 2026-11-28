@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 // mcpClient speaks Streamable HTTP to the stack's /mcp endpoint.

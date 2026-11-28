@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // tvDoc is a series as /tv/{id} (and, partly, /search/tv) answers it.

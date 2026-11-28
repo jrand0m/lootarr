@@ -9,16 +9,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/events"
-	"github.com/jrand0m/corsarr/internal/music"
-	"github.com/jrand0m/corsarr/internal/musicauto"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/store"
-	"github.com/jrand0m/corsarr/internal/tv"
-	"github.com/jrand0m/corsarr/internal/tvauto"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/events"
+	"github.com/jrand0m/lootarr/internal/music"
+	"github.com/jrand0m/lootarr/internal/musicauto"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/tvauto"
 )
 
 type harness struct {

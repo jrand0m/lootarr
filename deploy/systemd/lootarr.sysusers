@@ -1,0 +1,3 @@
+# sysusers.d(5): the dedicated system user and group the service runs as.
+# Install as /usr/lib/sysusers.d/lootarr.conf, then run `systemd-sysusers`.
+u lootarr - "lootarr media automation" /var/lib/lootarr /usr/sbin/nologin

@@ -93,7 +93,7 @@
   ]);
   const locations = $derived((roots.data ?? []).filter((r) => r.kind === 'movie').map((r) => ({
     path: r.path, label: 'Movies', free: r.freeSpace || undefined, access: r.accessible ? 'writable' as const : 'unreachable' as const,
-    problem: r.accessible ? undefined : 'corsarr cannot reach this folder',
+    problem: r.accessible ? undefined : 'lootarr cannot reach this folder',
   })));
   const facts = (r: MovieRecord) => ['Movie', r.runtimeMin ? `${Math.floor(r.runtimeMin / 60)}h ${r.runtimeMin % 60}m` : '', r.genres?.slice(0, 2).join(', ') ?? '', r.status ?? '']
     .filter(Boolean).join(' · ');

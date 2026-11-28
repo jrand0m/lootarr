@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/rules"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/rules"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Rule ids registered by the importer with the kernel rule runner.

@@ -15,19 +15,19 @@ MEDIA_DIR=/srv/media ./run.sh
 Open http://localhost:8090 and create the admin account. Variables: `IMAGE`, `NAME`,
 `PORT`, `VOLUME`, `MEDIA_DIR`, `MEDIA_MODE=ro` (shadow mode), `CONFIG` (a config file to
 mount; for one that references secrets, such as
-[`../compose/corsarr.yml`](../compose/corsarr.yml), use the compose sample, which wires
+[`../compose/lootarr.yml`](../compose/lootarr.yml), use the compose sample, which wires
 them up).
 
-**Data**: the named volume `corsarr-data` at `/data` (SQLite database and key file).
+**Data**: the named volume `lootarr-data` at `/data` (SQLite database and key file).
 
-**Upgrade**: `docker rm -f corsarr`, then `IMAGE=ghcr.io/jrand0m/corsarr:vX.Y.Z ./run.sh`.
+**Upgrade**: `docker rm -f lootarr`, then `IMAGE=ghcr.io/jrand0m/lootarr:vX.Y.Z ./run.sh`.
 The data volume is kept; migrations run on start.
 
 **Backup**:
 
 ```sh
-docker stop corsarr
-docker run --rm -v corsarr-data:/data:ro -v "$PWD":/backup busybox \
-  tar -czf /backup/corsarr-data.tgz -C /data .
-docker start corsarr
+docker stop lootarr
+docker run --rm -v lootarr-data:/data:ro -v "$PWD":/backup busybox \
+  tar -czf /backup/lootarr-data.tgz -C /data .
+docker start lootarr
 ```

@@ -19,7 +19,7 @@
 
 <Story name="All states" asChild>
   <ThemePair>
-    <Row label="Two columns"><MultiselectField label="Categories searched" value={['5030', '5040']} {options} columns={2} help="Newznab categories corsarr asks this indexer for." /></Row>
+    <Row label="Two columns"><MultiselectField label="Categories searched" value={['5030', '5040']} {options} columns={2} help="Newznab categories lootarr asks this indexer for." /></Row>
     <Row label="Required, none selected"><MultiselectField label="Categories searched" value={[]} options={options.slice(0, 3)} required /></Row>
     <Row label="Error"><MultiselectField label="Categories searched" value={['5080']} options={options.slice(0, 4)} error="Pick at least one TV category this indexer supports." /></Row>
     <Row label="Managed by config"><MultiselectField label="Categories searched" value={['5040', '5045']} options={options.slice(0, 3)} managed="indexers.nzbgeek.categories" /></Row>

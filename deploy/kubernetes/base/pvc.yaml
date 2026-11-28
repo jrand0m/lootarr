@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: corsarr-data
+  name: lootarr-data
 spec:
   accessModes: [ReadWriteOnce]
   resources:
@@ -15,7 +15,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: corsarr-media
+  name: lootarr-media
 spec:
   accessModes: [ReadWriteOnce]
   resources:

@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/jrand0m/corsarr/internal/wasm"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/wasm"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // VerifyError is a module download that does not match its index entry;

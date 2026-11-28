@@ -1,6 +1,6 @@
 // Package app wires the media pipeline onto the kernel: plugin instances,
 // movies, queue, importer, automation, notify and the rule runner, their
-// event subscriptions, jobs and API mounts. cmd/corsarr's kernel and the
+// event subscriptions, jobs and API mounts. cmd/lootarr's kernel and the
 // end-to-end test build it the same way.
 package app
 
@@ -11,35 +11,35 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/catalogue"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/events"
-	"github.com/jrand0m/corsarr/internal/health"
-	"github.com/jrand0m/corsarr/internal/imagecache"
-	"github.com/jrand0m/corsarr/internal/importer"
-	"github.com/jrand0m/corsarr/internal/indexers"
-	"github.com/jrand0m/corsarr/internal/instances"
-	"github.com/jrand0m/corsarr/internal/legacy"
-	"github.com/jrand0m/corsarr/internal/mcp"
-	"github.com/jrand0m/corsarr/internal/migrate"
-	"github.com/jrand0m/corsarr/internal/movies"
-	"github.com/jrand0m/corsarr/internal/music"
-	"github.com/jrand0m/corsarr/internal/musicauto"
-	"github.com/jrand0m/corsarr/internal/notify"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/profiles"
-	"github.com/jrand0m/corsarr/internal/providers"
-	"github.com/jrand0m/corsarr/internal/queue"
-	"github.com/jrand0m/corsarr/internal/rootfolders"
-	"github.com/jrand0m/corsarr/internal/rules"
-	"github.com/jrand0m/corsarr/internal/scheduler"
-	"github.com/jrand0m/corsarr/internal/store"
-	"github.com/jrand0m/corsarr/internal/tv"
-	"github.com/jrand0m/corsarr/internal/tvauto"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/catalogue"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/events"
+	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/imagecache"
+	"github.com/jrand0m/lootarr/internal/importer"
+	"github.com/jrand0m/lootarr/internal/indexers"
+	"github.com/jrand0m/lootarr/internal/instances"
+	"github.com/jrand0m/lootarr/internal/legacy"
+	"github.com/jrand0m/lootarr/internal/mcp"
+	"github.com/jrand0m/lootarr/internal/migrate"
+	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/music"
+	"github.com/jrand0m/lootarr/internal/musicauto"
+	"github.com/jrand0m/lootarr/internal/notify"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/profiles"
+	"github.com/jrand0m/lootarr/internal/providers"
+	"github.com/jrand0m/lootarr/internal/queue"
+	"github.com/jrand0m/lootarr/internal/rootfolders"
+	"github.com/jrand0m/lootarr/internal/rules"
+	"github.com/jrand0m/lootarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/tvauto"
 )
 
 // Job names owned by the app wiring.
@@ -74,7 +74,7 @@ type Deps struct {
 	// CatalogueKeys verify the plugin catalogue (the build's trusted keys
 	// when nil).
 	CatalogueKeys []catalogue.Key
-	// Version is the running corsarr version.
+	// Version is the running lootarr version.
 	Version string
 }
 

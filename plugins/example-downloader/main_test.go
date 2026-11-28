@@ -4,9 +4,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/jrand0m/corsarr/plugins/example-downloader/fakeapi"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugintest"
+	"github.com/jrand0m/lootarr/plugins/example-downloader/fakeapi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugintest"
 )
 
 // The module runs natively under the SDK harness: the same operations the

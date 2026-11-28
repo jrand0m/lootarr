@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func TestRecentInMemoryKeepsTheNewestReleases(t *testing.T) {

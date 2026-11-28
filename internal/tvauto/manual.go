@@ -3,9 +3,9 @@ package tvauto
 import (
 	"context"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/tv"
 )
 
 // InteractiveEpisode streams every decision for one episode (allowed before

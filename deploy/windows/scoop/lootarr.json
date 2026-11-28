@@ -1,0 +1,45 @@
+{
+    "version": "0.4.0",
+    "description": "Media automation server in one static binary.",
+    "homepage": "https://github.com/jrand0m/lootarr",
+    "license": "AGPL-3.0-or-later",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/jrand0m/lootarr/releases/download/v0.4.0/lootarr-windows-amd64.zip",
+            "hash": "96e9570210041c7db5d36fbc5d0cd24fc7e7d32d8ada78d1771ba3139c55d4a5",
+            "extract_dir": "lootarr-windows-amd64"
+        },
+        "arm64": {
+            "url": "https://github.com/jrand0m/lootarr/releases/download/v0.4.0/lootarr-windows-arm64.zip",
+            "hash": "44d3f7dfd0a2f0f28e1a8fcf3b52253bca2ab982ae524d53fe1c0c33e69c888f",
+            "extract_dir": "lootarr-windows-arm64"
+        }
+    },
+    "bin": "lootarr.exe",
+    "notes": [
+        "Run as a Windows service (administrator shell): lootarr service install; lootarr service start",
+        "then open http://localhost:8090. Install with -g so the service account can read the binary.",
+        "Without admin rights: see https://github.com/jrand0m/lootarr/tree/master/deploy/windows"
+    ],
+    "pre_uninstall": [
+        "if (Get-Service lootarr -ErrorAction SilentlyContinue) { Stop-Service lootarr -ErrorAction SilentlyContinue }"
+    ],
+    "checkver": {
+        "github": "https://github.com/jrand0m/lootarr"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/jrand0m/lootarr/releases/download/v$version/lootarr-windows-amd64.zip",
+                "extract_dir": "lootarr-windows-amd64"
+            },
+            "arm64": {
+                "url": "https://github.com/jrand0m/lootarr/releases/download/v$version/lootarr-windows-arm64.zip",
+                "extract_dir": "lootarr-windows-arm64"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS"
+        }
+    }
+}

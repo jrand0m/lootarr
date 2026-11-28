@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/music"
-	"github.com/jrand0m/corsarr/internal/parse"
-	"github.com/jrand0m/corsarr/internal/queue"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/music"
+	"github.com/jrand0m/lootarr/internal/parse"
+	"github.com/jrand0m/lootarr/internal/queue"
 )
 
 // Summary is the result of one or more album searches.

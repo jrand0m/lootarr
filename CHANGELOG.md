@@ -2,6 +2,22 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.7.0 — unreleased
+
+- The project is renamed from corsarr to lootarr, everywhere and without aliases: binary and command `lootarr`, image `ghcr.io/jrand0m/lootarr`, Helm chart `oci://ghcr.io/jrand0m/charts/lootarr`, deb/rpm/apk packages `lootarr`, archives `lootarr-<os>-<arch>`, repository `github.com/jrand0m/lootarr` (the old URL redirects), Go module `github.com/jrand0m/lootarr`. Releases up to v0.6.0 and the `ghcr.io/jrand0m/corsarr` image stay published under the old name.
+- Nothing reads the old names: a lootarr started on an existing install sees an empty data dir and leaves the old files untouched. To carry an install over:
+  1. Stop corsarr.
+  2. Switch to the new image, package, chart or archive (on packages, install `lootarr` and remove `corsarr`; the service user is now `lootarr`).
+  3. Move the data dir to its new place if it carries the name (for example `/var/lib/corsarr` → `/var/lib/lootarr`), and keep `secret.key` with the database: it unlocks stored secrets and the API key.
+  4. In the data dir rename `corsarr.db` to `lootarr.db`, together with `corsarr.db-wal` and `corsarr.db-shm` if they exist; rename `backups/corsarr-*.db` to `backups/lootarr-*.db`; delete `corsarr.lock`.
+  5. Rename environment variables from `CORSARR_…` to `LOOTARR_…`, including `CORSARR_CONFIGFILE` and the `${env:CORSARR_SECRET_…}` references inside config files; `lootarr config validate` names any reference left unset.
+  6. Move the config file to `lootarr.yml` (or `lootarr.yaml`) in `/etc/lootarr/`, `$XDG_CONFIG_HOME/lootarr/`, `~/.config/lootarr/` or the working folder, or pass `--configFile=`.
+  7. Start lootarr and sign in once: the session cookie is now `lootarr_session`.
+  8. Reinstall plugin modules from the catalogue: modules built for the old interface do not load. The bundled modules are rebuilt as Transmission 1.1.0, rTorrent 1.1.0 and Direct-play profiles 1.1.0.
+  9. On Windows the service is now `lootarr` with its log in `lootarr.log`: uninstall the old service and run `lootarr service install`.
+- Plugin authors: the module interface is renamed (host module `lootarr_v1`; exports `lootarr_abi_v1`, `lootarr_alloc`, `lootarr_free`, `lootarr_call`; manifest section `lootarr.manifest`), the plugin index is signed over `lootarr-plugin-index-v1` and its entries carry `minLootarr`; rebuild against `github.com/jrand0m/lootarr/sdk/go`. Signatures and semantics are unchanged.
+- MCP resources are `lootarr://…`, the HTTP user agent is `lootarr/<version>` and the legacy API reports the app name `lootarr`.
+
 ## v0.6.0 — 2026-11-28
 
 - Custom formats: conditions on release title, group, edition, source, resolution, quality modifier, video codec, audio codec and channels, HDR, Dolby Vision fallback, container, video bit depth, language, indexer flags, size, release type and year, each with negate and required; profiles score them, reject on a match or set a minimum score.

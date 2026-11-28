@@ -26,7 +26,7 @@
 </Story>
 
 <Story name="Managed by config" asChild globals={{ ...desktop, theme: 'dark' }}>
-  <SettingsPage sections={settingsSections} current="indexers" title="Dock Feeds" managed="indexers.dock_feeds" managedSource="corsarr.yaml, line 42"
+  <SettingsPage sections={settingsSections} current="indexers" title="Dock Feeds" managed="indexers.dock_feeds" managedSource="lootarr.yaml, line 42"
     schema={torznabSchema} values={{ ...torznabValues, name: 'Dock Feeds', url: 'https://dock.example.net/torznab' }} meta={torznabManagedMeta} now={NOW}>
     {#snippet managedActions()}<Button size="sm" icon="copy">Copy as YAML</Button>{/snippet}
   </SettingsPage>

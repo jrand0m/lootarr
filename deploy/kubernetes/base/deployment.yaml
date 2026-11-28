@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: corsarr
+  name: lootarr
 spec:
   replicas: 1                     # one SQLite file: exactly one pod
   strategy:
@@ -14,7 +14,7 @@ spec:
       labels:
         app.kubernetes.io/component: server
     spec:
-      serviceAccountName: corsarr
+      serviceAccountName: lootarr
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
@@ -26,17 +26,17 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: corsarr
-          image: ghcr.io/jrand0m/corsarr:v0.4.0
-          args: ["--configFile=/etc/corsarr/corsarr.yml"]
+        - name: lootarr
+          image: ghcr.io/jrand0m/lootarr:v0.4.0
+          args: ["--configFile=/etc/lootarr/lootarr.yml"]
           env:
             - name: GOMEMLIMIT
               value: 192MiB       # about 75% of the memory limit
-          # Secrets: create them, then reference them from corsarr.yml as ${env:NAME}.
-          #   kubectl -n corsarr create secret generic corsarr-secrets --from-literal=TMDB_API_KEY=…
+          # Secrets: create them, then reference them from lootarr.yml as ${env:NAME}.
+          #   kubectl -n lootarr create secret generic lootarr-secrets --from-literal=TMDB_API_KEY=…
           # envFrom:
           #   - secretRef:
-          #       name: corsarr-secrets
+          #       name: lootarr-secrets
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -66,7 +66,7 @@ spec:
               memory: 256Mi
           volumeMounts:
             - name: config
-              mountPath: /etc/corsarr
+              mountPath: /etc/lootarr
               readOnly: true
             - name: data
               mountPath: /data
@@ -77,13 +77,13 @@ spec:
       volumes:
         - name: config
           configMap:
-            name: corsarr-config
+            name: lootarr-config
         - name: data
           persistentVolumeClaim:
-            claimName: corsarr-data
+            claimName: lootarr-data
         - name: media
           persistentVolumeClaim:
-            claimName: corsarr-media
+            claimName: lootarr-media
         - name: tmp
           emptyDir:
             medium: Memory

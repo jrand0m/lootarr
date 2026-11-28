@@ -1,7 +1,7 @@
 package abi
 
 // ManifestSection is the name of the wasm custom section holding plugin.json.
-const ManifestSection = "corsarr.manifest"
+const ManifestSection = "lootarr.manifest"
 
 // Manifest is plugin.json: who the module is, what it may touch and how its
 // settings form looks.

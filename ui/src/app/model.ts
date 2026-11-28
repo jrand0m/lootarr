@@ -159,11 +159,11 @@ const healthLabel: Record<string, string> = {
   ok: 'OK', degraded: 'degraded', backed_off: 'backed off', failing: 'failing', action_needed: 'action needed', disabled: 'disabled',
 };
 
-/** "You", "Automation", "Rule", "corsarr": who did it. */
+/** "You", "Automation", "Rule", "lootarr": who did it. */
 export function actorLabel(actor: string): string {
   if (actor === 'user') return 'You';
   if (actor === 'automation') return 'Automation';
-  if (actor === 'system') return 'corsarr';
+  if (actor === 'system') return 'lootarr';
   if (actor.startsWith('plugin:')) return `Plugin ${actor.slice(7)}`;
   if (actor.startsWith('import:')) return `Imported from ${actor.slice(7)}`;
   if (actor.startsWith('rule')) return 'Rule';
@@ -259,8 +259,8 @@ export const instanceSections: Record<string, string> = {
 };
 
 /**
- * Reads `GET /config/export?format=env&full=true` (CORSARR_SECTION_KEY_FIELD[_N]=value) into kinds,
- * root folders and plugin instances. Secrets export empty; their reference is CORSARR_SECRET_<rest>.
+ * Reads `GET /config/export?format=env&full=true` (LOOTARR_SECTION_KEY_FIELD[_N]=value) into kinds,
+ * root folders and plugin instances. Secrets export empty; their reference is LOOTARR_SECRET_<rest>.
  */
 export function parseEnvExport(text: string): ExportView {
   const view: ExportView = { kinds: {}, rootFolders: [], instances: [], server: {}, mcp: { enabled: false, scope: 'read', tools: [] } };
@@ -274,14 +274,14 @@ export function parseEnvExport(text: string): ExportView {
   return view;
 }
 
-/** One `CORSARR_NAME=value` line: the name after the prefix, split on `_`, and its value. */
+/** One `LOOTARR_NAME=value` line: the name after the prefix, split on `_`, and its value. */
 interface EnvLine { name: string; parts: string[]; value: string }
 
 /** Reads an export line; blank lines, comments and other variables give undefined. */
 function readEnvLine(raw: string): EnvLine | undefined {
   const line = raw.trim();
   const eq = line.indexOf('=');
-  if (eq < 0 || !line.startsWith('CORSARR_')) return undefined;
+  if (eq < 0 || !line.startsWith('LOOTARR_')) return undefined;
   const name = line.slice(8, eq);
   return { name, parts: name.split('_'), value: line.slice(eq + 1) };
 }
@@ -318,7 +318,7 @@ function readInstance(view: ExportView, byKey: Map<string, ConfiguredInstance>, 
   if (field === 'type') inst.plugin = line.value;
   else if (field === 'name') inst.name = line.value;
   else if (rest.length) readNested(inst, field, rest, line.value);
-  else if (line.value === '') inst.secrets[field] = `CORSARR_SECRET_${line.name}`;
+  else if (line.value === '') inst.secrets[field] = `LOOTARR_SECRET_${line.name}`;
   else inst.values[field] = line.value;
 }
 

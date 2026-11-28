@@ -15,14 +15,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/catalogue"
-	"github.com/jrand0m/corsarr/internal/wasm"
+	"github.com/jrand0m/lootarr/internal/catalogue"
+	"github.com/jrand0m/lootarr/internal/wasm"
 )
 
 // The plugin index: plugins-index.json lists the plugin modules a release
 // publishes, and plugins-index.json.sig signs its exact bytes. The shapes,
 // the signed message and the checks are the catalogue reader's own
-// (internal/catalogue), so what a release writes is what corsarr accepts.
+// (internal/catalogue), so what a release writes is what lootarr accepts.
 
 // IndexSchema is the plugin index format version.
 const IndexSchema = catalogue.SchemaVersion
@@ -54,17 +54,17 @@ type ModuleFile struct {
 var semverRe = regexp.MustCompile(`^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
 
 // BuildIndex writes the index of a release: one entry per module, copied
-// from the manifest embedded in it (validated as corsarr validates it on
-// load), sorted by id. generated is the release's source date; minCorsarr,
-// the oldest corsarr that can run the modules (a version without "v", or ""
+// from the manifest embedded in it (validated as lootarr validates it on
+// load), sorted by id. generated is the release's source date; minLootarr,
+// the oldest lootarr that can run the modules (a version without "v", or ""
 // for none), is the version being released.
-func BuildIndex(release, minCorsarr string, generated time.Time, files []ModuleFile) ([]byte, error) {
+func BuildIndex(release, minLootarr string, generated time.Time, files []ModuleFile) ([]byte, error) {
 	if len(files) > MaxIndexPlugins {
 		return nil, fmt.Errorf("%d modules; an index holds at most %d", len(files), MaxIndexPlugins)
 	}
 	idx := PluginIndex{Schema: IndexSchema, Release: release, Generated: generated.UTC().Format(time.RFC3339), Plugins: []PluginEntry{}}
-	if minCorsarr != "" && !semverRe.MatchString(minCorsarr) {
-		return nil, fmt.Errorf("minimum corsarr version %q is not a version such as 1.4.0", minCorsarr)
+	if minLootarr != "" && !semverRe.MatchString(minLootarr) {
+		return nil, fmt.Errorf("minimum lootarr version %q is not a version such as 1.4.0", minLootarr)
 	}
 	seen := map[string]bool{}
 	for _, f := range files {
@@ -76,7 +76,7 @@ func BuildIndex(release, minCorsarr string, generated time.Time, files []ModuleF
 			return nil, fmt.Errorf("%s: plugin %s is listed twice", f.Name, e.ID)
 		}
 		seen[e.ID] = true
-		e.MinCorsarr = minCorsarr
+		e.MinLootarr = minLootarr
 		idx.Plugins = append(idx.Plugins, e)
 	}
 	sort.Slice(idx.Plugins, func(i, j int) bool { return idx.Plugins[i].ID < idx.Plugins[j].ID })
@@ -86,7 +86,7 @@ func BuildIndex(release, minCorsarr string, generated time.Time, files []ModuleF
 	}
 	b = append(b, '\n')
 	if _, err := catalogue.Decode(b, 0); err != nil {
-		return nil, fmt.Errorf("corsarr would refuse this index: %w", err)
+		return nil, fmt.Errorf("lootarr would refuse this index: %w", err)
 	}
 	return b, nil
 }
@@ -128,7 +128,7 @@ func SignIndex(index []byte, key ed25519.PrivateKey) ([]byte, error) {
 }
 
 // VerifyIndex checks a signature file against the index bytes and a set of
-// trusted keys by key id, as corsarr does.
+// trusted keys by key id, as lootarr does.
 func VerifyIndex(index, sigFile []byte, keys map[string]ed25519.PublicKey) error {
 	list := make([]catalogue.Key, 0, len(keys))
 	for id, pub := range keys {

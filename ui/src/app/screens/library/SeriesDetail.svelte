@@ -147,7 +147,7 @@
       toasts.push(s.grabbed
         ? { message: `Grabbed releases for ${what}`, detail: `${s.accepted} of ${s.releases} releases accepted.`, tone: 'ok', actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') }
         : s.shadowed
-          ? { message: `Shadow mode: nothing grabbed for ${what}`, detail: 'TV is in shadow mode; History shows what corsarr would have grabbed.', tone: 'info' }
+          ? { message: `Shadow mode: nothing grabbed for ${what}`, detail: 'TV is in shadow mode; History shows what lootarr would have grabbed.', tone: 'info' }
           : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: s.failed ? `${s.failed} of ${s.indexers} indexers failed.` : `${s.releases} releases checked across ${s.indexers} indexers.`, tone: s.failed ? 'warn' : 'info' });
     } catch (e) {
       toasts.push({ message: 'The search did not run', detail: toApiError(e).message, tone: 'error' });
@@ -263,7 +263,7 @@
         toasts.push(x.code === 'shadowed'
           ? { message: 'Shadow mode: the grab was recorded, not sent', detail: 'TV is in shadow mode; History shows the decision.', tone: 'info' }
           : x.status === 403
-            ? { message: 'corsarr will not grab this release', detail: reasons[0] ?? x.message, tone: 'error' }
+            ? { message: 'lootarr will not grab this release', detail: reasons[0] ?? x.message, tone: 'error' }
             : { message: 'The grab was not sent', detail: x.status === 404 ? 'The search results expired. Run the search again.' : x.message, tone: 'error' });
       }
     } finally {
@@ -496,7 +496,7 @@
   </Drawer>
   <Drawer bind:open={editOpen} title="Edit {show?.title ?? 'series'}" size="md">
     <div class="edit">
-      <BoolField label="Monitored" help="Off: corsarr leaves the whole series alone." bind:checked={edit.monitored} />
+      <BoolField label="Monitored" help="Off: lootarr leaves the whole series alone." bind:checked={edit.monitored} />
       <EnumField label="Quality profile" bind:value={edit.profileKey} options={profilesFor(profiles.data, 'tv').map((p) => ({ value: p.key, label: p.name }))} />
       <EnumField label="Apply a monitoring mode" bind:value={edit.monitor} placeholder="Keep the current episode choices" options={monitorModes}
         help={edit.monitor ? `${monitorModes.find((o) => o.value === edit.monitor)?.description} Applied once, to the episodes that exist now.` : 'Pick a mode to reset which episodes are monitored.'} />

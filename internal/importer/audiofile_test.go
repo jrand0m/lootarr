@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/audiotag"
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/parse"
+	"github.com/jrand0m/lootarr/internal/audiotag"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/parse"
 )
 
 func TestHeaderAudioQuality(t *testing.T) {

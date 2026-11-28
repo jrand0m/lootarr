@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func spec(impl string, values map[string]string, options map[string]string) SrcSpec {
@@ -293,7 +293,7 @@ func TestCustomProfileCutoffAndUpgradeStep(t *testing.T) {
 	if doc.Cutoff != "disc-1080p" || len(doc.Groups) != 2 || doc.Groups[1].Qualities[0] != "disc-1080p" {
 		t.Fatalf("a cutoff that is not allowed falls back to the best allowed: %+v", doc)
 	}
-	if len(notes) != 1 || !strings.Contains(notes[0], `cutoff "WEBDL-1080p" has no corsarr equivalent`) {
+	if len(notes) != 1 || !strings.Contains(notes[0], `cutoff "WEBDL-1080p" has no lootarr equivalent`) {
 		t.Fatalf("notes %v", notes)
 	}
 	if doc.MinUpgradeFormatScore != 1 {

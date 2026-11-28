@@ -3,7 +3,7 @@ package migrate
 import (
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // SourceInfo describes one connected source; it never carries the key.
@@ -28,7 +28,7 @@ type Snapshot struct {
 	MetaProfiles  map[int]SrcMetaProfile
 	CustomFormats []SrcFormat
 	Sizes         map[string]SrcSize // quality definitions by source quality name
-	// ProfileKeys maps a source profile id onto the corsarr profile key the
+	// ProfileKeys maps a source profile id onto the lootarr profile key the
 	// plan gives it (set while planning).
 	ProfileKeys map[int]string
 	RootFolders []string

@@ -15,15 +15,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/catalogue"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/modules"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/wasm"
-	"github.com/jrand0m/corsarr/internal/wasm/wasmtest"
-	"github.com/jrand0m/corsarr/plugins/example-downloader/fakeapi"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/catalogue"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/modules"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/wasm"
+	"github.com/jrand0m/lootarr/internal/wasm/wasmtest"
+	"github.com/jrand0m/lootarr/plugins/example-downloader/fakeapi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // muxMounter mounts module routes on a plain mux (no auth) for tests.
@@ -110,7 +110,7 @@ func (c *testCatalogue) offer(t *testing.T, mods ...[]byte) {
 		c.files[name] = mod
 		ix.Plugins = append(ix.Plugins, catalogue.Entry{ID: m.ID, Name: m.Name, Version: m.Version, Kind: m.Kind, ABIVersion: m.ABIVersion,
 			Description: m.Description, Author: m.Author, License: m.License, Homepage: m.Homepage, Permissions: m.Permissions,
-			MinCorsarr: "1.0.0", Size: int64(len(mod)), SHA256: wasm.SHA256(mod), URL: name})
+			MinLootarr: "1.0.0", Size: int64(len(mod)), SHA256: wasm.SHA256(mod), URL: name})
 	}
 	b, _ := json.Marshal(ix)
 	c.files["plugins-index.json"] = b
@@ -442,7 +442,7 @@ func TestPluginInstallRefusals(t *testing.T) {
 	f.cat.mu.Lock()
 	var ix catalogue.Index
 	_ = json.Unmarshal(f.cat.files["plugins-index.json"], &ix)
-	ix.Plugins[0].MinCorsarr = "9.0.0"
+	ix.Plugins[0].MinLootarr = "9.0.0"
 	b, _ := json.Marshal(ix)
 	f.cat.files["plugins-index.json"], f.cat.files["plugins-index.json.sig"] = b, catalogue.Sign(b, f.cat.priv)
 	f.cat.mu.Unlock()

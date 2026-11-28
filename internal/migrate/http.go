@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Mount registers the migration endpoints.
@@ -146,7 +146,7 @@ func (b pathsBody) parse() ([]Endpoint, Rewrite, error) {
 	if rw.From, err = ParsePrefix("source path prefix", b.FromPrefix); err != nil {
 		return nil, rw, err
 	}
-	if rw.To, err = ParsePrefix("corsarr path prefix", b.ToPrefix); err != nil {
+	if rw.To, err = ParsePrefix("lootarr path prefix", b.ToPrefix); err != nil {
 		return nil, rw, err
 	}
 	eps := make([]Endpoint, 0, len(b.Sources))

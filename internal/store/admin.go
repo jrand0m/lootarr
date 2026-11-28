@@ -18,7 +18,7 @@ var ErrNoAdmin = errors.New("no admin user is set up yet")
 func ReadAPIKey(ctx context.Context, dir string) (string, error) {
 	key, err := os.ReadFile(filepath.Join(dir, KeyFile))
 	if err != nil {
-		return "", fmt.Errorf("no corsarr secret key in %s: %w", dir, err)
+		return "", fmt.Errorf("no lootarr secret key in %s: %w", dir, err)
 	}
 	box, err := newBox(key)
 	if err != nil {
@@ -44,7 +44,7 @@ func ReadAPIKey(ctx context.Context, dir string) (string, error) {
 func ResetAdminPassword(ctx context.Context, dir, username, hash string) error {
 	path := filepath.Join(dir, DBFile)
 	if _, err := os.Stat(path); err != nil {
-		return fmt.Errorf("no corsarr database in %s: %w", dir, err)
+		return fmt.Errorf("no lootarr database in %s: %w", dir, err)
 	}
 	db, err := openDB(path, false, 1)
 	if err != nil {

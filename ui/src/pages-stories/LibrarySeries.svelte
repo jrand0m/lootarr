@@ -62,7 +62,7 @@
     {/snippet}
     {#snippet empty()}
       <EmptyState title="No series yet" icon="tv" level={2}>
-        Add a series by name or provider id; corsarr tracks its episodes and fetches the ones you monitor as they air.
+        Add a series by name or provider id; lootarr tracks its episodes and fetches the ones you monitor as they air.
         {#snippet actions()}<Button variant="primary" icon="plus">Add series</Button>{/snippet}
       </EmptyState>
     {/snippet}

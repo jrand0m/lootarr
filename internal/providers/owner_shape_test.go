@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/parse"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/parse"
 )
 
 // ownerFormats are hand-made direct-play formats of the kind owners keep

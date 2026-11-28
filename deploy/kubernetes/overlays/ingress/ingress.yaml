@@ -1,22 +1,22 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: corsarr
+  name: lootarr
   # annotations:
   #   cert-manager.io/cluster-issuer: letsencrypt
 spec:
   # ingressClassName: nginx
   rules:
-    - host: corsarr.example.com
+    - host: lootarr.example.com
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: corsarr
+                name: lootarr
                 port:
                   name: http
   # tls:
-  #   - hosts: [corsarr.example.com]
-  #     secretName: corsarr-tls
+  #   - hosts: [lootarr.example.com]
+  #     secretName: lootarr-tls

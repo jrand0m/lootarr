@@ -9,8 +9,8 @@
   import Row from '../../../storybook/Row.svelte';
 
   const steps: WizardStep[] = [
-    { id: 'plugin', label: 'Choose plugin', description: 'Built-in plugins ship with corsarr; others load from the plugins folder.' },
-    { id: 'connect', label: 'Connection', description: 'Where corsarr reaches the indexer and how it signs in.' },
+    { id: 'plugin', label: 'Choose plugin', description: 'Built-in plugins ship with lootarr; others load from the plugins folder.' },
+    { id: 'connect', label: 'Connection', description: 'Where lootarr reaches the indexer and how it signs in.' },
     { id: 'caps', label: 'Categories', description: 'Map the indexer’s categories to your media kinds.', optional: true },
     { id: 'review', label: 'Review', description: 'Check the settings, then add the indexer.' },
   ];

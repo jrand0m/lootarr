@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func TestInitializeNegotiatesAndAnnouncesCapabilities(t *testing.T) {
@@ -20,7 +20,7 @@ func TestInitializeNegotiatesAndAnnouncesCapabilities(t *testing.T) {
 		ServerInfo      map[string]any `json:"serverInfo"`
 	}
 	_ = json.Unmarshal(out.Result, &r)
-	if r.ProtocolVersion != "2025-06-18" || r.Capabilities["tools"] == nil || r.Capabilities["resources"] == nil || r.ServerInfo["name"] != "corsarr" {
+	if r.ProtocolVersion != "2025-06-18" || r.Capabilities["tools"] == nil || r.Capabilities["resources"] == nil || r.ServerInfo["name"] != "lootarr" {
 		t.Fatalf("%s", out.Result)
 	}
 	if h.sess.Client() != "desk" {

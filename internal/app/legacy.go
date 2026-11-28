@@ -3,8 +3,8 @@ package app
 import (
 	"context"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/legacy"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/legacy"
 )
 
 // newLegacy wires the compatibility API onto the same services the native

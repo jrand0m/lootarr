@@ -3,14 +3,14 @@ package plugin
 import (
 	"encoding/binary"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Manifest is plugin.json; build Settings with the schema builder below.
 type Manifest abi.Manifest
 
 // EmbedManifest returns a copy of module with plugin.json appended as the
-// corsarr.manifest custom section.
+// lootarr.manifest custom section.
 func EmbedManifest(module, manifest []byte) []byte {
 	var body []byte
 	body = binary.AppendUvarint(body, uint64(len(abi.ManifestSection)))

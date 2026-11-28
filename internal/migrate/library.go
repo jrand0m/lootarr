@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // ── series and movies ───────────────────────────────────────────────────────
@@ -27,22 +27,22 @@ func (b *builder) library(s Snapshot) {
 }
 
 // decide compares a source object with what earlier runs and the owner left.
-func (b *builder) decide(key store.ProvenanceKey, src string, inCorsarr bool) (Outcome, string, int64) {
+func (b *builder) decide(key store.ProvenanceKey, src string, inLootarr bool) (Outcome, string, int64) {
 	b.seen[key] = true
 	if p, ok := b.st.Prov[key]; ok {
 		cur, exists := b.st.Current[key]
 		switch {
 		case !exists:
-			return OutSkip, "deleted in corsarr after an earlier run; not re-created", 0
+			return OutSkip, "deleted in lootarr after an earlier run; not re-created", 0
 		case p.SourceHash == src:
 			return OutUnchanged, "no change since the last run", p.TargetID
 		case cur != p.TargetHash:
-			return OutConflict, "changed in corsarr and at the source since the last run; kept yours", p.TargetID
+			return OutConflict, "changed in lootarr and at the source since the last run; kept yours", p.TargetID
 		}
-		return OutUpdate, "changed at the source since the last run; corsarr's copy was untouched", p.TargetID
+		return OutUpdate, "changed at the source since the last run; lootarr's copy was untouched", p.TargetID
 	}
-	if inCorsarr {
-		return OutConflict, "already in corsarr (added there); kept as is", 0
+	if inLootarr {
+		return OutConflict, "already in lootarr (added there); kept as is", 0
 	}
 	return OutCreate, "new; monitoring, profile and files come across", 0
 }
@@ -51,7 +51,7 @@ func (b *builder) series(s Snapshot, src SrcSeries) {
 	e := Entry{ID: entryID(s.Source.App, "series", src.ID), Category: CatLibrary, Source: s.Source.App,
 		Name: fmt.Sprintf("%s (%d)", src.Title, src.Year)}
 	if src.TMDB == 0 {
-		e.Outcome, e.Reason = OutUnsupported, "the source has no TMDB id for it; add it in corsarr by hand"
+		e.Outcome, e.Reason = OutUnsupported, "the source has no TMDB id for it; add it in lootarr by hand"
 		b.add(e)
 		b.seriesFiles(s, src, e)
 		return
@@ -131,7 +131,7 @@ func (b *builder) movie(s Snapshot, src SrcMovie) {
 	_, exists := b.st.Index.MovieByTMDB[src.TMDB]
 	e.Outcome, e.Reason, targetID = b.decide(key, srcHash, exists)
 	if src.TMDB == 0 {
-		e.Outcome, e.Reason = OutUnsupported, "the source has no TMDB id for it; add it in corsarr by hand"
+		e.Outcome, e.Reason = OutUnsupported, "the source has no TMDB id for it; add it in lootarr by hand"
 	}
 	var file *domain.LibraryFile
 	if src.File != nil {
@@ -169,7 +169,7 @@ func (b *builder) removed(s Snapshot) {
 	sort.Slice(keys, func(i, j int) bool { return keys[i].ObjectID < keys[j].ObjectID })
 	for _, k := range keys {
 		b.add(Entry{ID: entryID(s.Source.App, k.ObjectType, k.ObjectID), Category: CatLibrary, Source: s.Source.App,
-			Name: fmt.Sprintf("%s %s", k.ObjectType, k.ObjectID), Outcome: OutSkip, Reason: "removed at source; kept in corsarr"})
+			Name: fmt.Sprintf("%s %s", k.ObjectType, k.ObjectID), Outcome: OutSkip, Reason: "removed at source; kept in lootarr"})
 	}
 }
 
@@ -251,9 +251,9 @@ func (b *builder) download(s Snapshot, id string, rows []SrcQueue, keys keysOf) 
 	case rows[0].Protocol != string(domain.ProtoTorrent):
 		e.Outcome, e.Reason = OutUnsupported, "only torrent downloads can be adopted yet; the source app finishes it"
 	case b.st.Live[id]:
-		e.Outcome, e.Reason = OutUnchanged, "already tracked by corsarr"
+		e.Outcome, e.Reason = OutUnchanged, "already tracked by lootarr"
 	case b.st.Client == nil:
-		e.Outcome, e.Reason = OutSkip, "no download client in corsarr yet; add the qBittorrent snippet to your config file and run again"
+		e.Outcome, e.Reason = OutSkip, "no download client in lootarr yet; add the qBittorrent snippet to your config file and run again"
 	case !inClient:
 		e.Outcome, e.Reason = OutGone, "no longer in the download client"
 	default:
@@ -301,7 +301,7 @@ func nonEmpty(list ...string) []string {
 	return out
 }
 
-// historyTypes maps the source event names corsarr keeps.
+// historyTypes maps the source event names lootarr keeps.
 var historyTypes = map[string]domain.EventType{
 	"grabbed": domain.EvGrabSent, "downloadFolderImported": domain.EvImportCompleted,
 	"movieFolderImported": domain.EvImportCompleted, "downloadFailed": domain.EvDownloadFailed,

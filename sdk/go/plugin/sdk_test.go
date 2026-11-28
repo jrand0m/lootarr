@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
-	"github.com/jrand0m/corsarr/sdk/go/plugintest"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/sdk/go/plugintest"
 )
 
 func TestHostHelpers(t *testing.T) {

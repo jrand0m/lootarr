@@ -14,8 +14,8 @@ import (
 	"github.com/tetratelabs/wazero/api"
 	"github.com/tetratelabs/wazero/sys"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Binding is what one plugin instance gives its module: settings (secrets
@@ -284,7 +284,7 @@ var (
 	errNoMemory = errors.New("module could not allocate memory")
 )
 
-// invoke writes op and body into module memory, calls corsarr_call and copies
+// invoke writes op and body into module memory, calls lootarr_call and copies
 // the module's answer out.
 func (g *guest) invoke(ctx context.Context, op string, body []byte, maxBytes int) ([]byte, error) {
 	n := len(op) + len(body)

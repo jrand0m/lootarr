@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // hostMap maps a host condition value onto the vocabulary row deciding it;
-// a host value missing here (one a newer corsarr added) is never playable.
+// a host value missing here (one a newer lootarr added) is never playable.
 var hostMap = map[string]map[string]string{
 	"codec": {"h264": "video/h264", "h265": "video/h265", "av1": "video/av1", "vp9": "video/vp9", "xvid": "video/xvid",
 		"vc1": "video/vc1", "mpeg2": "video/mpeg2"},

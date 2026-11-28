@@ -86,7 +86,7 @@
       </Banner>
     {/if}
     {#if error}
-      <Banner tone="error" icon="alert-octagon" title="corsarr did not make the change" live>{error}</Banner>
+      <Banner tone="error" icon="alert-octagon" title="lootarr did not make the change" live>{error}</Banner>
     {/if}
 
     {#if change === 'uninstall'}
@@ -108,7 +108,7 @@
       {/if}
       <p class="note"><Icon name="undo" size="sm" /><span>Install it again from the catalogue at any time; its settings schema is kept.</span></p>
     {:else if change === 'rollback'}
-      <p>corsarr loads the previous file again. Instances keep their settings.</p>
+      <p>lootarr loads the previous file again. Instances keep their settings.</p>
     {:else}
       {#if needsApproval}
         <Banner tone="warn" icon="shield" title="This version asks for more">Check the entries marked New before you approve.</Banner>
@@ -118,7 +118,7 @@
           <PermissionList {permissions} {diff} {labels} level={3} />
         </section>
       {/if}
-      <p class="note"><Icon name="shield" size="sm" /><span>corsarr checks the file's size, checksum and signature against the catalogue before loading it.</span></p>
+      <p class="note"><Icon name="shield" size="sm" /><span>lootarr checks the file's size, checksum and signature against the catalogue before loading it.</span></p>
     {/if}
   </div>
 

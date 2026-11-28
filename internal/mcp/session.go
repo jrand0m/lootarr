@@ -11,7 +11,7 @@ import (
 type Key string
 
 const (
-	KeyFull  Key = "apikey"   // the corsarr API key
+	KeyFull  Key = "apikey"   // the lootarr API key
 	KeyRead  Key = "readonly" // the read-only key
 	KeyLocal Key = "stdio"    // a local process on stdio
 )

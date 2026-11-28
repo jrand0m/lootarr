@@ -73,7 +73,7 @@
   {:else}{c.value?.(r)}{/if}
 {/snippet}
 
-<SettingsPage sections={settingsSections()} current="plugins" title="Installed modules" description="Plugin modules this corsarr runs, what each may touch and the instances that use it.">
+<SettingsPage sections={settingsSections()} current="plugins" title="Installed modules" description="Plugin modules this lootarr runs, what each may touch and the instances that use it.">
   {#snippet actions()}
     <Button icon="arrow-left" href="#/settings/plugins">Integrations</Button>
     <Button icon="download" variant="primary" href="#/settings/plugins/catalogue">Catalogue</Button>
@@ -96,7 +96,7 @@
     onaction={(a, r) => (a === 'open' ? onopen?.(r) : ask(a as Change, r))}>
     {#snippet empty()}
       <EmptyState title="No modules installed yet" icon="plug" level={2}>
-        Modules add download clients without a new corsarr build.
+        Modules add download clients without a new lootarr build.
         {#snippet actions()}<Button href="#/settings/plugins/catalogue">Browse the catalogue</Button>{/snippet}
       </EmptyState>
     {/snippet}

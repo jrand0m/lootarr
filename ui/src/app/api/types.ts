@@ -1,4 +1,4 @@
-// Wire types of the corsarr /api/v1 surface the web UI reads (Go: internal/domain, internal/api,
+// Wire types of the lootarr /api/v1 surface the web UI reads (Go: internal/domain, internal/api,
 // internal/{movies,queue,automation,importer,plugin}). Only the fields the screens use are typed.
 import type { ManagedSource } from '../../lib/components/atoms/ManagedValue/ManagedValue.svelte';
 import type { MediaKind } from '../../lib/tokens';
@@ -600,7 +600,7 @@ export interface CatalogueEntry {
   license?: string;
   homepage?: string;
   permissions: ModulePermissions;
-  minCorsarr?: string;
+  minLootarr?: string;
   size: number;
   sha256: string;
   url: string;
@@ -613,7 +613,7 @@ export type OfferState = 'available' | 'installed' | 'update' | 'update_needs_ap
 export interface CatalogueOffer {
   entry: CatalogueEntry;
   state: OfferState;
-  /** "needs corsarr ≥ 1.5.0" */
+  /** "needs lootarr ≥ 1.5.0" */
   reason?: string;
   installed?: string;
   diff?: PermissionDiff;

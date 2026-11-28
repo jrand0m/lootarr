@@ -18,7 +18,7 @@
 
 <Shell path="/settings">
   <PluginModulesView modules={view === 'loading' || view === 'error' ? [] : rows} policy={view === 'locked' ? policyLocked : policyOpen}
-    source={{ kind: 'file', path: '/config/corsarr.yml' }} loading={view === 'loading'}
-    error={view === 'error' ? { message: 'corsarr is not answering. Check that the server is running and reachable.', label: 'network' } : undefined}
+    source={{ kind: 'file', path: '/config/lootarr.yml' }} loading={view === 'loading'}
+    error={view === 'error' ? { message: 'lootarr is not answering. Check that the server is running and reachable.', label: 'network' } : undefined}
     onretry={() => {}} {onchange} />
 </Shell>

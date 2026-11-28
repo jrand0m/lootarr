@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 func titled(r plugin.ReleaseRecord, titles ...string) plugin.ReleaseRecord {

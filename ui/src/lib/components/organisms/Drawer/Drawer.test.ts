@@ -8,10 +8,10 @@ const footer = createRawSnippet(() => ({ render: () => '<div><button id="primary
 
 describe('Drawer', () => {
   it('opens as a labelled modal sheet and focuses the marked element', () => {
-    const { getByRole } = render(Drawer, { open: true, title: 'The Long Haul S02E03', subtitle: 'qBittorrent · tv-corsarr', children: body, footer });
+    const { getByRole } = render(Drawer, { open: true, title: 'The Long Haul S02E03', subtitle: 'qBittorrent · tv-lootarr', children: body, footer });
     const sheet = getByRole('dialog', { name: 'The Long Haul S02E03' });
     expect(sheet.hasAttribute('open')).toBe(true);
-    expect(sheet.textContent).toContain('qBittorrent · tv-corsarr');
+    expect(sheet.textContent).toContain('qBittorrent · tv-lootarr');
     expect(document.activeElement?.id).toBe('primary');
   });
 

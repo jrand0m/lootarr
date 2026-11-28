@@ -28,14 +28,14 @@ check() { local n="$1"; shift; if "$@" >"$work/out" 2>&1; then ok "$n"; else cat
 need()  { local n="$1"; shift; for t in "$@"; do has "$t" || { skipt "$n" "$t not installed"; return 1; }; done; }
 retry() { for i in 1 2 3 4 5; do "$@" && return 0; echo "retry $i…" >&2; sleep $((i * 5)); done; return 1; }
 
-pinned_image() { sed -n 's/^ *image: *\(ghcr.io\/jrand0m\/corsarr:[^ ]*\).*/\1/p' "$dep/compose/compose.yml" | head -1; }
+pinned_image() { sed -n 's/^ *image: *\(ghcr.io\/jrand0m\/lootarr:[^ ]*\).*/\1/p' "$dep/compose/compose.yml" | head -1; }
 
-corsarr_bin() {
-  if [ -n "${CORSARR_BIN:-}" ]; then echo "$CORSARR_BIN"; return; fi
-  if [ ! -x "$work/corsarr" ]; then
-    CGO_ENABLED=0 go build -o "$work/corsarr" ./cmd/corsarr >&2
+lootarr_bin() {
+  if [ -n "${LOOTARR_BIN:-}" ]; then echo "$LOOTARR_BIN"; return; fi
+  if [ ! -x "$work/lootarr" ]; then
+    CGO_ENABLED=0 go build -o "$work/lootarr" ./cmd/lootarr >&2
   fi
-  echo "$work/corsarr"
+  echo "$work/lootarr"
 }
 
 kubeconform_run() {
@@ -47,18 +47,18 @@ kubeconform_run() {
 # ── validate ─────────────────────────────────────────────────────────────────
 
 v_config() {
-  echo "config files (corsarr config validate)"
-  has go || [ -n "${CORSARR_BIN:-}" ] || { skipt config "go not installed"; return; }
-  local bin; bin="$(corsarr_bin)"
+  echo "config files (lootarr config validate)"
+  has go || [ -n "${LOOTARR_BIN:-}" ] || { skipt config "go not installed"; return; }
+  local bin; bin="$(lootarr_bin)"
   mkdir -p "$work/secrets" && echo secret > "$work/secrets/qbit_password"
-  for f in compose/corsarr.yml kubernetes/base/corsarr.yml kubernetes/overlays/shadow/corsarr.yml \
-           podman/corsarr.yml systemd/corsarr.yml launchd/corsarr.yml; do
+  for f in compose/lootarr.yml kubernetes/base/lootarr.yml kubernetes/overlays/shadow/lootarr.yml \
+           podman/lootarr.yml systemd/lootarr.yml launchd/lootarr.yml; do
     sed -e "s#/run/secrets/#$work/secrets/#g" -e "s#__HOME__#$HOME#g" "$dep/$f" > "$work/cfg.yml"
     check "config $f" env "${sample_env[@]}" "$bin" config validate --configFile="$work/cfg.yml"
   done
   if has helm; then
-    helm template t "$dep/helm/corsarr" --show-only templates/configmap.yaml \
-      | sed -n '/corsarr.yml: |/,$p' | tail -n +2 | sed 's/^    //' > "$work/helm.yml"
+    helm template t "$dep/helm/lootarr" --show-only templates/configmap.yaml \
+      | sed -n '/lootarr.yml: |/,$p' | tail -n +2 | sed 's/^    //' > "$work/helm.yml"
     check "config helm values" "$bin" config validate --configFile="$work/helm.yml"
   fi
 }
@@ -86,13 +86,13 @@ v_compose() {
 v_helm() {
   echo "helm"
   need helm helm || return 0
-  local c="$dep/helm/corsarr"
+  local c="$dep/helm/lootarr"
   check "helm lint" helm lint --strict "$c"
   check "helm lint full values" helm lint --strict "$c" -f "$c/ci/full-values.yaml"
   helm template t "$c" > "$work/helm-default.yaml"
   helm template t "$c" -f "$c/ci/full-values.yaml" > "$work/helm-full.yaml"
   ok "helm template"
-  check "helm appVersion matches pinned image" test "corsarr:$(sed -n 's/^appVersion: *"\(.*\)"/\1/p' "$c/Chart.yaml")" = "$(pinned_image | sed 's#.*/##')"
+  check "helm appVersion matches pinned image" test "lootarr:$(sed -n 's/^appVersion: *"\(.*\)"/\1/p' "$c/Chart.yaml")" = "$(pinned_image | sed 's#.*/##')"
   if has kubeconform; then
     check "helm kubeconform" kubeconform_run "$work/helm-default.yaml" "$work/helm-full.yaml"
   else skipt "helm kubeconform" "kubeconform not installed"; fi
@@ -114,16 +114,16 @@ v_kubernetes() {
 v_systemd() {
   echo "systemd"
   need systemd systemd-analyze || return 0
-  # verify needs ExecStart to exist: point it at any binary when corsarr is not installed
-  local unit="$work/systemd/corsarr.service" exe=/usr/bin/corsarr
+  # verify needs ExecStart to exist: point it at any binary when lootarr is not installed
+  local unit="$work/systemd/lootarr.service" exe=/usr/bin/lootarr
   mkdir -p "$work/systemd"
   [ -x "$exe" ] || exe="$(command -v true)"
-  sed "s#^ExecStart=/usr/bin/corsarr#ExecStart=$exe#" "$dep/systemd/corsarr.service" > "$unit"
+  sed "s#^ExecStart=/usr/bin/lootarr#ExecStart=$exe#" "$dep/systemd/lootarr.service" > "$unit"
   check "systemd-analyze verify" systemd-analyze verify "$unit"
   check "systemd-analyze security (exposure <= ${SYSTEMD_EXPOSURE:-2.5})" \
     systemd-analyze security --offline=true --threshold="${SYSTEMD_EXPOSURE:-2.5}" "$unit"
   if has systemd-sysusers; then
-    check "sysusers syntax" systemd-sysusers --dry-run "$dep/systemd/corsarr.sysusers"
+    check "sysusers syntax" systemd-sysusers --dry-run "$dep/systemd/lootarr.sysusers"
   fi
 }
 
@@ -133,28 +133,28 @@ v_podman() {
   for p in /usr/libexec/podman/quadlet /usr/lib/podman/quadlet; do [ -x "$p" ] && q="$p"; done
   [ -n "$q" ] || { skipt podman "quadlet not installed"; return; }
   mkdir -p "$work/quadlet"
-  cp "$dep/podman/corsarr.container" "$dep/podman/corsarr-data.volume" "$work/quadlet/"
+  cp "$dep/podman/lootarr.container" "$dep/podman/lootarr-data.volume" "$work/quadlet/"
   check "quadlet dry-run" sh -c "QUADLET_UNIT_DIRS='$work/quadlet' '$q' -dryrun -user > '$work/quadlet.out' && grep -q 'ExecStart=.*podman run' '$work/quadlet.out'"
 }
 
 # nfpm_build <packager> <binary> <out-dir>: package from a staging tree, so nothing is
-# written into the checkout (nfpm reads dist/package/corsarr relative to its working dir)
+# written into the checkout (nfpm reads dist/package/lootarr relative to its working dir)
 nfpm_build() {
   local stage="$work/nfpm-stage"
   mkdir -p "$stage/dist/package" "$3"
   ln -sfn "$dep" "$stage/deploy"; cp "$root/README.md" "$root/LICENSE" "$stage/"
-  cp "$2" "$stage/dist/package/corsarr"
+  cp "$2" "$stage/dist/package/lootarr"
   (cd "$stage" && VERSION=0.0.0 ARCH="${NFPM_ARCH:-amd64}" nfpm package --config deploy/packages/nfpm.yaml --packager "$1" --target "$3/")
 }
 
 v_packages() {
   echo "packages (nfpm)"
   need packages nfpm || return 0
-  printf '#!/bin/sh\necho corsarr\n' > "$work/fake-corsarr" && chmod +x "$work/fake-corsarr"
+  printf '#!/bin/sh\necho lootarr\n' > "$work/fake-lootarr" && chmod +x "$work/fake-lootarr"
   for p in deb rpm apk; do
-    check "nfpm $p" nfpm_build "$p" "$work/fake-corsarr" "$work/pkg"
+    check "nfpm $p" nfpm_build "$p" "$work/fake-lootarr" "$work/pkg"
   done
-  for s in "$dep"/packages/scripts/*.sh "$dep/packages/openrc/corsarr"; do
+  for s in "$dep"/packages/scripts/*.sh "$dep/packages/openrc/lootarr"; do
     check "sh -n ${s#"$dep"/}" sh -n "$s"
   done
 }
@@ -162,14 +162,14 @@ v_packages() {
 v_homebrew() {
   echo "homebrew"
   need homebrew ruby || return 0
-  check "homebrew formula syntax" ruby -c "$dep/homebrew/corsarr.rb"
+  check "homebrew formula syntax" ruby -c "$dep/homebrew/lootarr.rb"
   if has brew && [ "${BREW_AUDIT:-0}" = 1 ]; then
-    local tap=corsarr-ci/samples
+    local tap=lootarr-ci/samples
     brew untap "$tap" >/dev/null 2>&1 || true
     brew tap-new --no-git "$tap" >/dev/null
     brew trust "$tap" >/dev/null 2>&1 || true   # newer Homebrew only loads trusted local taps
-    cp "$dep/homebrew/corsarr.rb" "$(brew --repository "$tap")/Formula/"
-    check "brew audit" brew audit --strict --formula "$tap/corsarr"
+    cp "$dep/homebrew/lootarr.rb" "$(brew --repository "$tap")/Formula/"
+    check "brew audit" brew audit --strict --formula "$tap/lootarr"
     brew untap "$tap" >/dev/null 2>&1 || true
   else skipt "brew audit" "set BREW_AUDIT=1 (creates a temporary local tap)"; fi
 }
@@ -177,7 +177,7 @@ v_homebrew() {
 v_windows() {
   echo "windows manifests"
   if has jq; then
-    check "scoop manifest json" jq -e '.version and .architecture."64bit".hash and .bin' "$dep/windows/scoop/corsarr.json"
+    check "scoop manifest json" jq -e '.version and .architecture."64bit".hash and .bin' "$dep/windows/scoop/lootarr.json"
   else skipt "scoop manifest" "jq not installed"; fi
   if has yamllint; then
     check "winget manifests yaml" yamllint -d '{extends: relaxed, rules: {line-length: disable}}' "$dep/windows/winget"
@@ -187,7 +187,7 @@ v_windows() {
 
 v_launchd() {
   echo "launchd"
-  local f="$dep/launchd/com.github.jrand0m.corsarr.plist"
+  local f="$dep/launchd/com.github.jrand0m.lootarr.plist"
   if has plutil; then check "plutil -lint" plutil -lint "$f"
   elif has xmllint; then check "plist xmllint" xmllint --noout "$f"
   else skipt launchd "plutil/xmllint not installed"; fi
@@ -196,13 +196,13 @@ v_launchd() {
 v_go_install() {
   echo "go install"
   need go-install go || return 0
-  check "go install module path" sh -c "GOBIN='$work/gobin' CGO_ENABLED=0 go install ./cmd/corsarr && '$work/gobin/corsarr' version"
+  check "go install module path" sh -c "GOBIN='$work/gobin' CGO_ENABLED=0 go install ./cmd/lootarr && '$work/gobin/lootarr' version"
 }
 
 v_unraid() {
   echo "unraid"
   need unraid xmllint || return 0
-  check "unraid template xml" xmllint --noout "$dep/unraid/corsarr.xml"
+  check "unraid template xml" xmllint --noout "$dep/unraid/lootarr.xml"
 }
 
 v_nas() {
@@ -221,7 +221,7 @@ v_swarm() {
 v_nomad() {
   echo "nomad"
   need nomad nomad || return 0
-  check "nomad fmt" nomad fmt -check "$dep/nomad/corsarr.nomad.hcl"
+  check "nomad fmt" nomad fmt -check "$dep/nomad/lootarr.nomad.hcl"
 }
 
 sha256() { if has sha256sum; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
@@ -229,7 +229,7 @@ sha256() { if has sha256sum; then sha256sum "$1"; else shasum -a 256 "$1"; fi | 
 aur_hashes() { # the PKGBUILD's local-file hashes match deploy/systemd (fix: updpkgsums)
   local want got
   want="$(sed -n '/^sha256sums=(/,/)/p' "$dep/aur/PKGBUILD" | grep -o '[0-9a-f]\{64\}')"
-  got="$(for f in corsarr.service corsarr.sysusers corsarr.yml; do sha256 "$dep/systemd/$f"; done)"
+  got="$(for f in lootarr.service lootarr.sysusers lootarr.yml; do sha256 "$dep/systemd/$f"; done)"
   [ "$want" = "$got" ] || { echo "deploy/aur/PKGBUILD sha256sums are stale for deploy/systemd files; expected:"; echo "$got"; return 1; }
 }
 
@@ -245,11 +245,11 @@ pinned_version() { pinned_image | sed 's/.*:v//'; }
 v_proxmox() {
   echo "proxmox"
   local f
-  for f in corsarr-lxc.sh corsarr-install.sh; do
+  for f in lootarr-lxc.sh lootarr-install.sh; do
     check "proxmox $f syntax" bash -n "$dep/proxmox/$f"
-    check "proxmox $f pins the release" grep -q "CORSARR_VERSION:-$(pinned_version)}" "$dep/proxmox/$f"
+    check "proxmox $f pins the release" grep -q "LOOTARR_VERSION:-$(pinned_version)}" "$dep/proxmox/$f"
   done
-  if has shellcheck; then check "proxmox shellcheck" shellcheck "$dep/proxmox/corsarr-lxc.sh" "$dep/proxmox/corsarr-install.sh"
+  if has shellcheck; then check "proxmox shellcheck" shellcheck "$dep/proxmox/lootarr-lxc.sh" "$dep/proxmox/lootarr-install.sh"
   else skipt "proxmox shellcheck" "shellcheck not installed"; fi
 }
 
@@ -259,10 +259,10 @@ hash_after() { sed -n "/\/$2/,\$p" "$1" | grep -o '[0-9a-f]\{64\}' | head -1; }
 pins_agree() { # the release checksums in the flake and the Ansible role match the formula
   local a f h
   for a in linux-amd64 linux-arm64 darwin-amd64 darwin-arm64; do
-    h="$(hash_after "$dep/homebrew/corsarr.rb" "corsarr-$a.tar.gz")"
-    for f in nixos/flake.nix ansible/roles/corsarr/defaults/main.yml; do
+    h="$(hash_after "$dep/homebrew/lootarr.rb" "lootarr-$a.tar.gz")"
+    for f in nixos/flake.nix ansible/roles/lootarr/defaults/main.yml; do
       case "$f$a" in *ansible*darwin*) continue ;; esac
-      [ "$(hash_after "$dep/$f" "corsarr-$a.tar.gz")" = "$h" ] || { echo "deploy/$f: corsarr-$a.tar.gz checksum differs from deploy/homebrew/corsarr.rb"; return 1; }
+      [ "$(hash_after "$dep/$f" "lootarr-$a.tar.gz")" = "$h" ] || { echo "deploy/$f: lootarr-$a.tar.gz checksum differs from deploy/homebrew/lootarr.rb"; return 1; }
     done
   done
 }
@@ -284,9 +284,9 @@ ansible_collections() {
 
 v_ansible() {
   echo "ansible"
-  local role="$dep/ansible/roles/corsarr"
-  check "ansible unit matches deploy/systemd" cmp "$dep/systemd/corsarr.service" "$role/files/corsarr.service"
-  check "ansible role pins the release" grep -q "^corsarr_version: \"$(pinned_version)\"" "$role/defaults/main.yml"
+  local role="$dep/ansible/roles/lootarr"
+  check "ansible unit matches deploy/systemd" cmp "$dep/systemd/lootarr.service" "$role/files/lootarr.service"
+  check "ansible role pins the release" grep -q "^lootarr_version: \"$(pinned_version)\"" "$role/defaults/main.yml"
   need ansible ansible-lint || return 0
   local cp; cp="$(ansible_collections)"
   check "ansible-lint (production profile)" sh -c "cd '$dep/ansible' && ANSIBLE_COLLECTIONS_PATH='${cp:+$cp:}$HOME/.ansible/collections:/usr/share/ansible/collections' ansible-lint --offline --profile production"
@@ -303,20 +303,20 @@ def load(p):
     with open(f"{root}/{p}") as f:
         return yaml.safe_load(f)
 errors = []
-casa = load("casaos/corsarr/docker-compose.yml")
+casa = load("casaos/lootarr/docker-compose.yml")
 x = casa.get("x-casaos", {})
 for k in ("architectures", "main", "category", "icon", "tagline", "title", "description", "port_map"):
     if k not in x: errors.append(f"casaos: x-casaos.{k} missing")
 svc = casa["services"].get(x.get("main"), {})
 if svc.get("image") != image: errors.append(f"casaos: image {svc.get('image')} is not {image}")
-app = load("umbrel/jrand0m-corsarr/umbrel-app.yml")
+app = load("umbrel/jrand0m-lootarr/umbrel-app.yml")
 for k in ("manifestVersion", "id", "category", "name", "version", "tagline", "icon", "description",
           "developer", "website", "port", "dependencies", "repo", "support", "gallery", "path", "submitter", "submission"):
     if k not in app: errors.append(f"umbrel: {k} missing")
 if str(app.get("version")) != version: errors.append(f"umbrel: version {app.get('version')} is not {version}")
 store = load("umbrel/umbrel-app-store.yml")
 if not app.get("id", "").startswith(store["id"] + "-"): errors.append("umbrel: app id must start with the store id")
-uc = load("umbrel/jrand0m-corsarr/docker-compose.yml")
+uc = load("umbrel/jrand0m-lootarr/docker-compose.yml")
 if uc["services"]["server"].get("image") != image: errors.append("umbrel: server image is not the pinned image")
 if uc["services"]["app_proxy"]["environment"]["APP_HOST"] != f"{app['id']}_server_1": errors.append("umbrel: APP_HOST")
 for s in (svc, uc["services"]["server"]):
@@ -342,7 +342,7 @@ v_appstores() {
   else skipt "casaos and umbrel manifests" "python3 with PyYAML not installed"; fi
   if has xmllint; then check "app icon svg" xmllint --noout "$dep/appstores/icon.svg"; fi
   if has docker && docker compose version >/dev/null 2>&1; then
-    check "casaos compose" compose_config "$dep/appstores/casaos/corsarr/docker-compose.yml"
+    check "casaos compose" compose_config "$dep/appstores/casaos/lootarr/docker-compose.yml"
   else skipt "casaos compose" "docker compose not installed"; fi
 }
 
@@ -370,11 +370,11 @@ prep_image() {
 s_docker() {
   prep_image >/dev/null
   local media="$work/media"; mkdir -p "$media"; chmod 0777 "$media"
-  NAME=corsarr-smoke VOLUME=corsarr-smoke-data PORT=18090 MEDIA_DIR="$media" "$dep/docker/run.sh"
-  trap 'docker rm -f corsarr-smoke >/dev/null 2>&1; docker volume rm corsarr-smoke-data >/dev/null 2>&1; rm -rf "$work"' EXIT
+  NAME=lootarr-smoke VOLUME=lootarr-smoke-data PORT=18090 MEDIA_DIR="$media" "$dep/docker/run.sh"
+  trap 'docker rm -f lootarr-smoke >/dev/null 2>&1; docker volume rm lootarr-smoke-data >/dev/null 2>&1; rm -rf "$work"' EXIT
   check "smoke docker" wait_http http://127.0.0.1:18090
-  for _ in $(seq 1 30); do [ "$(docker inspect -f '{{.State.Health.Status}}' corsarr-smoke)" = healthy ] && break; sleep 2; done
-  check "smoke docker healthcheck" test "$(docker inspect -f '{{.State.Health.Status}}' corsarr-smoke)" = healthy
+  for _ in $(seq 1 30); do [ "$(docker inspect -f '{{.State.Health.Status}}' lootarr-smoke)" = healthy ] && break; sleep 2; done
+  check "smoke docker healthcheck" test "$(docker inspect -f '{{.State.Health.Status}}' lootarr-smoke)" = healthy
 }
 
 s_compose() {
@@ -384,7 +384,7 @@ s_compose() {
   cp -R "$dep/compose" "$work/compose"
   echo placeholder > "$work/compose/secrets/qbit_password.txt"
   printf 'MEDIA_DIR=%s\nTMDB_API_KEY=placeholder\nINDEXER_API_KEY=placeholder\n' "$media" > "$work/compose/.env"
-  compose_smoke=(docker compose -p corsarr-smoke --project-directory "$work/compose" -f "$work/compose/compose.yml")
+  compose_smoke=(docker compose -p lootarr-smoke --project-directory "$work/compose" -f "$work/compose/compose.yml")
   trap '"${compose_smoke[@]}" down -v >/dev/null 2>&1; rm -rf "$work"' EXIT
   "${compose_smoke[@]}" up -d --wait --wait-timeout 120
   check "smoke compose" wait_http http://127.0.0.1:8090
@@ -392,8 +392,8 @@ s_compose() {
 
 kind_cluster() {
   need kind kind kubectl || return 1
-  kind get clusters 2>/dev/null | grep -qx corsarr-smoke || kind create cluster --name corsarr-smoke --wait 120s
-  kind load docker-image --name corsarr-smoke "$(prep_image)"
+  kind get clusters 2>/dev/null | grep -qx lootarr-smoke || kind create cluster --name lootarr-smoke --wait 120s
+  kind load docker-image --name lootarr-smoke "$(prep_image)"
 }
 
 port_forward_check() { # <namespace> <service> <name>
@@ -406,20 +406,20 @@ port_forward_check() { # <namespace> <service> <name>
 s_helm() {
   need helm helm || return 0
   kind_cluster || return 0
-  trap 'kind delete cluster --name corsarr-smoke >/dev/null 2>&1; rm -rf "$work"' EXIT
-  kubectl create namespace corsarr-helm
-  kubectl label namespace corsarr-helm pod-security.kubernetes.io/enforce=restricted
-  check "smoke helm install" helm install corsarr "$dep/helm/corsarr" -n corsarr-helm --wait --timeout 180s
-  check "smoke helm test" helm test corsarr -n corsarr-helm --timeout 120s
-  port_forward_check corsarr-helm corsarr "smoke helm"
+  trap 'kind delete cluster --name lootarr-smoke >/dev/null 2>&1; rm -rf "$work"' EXIT
+  kubectl create namespace lootarr-helm
+  kubectl label namespace lootarr-helm pod-security.kubernetes.io/enforce=restricted
+  check "smoke helm install" helm install lootarr "$dep/helm/lootarr" -n lootarr-helm --wait --timeout 180s
+  check "smoke helm test" helm test lootarr -n lootarr-helm --timeout 120s
+  port_forward_check lootarr-helm lootarr "smoke helm"
 }
 
 s_kubernetes() {
   kind_cluster || return 0
-  trap 'kind delete cluster --name corsarr-smoke >/dev/null 2>&1; rm -rf "$work"' EXIT
+  trap 'kind delete cluster --name lootarr-smoke >/dev/null 2>&1; rm -rf "$work"' EXIT
   kubectl apply -k "$dep/kubernetes/base"
-  check "smoke kubernetes rollout" kubectl -n corsarr rollout status deploy/corsarr --timeout 180s
-  port_forward_check corsarr corsarr "smoke kubernetes"
+  check "smoke kubernetes rollout" kubectl -n lootarr rollout status deploy/lootarr --timeout 180s
+  port_forward_check lootarr lootarr "smoke kubernetes"
 }
 
 s_podman() {
@@ -430,23 +430,23 @@ s_podman() {
   if [ -n "${SMOKE_IMAGE:-}" ]; then docker save "$SMOKE_IMAGE" | podman load && podman tag "$SMOKE_IMAGE" "$ref"
   else retry podman pull -q "$ref" >/dev/null; fi
   local units="$HOME/.config/containers/systemd"
-  mkdir -p "$units" "$HOME/.config/corsarr" "$HOME/media"
-  cp "$dep/podman/corsarr.container" "$dep/podman/corsarr-data.volume" "$units/"
-  cp "$dep/podman/corsarr.yml" "$HOME/.config/corsarr/"
-  trap 'systemctl --user stop corsarr >/dev/null 2>&1; rm -f "$units/corsarr.container" "$units/corsarr-data.volume"; systemctl --user daemon-reload; podman volume rm -f corsarr-data >/dev/null 2>&1; rm -rf "$work"' EXIT
+  mkdir -p "$units" "$HOME/.config/lootarr" "$HOME/media"
+  cp "$dep/podman/lootarr.container" "$dep/podman/lootarr-data.volume" "$units/"
+  cp "$dep/podman/lootarr.yml" "$HOME/.config/lootarr/"
+  trap 'systemctl --user stop lootarr >/dev/null 2>&1; rm -f "$units/lootarr.container" "$units/lootarr-data.volume"; systemctl --user daemon-reload; podman volume rm -f lootarr-data >/dev/null 2>&1; rm -rf "$work"' EXIT
   systemctl --user daemon-reload
-  systemctl --user start corsarr
+  systemctl --user start lootarr
   check "smoke podman" wait_http http://127.0.0.1:8090
 }
 
 s_packages() {
   need packages nfpm docker || return 0
-  local bin; bin="$(corsarr_bin)"
+  local bin; bin="$(lootarr_bin)"
   mkdir -p "$work/pkg"
   for p in deb rpm apk; do
     nfpm_build "$p" "$bin" "$work/pkg" >/dev/null
   done
-  local probe='corsarr version && id corsarr && test -f /etc/corsarr/corsarr.yml && corsarr config validate --configFile=/etc/corsarr/corsarr.yml'
+  local probe='lootarr version && id lootarr && test -f /etc/lootarr/lootarr.yml && lootarr config validate --configFile=/etc/lootarr/lootarr.yml'
   check "smoke deb (debian)" docker run --rm -v "$work/pkg:/pkg:ro" debian:stable-slim sh -c "apt-get install -y -q /pkg/*.deb >/dev/null && $probe"
   check "smoke rpm (fedora)" docker run --rm -v "$work/pkg:/pkg:ro" fedora:latest sh -c "dnf install -y -q /pkg/*.rpm >/dev/null && $probe"
   check "smoke apk (alpine)" docker run --rm -v "$work/pkg:/pkg:ro" alpine:latest sh -c "apk add -q --allow-untrusted /pkg/*.apk && $probe"
@@ -456,14 +456,14 @@ s_proxmox() { # the LXC installer against a locally built .deb, in a Debian cont
   need proxmox nfpm docker go || return 0
   local arch; arch="$(docker info --format '{{.Architecture}}')"
   case "$arch" in x86_64 | amd64) arch=amd64 ;; aarch64 | arm64) arch=arm64 ;; *) skipt proxmox "docker architecture $arch"; return 0 ;; esac
-  CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -o "$work/corsarr-linux" ./cmd/corsarr
-  NFPM_ARCH="$arch" nfpm_build deb "$work/corsarr-linux" "$work/px" >/dev/null
-  local deb; deb="$(cd "$work/px" && ls corsarr_*.deb)"
+  CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -o "$work/lootarr-linux" ./cmd/lootarr
+  NFPM_ARCH="$arch" nfpm_build deb "$work/lootarr-linux" "$work/px" >/dev/null
+  local deb; deb="$(cd "$work/px" && ls lootarr_*.deb)"
   echo "$(sha256 "$work/px/$deb")  $deb" > "$work/px/SHA256SUMS"
   local run=(docker run --rm -v "$work/px:/pkg:ro" -v "$dep/proxmox:/px:ro" debian:stable-slim bash -c)
-  check "smoke proxmox install" "${run[@]}" 'CORSARR_VERSION=0.0.0 CORSARR_BASE=file:///pkg bash /px/corsarr-install.sh && corsarr version && id corsarr && corsarr config validate --configFile=/etc/corsarr/corsarr.yml'
+  check "smoke proxmox install" "${run[@]}" 'LOOTARR_VERSION=0.0.0 LOOTARR_BASE=file:///pkg bash /px/lootarr-install.sh && lootarr version && id lootarr && lootarr config validate --configFile=/etc/lootarr/lootarr.yml'
   cp -R "$work/px" "$work/px-bad" && sed -i.bak 's/^./0/' "$work/px-bad/SHA256SUMS"
-  check "smoke proxmox refuses a bad checksum" sh -c "docker run --rm -v '$work/px-bad:/pkg:ro' -v '$dep/proxmox:/px:ro' debian:stable-slim bash -c 'CORSARR_VERSION=0.0.0 CORSARR_BASE=file:///pkg bash /px/corsarr-install.sh' 2>&1 | grep -q 'does not match SHA256SUMS'"
+  check "smoke proxmox refuses a bad checksum" sh -c "docker run --rm -v '$work/px-bad:/pkg:ro' -v '$dep/proxmox:/px:ro' debian:stable-slim bash -c 'LOOTARR_VERSION=0.0.0 LOOTARR_BASE=file:///pkg bash /px/lootarr-install.sh' 2>&1 | grep -q 'does not match SHA256SUMS'"
 }
 
 # ── main ─────────────────────────────────────────────────────────────────────

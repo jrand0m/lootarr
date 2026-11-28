@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/plugin/conformance"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin/conformance"
 )
 
 type fake struct {
@@ -94,6 +94,8 @@ func TestErrorMapping(t *testing.T) {
 			Handler: func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("<html>")) }},
 		conformance.ErrorCase{Name: "no machine id", Want: plugin.ClassParse,
 			Handler: func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{"MediaContainer":{}}`)) }},
+		conformance.ErrorCase{Name: "bad request", Want: plugin.ClassServerError,
+			Handler: func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusBadRequest) }},
 		conformance.ErrorCase{Name: "other 4xx", Want: plugin.ClassServerError,
 			Handler: func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) }},
 	)

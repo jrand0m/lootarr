@@ -114,7 +114,7 @@
   {#if detail.pending}
     <section class="block" aria-labelledby="pp-waiting">
       <h2 id="pp-waiting">{detail.waiting} {detail.waiting === 1 ? 'change' : 'changes'} waiting</h2>
-      <p class="help">A plugin or corsarr update changed what {detail.name} would create. Nothing changes until you apply it.</p>
+      <p class="help">A plugin or lootarr update changed what {detail.name} would create. Nothing changes until you apply it.</p>
       {#await loadPlanDiff() then PlanDiff}
         <PlanDiff groups={planGroups(detail.pending)} label="Changes waiting" {busy} onconfirm={() => void applyPending(detail.pending!.planId)} />
       {/await}
@@ -125,7 +125,7 @@
     <h2 id="pp-settings">Settings</h2>
     <PluginSettingsForm schema={detail.schema} values={untrack(() => settings)} {meta} label="{detail.name} settings" readonly={locked} managedBanner={locked}
       onvalues={(v) => (settings = v)} />
-    <SegmentedControl label="After a plugin or corsarr update" value={applyUpdates}
+    <SegmentedControl label="After a plugin or lootarr update" value={applyUpdates}
       options={[{ value: 'ask', label: 'Ask me first' }, { value: 'auto', label: 'Apply new and changed' }]}
       onchange={(v) => (applyUpdates = v)} />
     <div class="row"><Button icon="eye" loading={busy && !preview} onclick={() => void doPreview()}>Preview</Button></div>

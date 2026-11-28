@@ -14,6 +14,6 @@
   <ThemePair>
     <Row label="Mono (YAML paste)"><Textarea aria-label="YAML" mono value={yaml} /></Row>
     <Row label="Invalid"><Textarea aria-label="Regex" mono invalid value="(?<group" rows={2} /></Row>
-    <Row label="Managed, disabled"><Textarea aria-label="Managed" readonly value="Set in corsarr.yaml" rows={2} /><Textarea aria-label="Disabled" disabled value="Off" rows={2} /></Row>
+    <Row label="Managed, disabled"><Textarea aria-label="Managed" readonly value="Set in lootarr.yaml" rows={2} /><Textarea aria-label="Disabled" disabled value="Off" rows={2} /></Row>
   </ThemePair>
 </Story>

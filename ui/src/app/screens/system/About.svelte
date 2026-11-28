@@ -1,4 +1,4 @@
-<!-- System › About: the running build and where it came from, the same fields as `corsarr version --json`. -->
+<!-- System › About: the running build and where it came from, the same fields as `lootarr version --json`. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import Link from '../../../lib/components/atoms/Link/Link.svelte';
@@ -16,7 +16,7 @@
 </script>
 
 <h1 class="title">About</h1>
-<p class="lede">corsarr manages TV, movies, music and books from one small binary.</p>
+<p class="lede">lootarr manages TV, movies, music and books from one small binary.</p>
 
 <section aria-labelledby="about-build">
   <h2 id="about-build">This build</h2>
@@ -29,7 +29,7 @@
   {/if}
   <p class="note">
     Every release can be rebuilt from its tag and compared byte for byte with the published files.
-    <Link external href="https://github.com/jrand0m/corsarr/blob/master/VERIFYING.md">How to verify a release</Link>
+    <Link external href="https://github.com/jrand0m/lootarr/blob/master/VERIFYING.md">How to verify a release</Link>
   </p>
 </section>
 

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // Discography returns an artist with every release group from the metadata

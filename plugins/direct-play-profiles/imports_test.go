@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// The module is optional and separate from corsarr: it may use the SDK but
-// never corsarr's internal packages.
+// The module is optional and separate from lootarr: it may use the SDK but
+// never lootarr's internal packages.
 func TestNoInternalImports(t *testing.T) {
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
@@ -23,8 +23,8 @@ func TestNoInternalImports(t *testing.T) {
 		}
 		for _, imp := range f.Imports {
 			p, _ := strconv.Unquote(imp.Path.Value)
-			own := strings.HasPrefix(p, "github.com/jrand0m/corsarr/plugins/direct-play-profiles/")
-			if strings.HasPrefix(p, "github.com/jrand0m/corsarr/") && !own && !strings.HasPrefix(p, "github.com/jrand0m/corsarr/sdk/") {
+			own := strings.HasPrefix(p, "github.com/jrand0m/lootarr/plugins/direct-play-profiles/")
+			if strings.HasPrefix(p, "github.com/jrand0m/lootarr/") && !own && !strings.HasPrefix(p, "github.com/jrand0m/lootarr/sdk/") {
 				t.Errorf("%s imports %s; only sdk/go packages are allowed", path, p)
 			}
 		}

@@ -133,7 +133,7 @@
   <div class="limits-head">
     <h2 id="rate-limits">Rate limits</h2>
     <p>{limits.data && !limits.data.enabled ? 'Learning is off: only the configured limits apply.'
-      : 'Where each service starts throttling, how that was found, and the pace corsarr keeps below it.'}</p>
+      : 'Where each service starts throttling, how that was found, and the pace lootarr keeps below it.'}</p>
   </div>
   <DataTable rows={limitRows} columns={limitColumns} rowKey={(r) => r.service} cell={limitCell} label="Rate limits" height="auto" density="compact"
     noun="service" loading={limits.loading && !limits.data} error={limits.error?.message} errorCode={limits.error?.label} onretry={limits.retry} />
@@ -143,7 +143,7 @@
   <div class="limits-head">
     <h2 id="artwork-cache">Artwork cache</h2>
     <p>{cache.data && !cache.data.enabled ? 'The cache is off: artwork is fetched from the provider on every view and nothing is stored.'
-      : 'Posters and covers corsarr stored so pages load without contacting the provider; near the cap it lowers quality, then size, then removes the least viewed.'}</p>
+      : 'Posters and covers lootarr stored so pages load without contacting the provider; near the cap it lowers quality, then size, then removes the least viewed.'}</p>
   </div>
   {#if cache.data}
     <div class="cache">

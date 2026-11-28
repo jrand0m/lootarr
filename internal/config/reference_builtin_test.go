@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/plugin"
 
-	_ "github.com/jrand0m/corsarr/internal/plugins" // every built-in plugin
+	_ "github.com/jrand0m/lootarr/internal/plugins" // every built-in plugin
 )
 
 // Every setting of the shipped schema, plugins included, has an explanation.

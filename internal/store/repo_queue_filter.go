@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // QueueFilter narrows a queue listing; zero fields match everything. Without

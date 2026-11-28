@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 func rowByKey(t *testing.T, rows []Row, key string) Row {
@@ -23,7 +23,7 @@ func rowByKey(t *testing.T, rows []Row, key string) Row {
 func TestReferenceRowForms(t *testing.T) {
 	ref := NewSchema(testRegistry(t)).Reference()
 	addr := rowByKey(t, ref.Rows, "server.address")
-	if addr.Env() != "CORSARR_SERVER_ADDRESS" || addr.Flag() != "--server.address=" || addr.ShownDefault() != ":8090" || addr.Live {
+	if addr.Env() != "LOOTARR_SERVER_ADDRESS" || addr.Flag() != "--server.address=" || addr.ShownDefault() != ":8090" || addr.Live {
 		t.Fatalf("address row: %+v", addr)
 	}
 	kinds := rowByKey(t, ref.Rows, "mediaKinds.book.mode")
@@ -31,7 +31,7 @@ func TestReferenceRowForms(t *testing.T) {
 		t.Fatalf("enum row: %+v", kinds)
 	}
 	folder := rowByKey(t, ref.Rows, "rootFolders.<n>.path")
-	if folder.Env() != "CORSARR_ROOTFOLDERS_<N>_PATH" || folder.ShownDefault() != "" {
+	if folder.Env() != "LOOTARR_ROOTFOLDERS_<N>_PATH" || folder.ShownDefault() != "" {
 		t.Fatalf("list row: %+v", folder)
 	}
 	rowByKey(t, ref.Rows, "indexers.<name>.<setting>")
@@ -140,11 +140,11 @@ func TestDefaultsEnvLoadsAsDefaults(t *testing.T) {
 	out := string(NewSchema(testRegistry(t)).Reference().Env())
 	var environ []string
 	for _, l := range strings.Split(out, "\n") {
-		if strings.HasPrefix(l, "CORSARR_") {
+		if strings.HasPrefix(l, "LOOTARR_") {
 			environ = append(environ, l)
 		}
 	}
-	if len(environ) < 10 || !strings.Contains(out, "# CORSARR_SERVER_BASEPATH=\n") || !strings.Contains(out, "# CORSARR_INDEXERS_<NAME>_APIKEY=\n") {
+	if len(environ) < 10 || !strings.Contains(out, "# LOOTARR_SERVER_BASEPATH=\n") || !strings.Contains(out, "# LOOTARR_INDEXERS_<NAME>_APIKEY=\n") {
 		t.Fatalf("env output:\n%s", out)
 	}
 	got := mustLoad(t, inputs(nil, environ, nil))
@@ -158,7 +158,7 @@ func TestMarkdownAndTable(t *testing.T) {
 	ref := NewSchema(testRegistry(t)).Reference()
 	md := string(ref.Markdown())
 	for _, want := range []string{
-		"# Configuration reference", "| `server.address` | `:8090` | `CORSARR_SERVER_ADDRESS` | `--server.address=` | no |",
+		"# Configuration reference", "| `server.address` | `:8090` | `LOOTARR_SERVER_ADDRESS` | `--server.address=` | no |",
 		"| `server.basePath` | — |", "(secret, unset)", "### Indexer plugins (`indexers`)", "#### Torznab (`type: torznab`)",
 	} {
 		if !strings.Contains(md, want) {

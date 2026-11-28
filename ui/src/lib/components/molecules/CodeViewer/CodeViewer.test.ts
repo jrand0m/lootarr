@@ -18,8 +18,8 @@ describe('tokenizeLine', () => {
 
 describe('CodeViewer', () => {
   it('numbers lines, names its focusable region and toggles wrap', async () => {
-    const { getByRole, container } = render(CodeViewer, { code: 'a: 1\nb: 2\n', language: 'yaml', filename: 'corsarr.yaml' });
-    const region = getByRole('region', { name: 'corsarr.yaml' });
+    const { getByRole, container } = render(CodeViewer, { code: 'a: 1\nb: 2\n', language: 'yaml', filename: 'lootarr.yaml' });
+    const region = getByRole('region', { name: 'lootarr.yaml' });
     expect(region.getAttribute('tabindex')).toBe('0');
     expect([...container.querySelectorAll('.no')].map((n) => n.textContent)).toEqual(['1', '2']);
     const wrap = getByRole('button', { name: 'Wrap long lines' });

@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Func is the work of one run. It must be idempotent: running it twice, or

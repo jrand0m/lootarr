@@ -9,7 +9,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // HostFunc answers a host-function call natively: name is the host function
@@ -20,17 +20,17 @@ type HostFunc func(name string, req []byte) []byte
 var host HostFunc
 
 // SetHost installs the native host (tests only; inside a module the host is
-// corsarr itself).
+// lootarr itself).
 func SetHost(h HostFunc) { host = h }
 
 func rawHost(name string, req []byte) ([]byte, error) {
 	if host == nil {
-		return nil, Errorf(abi.ClassDenied, "no host: run the module in corsarr or under plugintest")
+		return nil, Errorf(abi.ClassDenied, "no host: run the module in lootarr or under plugintest")
 	}
 	return host(name, req), nil
 }
 
-// Dispatch runs one operation natively, exactly as corsarr_call does inside
+// Dispatch runs one operation natively, exactly as lootarr_call does inside
 // the module, and returns the JSON envelope.
 func Dispatch(op string, req []byte) []byte { return dispatch(op, req) }
 

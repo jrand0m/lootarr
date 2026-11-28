@@ -69,7 +69,7 @@
       bind:open title="Kill The Long Haul S02E03?" consequences={['Removes the download from qBittorrent']}
       choices={killChoices} confirmLabel="Kill download" onconfirm={killed}
     >
-      <Checkbox bind:checked={deleteFiles} label="Also delete downloaded files" description="3.8 GB in /downloads/tv-corsarr" />
+      <Checkbox bind:checked={deleteFiles} label="Also delete downloaded files" description="3.8 GB in /downloads/tv-lootarr" />
     </ConfirmDialog>
     <ToastRegion queue={toasts} />
   </div>
@@ -79,7 +79,7 @@
   <ThemePair>
     <Row label="Kill: consequences follow the choice">
       <ConfirmDialog modal={false} open title="Kill The Long Haul S02E03?" consequences={['Removes the download from qBittorrent']} choices={killChoices} confirmLabel="Kill download">
-        <Checkbox label="Also delete downloaded files" description="3.8 GB in /downloads/tv-corsarr" />
+        <Checkbox label="Also delete downloaded files" description="3.8 GB in /downloads/tv-lootarr" />
       </ConfirmDialog>
     </Row>
     <Row label="Permanent (no undo)">
@@ -92,7 +92,7 @@
       <ConfirmDialog
         modal={false} open title="Switch TV from shadow to live?" variant="primary" confirmLabel="Go live"
         undoable="Switch back to shadow at any time in Settings › Media kinds."
-        consequences={['corsarr starts grabbing and importing TV itself', 'Sonarr-era downloads already in the queue are adopted']}
+        consequences={['lootarr starts grabbing and importing TV itself', 'Sonarr-era downloads already in the queue are adopted']}
       />
     </Row>
     <Row label="Running (cannot be dismissed)">

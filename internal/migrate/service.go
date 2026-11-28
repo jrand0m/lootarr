@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Lister lists a download client's downloads (read-only).
@@ -23,7 +23,7 @@ type Lister interface {
 	List(ctx context.Context, categories []string) ([]plugin.Snapshot, error)
 }
 
-// Downloader is a corsarr download client a migration may find downloads in.
+// Downloader is a lootarr download client a migration may find downloads in.
 type Downloader struct {
 	Key  string
 	List Lister
@@ -85,7 +85,7 @@ type Request struct {
 // Errors a run reports.
 var (
 	ErrBusy        = errors.New("a migration is already running")
-	ErrPlanChanged = errors.New("the source or corsarr changed since the plan you reviewed; review the new plan")
+	ErrPlanChanged = errors.New("the source or lootarr changed since the plan you reviewed; review the new plan")
 	ErrNoSources   = errors.New("name at least one source")
 )
 
@@ -242,7 +242,7 @@ func (s *Service) RunReport(ctx context.Context, id int64) ([]byte, bool, error)
 
 // ── live state ───────────────────────────────────────────────────────────────
 
-// state reads what corsarr holds for the plan.
+// state reads what lootarr holds for the plan.
 func (s *Service) state(ctx context.Context, snaps []Snapshot, o Options) (State, error) {
 	st := State{Prov: map[store.ProvenanceKey]store.Provenance{}, Current: map[store.ProvenanceKey]string{}, Stat: s.d.Stat,
 		Now: s.d.Now(), Config: configView(s.d.Config())}
@@ -274,7 +274,7 @@ func (s *Service) provenance(ctx context.Context, st *State, snaps []Snapshot) e
 	return nil
 }
 
-// current records the target hash of a library object as corsarr holds it now.
+// current records the target hash of a library object as lootarr holds it now.
 func (s *Service) current(ctx context.Context, st *State, p store.Provenance) error {
 	switch p.Key.ObjectType {
 	case "series":
@@ -317,7 +317,7 @@ func (s *Service) overrides(ctx context.Context, st *State, _ []Snapshot) error 
 	return err
 }
 
-// liveStates are the queue states of a download corsarr still tracks.
+// liveStates are the queue states of a download lootarr still tracks.
 var liveStates = []domain.DownloadState{domain.StateQueued, domain.StateDownloading, domain.StateStalled, domain.StateCompleted,
 	domain.StateImportPending, domain.StateImporting, domain.StateImportBlocked}
 
@@ -330,7 +330,7 @@ func (s *Service) live(ctx context.Context, st *State, _ []Snapshot) error {
 	return err
 }
 
-// clients lists the downloads in corsarr's download clients, read-only, when
+// clients lists the downloads in lootarr's download clients, read-only, when
 // some source has a queue.
 func (s *Service) clients(ctx context.Context, st *State, snaps []Snapshot) error {
 	var dls []Downloader

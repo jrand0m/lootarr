@@ -8,8 +8,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // BuildPlan decides one outcome per source object without writing anything.
@@ -194,7 +195,7 @@ func (b *builder) client(s Snapshot, c SrcClient) (Outcome, string) {
 	switch strings.ToLower(c.Impl) {
 	case "qbittorrent":
 	case "sabnzbd":
-		return OutUnsupported, "a SABnzbd-type client (often a bridge to another source); keep it running beside corsarr for now"
+		return OutUnsupported, "a SABnzbd-type client (often a bridge to another source); keep it running beside lootarr for now"
 	default:
 		return OutUnsupported, "no " + c.Impl + " plugin yet"
 	}
@@ -254,7 +255,7 @@ func (b *builder) isCopy(s Snapshot, ix SrcIndexer) bool {
 
 func (b *builder) usenet(ix SrcIndexer) (Outcome, string) {
 	if b.sabHosts[strings.ToLower(hostOf(ix.BaseURL))] {
-		return OutUnsupported, "a bridge pair (Newznab indexer and SABnzbd client on one host); keep the bridge running beside corsarr for now"
+		return OutUnsupported, "a bridge pair (Newznab indexer and SABnzbd client on one host); keep the bridge running beside lootarr for now"
 	}
 	return OutUnsupported, "no usenet indexer plugin yet"
 }
@@ -310,9 +311,9 @@ func (b *builder) managerRef(s Snapshot) (secret string, existing bool) {
 	if r, ok := b.mgrRefs[host]; ok {
 		return r, false
 	}
-	name := "CORSARR_SECRET_PROWLARR_APIKEY"
+	name := config.SecretEnv("prowlarr", "apikey")
 	if len(b.mgrRefs) > 0 {
-		name = "CORSARR_SECRET_PROWLARR_" + strings.ToUpper(b.cfg.key(host)) + "_APIKEY"
+		name = config.SecretEnv("prowlarr", b.cfg.key(host), "apikey")
 	}
 	b.cfg.useEnv(name)
 	b.mgrRefs[host] = ref(name)
@@ -350,7 +351,7 @@ func (b *builder) modes() {
 var kindNames = map[domain.MediaKind]string{domain.KindTV: "TV", domain.KindMovie: "Movies", domain.KindMusic: "Music", domain.KindBook: "Books"}
 
 func (b *builder) kindMode(k domain.MediaKind) Entry {
-	e := Entry{ID: "corsarr:mode:" + string(k), Category: CatModes, Source: b.kinds[k], Name: kindNames[k] + " mode"}
+	e := Entry{ID: "lootarr:mode:" + string(k), Category: CatModes, Source: b.kinds[k], Name: kindNames[k] + " mode"}
 	mode := domain.ModeShadow
 	if b.o.Activate {
 		mode = domain.ModeActive
@@ -364,7 +365,7 @@ func (b *builder) kindMode(k domain.MediaKind) Entry {
 		e.Outcome, e.op = OutCreate, modeOp{store.ModeOverride{Scope: store.ScopeKind, Name: string(k), Mode: string(mode)}}
 		e.Reason = kindNames[k] + " runs in " + string(mode) + " mode"
 		if mode == domain.ModeShadow {
-			e.Reason += ": corsarr keeps the library and queue in view but grabs, imports, notifies and deletes nothing until you switch it to active"
+			e.Reason += ": lootarr keeps the library and queue in view but grabs, imports, notifies and deletes nothing until you switch it to active"
 		}
 	}
 	return e
@@ -378,7 +379,7 @@ func configModeReason(k domain.MediaKind, cur string, want domain.KindMode) stri
 	}
 	why := "to compare first"
 	if want == domain.ModeActive {
-		why = "to let corsarr act"
+		why = "to let lootarr act"
 	}
 	if cur == "" {
 		cur = "this kind's mode"
@@ -387,7 +388,7 @@ func configModeReason(k domain.MediaKind, cur string, want domain.KindMode) stri
 }
 
 func (b *builder) ruleMode() Entry {
-	e := Entry{ID: "corsarr:rules:all", Category: CatModes, Name: "Automation rules"}
+	e := Entry{ID: "lootarr:rules:all", Category: CatModes, Name: "Automation rules"}
 	if cur, ok := b.st.Overrides["rule:*"]; ok {
 		e.Outcome, e.Reason = OutUnchanged, "kept your choice: "+cur
 		return e

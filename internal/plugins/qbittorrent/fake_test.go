@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/plugin/conformance"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin/conformance"
 )
 
 // infoDict is the bencoded info dictionary of the fixture torrent.

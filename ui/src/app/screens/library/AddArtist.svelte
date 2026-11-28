@@ -80,7 +80,7 @@
   const choice = $derived(results.find((r) => r.mbid === picked && !r.libraryId));
   const locations = $derived((roots.data ?? []).filter((r) => r.kind === 'music').map((r) => ({
     path: r.path, label: 'Music', free: r.freeSpace || undefined, access: r.accessible ? 'writable' as const : 'unreachable' as const,
-    problem: r.accessible ? undefined : 'corsarr cannot reach this folder',
+    problem: r.accessible ? undefined : 'lootarr cannot reach this folder',
   })));
   const facts = (r: ArtistRecord) => [r.type ?? '', r.country ?? '', r.beginYear ? `since ${r.beginYear}` : ''].filter(Boolean).join(' · ');
 

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 const (
@@ -123,7 +123,7 @@ mediaServers:
 notifications:
   phone:
     type: native
-    urls: ["ntfy://{{ntfy}}/corsarr?scheme=http"]
+    urls: ["ntfy://{{ntfy}}/lootarr?scheme=http"]
     on: [import]
 `
 
@@ -150,7 +150,7 @@ func startMusic(t *testing.T, mode domain.KindMode) *musicStack {
 	m.yaml = strings.NewReplacer("{{data}}", filepath.Join(base, "data"), "{{music}}", m.music, "{{mb}}", fakeMusicBrainz(t).URL,
 		"{{torznab}}", m.ix.srv.URL, "{{qbit}}", m.qb.srv.URL, "{{plex}}", m.plex.srv.URL, "{{ntfy}}", ntfyURL.Host,
 		"{{mode}}", string(mode)).Replace(musicYAML)
-	m.path = filepath.Join(base, "corsarr.yml")
+	m.path = filepath.Join(base, "lootarr.yml")
 	m.cfg.Store(m.load(t, m.yaml))
 	m.wire(t)
 	return m
@@ -192,9 +192,9 @@ func TestMusicPipelineEndToEnd(t *testing.T) {
 		t.Fatalf("album search by artist and album: %v", first)
 	}
 	testkit.Eventually(t, 5*time.Second, "Plex refresh of the album folder", func() bool { return has(s.plex.refreshed(), album) })
-	testkit.Eventually(t, 5*time.Second, "one ntfy message", func() bool { return len(s.ntfy.messages("/corsarr")) >= 1 })
+	testkit.Eventually(t, 5*time.Second, "one ntfy message", func() bool { return len(s.ntfy.messages("/lootarr")) >= 1 })
 	time.Sleep(300 * time.Millisecond)
-	if msgs := s.ntfy.messages("/corsarr"); len(msgs) != 1 || msgs[0] != "Imported: Example Artist - First Album" {
+	if msgs := s.ntfy.messages("/lootarr"); len(msgs) != 1 || msgs[0] != "Imported: Example Artist - First Album" {
 		t.Fatalf("ntfy got %v", msgs)
 	}
 	hist := s.history(t)

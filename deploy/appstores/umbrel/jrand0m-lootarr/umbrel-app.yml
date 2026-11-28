@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: jrand0m-lootarr
+category: media
+name: lootarr
+version: "0.4.0"
+tagline: Media automation in one static binary
+icon: https://raw.githubusercontent.com/jrand0m/lootarr/master/deploy/appstores/icon.svg
+description: >-
+  lootarr searches your indexers for the movies, series and music you want, sends the best
+  release to your download client and files the result into your library, in one process
+  with one SQLite file.
+
+
+  Downloads and the library live in Umbrel's downloads storage, mounted at /media, so a
+  download client using the same storage gets hardlinked imports.
+releaseNotes: >-
+  See https://github.com/jrand0m/lootarr/releases
+developer: lootarr
+website: https://github.com/jrand0m/lootarr
+dependencies: []
+repo: https://github.com/jrand0m/lootarr
+support: https://github.com/jrand0m/lootarr/issues
+port: 8090
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: lootarr
+submission: https://github.com/jrand0m/lootarr

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/naming"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/naming"
 )
 
 // SrcNaming is a source's naming settings: whether it renames files, its
@@ -18,7 +18,7 @@ type SrcNaming struct {
 	Formats map[string]string
 }
 
-// TokenMapping is how one source naming token lands in corsarr's templates.
+// TokenMapping is how one source naming token lands in lootarr's templates.
 type TokenMapping struct {
 	Source App    `json:"source"`
 	Field  string `json:"field"`
@@ -43,7 +43,7 @@ type NamingMapping struct {
 	Notes  []string
 }
 
-// namingFields are corsarr's naming settings of each kind, in the order of
+// namingFields are lootarr's naming settings of each kind, in the order of
 // the scheme's folder, inner folder and file templates.
 var namingFields = map[domain.MediaKind][]string{
 	domain.KindTV:    {"seriesFolder", "seasonFolder", "episodeFile"},
@@ -59,7 +59,7 @@ var sourceFormats = map[App][3]string{
 	Lidarr: {"artistFolderFormat", "", "standardTrackFormat"},
 }
 
-// unmappedFormats are source formats corsarr has no template for; they are
+// unmappedFormats are source formats lootarr has no template for; they are
 // listed when set.
 var unmappedFormats = map[App][]string{
 	Sonarr: {"dailyEpisodeFormat", "animeEpisodeFormat"},
@@ -70,18 +70,18 @@ type tokenRule struct {
 	targets []string
 	exact   bool
 	note    string
-	padded  bool // a number corsarr always writes with two digits
+	padded  bool // a number lootarr always writes with two digits
 }
 
 const (
-	noteClean  = "written as the plain value (corsarr does not strip punctuation)"
-	noteThe    = "written as the plain value (corsarr does not move a leading \"The\")"
+	noteClean  = "written as the plain value (lootarr does not strip punctuation)"
+	noteThe    = "written as the plain value (lootarr does not move a leading \"The\")"
 	noteYear   = "written as the title followed by the year"
-	notePadded = "corsarr always writes two digits"
+	notePadded = "lootarr always writes two digits"
 )
 
 // tokenRules maps a source token name (lower case, separators removed) onto
-// corsarr tokens.
+// lootarr tokens.
 var tokenRules = map[string]tokenRule{
 	"seriestitle": {targets: []string{naming.TokenSeriesTitle}, exact: true}, "seriescleantitle": {targets: []string{naming.TokenSeriesTitle}, note: noteClean},
 	"seriestitlethe":       {targets: []string{naming.TokenSeriesTitle}, note: noteThe},
@@ -97,7 +97,7 @@ var tokenRules = map[string]tokenRule{
 	"movietitlethe":       {targets: []string{naming.TokenMovieTitle}, note: noteThe},
 	"movietitleyear":      {targets: []string{naming.TokenMovieTitle, naming.TokenReleaseYear}, note: noteYear},
 	"moviecleantitleyear": {targets: []string{naming.TokenMovieTitle, naming.TokenReleaseYear}, note: noteYear},
-	"editiontags":         {targets: []string{naming.TokenEdition}, note: "the edition corsarr reads from the release name"},
+	"editiontags":         {targets: []string{naming.TokenEdition}, note: "the edition lootarr reads from the release name"},
 	"imdbid":              {targets: []string{naming.TokenIMDbID}, exact: true},
 	"artistname":          {targets: []string{naming.TokenArtistName}, exact: true}, "artistcleanname": {targets: []string{naming.TokenArtistName}, note: noteClean},
 	"artistnamethe": {targets: []string{naming.TokenArtistName}, note: noteThe},
@@ -107,7 +107,7 @@ var tokenRules = map[string]tokenRule{
 	"mediumformat": {targets: []string{naming.TokenMediumFormat}, exact: true},
 }
 
-// colonModes maps a source colon replacement onto corsarr's, with a note
+// colonModes maps a source colon replacement onto lootarr's, with a note
 // when it differs.
 var colonModes = map[string]struct {
 	mode naming.ColonMode
@@ -196,7 +196,7 @@ func (m *NamingMapping) splitTrack(format string) (sub, file string) {
 	i := strings.LastIndex(format, "/")
 	if i < 0 {
 		if format != "" {
-			m.Notes = append(m.Notes, "the track format has no album folder; corsarr keeps its own album folder")
+			m.Notes = append(m.Notes, "the track format has no album folder; lootarr keeps its own album folder")
 		}
 		return "", format
 	}
@@ -206,11 +206,11 @@ func (m *NamingMapping) splitTrack(format string) (sub, file string) {
 func (m *NamingMapping) unmapped(a App, n SrcNaming) {
 	for _, f := range unmappedFormats[a] {
 		if n.Formats[f] != "" {
-			m.Notes = append(m.Notes, f+" is not carried over: corsarr uses one template for every "+map[App]string{Sonarr: "episode", Lidarr: "track"}[a])
+			m.Notes = append(m.Notes, f+" is not carried over: lootarr uses one template for every "+map[App]string{Sonarr: "episode", Lidarr: "track"}[a])
 		}
 	}
 	if sp := n.Formats["specialsFolderFormat"]; sp != "" && sp != naming.DefaultSpecialFolder {
-		m.Notes = append(m.Notes, fmt.Sprintf("specials folder %q is not carried over: corsarr uses %q", sp, naming.DefaultSpecialFolder))
+		m.Notes = append(m.Notes, fmt.Sprintf("specials folder %q is not carried over: lootarr uses %q", sp, naming.DefaultSpecialFolder))
 	}
 }
 
@@ -220,7 +220,7 @@ func (m *NamingMapping) template(a App, field, src, def string) string {
 	out, tokens := convertFormat(a, field, src)
 	m.Tokens = append(m.Tokens, tokens...)
 	if strings.Trim(out, " -_./") == "" {
-		m.Notes = append(m.Notes, field+" has no token corsarr knows; the built-in template is kept")
+		m.Notes = append(m.Notes, field+" has no token lootarr knows; the built-in template is kept")
 		return def
 	}
 	if _, err := naming.ParseTemplate(out); err != nil {
@@ -230,7 +230,7 @@ func (m *NamingMapping) template(a App, field, src, def string) string {
 	return out
 }
 
-// convertFormat rewrites a source format into corsarr's template syntax and
+// convertFormat rewrites a source format into lootarr's template syntax and
 // reports every token on the way.
 func convertFormat(a App, field, src string) (string, []TokenMapping) {
 	var b strings.Builder
@@ -272,9 +272,9 @@ func convertBraces(body, after string) (string, TokenMapping, string) {
 
 // convertToken maps one brace body ("[Quality Full]", "season:00"): the text
 // before the first letter and after the last letter or digit is kept as
-// optional affixes around the corsarr token.
+// optional affixes around the lootarr token.
 func convertToken(body string) (string, TokenMapping) {
-	tm := TokenMapping{Token: "{" + body + "}", Status: TokenNone, Note: "no corsarr equivalent; left out"}
+	tm := TokenMapping{Token: "{" + body + "}", Status: TokenNone, Note: "no lootarr equivalent; left out"}
 	first := strings.IndexFunc(body, unicode.IsLetter)
 	if first < 0 {
 		return "", tm
@@ -294,7 +294,7 @@ func convertToken(body string) (string, TokenMapping) {
 	return "{" + prefix + rule.targets[0] + "}{ (" + rule.targets[1] + ")" + suffix + "}", tm
 }
 
-// tokenStatus grades a known token: exact only when corsarr writes the same
+// tokenStatus grades a known token: exact only when lootarr writes the same
 // value in the same form.
 func tokenStatus(rule tokenRule, name, format string) (status, note string) {
 	switch {

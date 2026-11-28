@@ -3,8 +3,8 @@ package movies
 import (
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func TestProfilesIncludeCustomOnesServingMovies(t *testing.T) {

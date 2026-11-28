@@ -3,7 +3,7 @@ package automation
 import (
 	"context"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // failure is what a failure event says: which release to blocklist for which

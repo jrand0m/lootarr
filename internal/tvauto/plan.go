@@ -4,8 +4,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/tv"
 )
 
 // Step is one search of a series search plan: a season pack (with episode

@@ -175,9 +175,9 @@ func configArg(a string) (key, val string, ok bool) {
 	return key, val, true
 }
 
-const envPrefix = "CORSARR_"
+const envPrefix = "LOOTARR_"
 
-// fromEnv reads CORSARR_A_B_C=value. Segments are lower-cased; field names
+// fromEnv reads LOOTARR_A_B_C=value. Segments are lower-cased; field names
 // are matched case-insensitively while decoding, so the walk is unambiguous
 // (no segment contains '_').
 func fromEnv(environ []string) (*raw, error) {
@@ -192,8 +192,8 @@ func fromEnv(environ []string) (*raw, error) {
 	return root, nil
 }
 
-// configEnvNames lists CORSARR_* names that are config keys: not the
-// CORSARR_SECRET_ namespace and not CORSARR_CONFIGFILE. Sorted.
+// configEnvNames lists LOOTARR_* names that are config keys: not the
+// LOOTARR_SECRET_ namespace and not LOOTARR_CONFIGFILE. Sorted.
 func configEnvNames(environ []string) []string {
 	var out []string
 	for _, kv := range environ {

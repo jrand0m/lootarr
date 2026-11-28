@@ -17,7 +17,7 @@ const changeErrors = new Map<string, (message: string) => string>([
   ['plugins_locked', (m) => `Module changes are off in the config. ${m}`],
   ['catalogue_changed', () => 'The catalogue now offers another version. Check the new entry and confirm again.'],
   ['verify_failed', (m) => `The file did not pass the checks: ${m}`],
-  ['incompatible', (m) => `This version does not run on this corsarr: ${m}`],
+  ['incompatible', (m) => `This version does not run on this lootarr: ${m}`],
   ['no_previous', () => 'There is no previous version to go back to.'],
   ['modules_unavailable', () => 'Plugin modules are switched off on this server.'],
   ['catalogue_unreachable', (m) => `The catalogue is not reachable: ${m}`],

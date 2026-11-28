@@ -11,11 +11,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/wasm"
-	"github.com/jrand0m/corsarr/plugins/transmission/client"
-	"github.com/jrand0m/corsarr/plugins/transmission/fakerpc"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugintest"
+	"github.com/jrand0m/lootarr/internal/wasm"
+	"github.com/jrand0m/lootarr/plugins/transmission/client"
+	"github.com/jrand0m/lootarr/plugins/transmission/fakerpc"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugintest"
 )
 
 const magnet = "magnet:?xt=urn:btih:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0&dn=x"

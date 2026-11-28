@@ -12,7 +12,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/jrand0m/corsarr/internal/charset"
+	"github.com/jrand0m/lootarr/internal/charset"
 )
 
 // Problem is one reason a definition file is invalid, located by field path

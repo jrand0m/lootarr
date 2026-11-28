@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 func testRegistryEmpty() *plugin.Registry { return plugin.NewRegistry() }
@@ -76,7 +76,7 @@ func TestDebounceFiresOncePerSettledChange(t *testing.T) {
 
 func TestStatSigFollowsSymlinkSwap(t *testing.T) {
 	dir := t.TempDir()
-	a, b, link := filepath.Join(dir, "a.yml"), filepath.Join(dir, "b.yml"), filepath.Join(dir, "corsarr.yml")
+	a, b, link := filepath.Join(dir, "a.yml"), filepath.Join(dir, "b.yml"), filepath.Join(dir, "lootarr.yml")
 	for _, p := range []string{a, b} {
 		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
 			t.Fatal(err)
@@ -98,7 +98,7 @@ func TestStatSigFollowsSymlinkSwap(t *testing.T) {
 
 func TestWatchFileAppliesLiveChangesAndFlagsBootstrap(t *testing.T) {
 	dir := t.TempDir()
-	p := filepath.Join(dir, "corsarr.yml")
+	p := filepath.Join(dir, "lootarr.yml")
 	write := func(s string) {
 		t.Helper()
 		if err := os.WriteFile(p, []byte(s), 0o600); err != nil {
@@ -163,8 +163,8 @@ func TestDiffDetectsSecretValueChanges(t *testing.T) {
 	a := mustLoad(t, inputs(nil, sameEnv, nil))
 	env := append([]string{}, sameEnv...)
 	for i, kv := range env {
-		if strings.HasPrefix(kv, "CORSARR_INDEXERS_KNABEN_APIKEY=") {
-			env[i] = "CORSARR_INDEXERS_KNABEN_APIKEY=rotated"
+		if strings.HasPrefix(kv, "LOOTARR_INDEXERS_KNABEN_APIKEY=") {
+			env[i] = "LOOTARR_INDEXERS_KNABEN_APIKEY=rotated"
 		}
 	}
 	b := mustLoad(t, inputs(nil, env, nil))

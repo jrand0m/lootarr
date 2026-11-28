@@ -62,7 +62,7 @@
   {:else}{c.value?.(r)}{/if}
 {/snippet}
 
-<ListPage title="Tasks" description="Background work corsarr runs on a schedule" rows={jobs.data ?? []} {columns} rowKey={(r) => r.name} {cell} noun="task"
+<ListPage title="Tasks" description="Background work lootarr runs on a schedule" rows={jobs.data ?? []} {columns} rowKey={(r) => r.name} {cell} noun="task"
   loading={jobs.loading && !jobs.data} error={jobs.error?.message} errorCode={jobs.error?.label} onretry={jobs.retry}
   rowActions={(r) => [{ id: 'run', label: 'Run now', icon: 'play', disabled: r.running }]} onaction={(_, r) => run(r)} />
 

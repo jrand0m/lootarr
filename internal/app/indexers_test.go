@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/health"
-	"github.com/jrand0m/corsarr/internal/httpx"
-	"github.com/jrand0m/corsarr/internal/instances"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/httpx"
+	"github.com/jrand0m/lootarr/internal/instances"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 type slowIndexer struct{ plugin.Indexer }

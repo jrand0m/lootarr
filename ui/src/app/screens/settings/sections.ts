@@ -12,10 +12,10 @@ export const settingsSections = (instances?: number): SettingsSection[] => [
 /** How to change config for each source (one config source). */
 export function changeHow(kind: string | undefined, path?: string): string {
   switch (kind) {
-    case 'file': return `Edit ${path ?? 'the config file'}; corsarr picks up the change on its own.`;
-    case 'args': return 'Change the --section.key=value arguments corsarr starts with, then restart it.';
-    case 'env': return 'Change the CORSARR_* environment variables, then restart corsarr.';
-    default: return 'Write a config file (download the export below as a start), point --configFile at it, then restart corsarr.';
+    case 'file': return `Edit ${path ?? 'the config file'}; lootarr picks up the change on its own.`;
+    case 'args': return 'Change the --section.key=value arguments lootarr starts with, then restart it.';
+    case 'env': return 'Change the LOOTARR_* environment variables, then restart lootarr.';
+    default: return 'Write a config file (download the export below as a start), point --configFile at it, then restart lootarr.';
   }
 }
 

@@ -8,10 +8,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/charset"
-	"github.com/jrand0m/corsarr/internal/definition"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/charset"
+	"github.com/jrand0m/lootarr/internal/definition"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // legacyDef is a small HTML tracker whose pages are in a single-byte encoding.

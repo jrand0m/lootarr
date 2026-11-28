@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/audiotag"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/audiotag"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func sec(n int) time.Duration { return time.Duration(n) * time.Second }

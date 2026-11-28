@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/movies"
-	"github.com/jrand0m/corsarr/internal/queue"
-	"github.com/jrand0m/corsarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/queue"
+	"github.com/jrand0m/lootarr/internal/tv"
 )
 
 // requestTools find and request media of every kind and follow requests up.
@@ -17,7 +17,7 @@ func (s *Service) requestTools() []Tool {
 	return []Tool{
 		{Name: "find_media", Title: "Find media", OpenWorld: true,
 			Description: "Search movies, TV shows and music (artists, albums or tracks) at the metadata providers. " +
-				"Returns candidates with external ids, year, poster and whether corsarr already has them. Show the person the candidate before requesting it.",
+				"Returns candidates with external ids, year, poster and whether lootarr already has them. Show the person the candidate before requesting it.",
 			Input: object(map[string]schema{
 				"query":  str("What to look for: a title or name."),
 				"kind":   enum("Limit to one kind; all kinds when omitted.", "movie", "tv", "music", "book"),

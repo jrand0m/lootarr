@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // The read-only shims dashboards use: Lidarr (music) and Prowlarr (indexers).
@@ -145,8 +145,8 @@ type indexerStats struct {
 	Hosts      []any         `json:"hosts"`
 }
 
-// indexerStats reports the queries corsarr logged (its query-limit window)
-// and the grabs of each indexer's releases; what corsarr does not record
+// indexerStats reports the queries lootarr logged (its query-limit window)
+// and the grabs of each indexer's releases; what lootarr does not record
 // (response times, RSS, auth, failed queries) is zero.
 func (s *Service) indexerStats(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()

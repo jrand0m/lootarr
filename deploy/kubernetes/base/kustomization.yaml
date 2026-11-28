@@ -1,11 +1,11 @@
-# corsarr on plain Kubernetes: kubectl apply -k deploy/kubernetes/base
+# lootarr on plain Kubernetes: kubectl apply -k deploy/kubernetes/base
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: corsarr
+namespace: lootarr
 labels:
   - pairs:
-      app.kubernetes.io/name: corsarr
-      app.kubernetes.io/part-of: corsarr
+      app.kubernetes.io/name: lootarr
+      app.kubernetes.io/part-of: lootarr
     includeSelectors: true
 resources:
   - namespace.yaml
@@ -14,9 +14,9 @@ resources:
   - deployment.yaml
   - service.yaml
 configMapGenerator:
-  - name: corsarr-config
+  - name: lootarr-config
     files:
-      - corsarr.yml
+      - lootarr.yml
 images:
-  - name: ghcr.io/jrand0m/corsarr
+  - name: ghcr.io/jrand0m/lootarr
     newTag: v0.4.0

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // kindOf validates a library kind argument.
@@ -59,7 +59,7 @@ func targetProps() map[string]schema {
 	}
 }
 
-// errNotInLibrary says the external id names nothing corsarr has.
+// errNotInLibrary says the external id names nothing lootarr has.
 var errNotInLibrary = errors.New("not in the library: request it first")
 
 // resolve fills t.ID (or t.AlbumID) from the external ids.

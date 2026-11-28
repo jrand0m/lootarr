@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 func TestHostModel(t *testing.T) {

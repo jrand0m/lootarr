@@ -1,0 +1,29 @@
+---
+# Binary mode in a plain Debian container: downloads and verifies the release archive,
+# installs the binary, user, config and unit; the service itself is not started (no
+# systemd in the container). Run from deploy/ansible/roles/lootarr: molecule test
+driver:
+  name: docker
+platforms:
+  - name: lootarr-debian
+    image: python:3.12-slim-bookworm
+    pre_build_image: true
+provisioner:
+  name: ansible
+  inventory:
+    host_vars:
+      lootarr-debian:
+        lootarr_service_manage: false
+        lootarr_config:
+          log:
+            level: debug
+scenario:
+  test_sequence:
+    - destroy
+    - create
+    - converge
+    - idempotence
+    - verify
+    - destroy
+verifier:
+  name: ansible

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/queue"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/queue"
 )
 
 func (f *fakeDownloaders) AddURL(_ context.Context, req queue.URLRequest) (domain.Grab, error) {

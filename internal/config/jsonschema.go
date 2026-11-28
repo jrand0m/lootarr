@@ -8,7 +8,7 @@ import "encoding/json"
 func (s *Schema) JSONSchema() []byte {
 	root := s.jsonNode(s.Root)
 	root["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-	root["title"] = "corsarr configuration"
+	root["title"] = "lootarr configuration"
 	b, _ := json.MarshalIndent(root, "", "  ") // only maps, strings and numbers
 	return append(b, '\n')
 }

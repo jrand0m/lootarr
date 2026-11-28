@@ -16,7 +16,7 @@ describe('PluginSettingsForm', () => {
   });
 
   it('shows a configured instance read-only with the lock and config values', () => {
-    const meta = instanceMeta(harbourSchema.fields, 'downloadClients', 'upstairs', { apikey: 'CORSARR_SECRET_DOWNLOADCLIENTS_UPSTAIRS_APIKEY' });
+    const meta = instanceMeta(harbourSchema.fields, 'downloadClients', 'upstairs', { apikey: 'LOOTARR_SECRET_DOWNLOADCLIENTS_UPSTAIRS_APIKEY' });
     const { getByLabelText, container, queryByRole } = render(PluginSettingsForm, {
       schema: harbourSchema, values: { url: 'http://box:8080', slots: '6' }, meta, label: 'Upstairs', readonly: true,
     });
@@ -31,7 +31,7 @@ describe('PluginSettingsForm', () => {
     const { getByRole, getByLabelText } = render(PluginSettingsForm, { schema: harbourSchema, label: 'Draft', onaction, onsubmit: async () => [] });
     await fireEvent.input(getByLabelText(/^Address/), { target: { value: 'http://box:8080' } });
     await fireEvent.click(getByRole('button', { name: 'Test connection' }));
-    expect(onaction).toHaveBeenCalledWith('test', expect.objectContaining({ url: 'http://box:8080', slots: 4, timeout: '30s', category: 'corsarr' }));
+    expect(onaction).toHaveBeenCalledWith('test', expect.objectContaining({ url: 'http://box:8080', slots: 4, timeout: '30s', category: 'lootarr' }));
     await waitFor(() => expect(document.body.textContent).toContain('Connected <b>2.4</b>'));
     expect(document.querySelector('b')).toBeNull();
   });
@@ -40,7 +40,7 @@ describe('PluginSettingsForm', () => {
     const onaction = vi.fn().mockResolvedValueOnce({ refused: true }).mockResolvedValueOnce({ problems: [{ path: 'url', message: 'is required' }] });
     const { getByRole, container } = render(PluginSettingsForm, { schema: harbourSchema, label: 'Draft', onaction });
     await fireEvent.click(getByRole('button', { name: 'Test connection' }));
-    await waitFor(() => expect(container.textContent).toContain('The plugin answered with text corsarr cannot show.'));
+    await waitFor(() => expect(container.textContent).toContain('The plugin answered with text lootarr cannot show.'));
     await fireEvent.click(getByRole('button', { name: 'Find categories' }));
     await waitFor(() => expect(container.textContent).toContain('is required. For example http://10.0.0.20:8080'));
   });

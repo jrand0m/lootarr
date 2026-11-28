@@ -10,7 +10,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // ID is the plugin id used as `type:` in config.
@@ -25,13 +25,13 @@ var manifest = plugin.Manifest{
 	SetupFlows:   []plugin.SetupFlow{plugin.FlowPinPairing},
 	Settings: []plugin.Field{
 		{Key: "url", Type: plugin.FieldURL, Label: "Server address", Required: true,
-			Help: "Address of your Plex server, for example http://plex:32400. It stays exactly as typed; corsarr never replaces it with an address Plex advertises."},
+			Help: "Address of your Plex server, for example http://plex:32400. It stays exactly as typed; lootarr never replaces it with an address Plex advertises."},
 		{Key: "token", Type: plugin.FieldSecret, Label: "Plex token", Required: true,
 			Help: "Plex authentication token. Paste one, or use Sign in with Plex when that flow is available."},
 		{Key: "machineId", Type: plugin.FieldText, Label: "Server identity",
 			Help: "Machine identifier of the paired server. When set, tests fail if another server answers at this address."},
 		{Key: "sectionMap", Type: plugin.FieldMap, Label: "Path mapping",
-			Help: "Maps path prefixes as corsarr sees them to the same folders as Plex sees them, for example /data/movies to /media/movies. Needed only when the two differ."},
+			Help: "Maps path prefixes as lootarr sees them to the same folders as Plex sees them, for example /data/movies to /media/movies. Needed only when the two differ."},
 	},
 }
 
@@ -81,7 +81,7 @@ func (s *Server) get(ctx context.Context, path string, q url.Values, out any) er
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("X-Plex-Token", s.token)
-	req.Header.Set("X-Plex-Product", "corsarr")
+	req.Header.Set("X-Plex-Product", "lootarr")
 	resp, err := plugin.Fetch(s.inst.Env.HTTP(), req, maxJSON)
 	if err != nil {
 		return err

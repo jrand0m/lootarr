@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/url"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Request is one outbound HTTP request; Response its answer.
@@ -16,7 +16,7 @@ type (
 	Response = abi.HTTPResponse
 )
 
-// Do sends a request through corsarr's shared client. The host refuses hosts
+// Do sends a request through lootarr's shared client. The host refuses hosts
 // outside permissions.http.hosts and outside the owner's egress allow list,
 // does not follow redirects, and caps the response size.
 func Do(req Request) (Response, error) {

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // call sends a request to a host function and decodes its result.
@@ -31,7 +31,7 @@ func call(name string, req, resp any) error {
 	return nil
 }
 
-// Log writes a line to corsarr's log, tagged with the plugin and instance.
+// Log writes a line to lootarr's log, tagged with the plugin and instance.
 // attrs are key, value pairs.
 func Log(level, msg string, attrs ...any) {
 	m := map[string]any{}

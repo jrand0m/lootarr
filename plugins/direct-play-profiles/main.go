@@ -5,7 +5,7 @@
 //
 //	just build plugins direct-play-profiles
 //
-// and check it with `corsarr plugin test <file.wasm>`. After editing
+// and check it with `lootarr plugin test <file.wasm>`. After editing
 // data/devices.json or data/tiers.json run go generate here to refresh
 // manifest.json.
 package main
@@ -17,9 +17,9 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/generator"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/plugins/direct-play-profiles/generator"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
 )
 
 //go:embed manifest.json

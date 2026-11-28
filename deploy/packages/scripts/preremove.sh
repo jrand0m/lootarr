@@ -6,10 +6,10 @@ set -e
 case "${1:-remove}" in
   remove|0)
     if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
-      systemctl disable --now corsarr >/dev/null 2>&1 || true
+      systemctl disable --now lootarr >/dev/null 2>&1 || true
     elif command -v rc-service >/dev/null 2>&1; then
-      rc-service corsarr stop >/dev/null 2>&1 || true
-      rc-update del corsarr >/dev/null 2>&1 || true
+      rc-service lootarr stop >/dev/null 2>&1 || true
+      rc-update del lootarr >/dev/null 2>&1 || true
     fi
     ;;
 esac

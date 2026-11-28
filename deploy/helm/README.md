@@ -1,6 +1,6 @@
 # Helm
 
-The `corsarr` chart runs one pod under the `restricted` Pod Security Standard: uid/gid
+The `lootarr` chart runs one pod under the `restricted` Pod Security Standard: uid/gid
 65532, read-only root filesystem, in-memory `/tmp`, all capabilities dropped,
 `RuntimeDefault` seccomp, no service-account token. The chart version follows the app
 version (chart `0.4.0` runs `v0.4.0`).
@@ -9,23 +9,23 @@ version (chart `0.4.0` runs `v0.4.0`).
 claim for `/data`).
 
 ```sh
-helm install corsarr oci://ghcr.io/jrand0m/charts/corsarr --version 0.4.0 \
-  --namespace corsarr --create-namespace -f my-values.yaml
+helm install lootarr oci://ghcr.io/jrand0m/charts/lootarr --version 0.4.0 \
+  --namespace lootarr --create-namespace -f my-values.yaml
 # from a checkout:
-helm install corsarr deploy/helm/corsarr --namespace corsarr --create-namespace
+helm install lootarr deploy/helm/lootarr --namespace lootarr --create-namespace
 ```
 
-`kubectl -n corsarr port-forward svc/corsarr 8090` and open http://localhost:8090.
+`kubectl -n lootarr port-forward svc/lootarr 8090` and open http://localhost:8090.
 
 ## Values
 
 | Key | Default | Purpose |
 |---|---|---|
-| `image.repository` / `tag` / `digest` | `ghcr.io/jrand0m/corsarr` / appVersion / — | image, optionally pinned by digest |
+| `image.repository` / `tag` / `digest` | `ghcr.io/jrand0m/lootarr` / appVersion / — | image, optionally pinned by digest |
 | `resources` | requests 64Mi, limit 256Mi | memory sizing; `goMemLimit` (192MiB) tracks the limit |
 | `persistence.*` | 1Gi PVC | `/data`; `existingClaim` reuses a claim; the PVC is kept on uninstall |
 | `media[]` | none | media volumes: `name`, `mountPath`, `readOnly`, any `volume` source |
-| `config` | defaults | rendered to a ConfigMap at `/etc/corsarr/corsarr.yml` (generated from `corsarr config defaults --format=yaml`); `existingConfigMap` instead |
+| `config` | defaults | rendered to a ConfigMap at `/etc/lootarr/lootarr.yml` (generated from `lootarr config defaults --format=yaml`); `existingConfigMap` instead |
 | `envFromSecrets[]`, `extraEnv[]` | none | Secrets exposed as env for `${env:NAME}` references in `config` |
 | `service.*` | ClusterIP 8090 | |
 | `ingress.*` | off | Ingress |
@@ -37,11 +37,11 @@ helm install corsarr deploy/helm/corsarr --namespace corsarr --create-namespace
 Secrets never go in values. Create them, then reference them:
 
 ```sh
-kubectl -n corsarr create secret generic corsarr-secrets --from-literal=TMDB_API_KEY=…
+kubectl -n lootarr create secret generic lootarr-secrets --from-literal=TMDB_API_KEY=…
 ```
 
 ```yaml
-envFromSecrets: [corsarr-secrets]
+envFromSecrets: [lootarr-secrets]
 config:
   metadata:
     tmdb: { type: tmdb, apiKey: "${env:TMDB_API_KEY}" }
@@ -49,16 +49,16 @@ config:
 
 Shadow mode: mount media with `readOnly: true` and set `config.mediaKinds.<kind>.mode: shadow`.
 
-**Data**: the PVC `<release>-corsarr-data` (or your `existingClaim`).
+**Data**: the PVC `<release>-lootarr-data` (or your `existingClaim`).
 
-**Upgrade**: `helm upgrade corsarr oci://ghcr.io/jrand0m/charts/corsarr --version X.Y.Z
+**Upgrade**: `helm upgrade lootarr oci://ghcr.io/jrand0m/charts/lootarr --version X.Y.Z
 --reuse-values`. The pod is replaced (strategy `Recreate`); migrations run on start.
-`helm test corsarr` probes the health endpoint.
+`helm test lootarr` probes the health endpoint.
 
 **Backup**: scale to zero, copy the volume, scale back:
 
 ```sh
-kubectl -n corsarr scale deploy/corsarr --replicas=0
+kubectl -n lootarr scale deploy/lootarr --replicas=0
 # snapshot the PVC (VolumeSnapshot) or copy it from a helper pod, then:
-kubectl -n corsarr scale deploy/corsarr --replicas=1
+kubectl -n lootarr scale deploy/lootarr --replicas=1
 ```

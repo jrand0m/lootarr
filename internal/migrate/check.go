@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/rootfolders"
+	"github.com/jrand0m/lootarr/internal/rootfolders"
 )
 
 // CheckState is the outcome of a quick source check.
@@ -138,7 +138,7 @@ func appLabel(a App) string {
 	return strings.ToUpper(string(a[:1])) + string(a[1:])
 }
 
-// Access is what corsarr may do with a local folder.
+// Access is what lootarr may do with a local folder.
 type Access struct {
 	Exists   bool `json:"exists"`
 	Readable bool `json:"readable"`
@@ -161,7 +161,7 @@ func probeDir(p string) Access {
 }
 
 // RootCheck is one source root folder: whether the source prefix matches it,
-// the path it becomes on corsarr's side and whether that exists there.
+// the path it becomes on lootarr's side and whether that exists there.
 type RootCheck struct {
 	Source    App    `json:"source"`
 	Path      string `json:"path"`
@@ -170,7 +170,7 @@ type RootCheck struct {
 	Access
 }
 
-// PrefixCheck is the corsarr prefix's local access.
+// PrefixCheck is the lootarr prefix's local access.
 type PrefixCheck struct {
 	Path string `json:"path"`
 	Access
@@ -258,7 +258,7 @@ func readRootFolders(ctx context.Context, c *Client) ([]string, error) {
 }
 
 // gate rate-limits the quick checks: a token bucket plus a cap on checks in
-// flight, so typing in a form cannot flood a source or corsarr.
+// flight, so typing in a form cannot flood a source or lootarr.
 type gate struct {
 	mu     sync.Mutex
 	tokens float64

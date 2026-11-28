@@ -6,7 +6,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // referenceIntro opens the Markdown reference: how the sources combine.
@@ -14,20 +14,20 @@ const referenceIntro = `# Configuration reference
 
 <!-- Generated from the built-in schema by ` + "`just docs config`" + `; edit the schema, not this file. -->
 
-corsarr reads its settings from exactly one source each time it starts, picked in this order:
+lootarr reads its settings from exactly one source each time it starts, picked in this order:
 
-1. **A YAML file**: the one named by ` + "`--configFile=…`" + ` or ` + "`CORSARR_CONFIGFILE`" + `, otherwise the first
-   ` + "`corsarr.yml`" + ` (or ` + "`corsarr.yaml`" + `) found in ` + "`/etc/corsarr/`" + `, ` + "`$XDG_CONFIG_HOME/corsarr/`" + `,
-   ` + "`~/.config/corsarr/`" + ` and the working folder. The file is watched: settings marked live apply
+1. **A YAML file**: the one named by ` + "`--configFile=…`" + ` or ` + "`LOOTARR_CONFIGFILE`" + `, otherwise the first
+   ` + "`lootarr.yml`" + ` (or ` + "`lootarr.yaml`" + `) found in ` + "`/etc/lootarr/`" + `, ` + "`$XDG_CONFIG_HOME/lootarr/`" + `,
+   ` + "`~/.config/lootarr/`" + ` and the working folder. The file is watched: settings marked live apply
    without a restart.
 2. **Command-line arguments**, such as ` + "`--server.address=:8090`" + `.
-3. **Environment variables** starting with ` + "`CORSARR_`" + `, such as ` + "`CORSARR_SERVER_ADDRESS=:8090`" + `.
+3. **Environment variables** starting with ` + "`LOOTARR_`" + `, such as ` + "`LOOTARR_SERVER_ADDRESS=:8090`" + `.
 4. **The built-in defaults** listed below.
 
-Sources are never mixed: when a file is used, arguments and variables are ignored (corsarr warns
+Sources are never mixed: when a file is used, arguments and variables are ignored (lootarr warns
 about them). Anything you leave out keeps its default. The key ` + "`server.address`" + ` is written
 ` + "`server: { address: … }`" + ` in the file, ` + "`--server.address=…`" + ` as an argument and
-` + "`CORSARR_SERVER_ADDRESS=…`" + ` as a variable. Keys match in any letter case.
+` + "`LOOTARR_SERVER_ADDRESS=…`" + ` as a variable. Keys match in any letter case.
 
 Secrets are best given as a reference: ` + "`${env:NAME}`" + ` reads an environment variable and
 ` + "`${file:/run/secrets/name}`" + ` reads a file. Their values are never printed.
@@ -36,9 +36,9 @@ In keys, ` + "`<name>`" + ` is a name you choose (lower-case letters and digits,
 and ` + "`<n>`" + ` is a list position starting at 0. **Live** says whether a change in the watched file
 applies at once (yes) or needs a restart (no).
 
-The same reference is printed by ` + "`corsarr config defaults`" + ` (add ` + "`--format=markdown`" + `, ` + "`yaml`" + `
+The same reference is printed by ` + "`lootarr config defaults`" + ` (add ` + "`--format=markdown`" + `, ` + "`yaml`" + `
 or ` + "`env`" + `). A commented file with every default is in
-[` + "`deploy/corsarr.example.yml`" + `](../deploy/corsarr.example.yml).
+[` + "`deploy/lootarr.example.yml`" + `](../deploy/lootarr.example.yml).
 `
 
 // Markdown renders the reference as a Markdown document: the introduction,
@@ -125,11 +125,11 @@ func textTable(b *bytes.Buffer, rows []Row) {
 	_ = tw.Flush() // writes to a buffer
 }
 
-// Env renders every setting as a CORSARR_* line under its explanation.
+// Env renders every setting as a LOOTARR_* line under its explanation.
 // Settings with a default are active lines; the rest are commented out.
 func (r Reference) Env() []byte {
 	var b bytes.Buffer
-	b.WriteString("# corsarr default configuration as environment variables.\n" +
+	b.WriteString("# lootarr default configuration as environment variables.\n" +
 		"# Lines starting with # are settings without a default; remove the # and fill in a value to use one.\n")
 	envLines(&b, r.Rows)
 	for _, t := range r.Plugins {

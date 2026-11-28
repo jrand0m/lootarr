@@ -7,28 +7,28 @@ import "unsafe"
 // Host imports. Each takes (ptr, len) of a JSON request and returns the
 // length of the JSON answer, which take copies into a module buffer.
 
-//go:wasmimport corsarr_v1 log
+//go:wasmimport lootarr_v1 log
 func importLog(ptr, n uint32) int32
 
-//go:wasmimport corsarr_v1 http_do
+//go:wasmimport lootarr_v1 http_do
 func importHTTPDo(ptr, n uint32) int32
 
-//go:wasmimport corsarr_v1 settings_get
+//go:wasmimport lootarr_v1 settings_get
 func importSettingsGet(ptr, n uint32) int32
 
-//go:wasmimport corsarr_v1 secret_get
+//go:wasmimport lootarr_v1 secret_get
 func importSecretGet(ptr, n uint32) int32
 
-//go:wasmimport corsarr_v1 now
+//go:wasmimport lootarr_v1 now
 func importNow(ptr, n uint32) int32
 
-//go:wasmimport corsarr_v1 sleep
+//go:wasmimport lootarr_v1 sleep
 func importSleep(ptr, n uint32) int32
 
-//go:wasmimport corsarr_v1 emit_event
+//go:wasmimport lootarr_v1 emit_event
 func importEmitEvent(ptr, n uint32) int32
 
-//go:wasmimport corsarr_v1 take
+//go:wasmimport lootarr_v1 take
 func importTake(ptr, n uint32) int32
 
 var imports = map[string]func(ptr, n uint32) int32{
@@ -68,17 +68,17 @@ func keep(b []byte) uint32 {
 	return p
 }
 
-//go:wasmexport corsarr_abi_v1
+//go:wasmexport lootarr_abi_v1
 func abiMarker() {}
 
-//go:wasmexport corsarr_alloc
+//go:wasmexport lootarr_alloc
 func alloc(n uint32) uint32 { return keep(make([]byte, n)) }
 
-//go:wasmexport corsarr_free
+//go:wasmexport lootarr_free
 func free(p uint32) { delete(live, p) }
 
-//go:wasmexport corsarr_call
-func corsarrCall(opPtr, opLen, reqPtr, reqLen uint32) uint64 {
+//go:wasmexport lootarr_call
+func lootarrCall(opPtr, opLen, reqPtr, reqLen uint32) uint64 {
 	buf := live[opPtr]
 	if uint64(opLen)+uint64(reqLen) > uint64(len(buf)) || reqPtr != opPtr+opLen {
 		out := envelope(nil, Errorf("parse", "request outside its buffer"))

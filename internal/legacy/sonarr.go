@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/tv"
-	"github.com/jrand0m/corsarr/internal/tvauto"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/tvauto"
 )
 
 // SonarrVersion is the API version the Sonarr shim reports.
@@ -261,7 +261,7 @@ type seriesBody struct {
 	} `json:"addOptions"`
 }
 
-// monitorModes maps the add option onto corsarr's monitoring modes.
+// monitorModes maps the add option onto lootarr's monitoring modes.
 var monitorModes = map[string]domain.MonitorMode{
 	"all": domain.MonitorAll, "future": domain.MonitorFuture, "missing": domain.MonitorMissing,
 	"existing": domain.MonitorExisting, "firstSeason": domain.MonitorFirstSeason, "latestSeason": domain.MonitorLatestSeason,
@@ -270,7 +270,7 @@ var monitorModes = map[string]domain.MonitorMode{
 
 var errNoSeries = errors.New("no series matches this tvdbId")
 
-// tmdbOf resolves the series to its TMDB id (corsarr's series key).
+// tmdbOf resolves the series to its TMDB id (lootarr's series key).
 func (s *Service) tmdbOf(ctx context.Context, b seriesBody) (int64, error) {
 	if b.TmdbID > 0 {
 		return b.TmdbID, nil

@@ -3,7 +3,7 @@ package providers
 import (
 	"context"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // InstalledOffer is an installed provider that declares onboarding.

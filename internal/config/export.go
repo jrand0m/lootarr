@@ -15,10 +15,14 @@ type ExportOptions struct {
 }
 
 // secretRef is the reference export writes for a secret without one:
-// ${env:CORSARR_SECRET_<SECTION>_<KEY>_<FIELD>}.
+// ${env:LOOTARR_SECRET_<SECTION>_<KEY>_<FIELD>}.
 func secretRef(path []string) string { return "${env:" + secretVar(path) + "}" }
 
 func secretVar(path []string) string { return envPrefix + "SECRET_" + envName(path) }
+
+// SecretEnv names the variable a secret reference reads for the given path,
+// e.g. SecretEnv("prowlarr", "apiKey") is LOOTARR_SECRET_PROWLARR_APIKEY.
+func SecretEnv(path ...string) string { return secretVar(path) }
 
 func envName(path []string) string { return strings.ToUpper(strings.Join(path, "_")) }
 
@@ -35,7 +39,7 @@ func (c *Config) ExportYAML(o ExportOptions) []byte {
 	return buf.Bytes()
 }
 
-// ExportEnv writes the same state as CORSARR_* lines in the same order.
+// ExportEnv writes the same state as LOOTARR_* lines in the same order.
 // Secrets without an original reference become `NAME=` placeholders.
 func (c *Config) ExportEnv(o ExportOptions) []byte {
 	var buf bytes.Buffer
@@ -86,13 +90,13 @@ func (c *Config) document(o ExportOptions) *yaml.Node {
 	}
 	doc := &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{root}}
 	if vars := c.RequiredVars(); len(vars) > 0 {
-		doc.HeadComment = "corsarr configuration. Set these environment variables: " + strings.Join(vars, ", ")
+		doc.HeadComment = "lootarr configuration. Set these environment variables: " + strings.Join(vars, ", ")
 	}
 	return doc
 }
 
 // withSecretRefs returns the tree with every reference-less secret given its
-// CORSARR_SECRET_* reference.
+// LOOTARR_SECRET_* reference.
 func (c *Config) withSecretRefs() tree {
 	return refSecrets(c.tree, nil).(tree)
 }
@@ -219,7 +223,7 @@ func nonEmpty(n *yaml.Node) *yaml.Node {
 	return n
 }
 
-// flatten writes CORSARR_<PATH>=value lines from the export document.
+// flatten writes LOOTARR_<PATH>=value lines from the export document.
 func flatten(n *yaml.Node, path []string, buf *bytes.Buffer) {
 	switch n.Kind {
 	case yaml.MappingNode:

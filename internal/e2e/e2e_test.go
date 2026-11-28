@@ -18,18 +18,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/app"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/events"
-	"github.com/jrand0m/corsarr/internal/health"
-	"github.com/jrand0m/corsarr/internal/httpx"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	_ "github.com/jrand0m/corsarr/internal/plugins" // built-in plugins
-	"github.com/jrand0m/corsarr/internal/scheduler"
-	"github.com/jrand0m/corsarr/internal/store"
-	"github.com/jrand0m/corsarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/app"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/events"
+	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/httpx"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	_ "github.com/jrand0m/lootarr/internal/plugins" // built-in plugins
+	"github.com/jrand0m/lootarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 type stack struct {
@@ -92,14 +92,14 @@ mediaServers:
 notifications:
   phone:
     type: native
-    urls: ["ntfy://{{ntfy}}/corsarr?scheme=http"]
+    urls: ["ntfy://{{ntfy}}/lootarr?scheme=http"]
     on: [import]
   both:
     type: native
     urls: ["ntfy://{{ntfy}}/both?scheme=http"]
     on: [grab, import]
     template:
-      title: "[corsarr] {{.Title}}"
+      title: "[lootarr] {{.Title}}"
 `
 
 // start builds the fakes, writes the YAML config, loads it like `serve` does
@@ -125,7 +125,7 @@ func startKinds(t *testing.T, mode, tvMode domain.KindMode, payload []string) *s
 	s.yaml = strings.NewReplacer("{{data}}", filepath.Join(base, "data"), "{{library}}", s.library, "{{shelf}}", s.shelf, "{{tmdb}}", s.tmdb.URL,
 		"{{torznab}}", s.tz.srv.URL, "{{qbit}}", s.qb.srv.URL, "{{plex}}", s.plex.srv.URL, "{{ntfy}}", ntfyURL.Host, "{{mode}}", string(mode),
 		"{{shows}}", s.shows, "{{tvmode}}", string(tvMode)).Replace(configYAML)
-	s.path = filepath.Join(base, "corsarr.yml")
+	s.path = filepath.Join(base, "lootarr.yml")
 	s.cfg.Store(s.load(t, s.yaml))
 	s.wire(t)
 	return s
@@ -254,14 +254,14 @@ func TestMoviePipelineEndToEnd(t *testing.T) {
 		t.Fatalf("hardlink into the library: %v %v", err1, err2)
 	}
 	testkit.Eventually(t, 5*time.Second, "Plex refresh of the movie folder", func() bool { return has(s.plex.refreshed(), folder) })
-	testkit.Eventually(t, 5*time.Second, "one ntfy message", func() bool { return len(s.ntfy.messages("/corsarr")) >= 1 })
+	testkit.Eventually(t, 5*time.Second, "one ntfy message", func() bool { return len(s.ntfy.messages("/lootarr")) >= 1 })
 	time.Sleep(300 * time.Millisecond) // nothing else may arrive
-	if msgs := s.ntfy.messages("/corsarr"); len(msgs) != 1 || msgs[0] != "Imported: Example Movie" {
+	if msgs := s.ntfy.messages("/lootarr"); len(msgs) != 1 || msgs[0] != "Imported: Example Movie" {
 		t.Fatalf("ntfy got %v", msgs)
 	}
 	// the grab and the import of one download reach a grab+import connection as one message
 	// with the connection's own title template
-	if msgs := s.ntfy.messages("/both"); len(msgs) != 1 || msgs[0] != "[corsarr] Imported: Example Movie" {
+	if msgs := s.ntfy.messages("/both"); len(msgs) != 1 || msgs[0] != "[lootarr] Imported: Example Movie" {
 		t.Fatalf("batched: %v", msgs)
 	}
 	if code, body := s.call(t, "POST", "/api/v1/notifications/both/test", ""); code != 200 || !strings.Contains(body, `"sent":true`) {
@@ -318,7 +318,7 @@ func TestUnsafePayloadIsRemovedBlocklistedAndResearched(t *testing.T) {
 		}
 		return nil
 	})
-	for _, m := range s.ntfy.messages("/corsarr") {
+	for _, m := range s.ntfy.messages("/lootarr") {
 		if m != "Imported: Example Movie" {
 			t.Fatalf("import-only connection sent %q", m)
 		}
@@ -338,7 +338,7 @@ func TestShadowModeDecidesButChangesNothing(t *testing.T) {
 			t.Fatalf("shadow mode produced %s", never)
 		}
 	}
-	if n := len(s.ntfy.messages("/corsarr")); n != 0 {
+	if n := len(s.ntfy.messages("/lootarr")); n != 0 {
 		t.Fatalf("shadow mode notified %d times", n)
 	}
 	// the queued search on add recorded its state, shown on Wanted

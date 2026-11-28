@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/config"
 )
 
 // Streamable HTTP headers.
@@ -41,8 +41,8 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request, scope api.Ke
 	case !originAllowed(r, cfg):
 		writeRPCError(w, http.StatusForbidden, rpcErr(codeInvalidRequest, "origin %q is not allowed (mcp.allowedOrigins)", r.Header.Get("Origin")))
 	case scope == api.ScopeNone:
-		w.Header().Set("WWW-Authenticate", `Bearer realm="corsarr"`)
-		writeRPCError(w, http.StatusUnauthorized, rpcErr(codeInvalidRequest, "send the corsarr API key as a Bearer token or in X-Api-Key"))
+		w.Header().Set("WWW-Authenticate", `Bearer realm="lootarr"`)
+		writeRPCError(w, http.StatusUnauthorized, rpcErr(codeInvalidRequest, "send the lootarr API key as a Bearer token or in X-Api-Key"))
 	case !protocolSupported(r.Header.Get(headerProtocol)):
 		writeRPCError(w, http.StatusBadRequest, rpcErr(codeInvalidRequest, "unsupported %s %q", headerProtocol, r.Header.Get(headerProtocol)))
 	default:

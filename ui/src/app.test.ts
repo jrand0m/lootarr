@@ -33,14 +33,14 @@ describe('App', () => {
   it('shows first run until the admin password is set', async () => {
     vi.stubGlobal('fetch', serve({ firstrun: { required: true, authMode: 'password' } }));
     const { findByRole } = render(App);
-    expect((await findByRole('heading', { level: 1 })).textContent).toBe('Set up corsarr');
+    expect((await findByRole('heading', { level: 1 })).textContent).toBe('Set up lootarr');
     expect(location.hash).toBe('#/setup');
   });
 
   it('sends a signed-out visitor to sign-in', async () => {
     vi.stubGlobal('fetch', serve({ firstrun: { required: false }, 'auth/me': { authenticated: false } }));
     const { findByRole } = render(App);
-    expect((await findByRole('heading', { level: 1 })).textContent).toBe('Sign in to corsarr');
+    expect((await findByRole('heading', { level: 1 })).textContent).toBe('Sign in to lootarr');
     expect(location.hash).toBe('#/login');
   });
 
@@ -49,7 +49,7 @@ describe('App', () => {
       firstrun: { required: false }, 'auth/me': { authenticated: true, method: 'session' },
       'system/status': { version: 'dev', enabledKinds: ['movie'], configSource: { kind: 'args' } },
       qualityprofiles: { items: [] }, 'health/integrations': { items: [] }, queue: { items: null }, movies: { items: [] },
-      history: { items: [] }, 'wanted/missing': { items: [] }, 'config/export': 'CORSARR_MEDIAKINDS_MOVIE_MODE=active\n',
+      history: { items: [] }, 'wanted/missing': { items: [] }, 'config/export': 'LOOTARR_MEDIAKINDS_MOVIE_MODE=active\n',
     }));
     const { findByRole, getByRole } = render(App);
     await waitFor(() => expect(getByRole('navigation', { name: 'Main' })).toBeTruthy());
@@ -59,7 +59,7 @@ describe('App', () => {
   it('shows a calm error when the server does not answer', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
     const { findByText } = render(App);
-    expect(await findByText("Couldn't reach corsarr")).toBeTruthy();
+    expect(await findByText("Couldn't reach lootarr")).toBeTruthy();
   });
 
   it('takes the owner from the setup screen to quality setup when a provider is offered', async () => {
@@ -70,7 +70,7 @@ describe('App', () => {
       qualityprofiles: { items: [] }, 'health/integrations': { items: [] }, queue: { items: null }, 'config/export': '',
     }));
     const { findByRole, container } = render(App);
-    await findByRole('heading', { level: 1, name: 'Set up corsarr' });
+    await findByRole('heading', { level: 1, name: 'Set up lootarr' });
     const [pw, confirm] = [...container.querySelectorAll<HTMLInputElement>('input[autocomplete="new-password"]')];
     await fireEvent.input(pw, { target: { value: 'correct horse battery staple' } });
     await fireEvent.input(confirm, { target: { value: 'correct horse battery staple' } });

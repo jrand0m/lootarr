@@ -173,7 +173,7 @@
 
     <section class="block" aria-labelledby="pm-new">
       <h2 id="pm-new">New instance</h2>
-      <p class="help">Fill in the settings and check them. corsarr validates them with the module's rules and shows the YAML to add under <span class="mono">{(m.configSection ?? sectionFor(m.kind))}</span> in the config; secrets become environment references.</p>
+      <p class="help">Fill in the settings and check them. lootarr validates them with the module's rules and shows the YAML to add under <span class="mono">{(m.configSection ?? sectionFor(m.kind))}</span> in the config; secrets become environment references.</p>
       <div class="card draft">
         <div class="names">
           <TextField label="Key" required mono help="Its name in the config, for example upstairs." error={keyError} bind:value={draftKey} />

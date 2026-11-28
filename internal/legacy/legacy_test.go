@@ -14,20 +14,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/indexers"
-	"github.com/jrand0m/corsarr/internal/legacy"
-	"github.com/jrand0m/corsarr/internal/movies"
-	"github.com/jrand0m/corsarr/internal/music"
-	"github.com/jrand0m/corsarr/internal/musicauto"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/store"
-	"github.com/jrand0m/corsarr/internal/testkit"
-	"github.com/jrand0m/corsarr/internal/tv"
-	"github.com/jrand0m/corsarr/internal/tvauto"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/indexers"
+	"github.com/jrand0m/lootarr/internal/legacy"
+	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/music"
+	"github.com/jrand0m/lootarr/internal/musicauto"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/tvauto"
 )
 
 var (
@@ -386,12 +386,12 @@ func TestUnknownRoutesAnswer404JSON(t *testing.T) {
 }
 
 func TestStatusHonoursTheBasePath(t *testing.T) {
-	e := newEnv(t, "/corsarr", config.LegacySonarr, config.LegacyRadarr, config.LegacyLidarr, config.LegacyProwlarr)
+	e := newEnv(t, "/lootarr", config.LegacySonarr, config.LegacyRadarr, config.LegacyLidarr, config.LegacyProwlarr)
 	for app, want := range map[string]string{"sonarr/api/v3": "4.", "radarr/api/v3": "5.", "lidarr/api/v1": "2.", "prowlarr/api/v1": "1."} {
 		code, body := e.do("GET", "/legacy/"+app+"/system/status", "")
 		obj := fields(t, body)
 		hasTypes(t, obj, "appName:s version:s urlBase:s startTime:s")
-		if code != 200 || !strings.HasPrefix(obj["version"].(string), want) || !strings.HasPrefix(obj["urlBase"].(string), "/corsarr/legacy/") {
+		if code != 200 || !strings.HasPrefix(obj["version"].(string), want) || !strings.HasPrefix(obj["urlBase"].(string), "/lootarr/legacy/") {
 			t.Errorf("%s: %d %s", app, code, body)
 		}
 	}
