@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jrand0m/corsarr/internal/plaintext"
 	"github.com/jrand0m/corsarr/internal/plugin"
 	"github.com/jrand0m/corsarr/sdk/go/abi"
 )
@@ -226,6 +227,7 @@ func FuzzDecode(f *testing.F) {
 	b, _ := json.Marshal(good())
 	f.Add(b)
 	f.Add([]byte(`{"fields":[{"key":"a","type":"string","label":"\u202e"}]}`))
+	f.Add([]byte(`{"fields":[{"key":"a","type":"list<enum>","label":"A","minItems":1,"options":[{"value":"x","label":"X","group":"\u202eG","exclusive":true},{"value":"y","label":"Y","exclusive":true}],"default":["x","y"]}]}`))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		s, ps := Decode(data)
 		if len(ps) != 0 {
@@ -237,6 +239,11 @@ func FuzzDecode(f *testing.F) {
 			}
 			if !IsIdentifier(fl.Key) {
 				t.Fatalf("bad key accepted: %q", fl.Key)
+			}
+			for _, o := range fl.Options {
+				if _, err := plaintext.Check(o.Group, plaintext.Label); o.Group != "" && err != nil {
+					t.Fatalf("unsafe group label accepted: %q", o.Group)
+				}
 			}
 		}
 		_ = Validate(s, map[string]any{"a": "x"})

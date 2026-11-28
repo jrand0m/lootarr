@@ -65,6 +65,30 @@ func Enum(key, label string, options ...abi.Option) *Field {
 	return f
 }
 
+// ListEnum is a multi-select between options; group options with
+// GroupedOpt and mark one as chosen alone with ExclusiveOpt.
+func ListEnum(key, label string, options ...abi.Option) *Field {
+	f := newField(key, abi.TypeListEnum, label)
+	f.f.Options = options
+	return f
+}
+
+// GroupedOpt is a list<enum> option shown under a group label.
+func GroupedOpt(value, label, group string) abi.Option {
+	return abi.Option{Value: value, Label: label, Group: group}
+}
+
+// ExclusiveOpt is a list<enum> option chosen on its own.
+func ExclusiveOpt(value, label string) abi.Option {
+	return abi.Option{Value: value, Label: label, Exclusive: true}
+}
+
+// Items bounds how many values a list<enum> holds.
+func (f *Field) Items(minItems, maxItems int) *Field {
+	f.f.MinItems, f.f.MaxItems = minItems, maxItems
+	return f
+}
+
 // Opt is one enum option.
 func Opt(value, label string) abi.Option { return abi.Option{Value: value, Label: label} }
 

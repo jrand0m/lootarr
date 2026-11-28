@@ -75,8 +75,49 @@ func valueProblem(f Field, v any) string {
 		return listProblem(f, v)
 	case abi.TypeMap:
 		return mapProblem(f, v)
+	case abi.TypeListEnum:
+		return listEnumProblem(f, v)
 	}
 	return ""
+}
+
+// listEnumProblem checks a multi-select value: listed options only, each
+// once, within the item bounds, and an exclusive option on its own.
+func listEnumProblem(f Field, v any) string {
+	items, ok := asList(v)
+	if !ok {
+		return "must be a list"
+	}
+	if len(items) < f.MinItems {
+		return fmt.Sprintf("choose at least %d", f.MinItems)
+	}
+	if limit := orDefault(f.MaxItems, MaxItems); len(items) > limit {
+		return fmt.Sprintf("must have at most %d entries", limit)
+	}
+	seen := map[string]bool{}
+	for _, it := range items {
+		s, _ := it.(string)
+		o, found := optionOf(f, s)
+		switch {
+		case !found:
+			return "must be one of the listed options"
+		case seen[s]:
+			return fmt.Sprintf("%q is listed twice", s)
+		case o.Exclusive && len(items) > 1:
+			return fmt.Sprintf("%s is chosen on its own", o.Label)
+		}
+		seen[s] = true
+	}
+	return ""
+}
+
+func optionOf(f Field, value string) (Option, bool) {
+	for _, o := range f.Options {
+		if o.Value == value {
+			return o, true
+		}
+	}
+	return Option{}, false
 }
 
 func stringProblem(r abi.TextRule, v any) string {
@@ -172,10 +213,8 @@ func withinDecimals(n float64, d int) bool {
 
 func enumProblem(f Field, v any) string {
 	s, _ := v.(string)
-	for _, o := range f.Options {
-		if o.Value == s {
-			return ""
-		}
+	if _, ok := optionOf(f, s); ok {
+		return ""
 	}
 	return "must be one of the listed options"
 }

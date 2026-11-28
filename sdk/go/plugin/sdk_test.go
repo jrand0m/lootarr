@@ -110,10 +110,14 @@ func TestSchemaBuilder(t *testing.T) {
 		plugin.IntList("ids", "Ids"),
 		plugin.Map("paths", "Paths").Entries(3, abi.TextRule{}, abi.TextRule{}),
 		plugin.Enum("mode", "Mode", plugin.Opt("a", "A")),
+		plugin.ListEnum("devs", "Devices", plugin.ExclusiveOpt("any", "Any"), plugin.GroupedOpt("ps5", "PS5", "Consoles")).Items(1, 4),
 	)
 	s.Groups = []abi.Group{plugin.Group("G", "url")}
 	s.Actions = []abi.Action{plugin.Action("test", "Test")}
-	if len(s.Fields) != 10 || !s.Fields[0].Required || *s.Fields[3].Max != 65535 || s.Fields[8].MaxEntries != 3 || s.Fields[9].Options[0].Value != "a" {
+	if f := s.Fields[10]; f.Type != abi.TypeListEnum || f.MinItems != 1 || f.MaxItems != 4 || !f.Options[0].Exclusive || f.Options[1].Group != "Consoles" {
+		t.Fatalf("list<enum> %+v", f)
+	}
+	if len(s.Fields) != 11 || !s.Fields[0].Required || *s.Fields[3].Max != 65535 || s.Fields[8].MaxEntries != 3 || s.Fields[9].Options[0].Value != "a" {
 		t.Fatalf("%+v", s)
 	}
 	m := plugin.Manifest{ID: "x", Settings: s}
