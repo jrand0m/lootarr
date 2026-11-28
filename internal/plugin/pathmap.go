@@ -7,7 +7,7 @@ import (
 
 // PathRule maps one folder as a remote program reports it (a download client
 // on another host or in a container with other mounts) onto the same folder
-// as corsarr sees it. Both sides are kept with forward slashes.
+// as lootarr sees it. Both sides are kept with forward slashes.
 type PathRule struct {
 	Remote string
 	Local  string
@@ -131,7 +131,7 @@ func (m PathMap) translate(p string, from, to func(PathRule) string) (string, bo
 func remote(r PathRule) string { return r.Remote }
 func local(r PathRule) string  { return r.Local }
 
-// ToLocal turns a path the remote program reported into corsarr's view.
+// ToLocal turns a path the remote program reported into lootarr's view.
 func (m PathMap) ToLocal(p string) (string, bool) { return m.translate(p, remote, local) }
 
 // ToRemote turns a local path into the remote program's view.

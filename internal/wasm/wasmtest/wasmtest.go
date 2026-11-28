@@ -29,7 +29,7 @@ var (
 )
 
 func build() {
-	dir, errB = os.MkdirTemp("", "corsarr-wasmtest-")
+	dir, errB = os.MkdirTemp("", "lootarr-wasmtest-")
 	if errB != nil {
 		return
 	}
@@ -74,7 +74,7 @@ func Cleanup() {
 }
 
 // CacheDir is a compilation cache shared by the test processes of one run.
-func CacheDir() string { return filepath.Join(os.TempDir(), "corsarr-wasmtest-cache") }
+func CacheDir() string { return filepath.Join(os.TempDir(), "lootarr-wasmtest-cache") }
 
 // ExampleRaw is the example downloader without an embedded manifest.
 func ExampleRaw(t testing.TB) []byte { return get(t, "example") }
@@ -141,7 +141,7 @@ func Module(t testing.TB, pkg string) []byte {
 }
 
 func buildModule(pkg string) ([]byte, error) {
-	out, err := os.CreateTemp("", "corsarr-module-*.wasm")
+	out, err := os.CreateTemp("", "lootarr-module-*.wasm")
 	if err != nil {
 		return nil, err
 	}

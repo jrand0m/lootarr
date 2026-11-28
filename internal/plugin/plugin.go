@@ -1,4 +1,4 @@
-// Package plugin is corsarr's extension system: one
+// Package plugin is lootarr's extension system: one
 // manifest model with a typed settings schema, a registry, and the extension
 // point interfaces every integration implements. Built-in plugins register
 // themselves from init() in their own packages.

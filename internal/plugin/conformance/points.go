@@ -12,7 +12,7 @@ import (
 )
 
 // T is the part of testing.T the checks use, so the suite also runs outside
-// go test (corsarr plugin test) with a reporter that records each failure.
+// go test (lootarr plugin test) with a reporter that records each failure.
 type T interface {
 	Helper()
 	Error(args ...any)

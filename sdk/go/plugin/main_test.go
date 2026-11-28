@@ -21,7 +21,7 @@ func TestRunMain(t *testing.T) {
 	if code := runMain(m, []string{"-embed", in, "-o", outFile}, &out, &errb); code != 0 {
 		t.Fatalf("%d %s", code, errb.String())
 	}
-	if b, _ := os.ReadFile(outFile); !bytes.Contains(b, []byte("corsarr.manifest")) {
+	if b, _ := os.ReadFile(outFile); !bytes.Contains(b, []byte("lootarr.manifest")) {
 		t.Error("manifest not embedded")
 	}
 	if code := runMain(m, []string{"-embed", filepath.Join(dir, "missing")}, &out, &errb); code != 1 {

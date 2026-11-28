@@ -3,7 +3,7 @@
 // Package plugintest runs a module's operations natively, in-process, with a
 // fake host: settings, secrets, a real or test HTTP client, a clock, and
 // captured logs and events. Use it from the module's own go test; run the
-// built .wasm through `corsarr plugin test` for the full conformance suite.
+// built .wasm through `lootarr plugin test` for the full conformance suite.
 package plugintest
 
 import (

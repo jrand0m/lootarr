@@ -128,7 +128,7 @@ func checkIdentity(c *mcheck, m abi.Manifest) {
 
 func checkKind(c *mcheck, m abi.Manifest) {
 	if m.ABIVersion != abi.Version {
-		c.add("abiVersion", "module speaks ABI v%d, this corsarr supports v%d", m.ABIVersion, abi.Version)
+		c.add("abiVersion", "module speaks ABI v%d, this lootarr supports v%d", m.ABIVersion, abi.Version)
 	}
 	if len(m.Kinds) > 1 || (len(m.Kinds) == 1 && m.Kind != "" && m.Kinds[0] != m.Kind) {
 		c.add("kinds", "a module implements exactly one kind; split it into one module per kind")
@@ -139,7 +139,7 @@ func checkKind(c *mcheck, m abi.Manifest) {
 		kind = m.Kinds[0]
 	}
 	if _, ok := kinds[kind]; !ok {
-		c.add("kind", "%q is not a kind this corsarr can load from a module (supported: %s)", kind, strings.Join(KindNames(), ", "))
+		c.add("kind", "%q is not a kind this lootarr can load from a module (supported: %s)", kind, strings.Join(KindNames(), ", "))
 	}
 }
 
