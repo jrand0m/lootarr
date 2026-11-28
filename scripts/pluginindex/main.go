@@ -1,14 +1,14 @@
 // Command pluginindex writes, signs and checks the plugin index a release
 // publishes, and describes plugin modules as SBOMs.
 //
-//	go run ./scripts/pluginindex build -release vX.Y.Z [-min-corsarr X.Y.Z] -epoch <unix> -o plugins-index.json <module.wasm>…
+//	go run ./scripts/pluginindex build -release vX.Y.Z [-min-lootarr X.Y.Z] -epoch <unix> -o plugins-index.json <module.wasm>…
 //	go run ./scripts/pluginindex sign -key index-key.pem -o plugins-index.json.sig plugins-index.json
 //	go run ./scripts/pluginindex verify -pub <keyId>.pub plugins-index.json plugins-index.json.sig
 //	go run ./scripts/pluginindex keygen -o index-key.pem    (prints the key id and the public key line)
 //	go run ./scripts/pluginindex sbom -epoch <unix> -namespace <url> -o <module>.spdx.json <module.wasm>
 //
 // Module files must be named <id>-<version>.wasm after their embedded
-// manifest. The signed message is "corsarr-plugin-index-v1\n" followed by the
+// manifest. The signed message is "lootarr-plugin-index-v1\n" followed by the
 // exact index bytes.
 package main
 
@@ -55,7 +55,7 @@ func epoch(v int64) (time.Time, error) {
 func build(args []string) error {
 	fs := flag.NewFlagSet("build", flag.ExitOnError)
 	rel := fs.String("release", "", "release tag")
-	minVersion := fs.String("min-corsarr", "", "oldest corsarr that runs the modules (the version being released, without v)")
+	minVersion := fs.String("min-lootarr", "", "oldest lootarr that runs the modules (the version being released, without v)")
 	ep := fs.Int64("epoch", -1, "source date (SOURCE_DATE_EPOCH)")
 	out := fs.String("o", "plugins-index.json", "output file")
 	_ = fs.Parse(args)

@@ -98,7 +98,7 @@ RUN find README.md LICENSE deploy -type d -exec chmod 0755 {} + \
  && scripts/plugins.sh build /stage/plugins all \
  && cp /stage/plugins/*.wasm /dist/ \
  && min= && case "$TAG" in v[0-9]*) min=${TAG#v} ;; esac \
- && go run ./scripts/pluginindex build -release "$VERSION" -min-corsarr "$min" -epoch "$SOURCE_DATE_EPOCH" \
+ && go run ./scripts/pluginindex build -release "$VERSION" -min-lootarr "$min" -epoch "$SOURCE_DATE_EPOCH" \
       -o /dist/plugins-index.json /dist/*.wasm \
  && cd /dist && sha256sum corsarr[-_]* *.wasm plugins-index.json > SHA256SUMS
 

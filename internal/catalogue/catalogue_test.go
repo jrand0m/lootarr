@@ -45,7 +45,7 @@ func entryFor(module []byte) Entry {
 	return Entry{ID: "fakeclient", Name: "Fake client", Version: "1.2.0", Kind: "downloader", ABIVersion: 1,
 		Description: "A test module.", License: "MIT",
 		Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"$setting:url"}}, Secrets: []string{"password"}},
-		MinCorsarr:  "1.0.0", Size: int64(len(module)), SHA256: wasm.SHA256(module), URL: "fakeclient-1.2.0.wasm"}
+		MinLootarr:  "1.0.0", Size: int64(len(module)), SHA256: wasm.SHA256(module), URL: "fakeclient-1.2.0.wasm"}
 }
 
 func indexBytes(t *testing.T, entries ...Entry) []byte {
@@ -82,7 +82,7 @@ func TestDecodeRejects(t *testing.T) {
 		"bidi name":        func(e *Entry) { e.Name = "Fake‮client" },
 		"bad id":           func(e *Entry) { e.ID = "Fake" },
 		"bad host":         func(e *Entry) { e.Permissions.HTTP.Hosts = []string{"exa mple"} },
-		"bad min":          func(e *Entry) { e.MinCorsarr = "one" },
+		"bad min":          func(e *Entry) { e.MinLootarr = "one" },
 		"http homepage":    func(e *Entry) { e.Homepage = "http://example.org" },
 		"bad secret key":   func(e *Entry) { e.Permissions.Secrets = []string{"pass-word"} },
 		"http attestation": func(e *Entry) { e.Attestation = "http://example.org/a" },
@@ -161,9 +161,23 @@ func TestSignedMessageHasThePrefix(t *testing.T) {
 	if sig.KeyID != key.ID || len(sig.KeyID) != 16 {
 		t.Fatalf("key id %q", sig.KeyID)
 	}
-	raw := ed25519.Sign(priv, append([]byte("corsarr-plugin-index-v1\n"), index...))
+	raw := ed25519.Sign(priv, append([]byte("lootarr-plugin-index-v1\n"), index...))
 	if !strings.Contains(string(Sign(index, priv)), string(mustB64(raw))) {
 		t.Fatal("signature is not over prefix + index")
+	}
+}
+
+// An index signed over the previous project's header does not verify.
+func TestIndexSignedOverThePreviousHeaderIsRejected(t *testing.T) {
+	priv, key := testKey()
+	index := []byte(`{"schema":1}`)
+	if MessagePrefix != "lootarr-plugin-index-v1\n" {
+		t.Fatalf("MessagePrefix = %q", MessagePrefix)
+	}
+	raw := ed25519.Sign(priv, append([]byte("cor"+"sarr-plugin-index-v1\n"), index...))
+	sig := []byte(`{"schema":1,"alg":"ed25519","keyId":"` + key.ID + `","signature":"` + string(mustB64(raw)) + `"}`)
+	if err := Verify(index, sig, []Key{key}); !errors.Is(err, ErrBadSignature) {
+		t.Fatalf("err = %v, want %v", err, ErrBadSignature)
 	}
 }
 
@@ -198,7 +212,7 @@ func TestPermissionDiffAndOffers(t *testing.T) {
 		{"update", Installed{Present: true, Version: "1.1.0", Permissions: e.Permissions}, "v1.4.0", StateUpdate},
 		{"grown", Installed{Present: true, Version: "1.1.0", Permissions: old}, "v1.4.0", StateNeedsApproval},
 		{"older", Installed{Present: true, Version: "2.0.0", Permissions: e.Permissions}, "v1.4.0", StateOlder},
-		{"needs newer corsarr", Installed{}, "v0.9.0", StateIncompatible},
+		{"needs newer lootarr", Installed{}, "v0.9.0", StateIncompatible},
 		{"dev build skips the version check", Installed{}, "dev", StateAvailable},
 	}
 	for _, c := range cases {
@@ -208,7 +222,7 @@ func TestPermissionDiffAndOffers(t *testing.T) {
 			}
 		})
 	}
-	if r := OfferFor(e, Installed{}, "v0.9.0").Reason; r != "needs corsarr ≥ 1.0.0" {
+	if r := OfferFor(e, Installed{}, "v0.9.0").Reason; r != "needs lootarr ≥ 1.0.0" {
 		t.Fatalf("reason %q", r)
 	}
 	abiTwo := e
@@ -534,8 +548,8 @@ func TestPolicyEdges(t *testing.T) {
 		}
 	}
 	e := entryFor(fakeModule(testManifest))
-	if o := OfferFor(e, Installed{}, "v"+e.MinCorsarr); o.State != StateAvailable {
-		t.Fatalf("corsarr equal to minCorsarr: %s (%s)", o.State, o.Reason)
+	if o := OfferFor(e, Installed{}, "v"+e.MinLootarr); o.State != StateAvailable {
+		t.Fatalf("lootarr equal to minLootarr: %s (%s)", o.State, o.Reason)
 	}
 }
 

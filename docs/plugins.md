@@ -286,7 +286,7 @@ publishes it with `plugins-index.json`, the catalogue corsarr reads:
       "abiVersion": 1, "description": "…", "author": "corsarr", "license": "AGPL-3.0-or-later",
       "homepage": "https://github.com/jrand0m/corsarr",
       "permissions": { "http": { "hosts": ["$setting:url"] }, "secrets": ["password"] },
-      "minCorsarr": "1.4.0", "size": 7131778, "sha256": "…", "url": "transmission-1.0.0.wasm" }
+      "minLootarr": "1.4.0", "size": 7131778, "sha256": "…", "url": "transmission-1.0.0.wasm" }
   ]
 }
 ```

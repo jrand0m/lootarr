@@ -19,7 +19,7 @@ const (
 	StateUpdate        State = "update"                // a newer version, same or fewer permissions
 	StateNeedsApproval State = "update_needs_approval" // a newer version that asks for more
 	StateOlder         State = "older"                 // older than the installed version
-	StateIncompatible  State = "incompatible"          // this corsarr cannot run it
+	StateIncompatible  State = "incompatible"          // this lootarr cannot run it
 )
 
 // Diff is how permissions change from one version to the next.
@@ -116,17 +116,17 @@ func sign(n int) int {
 	return 1
 }
 
-// Incompatible says why this corsarr cannot run e ("" when it can). A build
+// Incompatible says why this lootarr cannot run e ("" when it can). A build
 // without a release version (a development build) skips the version check.
-func Incompatible(e Entry, corsarr string) string {
+func Incompatible(e Entry, lootarr string) string {
 	if e.ABIVersion != abi.Version {
-		return fmt.Sprintf("speaks plugin ABI v%d; this corsarr runs v%d", e.ABIVersion, abi.Version)
+		return fmt.Sprintf("speaks plugin ABI v%d; this lootarr runs v%d", e.ABIVersion, abi.Version)
 	}
 	if _, ok := wasm.Spec(e.Kind); !ok {
-		return fmt.Sprintf("is a %s plugin, which this corsarr cannot load from a module", e.Kind)
+		return fmt.Sprintf("is a %s plugin, which this lootarr cannot load from a module", e.Kind)
 	}
-	if _, released := parseVersion(corsarr); released && e.MinCorsarr != "" && CompareVersions(corsarr, e.MinCorsarr) < 0 {
-		return "needs corsarr ≥ " + e.MinCorsarr
+	if _, released := parseVersion(lootarr); released && e.MinLootarr != "" && CompareVersions(lootarr, e.MinLootarr) < 0 {
+		return "needs lootarr ≥ " + e.MinLootarr
 	}
 	return ""
 }
@@ -173,14 +173,14 @@ type Offer struct {
 }
 
 // OfferFor decides the state of one entry (pure).
-func OfferFor(e Entry, inst Installed, corsarr string) Offer {
+func OfferFor(e Entry, inst Installed, lootarr string) Offer {
 	o := Offer{Entry: e, State: StateAvailable}
 	if inst.Present {
 		o.Installed = inst.Version
 		d := PermissionDiff(inst.Permissions, e.Permissions)
 		o.Diff = &d
 	}
-	if reason := Incompatible(e, corsarr); reason != "" {
+	if reason := Incompatible(e, lootarr); reason != "" {
 		o.State, o.Reason = StateIncompatible, reason
 		return o
 	}
@@ -201,10 +201,10 @@ func OfferFor(e Entry, inst Installed, corsarr string) Offer {
 }
 
 // Offers decides the state of every entry of ix.
-func Offers(ix Index, installed map[string]Installed, corsarr string) []Offer {
+func Offers(ix Index, installed map[string]Installed, lootarr string) []Offer {
 	out := make([]Offer, 0, len(ix.Plugins))
 	for _, e := range ix.Plugins {
-		out = append(out, OfferFor(e, installed[e.ID], corsarr))
+		out = append(out, OfferFor(e, installed[e.ID], lootarr))
 	}
 	return out
 }

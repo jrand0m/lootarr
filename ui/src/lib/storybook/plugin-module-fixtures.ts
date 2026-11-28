@@ -91,7 +91,7 @@ export const catalogue: CatalogueView = {
     },
     { state: 'installed', installed: '2.0.0', entry: entry('pierdl', 'Pier', '2.0.0') },
     { state: 'older', installed: '3.1.0', entry: entry('wharfdl', 'Wharf', '3.0.0') },
-    { state: 'incompatible', reason: 'needs corsarr ≥ 1.5.0', entry: entry('jettydl', 'Jetty', '1.0.0', { minCorsarr: '1.5.0' }) },
+    { state: 'incompatible', reason: 'needs corsarr ≥ 1.5.0', entry: entry('jettydl', 'Jetty', '1.0.0', { minLootarr: '1.5.0' }) },
   ],
 };
 
