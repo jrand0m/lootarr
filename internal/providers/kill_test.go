@@ -270,11 +270,12 @@ func TestUninstallTwiceKeepsEveryOrphan(t *testing.T) {
 	}
 	e.mods.mods[0].Version = "1.2.0"
 	e.save(t, map[string]any{"sizes": []any{"medium", "high"}})
+	e.mods.mods[0].Version = "1.2.1" // installed now, not yet applied
 	n := e.bus.count()
 	if err := e.svc.OnUninstall(ctx, fakeID); err != nil {
 		t.Fatal(err)
 	}
-	if ev := e.bus.events[n]; ev.Actor != "plugin:fakeprov@1.2.0" {
+	if ev := e.bus.events[n]; ev.Actor != "plugin:fakeprov@1.2.1" {
 		t.Fatalf("actor %s", ev.Actor)
 	}
 	row, _, _ := e.st.Providers().Get(ctx, fakeID)

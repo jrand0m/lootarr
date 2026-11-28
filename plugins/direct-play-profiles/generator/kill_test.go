@@ -117,3 +117,17 @@ func TestExplainDataDates(t *testing.T) {
 		t.Error("capList")
 	}
 }
+
+func TestResolutionLimitLine(t *testing.T) {
+	hd := dev("hd", 1080, map[string]string{"video/h264": sup})
+	four := dev("uhd", 2160, map[string]string{"video/h264": sup})
+	has := func(devs ...catalogue.Device) bool {
+		return strings.Contains(strings.Join(limitLines(Intersect(devs, false)), "|"), "up to 1080p")
+	}
+	if !has(hd, four) {
+		t.Fatal("the one 1080p device is named")
+	}
+	if has(hd, hd, four) || has(four, four) {
+		t.Fatal("no single limiting device, no line")
+	}
+}
