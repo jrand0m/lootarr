@@ -120,11 +120,15 @@ type countingModules struct{ calls int }
 
 func (m *countingModules) Providers() []providers.Module { m.calls++; return nil }
 
-func (m *countingModules) Open(string) (plugin.ProfileProvider, func(), error) { return nil, nil, errors.New("none") }
+func (m *countingModules) Open(string) (plugin.ProfileProvider, func(), error) {
+	return nil, nil, errors.New("none")
+}
 
 type failingWriter struct{ providers.Writer }
 
-func (failingWriter) Objects(context.Context) ([]profiles.ObjectInfo, error) { return nil, errors.New("disk") }
+func (failingWriter) Objects(context.Context) ([]profiles.ObjectInfo, error) {
+	return nil, errors.New("disk")
+}
 
 func TestProviderWiringEdges(t *testing.T) {
 	reg := plugin.NewRegistry()
