@@ -1,8 +1,7 @@
-// Text taken verbatim from the deployment samples at build time, shown under the current name.
+// Text taken verbatim from the deployment samples at build time.
 // The samples are the single source: `just release pins` moves them, and the site follows.
 import nasComposeRaw from '../../../deploy/nas/compose.yml?raw';
-import composeConfigRaw from '../../../deploy/compose/corsarr.yml?raw';
-import { rename } from './rename';
+import composeConfigRaw from '../../../deploy/compose/lootarr.yml?raw';
 
 /** The release a sample pins, from its image reference (`…/lootarr:vX.Y.Z`). */
 export function pinnedVersion(sample: string): string {
@@ -11,9 +10,9 @@ export function pinnedVersion(sample: string): string {
   return m[1];
 }
 
-export const nasCompose = rename(nasComposeRaw);
+export const nasCompose = nasComposeRaw;
 /** A minimal working config file: TMDB, one Torznab indexer, qBittorrent. */
-export const composeConfig = rename(composeConfigRaw);
+export const composeConfig = composeConfigRaw;
 export const version = pinnedVersion(nasComposeRaw);
 export const tag = `v${version}`;
 export const image = `ghcr.io/jrand0m/lootarr:${tag}`;

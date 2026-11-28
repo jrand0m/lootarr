@@ -1,19 +1,18 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { rename } from './rename';
 import { tag } from './samples';
 import { morePlatforms, targets } from './setup';
 
 const root = resolve(__dirname, '../../..');
 
-/** Every text file under a sample path (or the file itself), joined and renamed. */
+/** Every text file under a sample path (or the file itself), joined. */
 function sampleText(path: string): string {
   const full = join(root, path);
-  if (statSync(full).isFile()) return rename(readFileSync(full, 'utf8'));
+  if (statSync(full).isFile()) return readFileSync(full, 'utf8');
   return readdirSync(full, { recursive: true, withFileTypes: true })
     .filter((d) => d.isFile())
-    .map((d) => rename(readFileSync(join(d.parentPath, d.name), 'utf8')))
+    .map((d) => readFileSync(join(d.parentPath, d.name), 'utf8'))
     .join('\n');
 }
 
@@ -31,10 +30,6 @@ describe('setup targets', () => {
 
   it('point at sample paths that exist', () => {
     for (const p of [...variants.map((v) => v.sample), ...morePlatforms.map((m) => m.sample)]) expect(existsSync(join(root, p)), p).toBe(true);
-  });
-
-  it('use the current name only', () => {
-    expect(JSON.stringify(targets)).not.toMatch(/corsarr/i);
   });
 
   it('pin the release the samples pin', () => {
