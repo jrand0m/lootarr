@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+# lootarr on OpenRC (Alpine). Runs as the lootarr system user.
+
+name="lootarr"
+description="lootarr media automation server"
+command="/usr/bin/lootarr"
+command_args="--configFile=/etc/lootarr/lootarr.yml"
+command_user="lootarr:lootarr"
+command_background="yes"
+pidfile="/run/${RC_SVCNAME}.pid"
+umask="002"
+output_log="/var/log/lootarr/lootarr.log"
+error_log="/var/log/lootarr/lootarr.log"
+export GOMEMLIMIT="96MiB"
+
+depend() {
+  need net
+  after firewall
+}
+
+start_pre() {
+  checkpath --directory --owner lootarr:lootarr --mode 0750 /var/lib/lootarr /var/log/lootarr
+}

@@ -1,0 +1,28 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: The binary runs
+      ansible.builtin.command: /usr/local/bin/lootarr version
+      register: lootarr_version_out
+      changed_when: false
+
+    - name: The config is valid
+      ansible.builtin.command: /usr/local/bin/lootarr config validate --configFile=/etc/lootarr/lootarr.yml
+      changed_when: false
+
+    - name: The user exists
+      ansible.builtin.command: id lootarr
+      changed_when: false
+
+    - name: Read the unit drop-in
+      ansible.builtin.slurp:
+        src: /etc/systemd/system/lootarr.service.d/ansible.conf
+      register: lootarr_dropin
+
+    - name: Check what was installed
+      ansible.builtin.assert:
+        that:
+          - lootarr_version_out.stdout is search('^lootarr v')
+          - (lootarr_dropin.content | b64decode) is search('ExecStart=/usr/local/bin/lootarr --configFile=/etc/lootarr/lootarr.yml')

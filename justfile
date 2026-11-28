@@ -131,7 +131,7 @@ docs target="config" out=".":
       config)
         mkdir -p "{{out}}/docs" "{{out}}/deploy"
         {{x}} go run ./cmd/lootarr config defaults --format=markdown > "{{out}}/docs/configuration.md"
-        {{x}} go run ./cmd/lootarr config defaults --format=yaml > "{{out}}/deploy/corsarr.example.yml" ;;
+        {{x}} go run ./cmd/lootarr config defaults --format=yaml > "{{out}}/deploy/lootarr.example.yml" ;;
       *) echo "unknown target {{target}} (config)"; exit 2 ;;
     esac
 
@@ -146,7 +146,7 @@ lint target="all":
       docs)
         tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
         just docs config "$tmp"
-        for f in docs/configuration.md deploy/corsarr.example.yml; do
+        for f in docs/configuration.md deploy/lootarr.example.yml; do
           diff -u "$f" "$tmp/$f" || { echo "$f is out of date: run just docs config"; exit 1; }
         done ;;
       quality) scripts/quality.sh ;;

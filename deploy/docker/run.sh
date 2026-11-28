@@ -1,24 +1,24 @@
 #!/bin/sh
-# Start corsarr with one `docker run`: non-root, read-only root filesystem, no
+# Start lootarr with one `docker run`: non-root, read-only root filesystem, no
 # capabilities, health-checked, restarted by Docker. The health check is the image's own
-# (`corsarr healthcheck`, exec form: the image has no shell, so --health-cmd cannot be used).
+# (`lootarr healthcheck`, exec form: the image has no shell, so --health-cmd cannot be used).
 #
 #   MEDIA_DIR=/srv/media ./run.sh            then open http://localhost:8090
 #
-# Optional: CONFIG=/path/to/corsarr.yml mounts a config file (see ../compose/corsarr.yml);
-# without one corsarr runs on its defaults and is configured from the web UI.
+# Optional: CONFIG=/path/to/lootarr.yml mounts a config file (see ../compose/lootarr.yml);
+# without one lootarr runs on its defaults and is configured from the web UI.
 set -eu
 
-IMAGE="${IMAGE:-ghcr.io/jrand0m/corsarr:v0.4.0}"
-NAME="${NAME:-corsarr}"
-VOLUME="${VOLUME:-corsarr-data}"   # named volume for /data
+IMAGE="${IMAGE:-ghcr.io/jrand0m/lootarr:v0.4.0}"
+NAME="${NAME:-lootarr}"
+VOLUME="${VOLUME:-lootarr-data}"   # named volume for /data
 PORT="${PORT:-8090}"
 MEDIA_DIR="${MEDIA_DIR:-/srv/media}"
-MEDIA_MODE="${MEDIA_MODE:-rw}"   # ro for shadow mode: corsarr never writes media
+MEDIA_MODE="${MEDIA_MODE:-rw}"   # ro for shadow mode: lootarr never writes media
 
 set -- --volume "$MEDIA_DIR:/media:$MEDIA_MODE"
 if [ -n "${CONFIG:-}" ]; then
-  set -- "$@" --volume "$CONFIG:/etc/corsarr/corsarr.yml:ro"
+  set -- "$@" --volume "$CONFIG:/etc/lootarr/lootarr.yml:ro"
 fi
 
 docker volume create "$VOLUME" >/dev/null

@@ -1,0 +1,15 @@
+---
+- name: Restart lootarr
+  ansible.builtin.systemd_service:
+    name: lootarr
+    state: restarted
+    daemon_reload: true
+  when: lootarr_service_manage | bool
+
+- name: Restart the lootarr container
+  community.docker.docker_container:
+    name: "{{ lootarr_container_name }}"
+    state: started
+    restart: true
+    comparisons:
+      "*": ignore

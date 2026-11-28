@@ -1,4 +1,4 @@
-# Shadow mode: corsarr decides and records what it would grab, never touches the
+# Shadow mode: lootarr decides and records what it would grab, never touches the
 # download client or media, and mounts media read-only.
 #   kubectl apply -k deploy/kubernetes/overlays/shadow
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -6,14 +6,14 @@ kind: Kustomization
 resources:
   - ../../base
 configMapGenerator:
-  - name: corsarr-config
+  - name: lootarr-config
     behavior: replace
     files:
-      - corsarr.yml
+      - lootarr.yml
 patches:
   - target:
       kind: Deployment
-      name: corsarr
+      name: lootarr
     patch: |-
       - op: add
         path: /spec/template/spec/containers/0/volumeMounts/2/readOnly

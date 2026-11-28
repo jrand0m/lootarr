@@ -1,15 +1,15 @@
-# corsarr on Docker Swarm:
-#   docker config create corsarr_yml ../compose/corsarr.yml
+# lootarr on Docker Swarm:
+#   docker config create lootarr_yml ../compose/lootarr.yml
 #   printf %s 'qbittorrent-password' | docker secret create qbit_password -
-#   TMDB_API_KEY=… INDEXER_API_KEY=… docker stack deploy -c stack.yml corsarr
+#   TMDB_API_KEY=… INDEXER_API_KEY=… docker stack deploy -c stack.yml lootarr
 # One replica pinned to the node that holds the data volume and the media share.
 services:
-  corsarr:
-    image: ghcr.io/jrand0m/corsarr:v0.4.0
+  lootarr:
+    image: ghcr.io/jrand0m/lootarr:v0.4.0
     user: "65532:65532"
     read_only: true
     cap_drop: [ALL]
-    command: ["--configFile=/etc/corsarr/corsarr.yml"]
+    command: ["--configFile=/etc/lootarr/lootarr.yml"]
     environment:
       GOMEMLIMIT: 96MiB
       TMDB_API_KEY: ${TMDB_API_KEY:?}      # from the deploying shell
@@ -19,17 +19,17 @@ services:
         published: 8090
         mode: host
     configs:
-      - source: corsarr_yml
-        target: /etc/corsarr/corsarr.yml
+      - source: lootarr_yml
+        target: /etc/lootarr/lootarr.yml
     secrets: [qbit_password]             # referenced as ${file:/run/secrets/qbit_password}
     volumes:
-      - corsarr-data:/data
+      - lootarr-data:/data
       - /srv/media:/media
       - type: tmpfs
         target: /tmp
         tmpfs: { size: 67108864 }
     healthcheck:
-      test: ["CMD", "/corsarr", "healthcheck"]
+      test: ["CMD", "/lootarr", "healthcheck"]
       interval: 30s
       timeout: 5s
       start_period: 15s
@@ -45,10 +45,10 @@ services:
           memory: 256M
       placement:
         constraints:
-          - node.labels.corsarr == true   # docker node update --label-add corsarr=true <node>
+          - node.labels.lootarr == true   # docker node update --label-add lootarr=true <node>
 
 configs:
-  corsarr_yml:
+  lootarr_yml:
     external: true
 
 secrets:
@@ -56,4 +56,4 @@ secrets:
     external: true
 
 volumes:
-  corsarr-data: {}
+  lootarr-data: {}

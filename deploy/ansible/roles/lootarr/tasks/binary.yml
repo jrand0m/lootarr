@@ -1,0 +1,127 @@
+---
+- name: Map the CPU architecture to a release archive
+  ansible.builtin.set_fact:
+    lootarr_arch: "{{ {'x86_64': 'amd64', 'amd64': 'amd64', 'aarch64': 'arm64', 'arm64': 'arm64'}[ansible_facts['architecture']] | default('') }}"
+
+- name: Check the architecture
+  ansible.builtin.assert:
+    that: lootarr_arch in lootarr_archive_sha256
+    fail_msg: "no lootarr release archive for {{ ansible_facts['architecture'] }}"
+    quiet: true
+
+- name: Create the lootarr group
+  ansible.builtin.group:
+    name: "{{ lootarr_group }}"
+    system: true
+
+- name: Create the lootarr user
+  ansible.builtin.user:
+    name: "{{ lootarr_user }}"
+    group: "{{ lootarr_group }}"
+    system: true
+    home: /var/lib/lootarr
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create the download cache
+  ansible.builtin.file:
+    path: "/var/cache/lootarr/{{ lootarr_version }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download the release archive (checksum verified)
+  ansible.builtin.get_url:
+    url: "{{ lootarr_release_url }}/lootarr-linux-{{ lootarr_arch }}.tar.gz"
+    dest: "/var/cache/lootarr/lootarr-{{ lootarr_version }}-linux-{{ lootarr_arch }}.tar.gz"
+    checksum: "sha256:{{ lootarr_archive_sha256[lootarr_arch] }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: lootarr_download
+  until: lootarr_download is succeeded
+  retries: 5
+  delay: 5
+
+- name: Unpack the release archive
+  ansible.builtin.unarchive:
+    src: "/var/cache/lootarr/lootarr-{{ lootarr_version }}-linux-{{ lootarr_arch }}.tar.gz"
+    dest: "/var/cache/lootarr/{{ lootarr_version }}"
+    remote_src: true
+    creates: "/var/cache/lootarr/{{ lootarr_version }}/lootarr-linux-{{ lootarr_arch }}/lootarr"
+
+- name: Install the binary
+  ansible.builtin.copy:
+    src: "/var/cache/lootarr/{{ lootarr_version }}/lootarr-linux-{{ lootarr_arch }}/lootarr"
+    dest: "{{ lootarr_bin }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart lootarr
+
+- name: Create the config directory
+  ansible.builtin.file:
+    path: /etc/lootarr
+    state: directory
+    owner: root
+    group: "{{ lootarr_group }}"
+    mode: "0750"
+
+- name: Write the environment file for ${env:NAME} references
+  ansible.builtin.template:
+    src: lootarr.env.j2
+    dest: /etc/lootarr/lootarr.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart lootarr
+
+- name: Write lootarr.yml (validated by lootarr)
+  ansible.builtin.template:
+    src: lootarr.yml.j2
+    dest: /etc/lootarr/lootarr.yml
+    owner: root
+    group: "{{ lootarr_group }}"
+    mode: "0640"
+    validate: "env {{ lootarr_env.keys() | map('regex_replace', '$', '=placeholder') | join(' ') }} {{ lootarr_bin }} config validate --configFile=%s"
+  vars:
+    lootarr_data_dir: /var/lib/lootarr
+    lootarr_listen_port: "{{ lootarr_port }}"
+  notify: Restart lootarr
+
+- name: Install the systemd unit
+  ansible.builtin.copy:
+    src: lootarr.service
+    dest: /etc/systemd/system/lootarr.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart lootarr
+
+- name: Create the unit drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/lootarr.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Point the unit at this install
+  ansible.builtin.template:
+    src: override.conf.j2
+    dest: /etc/systemd/system/lootarr.service.d/ansible.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart lootarr
+
+- name: Enable and start lootarr
+  ansible.builtin.systemd_service:
+    name: lootarr
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: lootarr_service_manage | bool

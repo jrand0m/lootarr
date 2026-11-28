@@ -15,7 +15,7 @@ new=${1:-}
 [[ "$new" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "usage: pins.sh <vX.Y.Z> [SHA256SUMS]" >&2; exit 2; }
 top="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$top"
-repo="${REPO:-jrand0m/corsarr}"
+repo="${REPO:-jrand0m/lootarr}"
 
 sums=${2:-}
 if [ -z "$sums" ]; then
@@ -28,16 +28,16 @@ if [ -z "$sums" ]; then
   done
 fi
 
-old=$(sed -n 's/^appVersion: *"\{0,1\}\(v[^"]*\)"\{0,1\}$/\1/p' deploy/helm/corsarr/Chart.yaml)
-[ -n "$old" ] || { echo "no appVersion in deploy/helm/corsarr/Chart.yaml" >&2; exit 1; }
+old=$(sed -n 's/^appVersion: *"\{0,1\}\(v[^"]*\)"\{0,1\}$/\1/p' deploy/helm/lootarr/Chart.yaml)
+[ -n "$old" ] || { echo "no appVersion in deploy/helm/lootarr/Chart.yaml" >&2; exit 1; }
 echo "deploy samples: $old -> $new"
 
 # generated defaults and placeholder test values are not pins
-files=$(grep -rlIE "${old#v}|[0-9a-fA-F]{64}" deploy | grep -vE '^deploy/corsarr\.example\.yml$|/ci/' || true)
+files=$(grep -rlIE "${old#v}|[0-9a-fA-F]{64}" deploy | grep -vE '^deploy/lootarr\.example\.yml$|/ci/' || true)
 
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 local_sums=""
-for f in corsarr.service corsarr.sysusers corsarr.yml; do local_sums+="$(sha "deploy/systemd/$f") "; done
+for f in lootarr.service lootarr.sysusers lootarr.yml; do local_sums+="$(sha "deploy/systemd/$f") "; done
 
 for f in $files; do
   OLD="${old#v}" NEW="${new#v}" SUMS="$sums" LOCAL="$local_sums" perl -0pi -e '
@@ -59,8 +59,8 @@ for f in $files; do
       }ge;
     }
     # AUR PKGBUILD: per-architecture archives and the files published beside it
-    s/(sha256sums_x86_64=\(\x27)[0-9a-f]{64}/$1$sum{"corsarr-linux-amd64.tar.gz"}/ if $sum{"corsarr-linux-amd64.tar.gz"};
-    s/(sha256sums_aarch64=\(\x27)[0-9a-f]{64}/$1$sum{"corsarr-linux-arm64.tar.gz"}/ if $sum{"corsarr-linux-arm64.tar.gz"};
+    s/(sha256sums_x86_64=\(\x27)[0-9a-f]{64}/$1$sum{"lootarr-linux-amd64.tar.gz"}/ if $sum{"lootarr-linux-amd64.tar.gz"};
+    s/(sha256sums_aarch64=\(\x27)[0-9a-f]{64}/$1$sum{"lootarr-linux-arm64.tar.gz"}/ if $sum{"lootarr-linux-arm64.tar.gz"};
     if (/^pkgname=/m) {
       my $i = 0;
       s{(sha256sums=\(\x27[0-9a-f]{64}\x27(?:\s+\x27[0-9a-f]{64}\x27){0,2})}{
