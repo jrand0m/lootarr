@@ -172,3 +172,14 @@ func TestRetiredAndEmptyGroups(t *testing.T) {
 		}
 	}
 }
+
+func BenchmarkGenerateOwnerShape(b *testing.B) {
+	t := &testing.T{}
+	cat, tt, h := shipped(t), tiers(t), host(t)
+	groups, _ := Groups(goldens["owner-shape"])
+	for b.Loop() {
+		if _, err := Generate(cat, tt, groups, h); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
