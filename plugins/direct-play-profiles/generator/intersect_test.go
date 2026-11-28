@@ -144,3 +144,22 @@ func TestLongBlockListsAreShortened(t *testing.T) {
 		t.Fatalf("%q", w)
 	}
 }
+
+func TestLimitClauseWording(t *testing.T) {
+	big := dev("big", 2160, map[string]string{"video/h264": sup, "video/h265": sup, "audio/aac": sup})
+	hd := dev("hd", 1080, map[string]string{"video/h264": sup, "video/h265": sup, "audio/aac": sup})
+	noHEVC := dev("old", 2160, map[string]string{"video/h264": sup, "audio/aac": sup})
+	w := Intersect([]catalogue.Device{hd, big}, false).Warnings
+	if len(w) != 1 || w[0].Text != "One device holds this group back: Device hd stops at 1080p. Give a device its own group to keep those files for the others." {
+		t.Fatalf("resolution only: %+v", w)
+	}
+	w = Intersect([]catalogue.Device{hd, noHEVC, big}, false).Warnings
+	if len(w) != 1 || !strings.HasPrefix(w[0].Text, "Some devices hold this group back: Device hd stops at 1080p; Device old can't play HEVC.") {
+		t.Fatalf("device order: %+v", w)
+	}
+	four := dev("four", 2160, map[string]string{"video/h264": sup, "video/h265": sup, "video/av1": sup, "video/vp9": sup, "video/vc1": sup, "audio/aac": sup})
+	plain := dev("plain", 2160, map[string]string{"video/h264": sup, "audio/aac": sup})
+	if w = Intersect([]catalogue.Device{four, plain}, false).Warnings; strings.Contains(w[0].Text, "more") || !strings.Contains(w[0].Text, "HEVC, AV1, VP9 and VC-1") {
+		t.Fatalf("four values are all named: %q", w[0].Text)
+	}
+}
