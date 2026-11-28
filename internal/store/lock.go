@@ -7,10 +7,10 @@ import (
 	"strconv"
 )
 
-// ErrLocked says another corsarr process holds the data dir.
-var ErrLocked = errors.New("another corsarr process is using")
+// ErrLocked says another lootarr process holds the data dir.
+var ErrLocked = errors.New("another lootarr process is using")
 
-// acquireLock takes an exclusive advisory lock on path; a second corsarr on
+// acquireLock takes an exclusive advisory lock on path; a second lootarr on
 // the same data dir is refused. The OS drops the lock if the process dies,
 // so a stale file never blocks a restart.
 func acquireLock(path string) (*os.File, error) {

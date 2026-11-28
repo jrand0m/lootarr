@@ -63,7 +63,7 @@ func TestOpenCreatesOneFileAndCheckpointsOnClose(t *testing.T) {
 func TestSecondProcessIsRefused(t *testing.T) {
 	dir := t.TempDir()
 	open(t, dir)
-	if _, err := Open(context.Background(), dir); err == nil || !strings.Contains(err.Error(), "another corsarr process") {
+	if _, err := Open(context.Background(), dir); err == nil || !strings.Contains(err.Error(), "another lootarr process") {
 		t.Fatalf("want lock refusal, got %v", err)
 	}
 }
@@ -206,7 +206,7 @@ func TestMigrationsBackupAndOrder(t *testing.T) {
 	if err := applyMigrations(ctx, db, v2, "", filepath.Join(dir, "b")); err != nil {
 		t.Fatal(err)
 	}
-	backups, _ := filepath.Glob(filepath.Join(dir, "b", "corsarr-pre-v2-*.db"))
+	backups, _ := filepath.Glob(filepath.Join(dir, "b", "lootarr-pre-v2-*.db"))
 	if len(backups) != 1 {
 		t.Fatalf("pre-migration backup: %v", backups)
 	}

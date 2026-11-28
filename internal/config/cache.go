@@ -40,7 +40,7 @@ func cacheNode() *Node {
 	integer := func(def, doc string, lo, hi float64) *Node {
 		return &Node{Kind: KindInt, Default: def, Doc: doc, Check: between(lo, hi)}
 	}
-	return obj("Artwork cache: posters and covers are fetched once, stored and served by corsarr (applies at start).",
+	return obj("Artwork cache: posters and covers are fetched once, stored and served by lootarr (applies at start).",
 		Field{Name: "enabled", Node: &Node{Kind: KindBool, Default: "true",
 			Doc: "Keep fetched artwork on disk; turn off to fetch artwork from the provider on every view."}},
 		Field{Name: "dir", Node: &Node{Kind: KindString, Check: checkOptionalAbsPath,

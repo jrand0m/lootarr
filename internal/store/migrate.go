@@ -72,14 +72,14 @@ func applyMigrations(ctx context.Context, db *sql.DB, ms []migration, dbPath, ba
 		return err
 	}
 	if v, ok := unknownVersion(applied, ms); ok {
-		return fmt.Errorf("database schema v%d is newer than this corsarr; upgrade corsarr", v)
+		return fmt.Errorf("database schema v%d is newer than this lootarr; upgrade lootarr", v)
 	}
 	pending := pendingOf(applied, ms)
 	if len(pending) == 0 {
 		return nil
 	}
 	if len(applied) > 0 {
-		name := fmt.Sprintf("corsarr-pre-v%d-%s.db", ms[len(ms)-1].version, time.Now().UTC().Format("20060102T150405"))
+		name := fmt.Sprintf("lootarr-pre-v%d-%s.db", ms[len(ms)-1].version, time.Now().UTC().Format("20060102T150405"))
 		if err := backup(ctx, db, backupDir, name); err != nil {
 			return fmt.Errorf("pre-migration backup: %w", err)
 		}
@@ -187,7 +187,7 @@ func backup(ctx context.Context, db *sql.DB, dir, name string) error {
 // Backup writes a consistent single-file copy of the database into backups/
 // on the writer goroutine, so no write interleaves; it returns the path.
 func (s *Store) Backup(ctx context.Context) (string, error) {
-	name := "corsarr-" + time.Now().UTC().Format("20060102T150405.000") + ".db"
+	name := "lootarr-" + time.Now().UTC().Format("20060102T150405.000") + ".db"
 	dir := filepath.Join(s.dir, BackupsDir)
 	err := s.onWriter(ctx, func() error { return backup(ctx, s.write, dir, name) })
 	return filepath.Join(dir, name), err

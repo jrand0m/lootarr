@@ -1,4 +1,4 @@
-// Package store owns corsarr's one SQLite file `<data>/corsarr.db`: WAL while running and checkpointed into the
+// Package store owns lootarr's one SQLite file `<data>/lootarr.db`: WAL while running and checkpointed into the
 // single file on close, forward migrations with a pre-migration backup, one
 // writer goroutine through which every write is serialised, concurrent
 // read-only connections, a lock file against a second process, and
@@ -45,9 +45,9 @@ type writeReq struct {
 
 // File names inside the data directory.
 const (
-	DBFile     = "corsarr.db"
+	DBFile     = "lootarr.db"
 	KeyFile    = "secret.key"
-	LockFile   = "corsarr.lock"
+	LockFile   = "lootarr.lock"
 	BackupsDir = "backups"
 )
 

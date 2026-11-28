@@ -154,7 +154,7 @@ func TestServeHealthcheckAndGracefulShutdown(t *testing.T) {
 	if !strings.Contains(stderr.String(), `"msg":"lootarr listening"`) || !strings.Contains(stderr.String(), `"configSource":"args"`) {
 		t.Fatalf("log: %s", stderr.String())
 	}
-	if st, err := os.Stat(filepath.Join(dir, "corsarr.db-wal")); err == nil && st.Size() > 0 {
+	if st, err := os.Stat(filepath.Join(dir, "lootarr.db-wal")); err == nil && st.Size() > 0 {
 		t.Fatal("WAL not checkpointed on shutdown")
 	}
 	// a second serve on the same data dir works after shutdown (lock released)

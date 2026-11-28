@@ -16,8 +16,8 @@ CREATE TABLE migration_runs (
 ) STRICT;
 
 -- One row per adopted source object. source_hash is the source content at
--- the last apply, target_hash the corsarr object as that apply wrote it: a
--- later difference tells "source changed" from "edited in corsarr".
+-- the last apply, target_hash the lootarr object as that apply wrote it: a
+-- later difference tells "source changed" from "edited in lootarr".
 CREATE TABLE migration_provenance (
     source_app  TEXT NOT NULL,
     instance    TEXT NOT NULL,

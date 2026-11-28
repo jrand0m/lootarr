@@ -90,7 +90,7 @@ func (c *Config) document(o ExportOptions) *yaml.Node {
 	}
 	doc := &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{root}}
 	if vars := c.RequiredVars(); len(vars) > 0 {
-		doc.HeadComment = "corsarr configuration. Set these environment variables: " + strings.Join(vars, ", ")
+		doc.HeadComment = "lootarr configuration. Set these environment variables: " + strings.Join(vars, ", ")
 	}
 	return doc
 }

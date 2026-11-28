@@ -241,18 +241,18 @@ func explicitFile(in Inputs) string {
 }
 
 func defaultFiles(in Inputs) []string {
-	dirs := []string{"/etc/corsarr"}
+	dirs := []string{"/etc/lootarr"}
 	if in.XDG != "" {
-		dirs = append(dirs, filepath.Join(in.XDG, "corsarr"))
+		dirs = append(dirs, filepath.Join(in.XDG, "lootarr"))
 	}
 	if in.Home != "" {
-		dirs = append(dirs, filepath.Join(in.Home, ".config", "corsarr"))
+		dirs = append(dirs, filepath.Join(in.Home, ".config", "lootarr"))
 	}
 	var out []string
 	for _, d := range dirs {
-		out = append(out, filepath.Join(d, "corsarr.yml"), filepath.Join(d, "corsarr.yaml"))
+		out = append(out, filepath.Join(d, "lootarr.yml"), filepath.Join(d, "lootarr.yaml"))
 	}
-	return append(out, "corsarr.yml", "corsarr.yaml")
+	return append(out, "lootarr.yml", "lootarr.yaml")
 }
 
 // ignoredKeys names LOOTARR_* env keys and --args a file source ignores,

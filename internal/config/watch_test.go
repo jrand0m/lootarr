@@ -76,7 +76,7 @@ func TestDebounceFiresOncePerSettledChange(t *testing.T) {
 
 func TestStatSigFollowsSymlinkSwap(t *testing.T) {
 	dir := t.TempDir()
-	a, b, link := filepath.Join(dir, "a.yml"), filepath.Join(dir, "b.yml"), filepath.Join(dir, "corsarr.yml")
+	a, b, link := filepath.Join(dir, "a.yml"), filepath.Join(dir, "b.yml"), filepath.Join(dir, "lootarr.yml")
 	for _, p := range []string{a, b} {
 		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
 			t.Fatal(err)
@@ -98,7 +98,7 @@ func TestStatSigFollowsSymlinkSwap(t *testing.T) {
 
 func TestWatchFileAppliesLiveChangesAndFlagsBootstrap(t *testing.T) {
 	dir := t.TempDir()
-	p := filepath.Join(dir, "corsarr.yml")
+	p := filepath.Join(dir, "lootarr.yml")
 	write := func(s string) {
 		t.Helper()
 		if err := os.WriteFile(p, []byte(s), 0o600); err != nil {

@@ -70,7 +70,7 @@ func pluginsNode() *Node {
 			Field{Name: "url", Node: &Node{Kind: KindString, Check: checkCatalogueURL,
 				Doc: "Address of the signed plugin index; leave empty for the official index of this release. With server.egressAllow set, allow this host and the host its downloads redirect to."}},
 		)},
-		Field{Name: "install", Node: &Node{Kind: KindList, Doc: "Plugin modules to install from the catalogue when corsarr starts; leave empty to install nothing this way.",
+		Field{Name: "install", Node: &Node{Kind: KindList, Doc: "Plugin modules to install from the catalogue when lootarr starts; leave empty to install nothing this way.",
 			Elem: obj("",
 				Field{Name: "id", Node: &Node{Kind: KindString, Required: true, Check: checkModuleID,
 					Doc: "Id of the plugin in the catalogue, for example transmission."}},

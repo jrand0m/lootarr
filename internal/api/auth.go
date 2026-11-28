@@ -17,7 +17,7 @@ import (
 )
 
 // SessionCookie is the session cookie name.
-const SessionCookie = "corsarr_session"
+const SessionCookie = "lootarr_session"
 
 // SessionTTL is how long a login lasts.
 const SessionTTL = 30 * 24 * time.Hour

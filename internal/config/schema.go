@@ -1,4 +1,4 @@
-// Package config is corsarr's one configuration tree: a schema, exactly one source per start (file, args, env or defaults),
+// Package config is lootarr's one configuration tree: a schema, exactly one source per start (file, args, env or defaults),
 // mechanical key names in every form, secret references, validation that
 // reports every error with its source location, deterministic export as YAML
 // or as an env list, JSON Schema generation and a polling file watch.
@@ -79,14 +79,14 @@ func NewSchema(reg *plugin.Registry) *Schema {
 		{Name: "version", Node: &Node{Kind: KindInt, Default: "1", Doc: "Format version of the configuration; leave it at 1.", Check: checkVersion}},
 		{Name: "server", Node: obj("Web server (applies at start).",
 			Field{Name: "address", Node: &Node{Kind: KindString, Default: ":8090", Doc: "Address and port the web UI and API listen on; change the port when 8090 is taken, or add a host to listen on one network interface only.", Check: checkAddress}},
-			Field{Name: "basePath", Node: &Node{Kind: KindString, Doc: "Path prefix when a reverse proxy serves corsarr under a sub-path, for example /corsarr; leave empty when it has its own host name.", Check: checkBasePath}},
+			Field{Name: "basePath", Node: &Node{Kind: KindString, Doc: "Path prefix when a reverse proxy serves lootarr under a sub-path, for example /lootarr; leave empty when it has its own host name.", Check: checkBasePath}},
 			Field{Name: "egressAllow", Node: &Node{Kind: KindList, Elem: &Node{Kind: KindString, Check: checkEgressHost},
-				Doc: "Hosts corsarr may contact (exact name, *.domain or an IP range); leave empty to allow every host, or list hosts to lock outgoing traffic down."}},
-			Field{Name: "rateLearning", Node: obj("How corsarr finds each service's rate limit and stays below it.",
+				Doc: "Hosts lootarr may contact (exact name, *.domain or an IP range); leave empty to allow every host, or list hosts to lock outgoing traffic down."}},
+			Field{Name: "rateLearning", Node: obj("How lootarr finds each service's rate limit and stays below it.",
 				Field{Name: "enabled", Node: &Node{Kind: KindBool, Default: "true",
 					Doc: "Learn where each service starts throttling and keep requests below it; turn off to use only the configured limits."}},
 				Field{Name: "headroom", Node: &Node{Kind: KindNumber, Default: "0.85", Check: checkHeadroom,
-					Doc: "Share of a learned limit corsarr uses, between 0.1 and 1; lower it to stay further from the limit."}},
+					Doc: "Share of a learned limit lootarr uses, between 0.1 and 1; lower it to stay further from the limit."}},
 				Field{Name: "probeEvery", Node: &Node{Kind: KindDuration, Default: "168h", Check: nonNegative,
 					Doc: "How often a limit found by throttling is gently re-checked while requests are waiting; 0 never re-checks."}},
 			)},
@@ -94,7 +94,7 @@ func NewSchema(reg *plugin.Registry) *Schema {
 		{Name: "data", Node: obj("Data folder (applies at start).",
 			Field{Name: "dir", Node: &Node{Kind: KindString, Default: "/data", Doc: "Folder for the database, the secret key, backups and logs; point it at storage that survives restarts and upgrades."}},
 			Field{Name: "umask", Node: &Node{Kind: KindString, Default: "002", Check: checkUmask,
-				Doc: "Permission mask for every file corsarr creates, in octal; 002 lets a shared media group write, 022 keeps files writable by corsarr only."}},
+				Doc: "Permission mask for every file lootarr creates, in octal; 002 lets a shared media group write, 022 keeps files writable by lootarr only."}},
 		)},
 		{Name: "cache", Node: cacheNode()},
 		{Name: "log", Node: obj("Logging (applies at start).",
@@ -104,12 +104,12 @@ func NewSchema(reg *plugin.Registry) *Schema {
 			Field{Name: "mode", Node: enum("password", "How people sign in: password asks for the admin login or the API key, local lets devices on private networks in without one, proxy trusts the user name your reverse proxy sends.", "password", "local", "proxy")},
 		)},
 		{Name: "plugins", Node: pluginsNode()},
-		{Name: "mediaKinds", Live: true, Node: obj("What corsarr does for each kind of media.",
+		{Name: "mediaKinds", Live: true, Node: obj("What lootarr does for each kind of media.",
 			kindField(domain.KindTV, domain.ModeActive), kindField(domain.KindMovie, domain.ModeActive),
 			kindField(domain.KindMusic, domain.ModeActive), kindField(domain.KindBook, domain.ModeDisabled),
 		)},
 		{Name: "rootFolders", Live: true, Node: &Node{Kind: KindList, Doc: "Library root folders.", Elem: obj("",
-			Field{Name: "path", Node: &Node{Kind: KindString, Required: true, Doc: "Full path of a library folder as corsarr sees it, for example /media/movies.", Check: checkAbsPath}},
+			Field{Name: "path", Node: &Node{Kind: KindString, Required: true, Doc: "Full path of a library folder as lootarr sees it, for example /media/movies.", Check: checkAbsPath}},
 			Field{Name: "kind", Node: &Node{Kind: KindEnum, Required: true, Enum: kindNames(), Doc: "Which kind of media lives in this folder."}},
 		)}},
 	}
@@ -190,7 +190,7 @@ func enum(def, doc string, opts ...string) *Node {
 }
 
 func kindField(k domain.MediaKind, def domain.KindMode) Field {
-	fields := []Field{{Name: "mode", Node: enum(string(def), fmt.Sprintf("How corsarr handles %s: disabled turns it off, shadow decides everything but only records what it would grab, active grabs and imports.", kindLabels[k]),
+	fields := []Field{{Name: "mode", Node: enum(string(def), fmt.Sprintf("How lootarr handles %s: disabled turns it off, shadow decides everything but only records what it would grab, active grabs and imports.", kindLabels[k]),
 		string(domain.ModeDisabled), string(domain.ModeShadow), string(domain.ModeActive))}}
 	if k == domain.KindTV || k == domain.KindMovie {
 		fields = append(fields, defaultProfileField(k))
@@ -208,7 +208,7 @@ const (
 
 func legacyField(app, doc string) Field {
 	return Field{Name: app, Node: obj(doc, Field{Name: "enabled", Node: &Node{Kind: KindBool, Default: "false",
-		Doc: "Turn on to let request managers and dashboards use this API; they sign in with the corsarr API key."}})}
+		Doc: "Turn on to let request managers and dashboards use this API; they sign in with the lootarr API key."}})}
 }
 
 // kindLabels name each media kind in plain words.
@@ -240,7 +240,7 @@ const (
 func mcpNode() *Node {
 	return obj("Model Context Protocol endpoint at <base>/mcp for AI assistants; off until enabled.",
 		Field{Name: "enabled", Node: &Node{Kind: KindBool, Default: "false",
-			Doc: "Serve the MCP endpoint (authenticated with the corsarr API key or the read-only key)."}},
+			Doc: "Serve the MCP endpoint (authenticated with the lootarr API key or the read-only key)."}},
 		Field{Name: "scope", Node: enum(MCPScopeRead, "read: only tools that change nothing; write: also tools that add, search, monitor or remove.",
 			MCPScopeRead, MCPScopeWrite)},
 		Field{Name: "tools", Node: &Node{Kind: KindList, Doc: "Tool names to expose; empty exposes every tool the scope allows.",
@@ -275,11 +275,11 @@ func commonInstanceFields(k plugin.Kind, reg *plugin.Registry) []Field {
 			Field{Name: "queryLimitPer", Node: enum("day", "Whether queryLimit counts per hour or per day.", "hour", "day")})
 	}
 	if k == plugin.KindProfiles {
-		fields = append(fields, Field{Name: "applyUpdates", Node: enum("ask", "What happens when a plugin update or a corsarr upgrade changes the generated formats and profiles: ask waits for you to apply them, auto applies new and changed ones (removals still wait). Changes made here in the config file always apply.", "ask", "auto")})
+		fields = append(fields, Field{Name: "applyUpdates", Node: enum("ask", "What happens when a plugin update or a lootarr upgrade changes the generated formats and profiles: ask waits for you to apply them, auto applies new and changed ones (removals still wait). Changes made here in the config file always apply.", "ask", "auto")})
 	}
 	if k == plugin.KindNotifier {
 		fields = append(fields, Field{Name: "template", Node: obj("Message template of this connection (Go text/template); .Title and .Body hold the built-in text, plus .Event, .Items, .Grab, .Import, .Download, .Payload.",
-			Field{Name: "title", Node: &Node{Kind: KindString, Check: msgtemplate.Check, Doc: "Message title as a template, for example [corsarr] {{.Title}}; leave empty for the built-in title."}},
+			Field{Name: "title", Node: &Node{Kind: KindString, Check: msgtemplate.Check, Doc: "Message title as a template, for example [lootarr] {{.Title}}; leave empty for the built-in title."}},
 			Field{Name: "body", Node: &Node{Kind: KindString, Check: msgtemplate.Check, Doc: "Message text as a template; leave empty for the built-in text."}},
 		)})
 		fields = append(fields, Field{Name: "on", Node: &Node{Kind: KindList, Elem: &Node{Kind: KindEnum, Enum: NotificationGroups},
@@ -331,7 +331,7 @@ func fieldNode(f plugin.Field) *Node {
 
 func checkVersion(s string) error {
 	if s != "1" {
-		return fmt.Errorf("schema version %s requires a newer corsarr (this build reads version 1)", s)
+		return fmt.Errorf("schema version %s requires a newer lootarr (this build reads version 1)", s)
 	}
 	return nil
 }
@@ -348,7 +348,7 @@ func checkBasePath(s string) error {
 		return nil
 	}
 	if !strings.HasPrefix(s, "/") || strings.HasSuffix(s, "/") {
-		return fmt.Errorf("must start with / and not end with /, e.g. /corsarr")
+		return fmt.Errorf("must start with / and not end with /, e.g. /lootarr")
 	}
 	return nil
 }
