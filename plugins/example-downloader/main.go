@@ -20,7 +20,7 @@ import (
 
 // manifest is plugin.json.
 var manifest = plugin.Manifest{
-	ID: "exampledl", Name: "Example download client", Version: "1.1.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
+	ID: "exampledl", Name: "Example download client", Version: "1.0.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
 	Description: "Talks to the example JSON download API ⬇\uFE0F. A starting point for your own client.",
 	Author:      "lootarr", License: "MIT",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"$setting:url"}}, Secrets: []string{"apiKey"}},

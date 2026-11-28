@@ -52,7 +52,7 @@ func TestPluginCommands(t *testing.T) {
 		t.Fatalf("%d %s", code, errs)
 	}
 	code, out, errs := cliRun(t, nil, "plugin", "load", mod, dd)
-	if code != 0 || !strings.Contains(out, "installed exampledl 1.1.0") || !strings.Contains(out, "may contact: $setting:url") {
+	if code != 0 || !strings.Contains(out, "installed exampledl 1.0.0") || !strings.Contains(out, "may contact: $setting:url") {
 		t.Fatalf("%d %s %s", code, out, errs)
 	}
 	if code, out, _ := cliRun(t, nil, "plugin", "list", dd); code != 0 || !strings.Contains(out, "exampledl") || !strings.Contains(out, "active") {
@@ -163,7 +163,7 @@ func TestProvisionInstallsFromTheCatalogue(t *testing.T) {
 	pub := priv.Public().(ed25519.PublicKey)
 	ix, _ := json.Marshal(catalogue.Index{Schema: 1, Release: "v1.0.0", Generated: time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC),
 		Plugins: []catalogue.Entry{entryOf(t, mod)}})
-	files := map[string][]byte{"/plugins-index.json": ix, "/plugins-index.json.sig": catalogue.Sign(ix, priv), "/exampledl-1.1.0.wasm": mod}
+	files := map[string][]byte{"/plugins-index.json": ix, "/plugins-index.json.sig": catalogue.Sign(ix, priv), "/exampledl-1.0.0.wasm": mod}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if b, ok := files[r.URL.Path]; ok {
 			_, _ = w.Write(b)
