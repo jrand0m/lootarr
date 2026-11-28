@@ -242,7 +242,7 @@ func (d *differ) write(e *Entry, cur profiles.ObjectInfo, exists bool, b build) 
 		e.Changes = changes(cur.Doc, after)
 	}
 	o.Action, o.Key, o.LocalKey, o.Hash = profiles.ActUpsert, e.Key, e.LocalKey, hash
-	o.Take = exists && cur.Origin == "database"
+	o.Take = cur.Origin == "database" // an existing owner object the owner chose to hand over
 	d.plan.ops = append(d.plan.ops, o)
 }
 

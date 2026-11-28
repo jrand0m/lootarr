@@ -303,6 +303,22 @@ func TestRetireDetailsAndUntouchedKeys(t *testing.T) {
 		c := ev.Data.(domain.QualityChange)
 		got[c.Key] = c
 	}
+	if _, err := s.Profile(ctx, "pxmedium", ""); !errors.Is(err, ErrNotFound) {
+		t.Fatal("a deleted profile is gone from the catalog")
+	}
+	if _, err := s.Format("pxnosound"); err != nil {
+		t.Fatal("other formats stay")
+	}
+	res, err = s.ApplyProvider(ctx, "dp", "3", []ProviderOp{{Type: TypeFormat, Action: ActRetire, Key: "pxnosound"}})
+	if err != nil || !slices.Equal(res.Deleted, []string{"pxnosound"}) {
+		t.Fatalf("%+v %v", res, err)
+	}
+	if ev := bus.events[len(bus.events)-1].Data.(domain.QualityChange); ev.Name != "Won't play: sound" {
+		t.Fatalf("the first format's name: %+v", ev)
+	}
+	if _, err := s.Format("pxnosound"); !errors.Is(err, ErrNotFound) {
+		t.Fatal("a deleted format is gone from the catalog")
+	}
 	if got["pxspare"].Name != "Spare" || got["pxspare"].Object != "format" || got["pxmedium"].Name != "Medium · Mine" || got["pxmedium"].Object != "profile" {
 		t.Fatalf("history %+v", got)
 	}

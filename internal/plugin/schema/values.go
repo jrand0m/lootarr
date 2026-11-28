@@ -97,9 +97,13 @@ func listEnumProblem(f Field, v any) string {
 		return fmt.Sprintf("must have at most %d entries", limit)
 	}
 	seen := map[string]bool{}
+	byValue := make(map[string]Option, len(f.Options))
+	for _, o := range f.Options {
+		byValue[o.Value] = o
+	}
 	for _, it := range items {
 		s, _ := it.(string)
-		o, found := optionOf(f, s)
+		o, found := byValue[s]
 		switch {
 		case !found:
 			return "must be one of the listed options"
@@ -111,14 +115,6 @@ func listEnumProblem(f Field, v any) string {
 		seen[s] = true
 	}
 	return ""
-}
-
-func optionOf(f Field, value string) (Option, bool) {
-	i := slices.IndexFunc(f.Options, func(o Option) bool { return o.Value == value })
-	if i < 0 {
-		return Option{}, false
-	}
-	return f.Options[i], true
 }
 
 func stringProblem(r abi.TextRule, v any) string {
@@ -214,7 +210,7 @@ func withinDecimals(n float64, d int) bool {
 
 func enumProblem(f Field, v any) string {
 	s, _ := v.(string)
-	if _, ok := optionOf(f, s); ok {
+	if slices.ContainsFunc(f.Options, func(o Option) bool { return o.Value == s }) {
 		return ""
 	}
 	return "must be one of the listed options"

@@ -191,7 +191,7 @@ func limitLines(p Playable) []string {
 		}
 		out = append(out, fmt.Sprintf("Limited by %s: no %s", p.label(id), joinAnd(names)))
 	}
-	for _, id := range p.ResLimit[:boolInt(len(p.ResLimit) == 1)] {
+	for _, id := range map[bool][]string{true: p.ResLimit}[len(p.ResLimit) == 1] {
 		out = append(out, fmt.Sprintf("Limited by %s: up to %dp", p.label(id), p.MaxRes))
 	}
 	return out
@@ -203,32 +203,16 @@ func checkSection(g Group, p Playable) abi.Section {
 		"Frame rate, Dolby Vision profiles that a title does not name, and subtitle formats are not checked before download.",
 	}}
 	imageSubs := !p.Plays("subtitle/pgs") || !p.Plays("subtitle/vobsub")
-	return abi.Section{Title: s.Title, Lines: append(s.Lines, imageSubtitles[:boolInt(imageSubs)]...)}
+	return abi.Section{Title: s.Title, Lines: append(s.Lines, imageSubtitles[imageSubs]...)}
 }
 
-// imageSubtitles warns that image subtitles may force a conversion.
-var imageSubtitles = []string{"Image subtitles (PGS, VobSub) may make some of these devices convert the file while playing."}
+// imageSubtitles warns, when an image subtitle format does not play, that
+// it may force a conversion.
+var imageSubtitles = map[bool][]string{true: {"Image subtitles (PGS, VobSub) may make some of these devices convert the file while playing."}}
 
-func boolInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
-}
+func orNone(vals []string) string { return cmp.Or(strings.Join(vals, ", "), "none in common") }
 
-func orNone(vals []string) string {
-	if len(vals) == 0 {
-		return "none in common"
-	}
-	return strings.Join(vals, ", ")
-}
-
-func fps(n int) string {
-	if n == 0 {
-		return ""
-	}
-	return fmt.Sprintf(", %d fps", n)
-}
+func fps(n int) string { return map[bool]string{true: fmt.Sprintf(", %d fps", n)}[n != 0] }
 
 // explainTiers lists the tier rows the groups use.
 func explainTiers(tiers []catalogue.Tier, groups []Group) abi.Section {

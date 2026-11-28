@@ -83,7 +83,7 @@ func (p *Playable) limits() {
 		return
 	}
 	minRes, minFPS := p.Devices[0].Rows[catalogue.DimResolution].Value, p.Devices[0].Rows[catalogue.DimFramerate].Value
-	for _, d := range p.Devices[1:] {
+	for _, d := range p.Devices {
 		minRes = min(minRes, d.Rows[catalogue.DimResolution].Value)
 		minFPS = min(minFPS, d.Rows[catalogue.DimFramerate].Value)
 	}

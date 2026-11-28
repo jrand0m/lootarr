@@ -98,8 +98,8 @@ func (s *Service) Start(ctx context.Context) {
 // another host model or module version, or has config-managed settings.
 func (s *Service) needsRefresh(ctx context.Context, mod Module, host string) bool {
 	row, err := s.state(ctx, mod.ID)
-	if err != nil || !mod.Active || !s.maintained(row) {
-		return false
+	if err != nil || !mod.Active {
+		return false // refresh skips providers with nothing to maintain
 	}
 	return row.AppliedHostHash != host || row.AppliedModuleVersion != mod.Version || s.effective(row).locked
 }

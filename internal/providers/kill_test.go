@@ -169,8 +169,13 @@ func TestServiceEdgePaths(t *testing.T) {
 	if d, _ = e.svc.Detail(ctx, fakeID); d.AppliedAt == nil {
 		t.Fatal("applied time missing")
 	}
-	// owner objects are not counted as the provider's
+	// owner objects and other modules' are not counted as the provider's
 	if _, err := e.prof.CreateFormat(ctx, decide.FormatDoc{Key: "mine", Name: "Mine", Conditions: []decide.ConditionDoc{{Kind: decide.CondAudio, Values: []string{"aac"}}}}); err != nil {
+		t.Fatal(err)
+	}
+	other := []profiles.ProviderOp{{Type: profiles.TypeFormat, Action: profiles.ActUpsert, Key: "oxf", LocalKey: "f",
+		Format: &decide.FormatDoc{Name: "O", Conditions: []decide.ConditionDoc{{Kind: decide.CondAudio, Values: []string{"aac"}}}}}}
+	if _, err := e.prof.ApplyProvider(ctx, "other", "1", other); err != nil {
 		t.Fatal(err)
 	}
 	if v, _ := e.svc.List(ctx); v[0].Formats != 1 || v[0].Profiles != 1 {
@@ -216,8 +221,8 @@ func TestStartSkipsInactiveAndAppliesConfigChanges(t *testing.T) {
 	calls := e.mods.p.calls
 	e.mods.mods[0].Version = "9.9.9"
 	e.svc.Start(ctx)
-	if e.mods.p.calls != calls {
-		t.Fatal("an inactive module ran at start")
+	if v, _ := e.svc.List(ctx); e.mods.p.calls != calls || v[0].State == StateError {
+		t.Fatalf("an inactive module is left alone at start: %+v", v[0])
 	}
 }
 
@@ -258,6 +263,11 @@ func TestUninstallTwiceKeepsEveryOrphan(t *testing.T) {
 	if _, err := e.prof.CreateFormat(ctx, decide.FormatDoc{Key: "mine", Name: "Mine", Conditions: []decide.ConditionDoc{{Kind: decide.CondAudio, Values: []string{"aac"}}}}); err != nil {
 		t.Fatal(err)
 	}
+	otherOp := []profiles.ProviderOp{{Type: profiles.TypeFormat, Action: profiles.ActUpsert, Key: "oxf", LocalKey: "f",
+		Format: &decide.FormatDoc{Name: "O", Conditions: []decide.ConditionDoc{{Kind: decide.CondAudio, Values: []string{"aac"}}}}}}
+	if _, err := e.prof.ApplyProvider(ctx, "other", "1", otherOp); err != nil {
+		t.Fatal(err)
+	}
 	e.mods.mods[0].Version = "1.2.0"
 	e.save(t, map[string]any{"sizes": []any{"medium", "high"}})
 	n := e.bus.count()
@@ -275,19 +285,29 @@ func TestUninstallTwiceKeepsEveryOrphan(t *testing.T) {
 		t.Fatal(err)
 	}
 	d, _ := e.svc.Detail(ctx, fakeID)
+	e.mods.mods[0].Version = "1.3.0"
 	if _, err := e.svc.Apply(ctx, fakeID, d.Pending.ID); err != nil {
 		t.Fatal(err)
 	}
-	e.mods.mods = nil // the module is gone: History names the version last applied
+	e.mods.mods[0].Version = "" // no version: History names the version last applied
 	n = e.bus.count()
 	if err := e.svc.OnUninstall(ctx, fakeID); err != nil {
 		t.Fatal(err)
 	}
-	if ev := e.bus.events[n]; ev.Actor != "plugin:fakeprov@1.2.0" {
+	if ev := e.bus.events[n]; ev.Actor != "plugin:fakeprov@1.3.0" {
 		t.Fatalf("actor %s", ev.Actor)
 	}
 	if row, _, _ = e.st.Providers().Get(ctx, fakeID); len(row.Orphaned) != 3 {
 		t.Fatalf("earlier orphans kept: %v", row.Orphaned)
+	}
+	// nothing left to release: the state is still cleared
+	row.AppliedHash = "stale"
+	_ = e.st.Providers().Save(ctx, row, e.svc.d.Now())
+	if err := e.svc.OnUninstall(ctx, fakeID); err != nil {
+		t.Fatal(err)
+	}
+	if row, _, _ = e.st.Providers().Get(ctx, fakeID); row.AppliedHash != "" {
+		t.Fatal("an uninstall with only orphans still clears what was applied")
 	}
 }
 

@@ -116,6 +116,8 @@ func TestReassignProfileMovesMoviesAndSeries(t *testing.T) {
 	}
 }
 
+type fakeProvider struct{ plugin.ProfileProvider }
+
 type countingModules struct{ calls int }
 
 func (m *countingModules) Providers() []providers.Module { m.calls++; return nil }
@@ -132,7 +134,7 @@ func (failingWriter) Objects(context.Context) ([]profiles.ObjectInfo, error) {
 
 func TestProviderWiringEdges(t *testing.T) {
 	reg := plugin.NewRegistry()
-	reg.MustRegister(plugin.Registration{New: func(plugin.Instance) (any, error) { return nil, nil },
+	reg.MustRegister(plugin.Registration{New: func(plugin.Instance) (any, error) { return fakeProvider{}, nil },
 		Manifest: plugin.Manifest{ID: "dl", Kind: plugin.KindDownloader, APIVersion: plugin.APIVersion}})
 	if _, _, err := (providerModules{&App{d: Deps{Plugins: reg}}}).Open("dl"); err == nil {
 		t.Fatal("a downloader is not a profile provider")

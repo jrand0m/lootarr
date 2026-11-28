@@ -116,7 +116,7 @@ func TestDetachRoutes(t *testing.T) {
 	if code, _ := do("POST", "/api/v1/customformats/ghost/detach", ""); code != 409 {
 		t.Fatalf("%d", code)
 	}
-	if code, body := do("POST", "/api/v1/profile-providers/fakeprov/reattach", `{"keys":["medium"]}`); code != 200 || body["planId"] == "" {
+	if code, body := do("POST", "/api/v1/profile-providers/fakeprov/reattach", `{"keys":["medium"]}`); code != 200 || body["planId"] == nil || body["planId"] == "" {
 		t.Fatalf("reattach %d %v", code, body)
 	}
 }

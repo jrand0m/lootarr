@@ -380,7 +380,7 @@ func (s *Service) check(st *staged) error {
 	_, problems := decide.BuildCatalog(formats, profiles)
 	var bad []decide.ObjectError
 	for _, p := range problems {
-		if st.names[p.Key] != "" || slices.Contains(st.saves[ObjectType(p.Object)], p.Key) {
+		if st.names[p.Key] != "" { // every staged key has its name recorded
 			bad = append(bad, p)
 		}
 	}

@@ -97,11 +97,8 @@ func TestImageSubtitleNote(t *testing.T) {
 
 func TestExplainDataDates(t *testing.T) {
 	cat := catalogue.Catalogue{Version: "v", Sources: []catalogue.Source{{ID: "old", Checked: "2020-01-01"}, {ID: "new", Checked: "2026-01-01"}}}
-	d := dev("x", 1080, map[string]string{"video/h264": sup})
-	for k, r := range d.Rows {
-		r.Source = "new"
-		d.Rows[k] = r
-	}
+	d := dev("x", 1080, nil)
+	d.Rows = map[string]catalogue.Row{"video/h264": {State: sup, Source: "new"}}
 	d.Rows["audio/aac"] = catalogue.Row{State: catalogue.Unknown, Source: "old"} // unknown rows do not count
 	idx := map[string]catalogue.Device{"x": d}
 	s := explainData(cat, []Group{{Devices: []string{"x"}}}, idx)

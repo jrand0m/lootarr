@@ -340,9 +340,10 @@ func (cat Catalogue) Index() map[string]Device {
 
 // Source finds a source by id.
 func (cat Catalogue) Source(id string) (Source, bool) {
-	i := slices.IndexFunc(cat.Sources, func(s Source) bool { return s.ID == id })
-	if i < 0 {
-		return Source{}, false
+	byID := make(map[string]Source, len(cat.Sources))
+	for _, s := range cat.Sources {
+		byID[s.ID] = s
 	}
-	return cat.Sources[i], true
+	s, ok := byID[id]
+	return s, ok
 }
