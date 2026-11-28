@@ -5,13 +5,19 @@
 //
 //	just build plugins direct-play-profiles
 //
-// and check it with `corsarr plugin test <file.wasm>`.
+// and check it with `corsarr plugin test <file.wasm>`. After editing
+// data/devices.json or data/tiers.json run go generate here to refresh
+// manifest.json.
 package main
+
+//go:generate go run ./gen/cmd/manifestgen
 
 import (
 	_ "embed"
 	"encoding/json"
+	"errors"
 
+	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/generator"
 	"github.com/jrand0m/corsarr/sdk/go/abi"
 	"github.com/jrand0m/corsarr/sdk/go/plugin"
 )
@@ -30,10 +36,45 @@ func manifest() plugin.Manifest {
 
 type provider struct{}
 
-func (provider) Describe() (abi.Describe, error) { return abi.Describe{}, nil }
+// onboarding uses group 1's fields: devices and receiver, then sizes.
+var onboarding = abi.Onboarding{
+	Title:       "Set up quality for the devices you watch on",
+	Description: "Pick your devices and how big files should be. You can change this later on the plugin's page.",
+	Steps: []abi.OnboardingStep{
+		{Title: "Which devices do you watch on?", Description: "Files will play directly on every device you pick, without converting.",
+			Fields: []string{generator.DevicesKey(1), generator.ReceiverKey(1)}},
+		{Title: "How big should files be?", Description: "Each size you pick becomes a profile for series and movies.",
+			Fields: []string{generator.SizesKey(1)}},
+	},
+}
 
-func (provider) Generate(abi.GenerateRequest) (abi.Declaration, error) {
-	return abi.Declaration{}, plugin.Unsupported("generate")
+func (provider) Describe() (abi.Describe, error) {
+	d, err := loaded()
+	if err != nil {
+		return abi.Describe{}, plugin.Errorf(abi.ClassServerError, "%v", err)
+	}
+	o := onboarding
+	return abi.Describe{DataVersion: d.cat.Version, Onboarding: &o}, nil
+}
+
+func (provider) Generate(r abi.GenerateRequest) (abi.Declaration, error) {
+	d, err := loaded()
+	if err != nil {
+		return abi.Declaration{}, plugin.Errorf(abi.ClassServerError, "%v", err)
+	}
+	groups, err := generator.Groups(r.Settings)
+	if err == nil {
+		var decl abi.Declaration
+		decl, err = generator.Generate(d.cat, d.tiers.Tiers, groups, r.Host)
+		if err == nil {
+			return decl, nil
+		}
+	}
+	var fe generator.FieldError
+	if errors.As(err, &fe) {
+		return abi.Declaration{}, plugin.Errorf(abi.ClassConfig, "%s", fe.Error())
+	}
+	return abi.Declaration{}, err
 }
 
 func init() { plugin.ServeProfiles(provider{}) }

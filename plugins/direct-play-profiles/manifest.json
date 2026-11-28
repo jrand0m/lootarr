@@ -1,14 +1,1190 @@
 {
   "id": "directplayprofiles",
   "name": "Direct-play profiles",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "kind": "profiles",
   "abiVersion": 1,
-  "description": "Creates and maintains quality profiles that only grab files your devices play directly.",
+  "description": "Creates and maintains quality profiles that only grab files your devices play directly, in the sizes you choose.",
   "author": "corsarr",
   "license": "AGPL-3.0-or-later",
   "homepage": "https://github.com/jrand0m/corsarr",
-  "permissions": {"http": {}},
+  "permissions": {
+    "http": {}
+  },
   "limits": {},
-  "settings": {"fields": []}
+  "settings": {
+    "fields": [
+      {
+        "key": "g1Name",
+        "type": "string",
+        "label": "Name",
+        "description": "Shown in the names of the profiles and rules this group makes.",
+        "default": "My devices",
+        "maxLength": 40
+      },
+      {
+        "key": "g1Devices",
+        "type": "list\u003cenum\u003e",
+        "label": "Which devices do you watch on?",
+        "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
+        "default": [
+          "any"
+        ],
+        "options": [
+          {
+            "value": "any",
+            "label": "Any device (conservative baseline)",
+            "group": "Any device",
+            "exclusive": true
+          },
+          {
+            "value": "appleTvHd",
+            "label": "Apple TV HD (2015)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen1",
+            "label": "Apple TV 4K (1st gen, 2017)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen2",
+            "label": "Apple TV 4K (2nd gen, 2021)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen3Wifi",
+            "label": "Apple TV 4K (3rd gen, 2022, Wi-Fi)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen3Ethernet",
+            "label": "Apple TV 4K (3rd gen, 2022, Wi-Fi + Ethernet)",
+            "group": "Apple"
+          },
+          {
+            "value": "fireTvStickHd",
+            "label": "Fire TV Stick HD (2024)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kGen1",
+            "label": "Fire TV Stick 4K (1st gen, 2018)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kGen2",
+            "label": "Fire TV Stick 4K (2nd gen, 2023)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kMaxGen1",
+            "label": "Fire TV Stick 4K Max (1st gen, 2021)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kMaxGen2",
+            "label": "Fire TV Stick 4K Max (2nd gen, 2023)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvCubeGen2",
+            "label": "Fire TV Cube (2nd gen, 2019)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvCubeGen3",
+            "label": "Fire TV Cube (3rd gen, 2022)",
+            "group": "Amazon"
+          },
+          {
+            "value": "chromecastGoogleTv4k",
+            "label": "Chromecast with Google TV (4K, 2020)",
+            "group": "Google"
+          },
+          {
+            "value": "chromecastGoogleTvHd",
+            "label": "Chromecast with Google TV (HD, 2022)",
+            "group": "Google"
+          },
+          {
+            "value": "googleTvStreamer",
+            "label": "Google TV Streamer (4K, 2024)",
+            "group": "Google"
+          },
+          {
+            "value": "rokuStreamingStick4k",
+            "label": "Roku Streaming Stick 4K (2021/2022)",
+            "group": "Roku"
+          },
+          {
+            "value": "rokuExpress4kPlus",
+            "label": "Roku Express 4K+ (2021/2022)",
+            "group": "Roku"
+          },
+          {
+            "value": "rokuUltra",
+            "label": "Roku Ultra (2024, 4850X)",
+            "group": "Roku"
+          },
+          {
+            "value": "shieldTv2019",
+            "label": "NVIDIA SHIELD TV (2019)",
+            "group": "Nvidia"
+          },
+          {
+            "value": "shieldTvPro2019",
+            "label": "NVIDIA SHIELD TV Pro (2019)",
+            "group": "Nvidia"
+          },
+          {
+            "value": "onn4kStreamingBox",
+            "label": "onn 4K Streaming Box (2021)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "onn4kPro",
+            "label": "onn 4K Pro (2024)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "xiaomiTvStick4k",
+            "label": "Xiaomi TV Stick 4K (2022)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "miBoxS2",
+            "label": "Mi Box S (2nd gen, Xiaomi TV Box S, 2022)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "ps5",
+            "label": "PlayStation 5 (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "ps4Pro",
+            "label": "PlayStation 4 Pro (2016)",
+            "group": "Consoles"
+          },
+          {
+            "value": "ps4",
+            "label": "PlayStation 4 (2013)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxSeriesX",
+            "label": "Xbox Series X (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxSeriesS",
+            "label": "Xbox Series S (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxOneX",
+            "label": "Xbox One X (2017)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxOneS",
+            "label": "Xbox One S (2016)",
+            "group": "Consoles"
+          },
+          {
+            "value": "lgWebos2018",
+            "label": "LG webOS TV (2018-2019, webOS 4.x)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2020",
+            "label": "LG webOS TV (2020-2021, webOS 5-6)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2022",
+            "label": "LG webOS TV (2022-2023, webOS 22-23)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2024",
+            "label": "LG webOS TV (2024 and later, webOS 24+)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2019",
+            "label": "Samsung Tizen TV (2019-2020)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2021",
+            "label": "Samsung Tizen TV (2021-2022)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2023",
+            "label": "Samsung Tizen TV (2023-2024)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2025",
+            "label": "Samsung Tizen TV (2025 and later)",
+            "group": "TVs"
+          },
+          {
+            "value": "iosIpados",
+            "label": "iPhone and iPad (current iOS/iPadOS)",
+            "group": "Phones and tablets"
+          },
+          {
+            "value": "androidGeneric",
+            "label": "Android phones and tablets (generic, conservative)",
+            "group": "Phones and tablets"
+          },
+          {
+            "value": "chrome",
+            "label": "Google Chrome (desktop)",
+            "group": "Browsers"
+          },
+          {
+            "value": "safari",
+            "label": "Apple Safari (macOS/iOS)",
+            "group": "Browsers"
+          },
+          {
+            "value": "firefox",
+            "label": "Mozilla Firefox (desktop)",
+            "group": "Browsers"
+          },
+          {
+            "value": "edge",
+            "label": "Microsoft Edge (desktop)",
+            "group": "Browsers"
+          }
+        ]
+      },
+      {
+        "key": "g1Sizes",
+        "type": "list\u003cenum\u003e",
+        "label": "How big should files be?",
+        "description": "Each size becomes one profile for series and movies.",
+        "default": [
+          "medium"
+        ],
+        "options": [
+          {
+            "value": "low",
+            "label": "Low: Small files; fine on phones and small TVs. About 2 GB per movie."
+          },
+          {
+            "value": "medium",
+            "label": "Medium: Good on most TVs. About 6 GB per movie."
+          },
+          {
+            "value": "high",
+            "label": "High: Great on big TVs. About 12 GB per movie at 1080p, 16 GB in 4K."
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra: Best picture, large files. About 30 GB per movie."
+          }
+        ],
+        "minItems": 1
+      },
+      {
+        "key": "g1Receiver",
+        "type": "bool",
+        "label": "Do you play sound through a soundbar or AV receiver?",
+        "default": false
+      },
+      {
+        "key": "g2Name",
+        "type": "string",
+        "label": "Name",
+        "description": "Shown in the names of the profiles and rules this group makes.",
+        "default": "Group 2",
+        "maxLength": 40
+      },
+      {
+        "key": "g2Devices",
+        "type": "list\u003cenum\u003e",
+        "label": "Which devices do you watch on?",
+        "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
+        "default": [],
+        "options": [
+          {
+            "value": "any",
+            "label": "Any device (conservative baseline)",
+            "group": "Any device",
+            "exclusive": true
+          },
+          {
+            "value": "appleTvHd",
+            "label": "Apple TV HD (2015)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen1",
+            "label": "Apple TV 4K (1st gen, 2017)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen2",
+            "label": "Apple TV 4K (2nd gen, 2021)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen3Wifi",
+            "label": "Apple TV 4K (3rd gen, 2022, Wi-Fi)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen3Ethernet",
+            "label": "Apple TV 4K (3rd gen, 2022, Wi-Fi + Ethernet)",
+            "group": "Apple"
+          },
+          {
+            "value": "fireTvStickHd",
+            "label": "Fire TV Stick HD (2024)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kGen1",
+            "label": "Fire TV Stick 4K (1st gen, 2018)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kGen2",
+            "label": "Fire TV Stick 4K (2nd gen, 2023)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kMaxGen1",
+            "label": "Fire TV Stick 4K Max (1st gen, 2021)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kMaxGen2",
+            "label": "Fire TV Stick 4K Max (2nd gen, 2023)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvCubeGen2",
+            "label": "Fire TV Cube (2nd gen, 2019)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvCubeGen3",
+            "label": "Fire TV Cube (3rd gen, 2022)",
+            "group": "Amazon"
+          },
+          {
+            "value": "chromecastGoogleTv4k",
+            "label": "Chromecast with Google TV (4K, 2020)",
+            "group": "Google"
+          },
+          {
+            "value": "chromecastGoogleTvHd",
+            "label": "Chromecast with Google TV (HD, 2022)",
+            "group": "Google"
+          },
+          {
+            "value": "googleTvStreamer",
+            "label": "Google TV Streamer (4K, 2024)",
+            "group": "Google"
+          },
+          {
+            "value": "rokuStreamingStick4k",
+            "label": "Roku Streaming Stick 4K (2021/2022)",
+            "group": "Roku"
+          },
+          {
+            "value": "rokuExpress4kPlus",
+            "label": "Roku Express 4K+ (2021/2022)",
+            "group": "Roku"
+          },
+          {
+            "value": "rokuUltra",
+            "label": "Roku Ultra (2024, 4850X)",
+            "group": "Roku"
+          },
+          {
+            "value": "shieldTv2019",
+            "label": "NVIDIA SHIELD TV (2019)",
+            "group": "Nvidia"
+          },
+          {
+            "value": "shieldTvPro2019",
+            "label": "NVIDIA SHIELD TV Pro (2019)",
+            "group": "Nvidia"
+          },
+          {
+            "value": "onn4kStreamingBox",
+            "label": "onn 4K Streaming Box (2021)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "onn4kPro",
+            "label": "onn 4K Pro (2024)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "xiaomiTvStick4k",
+            "label": "Xiaomi TV Stick 4K (2022)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "miBoxS2",
+            "label": "Mi Box S (2nd gen, Xiaomi TV Box S, 2022)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "ps5",
+            "label": "PlayStation 5 (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "ps4Pro",
+            "label": "PlayStation 4 Pro (2016)",
+            "group": "Consoles"
+          },
+          {
+            "value": "ps4",
+            "label": "PlayStation 4 (2013)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxSeriesX",
+            "label": "Xbox Series X (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxSeriesS",
+            "label": "Xbox Series S (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxOneX",
+            "label": "Xbox One X (2017)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxOneS",
+            "label": "Xbox One S (2016)",
+            "group": "Consoles"
+          },
+          {
+            "value": "lgWebos2018",
+            "label": "LG webOS TV (2018-2019, webOS 4.x)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2020",
+            "label": "LG webOS TV (2020-2021, webOS 5-6)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2022",
+            "label": "LG webOS TV (2022-2023, webOS 22-23)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2024",
+            "label": "LG webOS TV (2024 and later, webOS 24+)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2019",
+            "label": "Samsung Tizen TV (2019-2020)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2021",
+            "label": "Samsung Tizen TV (2021-2022)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2023",
+            "label": "Samsung Tizen TV (2023-2024)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2025",
+            "label": "Samsung Tizen TV (2025 and later)",
+            "group": "TVs"
+          },
+          {
+            "value": "iosIpados",
+            "label": "iPhone and iPad (current iOS/iPadOS)",
+            "group": "Phones and tablets"
+          },
+          {
+            "value": "androidGeneric",
+            "label": "Android phones and tablets (generic, conservative)",
+            "group": "Phones and tablets"
+          },
+          {
+            "value": "chrome",
+            "label": "Google Chrome (desktop)",
+            "group": "Browsers"
+          },
+          {
+            "value": "safari",
+            "label": "Apple Safari (macOS/iOS)",
+            "group": "Browsers"
+          },
+          {
+            "value": "firefox",
+            "label": "Mozilla Firefox (desktop)",
+            "group": "Browsers"
+          },
+          {
+            "value": "edge",
+            "label": "Microsoft Edge (desktop)",
+            "group": "Browsers"
+          }
+        ]
+      },
+      {
+        "key": "g2Sizes",
+        "type": "list\u003cenum\u003e",
+        "label": "How big should files be?",
+        "description": "Each size becomes one profile for series and movies.",
+        "default": [
+          "medium"
+        ],
+        "options": [
+          {
+            "value": "low",
+            "label": "Low: Small files; fine on phones and small TVs. About 2 GB per movie."
+          },
+          {
+            "value": "medium",
+            "label": "Medium: Good on most TVs. About 6 GB per movie."
+          },
+          {
+            "value": "high",
+            "label": "High: Great on big TVs. About 12 GB per movie at 1080p, 16 GB in 4K."
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra: Best picture, large files. About 30 GB per movie."
+          }
+        ],
+        "minItems": 1
+      },
+      {
+        "key": "g2Receiver",
+        "type": "bool",
+        "label": "Do you play sound through a soundbar or AV receiver?",
+        "default": false
+      },
+      {
+        "key": "g3Name",
+        "type": "string",
+        "label": "Name",
+        "description": "Shown in the names of the profiles and rules this group makes.",
+        "default": "Group 3",
+        "maxLength": 40
+      },
+      {
+        "key": "g3Devices",
+        "type": "list\u003cenum\u003e",
+        "label": "Which devices do you watch on?",
+        "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
+        "default": [],
+        "options": [
+          {
+            "value": "any",
+            "label": "Any device (conservative baseline)",
+            "group": "Any device",
+            "exclusive": true
+          },
+          {
+            "value": "appleTvHd",
+            "label": "Apple TV HD (2015)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen1",
+            "label": "Apple TV 4K (1st gen, 2017)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen2",
+            "label": "Apple TV 4K (2nd gen, 2021)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen3Wifi",
+            "label": "Apple TV 4K (3rd gen, 2022, Wi-Fi)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen3Ethernet",
+            "label": "Apple TV 4K (3rd gen, 2022, Wi-Fi + Ethernet)",
+            "group": "Apple"
+          },
+          {
+            "value": "fireTvStickHd",
+            "label": "Fire TV Stick HD (2024)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kGen1",
+            "label": "Fire TV Stick 4K (1st gen, 2018)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kGen2",
+            "label": "Fire TV Stick 4K (2nd gen, 2023)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kMaxGen1",
+            "label": "Fire TV Stick 4K Max (1st gen, 2021)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kMaxGen2",
+            "label": "Fire TV Stick 4K Max (2nd gen, 2023)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvCubeGen2",
+            "label": "Fire TV Cube (2nd gen, 2019)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvCubeGen3",
+            "label": "Fire TV Cube (3rd gen, 2022)",
+            "group": "Amazon"
+          },
+          {
+            "value": "chromecastGoogleTv4k",
+            "label": "Chromecast with Google TV (4K, 2020)",
+            "group": "Google"
+          },
+          {
+            "value": "chromecastGoogleTvHd",
+            "label": "Chromecast with Google TV (HD, 2022)",
+            "group": "Google"
+          },
+          {
+            "value": "googleTvStreamer",
+            "label": "Google TV Streamer (4K, 2024)",
+            "group": "Google"
+          },
+          {
+            "value": "rokuStreamingStick4k",
+            "label": "Roku Streaming Stick 4K (2021/2022)",
+            "group": "Roku"
+          },
+          {
+            "value": "rokuExpress4kPlus",
+            "label": "Roku Express 4K+ (2021/2022)",
+            "group": "Roku"
+          },
+          {
+            "value": "rokuUltra",
+            "label": "Roku Ultra (2024, 4850X)",
+            "group": "Roku"
+          },
+          {
+            "value": "shieldTv2019",
+            "label": "NVIDIA SHIELD TV (2019)",
+            "group": "Nvidia"
+          },
+          {
+            "value": "shieldTvPro2019",
+            "label": "NVIDIA SHIELD TV Pro (2019)",
+            "group": "Nvidia"
+          },
+          {
+            "value": "onn4kStreamingBox",
+            "label": "onn 4K Streaming Box (2021)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "onn4kPro",
+            "label": "onn 4K Pro (2024)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "xiaomiTvStick4k",
+            "label": "Xiaomi TV Stick 4K (2022)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "miBoxS2",
+            "label": "Mi Box S (2nd gen, Xiaomi TV Box S, 2022)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "ps5",
+            "label": "PlayStation 5 (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "ps4Pro",
+            "label": "PlayStation 4 Pro (2016)",
+            "group": "Consoles"
+          },
+          {
+            "value": "ps4",
+            "label": "PlayStation 4 (2013)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxSeriesX",
+            "label": "Xbox Series X (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxSeriesS",
+            "label": "Xbox Series S (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxOneX",
+            "label": "Xbox One X (2017)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxOneS",
+            "label": "Xbox One S (2016)",
+            "group": "Consoles"
+          },
+          {
+            "value": "lgWebos2018",
+            "label": "LG webOS TV (2018-2019, webOS 4.x)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2020",
+            "label": "LG webOS TV (2020-2021, webOS 5-6)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2022",
+            "label": "LG webOS TV (2022-2023, webOS 22-23)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2024",
+            "label": "LG webOS TV (2024 and later, webOS 24+)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2019",
+            "label": "Samsung Tizen TV (2019-2020)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2021",
+            "label": "Samsung Tizen TV (2021-2022)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2023",
+            "label": "Samsung Tizen TV (2023-2024)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2025",
+            "label": "Samsung Tizen TV (2025 and later)",
+            "group": "TVs"
+          },
+          {
+            "value": "iosIpados",
+            "label": "iPhone and iPad (current iOS/iPadOS)",
+            "group": "Phones and tablets"
+          },
+          {
+            "value": "androidGeneric",
+            "label": "Android phones and tablets (generic, conservative)",
+            "group": "Phones and tablets"
+          },
+          {
+            "value": "chrome",
+            "label": "Google Chrome (desktop)",
+            "group": "Browsers"
+          },
+          {
+            "value": "safari",
+            "label": "Apple Safari (macOS/iOS)",
+            "group": "Browsers"
+          },
+          {
+            "value": "firefox",
+            "label": "Mozilla Firefox (desktop)",
+            "group": "Browsers"
+          },
+          {
+            "value": "edge",
+            "label": "Microsoft Edge (desktop)",
+            "group": "Browsers"
+          }
+        ]
+      },
+      {
+        "key": "g3Sizes",
+        "type": "list\u003cenum\u003e",
+        "label": "How big should files be?",
+        "description": "Each size becomes one profile for series and movies.",
+        "default": [
+          "medium"
+        ],
+        "options": [
+          {
+            "value": "low",
+            "label": "Low: Small files; fine on phones and small TVs. About 2 GB per movie."
+          },
+          {
+            "value": "medium",
+            "label": "Medium: Good on most TVs. About 6 GB per movie."
+          },
+          {
+            "value": "high",
+            "label": "High: Great on big TVs. About 12 GB per movie at 1080p, 16 GB in 4K."
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra: Best picture, large files. About 30 GB per movie."
+          }
+        ],
+        "minItems": 1
+      },
+      {
+        "key": "g3Receiver",
+        "type": "bool",
+        "label": "Do you play sound through a soundbar or AV receiver?",
+        "default": false
+      },
+      {
+        "key": "g4Name",
+        "type": "string",
+        "label": "Name",
+        "description": "Shown in the names of the profiles and rules this group makes.",
+        "default": "Group 4",
+        "maxLength": 40
+      },
+      {
+        "key": "g4Devices",
+        "type": "list\u003cenum\u003e",
+        "label": "Which devices do you watch on?",
+        "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
+        "default": [],
+        "options": [
+          {
+            "value": "any",
+            "label": "Any device (conservative baseline)",
+            "group": "Any device",
+            "exclusive": true
+          },
+          {
+            "value": "appleTvHd",
+            "label": "Apple TV HD (2015)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen1",
+            "label": "Apple TV 4K (1st gen, 2017)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen2",
+            "label": "Apple TV 4K (2nd gen, 2021)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen3Wifi",
+            "label": "Apple TV 4K (3rd gen, 2022, Wi-Fi)",
+            "group": "Apple"
+          },
+          {
+            "value": "appleTv4kGen3Ethernet",
+            "label": "Apple TV 4K (3rd gen, 2022, Wi-Fi + Ethernet)",
+            "group": "Apple"
+          },
+          {
+            "value": "fireTvStickHd",
+            "label": "Fire TV Stick HD (2024)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kGen1",
+            "label": "Fire TV Stick 4K (1st gen, 2018)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kGen2",
+            "label": "Fire TV Stick 4K (2nd gen, 2023)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kMaxGen1",
+            "label": "Fire TV Stick 4K Max (1st gen, 2021)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvStick4kMaxGen2",
+            "label": "Fire TV Stick 4K Max (2nd gen, 2023)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvCubeGen2",
+            "label": "Fire TV Cube (2nd gen, 2019)",
+            "group": "Amazon"
+          },
+          {
+            "value": "fireTvCubeGen3",
+            "label": "Fire TV Cube (3rd gen, 2022)",
+            "group": "Amazon"
+          },
+          {
+            "value": "chromecastGoogleTv4k",
+            "label": "Chromecast with Google TV (4K, 2020)",
+            "group": "Google"
+          },
+          {
+            "value": "chromecastGoogleTvHd",
+            "label": "Chromecast with Google TV (HD, 2022)",
+            "group": "Google"
+          },
+          {
+            "value": "googleTvStreamer",
+            "label": "Google TV Streamer (4K, 2024)",
+            "group": "Google"
+          },
+          {
+            "value": "rokuStreamingStick4k",
+            "label": "Roku Streaming Stick 4K (2021/2022)",
+            "group": "Roku"
+          },
+          {
+            "value": "rokuExpress4kPlus",
+            "label": "Roku Express 4K+ (2021/2022)",
+            "group": "Roku"
+          },
+          {
+            "value": "rokuUltra",
+            "label": "Roku Ultra (2024, 4850X)",
+            "group": "Roku"
+          },
+          {
+            "value": "shieldTv2019",
+            "label": "NVIDIA SHIELD TV (2019)",
+            "group": "Nvidia"
+          },
+          {
+            "value": "shieldTvPro2019",
+            "label": "NVIDIA SHIELD TV Pro (2019)",
+            "group": "Nvidia"
+          },
+          {
+            "value": "onn4kStreamingBox",
+            "label": "onn 4K Streaming Box (2021)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "onn4kPro",
+            "label": "onn 4K Pro (2024)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "xiaomiTvStick4k",
+            "label": "Xiaomi TV Stick 4K (2022)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "miBoxS2",
+            "label": "Mi Box S (2nd gen, Xiaomi TV Box S, 2022)",
+            "group": "Other boxes"
+          },
+          {
+            "value": "ps5",
+            "label": "PlayStation 5 (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "ps4Pro",
+            "label": "PlayStation 4 Pro (2016)",
+            "group": "Consoles"
+          },
+          {
+            "value": "ps4",
+            "label": "PlayStation 4 (2013)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxSeriesX",
+            "label": "Xbox Series X (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxSeriesS",
+            "label": "Xbox Series S (2020)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxOneX",
+            "label": "Xbox One X (2017)",
+            "group": "Consoles"
+          },
+          {
+            "value": "xboxOneS",
+            "label": "Xbox One S (2016)",
+            "group": "Consoles"
+          },
+          {
+            "value": "lgWebos2018",
+            "label": "LG webOS TV (2018-2019, webOS 4.x)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2020",
+            "label": "LG webOS TV (2020-2021, webOS 5-6)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2022",
+            "label": "LG webOS TV (2022-2023, webOS 22-23)",
+            "group": "TVs"
+          },
+          {
+            "value": "lgWebos2024",
+            "label": "LG webOS TV (2024 and later, webOS 24+)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2019",
+            "label": "Samsung Tizen TV (2019-2020)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2021",
+            "label": "Samsung Tizen TV (2021-2022)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2023",
+            "label": "Samsung Tizen TV (2023-2024)",
+            "group": "TVs"
+          },
+          {
+            "value": "samsungTizen2025",
+            "label": "Samsung Tizen TV (2025 and later)",
+            "group": "TVs"
+          },
+          {
+            "value": "iosIpados",
+            "label": "iPhone and iPad (current iOS/iPadOS)",
+            "group": "Phones and tablets"
+          },
+          {
+            "value": "androidGeneric",
+            "label": "Android phones and tablets (generic, conservative)",
+            "group": "Phones and tablets"
+          },
+          {
+            "value": "chrome",
+            "label": "Google Chrome (desktop)",
+            "group": "Browsers"
+          },
+          {
+            "value": "safari",
+            "label": "Apple Safari (macOS/iOS)",
+            "group": "Browsers"
+          },
+          {
+            "value": "firefox",
+            "label": "Mozilla Firefox (desktop)",
+            "group": "Browsers"
+          },
+          {
+            "value": "edge",
+            "label": "Microsoft Edge (desktop)",
+            "group": "Browsers"
+          }
+        ]
+      },
+      {
+        "key": "g4Sizes",
+        "type": "list\u003cenum\u003e",
+        "label": "How big should files be?",
+        "description": "Each size becomes one profile for series and movies.",
+        "default": [
+          "medium"
+        ],
+        "options": [
+          {
+            "value": "low",
+            "label": "Low: Small files; fine on phones and small TVs. About 2 GB per movie."
+          },
+          {
+            "value": "medium",
+            "label": "Medium: Good on most TVs. About 6 GB per movie."
+          },
+          {
+            "value": "high",
+            "label": "High: Great on big TVs. About 12 GB per movie at 1080p, 16 GB in 4K."
+          },
+          {
+            "value": "ultra",
+            "label": "Ultra: Best picture, large files. About 30 GB per movie."
+          }
+        ],
+        "minItems": 1
+      },
+      {
+        "key": "g4Receiver",
+        "type": "bool",
+        "label": "Do you play sound through a soundbar or AV receiver?",
+        "default": false
+      }
+    ],
+    "groups": [
+      {
+        "title": "Device group 1",
+        "fields": [
+          "g1Name",
+          "g1Devices",
+          "g1Sizes",
+          "g1Receiver"
+        ]
+      },
+      {
+        "title": "Device group 2",
+        "description": "Optional: another set of devices that gets its own profiles.",
+        "fields": [
+          "g2Name",
+          "g2Devices",
+          "g2Sizes",
+          "g2Receiver"
+        ]
+      },
+      {
+        "title": "Device group 3",
+        "description": "Optional: another set of devices that gets its own profiles.",
+        "fields": [
+          "g3Name",
+          "g3Devices",
+          "g3Sizes",
+          "g3Receiver"
+        ]
+      },
+      {
+        "title": "Device group 4",
+        "description": "Optional: another set of devices that gets its own profiles.",
+        "fields": [
+          "g4Name",
+          "g4Devices",
+          "g4Sizes",
+          "g4Receiver"
+        ]
+      }
+    ]
+  }
 }
