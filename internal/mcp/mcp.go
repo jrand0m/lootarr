@@ -155,13 +155,15 @@ type Deps struct {
 	Queue       Queue
 	Downloaders Downloaders // nil leaves the download-client tools out
 	Plugins     Plugins     // nil leaves list_plugins out
-	Library     Library
-	Searches    SearchStates
-	History     History
-	Health      Health
-	RootFolders RootFolders
-	Bus         Bus
-	Version     string
+	// ProfileProviders backs list_profile_providers (nil leaves it out).
+	ProfileProviders ProfileProviders
+	Library          Library
+	Searches         SearchStates
+	History          History
+	Health           Health
+	RootFolders      RootFolders
+	Bus              Bus
+	Version          string
 	// Go runs a command in the background; nil runs it on its own goroutine.
 	Go  func(func(context.Context))
 	Now func() time.Time
@@ -198,6 +200,7 @@ func New(d Deps) *Service {
 	s.register(s.libraryTools()...)
 	s.register(s.downloaderTools()...)
 	s.register(s.pluginTools()...)
+	s.register(s.providerTools()...)
 	outputs := toolOutputs()
 	for i := range s.tools {
 		if s.tools[i].Output == nil {

@@ -101,6 +101,9 @@ func TestReassignProfileMovesMoviesAndSeries(t *testing.T) {
 	if _, _, err := st.TV().AddSeries(ctx, domain.Series{TMDBID: 9, Title: "S", ProfileKey: "hd720p", Monitored: true, Type: domain.SeriesStandard, MonitorNew: domain.MonitorNewAll}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
+	if list, err := (mcpProviders{a}).ProviderList(ctx); err != nil || len(list) != 0 {
+		t.Fatalf("no providers installed: %v %v", list, err)
+	}
 	n, err := a.reassignProfile(ctx, "hd720p", "hd1080p")
 	if err != nil || n != 3 {
 		t.Fatalf("moved %d %v", n, err)
