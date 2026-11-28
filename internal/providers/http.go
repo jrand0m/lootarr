@@ -16,6 +16,9 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("POST /api/v1/profile-providers/{id}/preview", s.httpPreview)
 	m.Handle("PUT /api/v1/profile-providers/{id}", s.httpSave)
 	m.Handle("POST /api/v1/profile-providers/{id}/apply", s.httpApply)
+	m.Handle("POST /api/v1/profile-providers/{id}/reattach", s.httpReattach)
+	m.Handle("POST /api/v1/customformats/{key}/detach", s.httpDetach(profiles.TypeFormat))
+	m.Handle("POST /api/v1/qualityprofiles/{key}/detach", s.httpDetach(profiles.TypeProfile))
 	m.Handle("GET /api/v1/onboarding/providers", s.httpOffer)
 	m.Handle("POST /api/v1/onboarding/providers/dismiss", s.httpDismiss)
 }
@@ -119,4 +122,26 @@ func (s *Service) httpApply(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := s.Apply(r.Context(), r.PathValue("id"), body.PlanID)
 	reply(w, res, err)
+}
+
+func (s *Service) httpReattach(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Keys []string `json:"keys"`
+	}
+	if !api.DecodeJSON(w, r, &body) {
+		return
+	}
+	p, err := s.Reattach(r.Context(), r.PathValue("id"), body.Keys)
+	reply(w, p, err)
+}
+
+func (s *Service) httpDetach(t profiles.ObjectType) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		po, err := s.Detach(r.Context(), t, r.PathValue("key"))
+		if errors.Is(err, profiles.ErrNotManaged) {
+			api.WriteError(w, http.StatusConflict, "notManaged", err.Error(), "key")
+			return
+		}
+		reply(w, po, err)
+	}
 }

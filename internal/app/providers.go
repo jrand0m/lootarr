@@ -6,6 +6,7 @@ import (
 	"io"
 
 	"github.com/jrand0m/corsarr/internal/catalogue"
+	"github.com/jrand0m/corsarr/internal/domain"
 	"github.com/jrand0m/corsarr/internal/modules"
 	"github.com/jrand0m/corsarr/internal/plugin"
 	"github.com/jrand0m/corsarr/internal/providers"
@@ -92,4 +93,27 @@ func (a *App) providerCatalogue(ctx context.Context) []providers.CatalogueOffer 
 		}
 	}
 	return out
+}
+
+// providerEvent regenerates a profile provider after its module changed.
+func (a *App) providerEvent(ctx context.Context, ev domain.Event) {
+	c, ok := ev.Data.(PluginChange)
+	if !ok {
+		return
+	}
+	if err := a.Providers.OnModuleChanged(ctx, c.ID, c.Action); err != nil {
+		a.d.Log.Warn("profile provider after a plugin change", "plugin", c.ID, "action", c.Action, "err", err)
+	}
+}
+
+// providersOnConfig applies config-managed provider settings in the
+// background once the pipeline runs (Start checks them before that).
+func (a *App) providersOnConfig() {
+	a.modesMu.Lock()
+	ctx := a.ctx
+	a.modesMu.Unlock()
+	if ctx == nil || ctx.Err() != nil {
+		return
+	}
+	a.goRun(func() { a.Providers.OnConfigApplied(ctx) })
 }

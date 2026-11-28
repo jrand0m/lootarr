@@ -165,6 +165,13 @@ func (d *differ) stored(generated string) string {
 	return generated
 }
 
+// claimed reports whether the owner chose to have the module maintain the
+// owner object at key (adopted or re-attached).
+func (d *differ) claimed(local, key string) bool {
+	k, ok := d.st.Adopted[local]
+	return ok && k == key
+}
+
 func (d *differ) generated(stored string) string {
 	for g, s := range d.keyMap {
 		if s == stored {
@@ -196,6 +203,8 @@ func (d *differ) declared(t profiles.ObjectType, key, local, name string, b buil
 		e.Action = ActDetached
 	case exists && cur.Origin == "config":
 		e.Action = ActConfig
+	case exists && cur.Origin == "database" && d.claimed(local, key):
+		d.write(&e, cur, exists, b) // adoption or re-attach the owner chose
 	case exists && (cur.Origin != "plugin" || cur.Module != d.v.Module()):
 		e.Action = ActDetached // owner-owned with this key (orphaned or taken over)
 	default:
@@ -222,6 +231,7 @@ func (d *differ) write(e *Entry, cur profiles.ObjectInfo, exists bool, b build) 
 		e.Changes = changes(cur.Doc, after)
 	}
 	o.Action, o.Key, o.LocalKey, o.Hash = profiles.ActUpsert, e.Key, e.LocalKey, hash
+	o.Take = exists && cur.Origin == "database"
 	d.plan.ops = append(d.plan.ops, o)
 }
 

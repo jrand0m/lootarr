@@ -258,6 +258,7 @@ func (a *App) Start(ctx context.Context) error {
 	a.goRun(func() { a.MCP.Run(ctx) })
 	a.goRun(func() { _ = a.Instances.TestAll(ctx) })
 	a.goRun(func() { a.autoUpdateSoon(ctx) })
+	a.goRun(func() { a.Providers.Start(ctx) })
 	a.Queue.Adjust(ctx)
 	return a.d.Jobs.RunNow(queue.SweepJob) // reconciliation at start
 }
@@ -302,6 +303,7 @@ func (a *App) OnConfig(cfg *config.Config) {
 	a.applyInstances(cfg)
 	a.applyRuleModes(cfg)
 	a.Profiles.OnConfig()
+	a.providersOnConfig()
 	a.recheckRoots("")
 	a.publishModeChanges(cfg, "config")
 }
@@ -360,6 +362,7 @@ func (a *App) subscribe(ctx context.Context) {
 		domain.EvImportCompleted, domain.EvFileDeleted, domain.EvGrabSent, domain.EvDownloadFailed, domain.EvGrabFailed,
 		domain.EvPayloadRejected, domain.EvDownloadRemoved), a.automationEvent)
 	a.listen(ctx, notifyFilter, a.Notify.OnEvent)
+	a.listen(ctx, typeIn(domain.EvPluginChanged), a.providerEvent)
 }
 
 func (a *App) importerEvent(ctx context.Context, ev domain.Event) {

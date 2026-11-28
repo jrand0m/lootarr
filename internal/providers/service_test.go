@@ -117,17 +117,7 @@ func TestModuleFailureChangesNothing(t *testing.T) {
 func TestConfigSettingsWinAndLock(t *testing.T) {
 	ctx := context.Background()
 	e := newEnv(t)
-	reg := plugin.NewRegistry()
-	reg.MustRegister(plugin.Registration{New: func(plugin.Instance) (any, error) { return nil, nil }, Manifest: plugin.Manifest{
-		ID: fakeID, Kind: plugin.KindProfiles, APIVersion: plugin.APIVersion, Name: "Fake", Delivery: "module",
-		Settings: []plugin.Field{{Key: "group", Type: plugin.FieldText}, {Key: "sizes", Type: plugin.FieldList}, {Key: "mode", Type: plugin.FieldText}}}})
-	cfg, err := config.LoadFrom(config.Source{Kind: config.SourceFile, Path: "/c.yml"}, config.Inputs{ReadFile: func(string) ([]byte, error) {
-		return []byte("profileProviders:\n  fakeprov:\n    type: fakeprov\n    group: Living room\n    sizes: [high]\n"), nil
-	}}, reg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	e.cfg = cfg
+	e.cfg = fakeConfig(t, "profileProviders:\n  fakeprov:\n    type: fakeprov\n    group: Living room\n    sizes: [high]\n")
 	pv, err := e.svc.Preview(ctx, fakeID, map[string]any{"sizes": []any{"low"}})
 	if err != nil {
 		t.Fatal(err)
@@ -145,4 +135,20 @@ func TestConfigSettingsWinAndLock(t *testing.T) {
 		t.Fatalf("detail %+v", d)
 	}
 	_ = domain.KindTV
+}
+
+// fakeConfig loads a config file with the fake provider registered.
+func fakeConfig(t *testing.T, yml string) *config.Config {
+	t.Helper()
+	reg := plugin.NewRegistry()
+	reg.MustRegister(plugin.Registration{New: func(plugin.Instance) (any, error) { return nil, nil }, Manifest: plugin.Manifest{
+		ID: fakeID, Kind: plugin.KindProfiles, APIVersion: plugin.APIVersion, Name: "Fake", Delivery: "module",
+		Settings: []plugin.Field{{Key: "group", Type: plugin.FieldText}, {Key: "sizes", Type: plugin.FieldList}, {Key: "mode", Type: plugin.FieldText}}}})
+	cfg, err := config.LoadFrom(config.Source{Kind: config.SourceFile, Path: "/c.yml"}, config.Inputs{ReadFile: func(string) ([]byte, error) {
+		return []byte(yml), nil
+	}}, reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg
 }

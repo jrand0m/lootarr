@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/jrand0m/corsarr/internal/domain"
 	"github.com/jrand0m/corsarr/internal/modules"
 	"github.com/jrand0m/corsarr/internal/plugin"
 	"github.com/jrand0m/corsarr/internal/wasm"
@@ -64,4 +65,10 @@ func TestProviderCatalogueKeepsProfileProviders(t *testing.T) {
 	if got := a.providerCatalogue(context.Background()); len(got) != 0 {
 		t.Fatalf("the test catalogue lists downloaders only: %+v", got)
 	}
+}
+
+func TestProviderEventIgnoresOtherData(t *testing.T) {
+	a := &App{}
+	a.providerEvent(context.Background(), domain.Event{Data: "not a change"}) // must not touch a nil service
+	a.providersOnConfig()                                                    // not started: nothing runs
 }
