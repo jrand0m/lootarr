@@ -3,7 +3,7 @@
 // documentation: artist search and lookup, release groups of an artist and
 // the editions of a release group with their tracks. It talks to the web
 // service directly, at most one request per second per host through one
-// shared queue, with a User-Agent that names corsarr and a contact.
+// shared queue, with a User-Agent that names lootarr and a contact.
 package musicbrainz
 
 import (
@@ -26,7 +26,7 @@ const ID = "musicbrainz"
 const (
 	defaultBase    = "https://musicbrainz.org/ws/2"
 	officialHost   = "musicbrainz.org"
-	defaultContact = "https://github.com/jrand0m/corsarr"
+	defaultContact = "https://github.com/jrand0m/lootarr"
 	maxJSON        = 8 << 20
 	pageSize       = 100
 	maxPages       = 30 // 3 000 release groups per artist at most

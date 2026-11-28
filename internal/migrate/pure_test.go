@@ -243,7 +243,7 @@ func TestConfigManagedObjectsAreNotRepeated(t *testing.T) {
 	}
 	st.Config = view
 	rep := BuildPlan(snaps, st, r.req.Options)
-	for _, id := range []string{"sonarr:downloadclient:1", "prowlarr:indexer:5", "corsarr:mode:tv"} {
+	for _, id := range []string{"sonarr:downloadclient:1", "prowlarr:indexer:5", "lootarr:mode:tv"} {
 		if e := entry(t, rep, id); e.Outcome != OutManaged {
 			t.Errorf("%s: %+v", id, e)
 		}
@@ -305,8 +305,8 @@ func TestConfigModeReasonReadsTheEffectiveMode(t *testing.T) {
 		{"shadow", domain.ModeShadow, "already sets shadow; nothing to change", "set mediaKinds"},
 		{"active", domain.ModeShadow, "set mediaKinds.movie.mode: shadow", "already"},
 		{"active", domain.ModeActive, "already sets active", "set mediaKinds"},
-		{"disabled", domain.ModeActive, "set mediaKinds.movie.mode: active there to let corsarr act", "already"},
-		{"active", domain.ModeShadow, "mode: shadow there to compare first", "let corsarr act"},
+		{"disabled", domain.ModeActive, "set mediaKinds.movie.mode: active there to let lootarr act", "already"},
+		{"active", domain.ModeShadow, "mode: shadow there to compare first", "let lootarr act"},
 		{"", domain.ModeShadow, "your config file sets this kind's mode; set", "already"},
 	}
 	for _, c := range cases {
@@ -327,10 +327,10 @@ func TestKindModeEntryForAConfigThatAlreadySaysShadow(t *testing.T) {
 	st.Config.KindExplicit = map[string]bool{"tv": true, "movie": true}
 	st.Config.KindMode = map[string]string{"tv": "shadow", "movie": "active"}
 	rep := BuildPlan(snaps, st, r.req.Options)
-	if e := entry(t, rep, "corsarr:mode:tv"); e.Outcome != OutManaged || !strings.Contains(e.Reason, "nothing to change") {
+	if e := entry(t, rep, "lootarr:mode:tv"); e.Outcome != OutManaged || !strings.Contains(e.Reason, "nothing to change") {
 		t.Errorf("tv: %+v", e)
 	}
-	if e := entry(t, rep, "corsarr:mode:movie"); e.Outcome != OutManaged || !strings.Contains(e.Reason, "mediaKinds.movie.mode: shadow") {
+	if e := entry(t, rep, "lootarr:mode:movie"); e.Outcome != OutManaged || !strings.Contains(e.Reason, "mediaKinds.movie.mode: shadow") {
 		t.Errorf("movie: %+v", e)
 	}
 }
@@ -513,11 +513,11 @@ func TestPlanScopeDefaultsToEverythingButHistory(t *testing.T) {
 
 func TestKindModeReasonExplainsShadowOnlyInShadow(t *testing.T) {
 	snaps, st, rw := rigPlanInput(t)
-	shadow := entry(t, BuildPlan(snaps, st, Options{Rewrite: rw}), "corsarr:mode:tv")
-	if !strings.Contains(shadow.Reason, "runs in shadow mode: corsarr keeps the library") {
+	shadow := entry(t, BuildPlan(snaps, st, Options{Rewrite: rw}), "lootarr:mode:tv")
+	if !strings.Contains(shadow.Reason, "runs in shadow mode: lootarr keeps the library") {
 		t.Errorf("shadow: %s", shadow.Reason)
 	}
-	active := entry(t, BuildPlan(snaps, st, Options{Rewrite: rw, Activate: true}), "corsarr:mode:tv")
+	active := entry(t, BuildPlan(snaps, st, Options{Rewrite: rw, Activate: true}), "lootarr:mode:tv")
 	if active.Reason != "TV runs in active mode" {
 		t.Errorf("active: %s", active.Reason)
 	}

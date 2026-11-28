@@ -10,13 +10,13 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 )
 
-// modeNames maps corsarr search modes to definition mode names.
+// modeNames maps lootarr search modes to definition mode names.
 var modeNames = map[domain.SearchMode]string{
 	domain.SearchText: "search", domain.SearchTV: "tv", domain.SearchMovie: "movie",
 	domain.SearchMusic: "music", domain.SearchBook: "book",
 }
 
-// ModeOf returns the definition mode for a corsarr search mode.
+// ModeOf returns the definition mode for a lootarr search mode.
 func ModeOf(m domain.SearchMode) string { return modeNames[m] }
 
 // kindRanges are the standard category thousands of each media kind.

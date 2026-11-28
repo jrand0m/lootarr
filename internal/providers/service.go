@@ -262,7 +262,7 @@ func declare(ctx context.Context, p plugin.ProfileProvider, mod Module, settings
 	}
 	v, errs := Parse(raw, host, mod.ID)
 	if len(errs) > 0 {
-		return Validated{}, GenerateError{Msg: "the plugin returned formats or profiles corsarr refuses", Paths: errs}
+		return Validated{}, GenerateError{Msg: "the plugin returned formats or profiles lootarr refuses", Paths: errs}
 	}
 	return v, nil
 }

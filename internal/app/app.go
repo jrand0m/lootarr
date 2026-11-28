@@ -1,6 +1,6 @@
 // Package app wires the media pipeline onto the kernel: plugin instances,
 // movies, queue, importer, automation, notify and the rule runner, their
-// event subscriptions, jobs and API mounts. cmd/corsarr's kernel and the
+// event subscriptions, jobs and API mounts. cmd/lootarr's kernel and the
 // end-to-end test build it the same way.
 package app
 
@@ -74,7 +74,7 @@ type Deps struct {
 	// CatalogueKeys verify the plugin catalogue (the build's trusted keys
 	// when nil).
 	CatalogueKeys []catalogue.Key
-	// Version is the running corsarr version.
+	// Version is the running lootarr version.
 	Version string
 }
 

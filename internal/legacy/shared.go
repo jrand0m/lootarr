@@ -38,7 +38,7 @@ func (s *Service) statusOf(app, version string) http.HandlerFunc {
 	started := s.d.Now().UTC().Format(time.RFC3339)
 	return func(w http.ResponseWriter, _ *http.Request) {
 		base := strings.TrimSuffix(s.d.Config().Server.BasePath, "/")
-		ok(w, status{AppName: "corsarr", InstanceName: "corsarr", Version: version, URLBase: base + "/legacy/" + app, StartTime: started})
+		ok(w, status{AppName: "lootarr", InstanceName: "lootarr", Version: version, URLBase: base + "/legacy/" + app, StartTime: started})
 	}
 }
 

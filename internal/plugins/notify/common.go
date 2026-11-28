@@ -21,7 +21,7 @@ func testEvent(now time.Time) domain.Event {
 		Actor: "system", Data: map[string]any{"test": true}}
 }
 
-var testMessage = plugin.Message{Title: "corsarr", Body: "Test notification from corsarr."}
+var testMessage = plugin.Message{Title: "lootarr", Body: "Test notification from lootarr."}
 
 func urlsField() plugin.Field {
 	return plugin.Field{Key: "urls", Type: plugin.FieldList, Secret: true, Required: true, Label: "Service URLs",

@@ -306,7 +306,7 @@ func TestClientWideControls(t *testing.T) {
 	if _, err := c.Add(ctx, plugin.AddRequest{}); plugin.ClassOf(err) != plugin.ClassParse {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(jobName(plugin.Payload{URL: "u"}), "corsarr-") {
+	if !strings.HasPrefix(jobName(plugin.Payload{URL: "u"}), "lootarr-") {
 		t.Fatal("job name")
 	}
 }

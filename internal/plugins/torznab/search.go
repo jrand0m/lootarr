@@ -9,7 +9,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 )
 
-// idParam maps a corsarr external id name to the Torznab parameter.
+// idParam maps a lootarr external id name to the Torznab parameter.
 type idParam struct{ ext, param string }
 
 var modeT = map[domain.SearchMode]string{

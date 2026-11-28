@@ -2,7 +2,7 @@
 // limit, jittered bounded retries for idempotent requests and 429/5xx
 // (Retry-After honoured), optional per-service rate-limit learning that
 // keeps traffic below where each service throttles, User-Agent
-// corsarr/<version>, and health reporting per integration. It implements
+// lootarr/<version>, and health reporting per integration. It implements
 // plugin.HTTPDoer.
 package httpx
 
@@ -165,11 +165,11 @@ func (c *Client) do(req *http.Request, ref *domain.IntegrationRef) (*http.Respon
 	return resp, err
 }
 
-// userAgent is corsarr's product token; a plugin may add a comment such as a
+// userAgent is lootarr's product token; a plugin may add a comment such as a
 // contact address ("( https://… )"), which follows the token, while a full
 // User-Agent a plugin sets stays as it is.
 func userAgent(set, version string) string {
-	product := "corsarr/" + version
+	product := "lootarr/" + version
 	switch {
 	case set == "":
 		return product

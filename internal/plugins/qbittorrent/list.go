@@ -46,7 +46,7 @@ var states = map[string]domain.DownloadState{
 	"queuedDL":  domain.StateQueued, "pausedDL": domain.StateQueued, "stoppedDL": domain.StateQueued,
 }
 
-// warnings explain the states that usually need a fix outside corsarr (a
+// warnings explain the states that usually need a fix outside lootarr (a
 // full disk, a missing mount, permissions). They are reported as stalled
 // with a reason, never as failed, so no blocklist or new search follows.
 var warnings = map[string]string{
@@ -65,7 +65,7 @@ func mapState(s string) domain.DownloadState {
 // List returns one snapshot per torrent in the given categories (all torrents
 // when none are named). For completed torrents Files holds the content path
 // (a file or the torrent's root folder) so the importer can find the payload.
-// Paths are mapped into corsarr's view with the pathMap rules.
+// Paths are mapped into lootarr's view with the pathMap rules.
 func (c *Client) List(ctx context.Context, categories []string) ([]plugin.Snapshot, error) {
 	if len(categories) == 0 {
 		categories = []string{""}

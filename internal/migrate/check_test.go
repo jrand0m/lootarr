@@ -229,7 +229,7 @@ func TestCheckPaths(t *testing.T) {
 		t.Errorf("bad source: %d", code)
 	}
 	if code, _ := postJSON(t, srv.URL+"/api/v1/migration/check/paths", `{"sources":[],"toPrefix":"rel"}`); code != 400 {
-		t.Errorf("relative corsarr prefix: %d", code)
+		t.Errorf("relative lootarr prefix: %d", code)
 	}
 }
 

@@ -32,7 +32,7 @@ type LimitStore interface {
 	SaveRateLimit(ctx context.Context, key string, doc []byte) error
 }
 
-// ErrHeld is returned instead of sending when a service asked corsarr to
+// ErrHeld is returned instead of sending when a service asked lootarr to
 // wait longer than the client waits on a caller's behalf.
 type ErrHeld struct{ Until time.Time }
 

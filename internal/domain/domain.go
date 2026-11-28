@@ -1,4 +1,4 @@
-// Package domain holds corsarr's shared data shapes.
+// Package domain holds lootarr's shared data shapes.
 // It has no I/O and no dependencies beyond the standard library: every other
 // package builds on these types, so illegal states are made unrepresentable here.
 package domain
@@ -73,7 +73,7 @@ type ModeError struct {
 }
 
 func (e ModeError) Error() string {
-	return fmt.Sprintf("%s is in %s mode: corsarr does not change anything for it", e.Kind, e.Mode)
+	return fmt.Sprintf("%s is in %s mode: lootarr does not change anything for it", e.Kind, e.Mode)
 }
 
 // CheckActive returns a ModeError unless the kind is active.

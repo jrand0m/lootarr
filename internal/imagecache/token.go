@@ -4,7 +4,7 @@
 // width, then removing the least recently viewed files.
 //
 // Clients never name a provider address: every image is reached through a
-// signed token that only corsarr can produce, so the image route is not an
+// signed token that only lootarr can produce, so the image route is not an
 // open proxy.
 package imagecache
 

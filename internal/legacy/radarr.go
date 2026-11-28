@@ -203,7 +203,7 @@ type movieBody struct {
 	} `json:"addOptions"`
 }
 
-// availability maps the client's minimum availability onto corsarr's.
+// availability maps the client's minimum availability onto lootarr's.
 func availability(v *string) string {
 	if v == nil {
 		return ""

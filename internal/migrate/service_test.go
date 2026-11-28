@@ -107,7 +107,7 @@ func TestPlanOutcomesPerObject(t *testing.T) {
 		"sonarr:download:aaaa": OutCreate, "sonarr:download:bbbb": OutGone,
 		"sonarr:blocklist:9": OutCreate, "sonarr:history:70": OutCreate, "sonarr:history:71": OutSkip,
 		"radarr:movie:1": OutCreate, "radarr:moviefile:31": OutCreate, "radarr:movie:2": OutCreate,
-		"corsarr:mode:tv": OutCreate, "corsarr:mode:movie": OutCreate, "corsarr:rules:all": OutCreate,
+		"lootarr:mode:tv": OutCreate, "lootarr:mode:movie": OutCreate, "lootarr:rules:all": OutCreate,
 	}
 	for id, out := range want {
 		if e := entry(t, rep, id); e.Outcome != out {
@@ -191,7 +191,7 @@ func TestReapplyConvergesWithoutWrites(t *testing.T) {
 	}
 }
 
-func TestSourceChangeUpdatesAndCorsarrEditConflicts(t *testing.T) {
+func TestSourceChangeUpdatesAndLootarrEditConflicts(t *testing.T) {
 	r := newRig(t)
 	r.apply()
 	ctx := context.Background()
@@ -225,7 +225,7 @@ func TestExistingItemAndOwnerChoicesAreKept(t *testing.T) {
 	if e := entry(t, rep, "radarr:movie:1"); e.Outcome != OutConflict {
 		t.Fatalf("%+v", e)
 	}
-	if e := entry(t, rep, "corsarr:mode:tv"); e.Outcome != OutUnchanged {
+	if e := entry(t, rep, "lootarr:mode:tv"); e.Outcome != OutUnchanged {
 		t.Fatalf("%+v", e)
 	}
 }

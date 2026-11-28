@@ -38,7 +38,7 @@ var manifest = plugin.Manifest{
 		{Key: "categories", Type: plugin.FieldMap, Label: "Category per media kind", Default: defaultCategories,
 			Help: "SABnzbd category used for each media kind (movie, tv, music, book). A missing category is created in SABnzbd."},
 		{Key: "pathMap", Type: plugin.FieldList, Label: "Path mapping", Check: plugin.CheckPathRule,
-			Help: "Needed when SABnzbd sees its folders under other paths than corsarr. One remote=local entry per folder, for example /downloads=/mnt/media/downloads. The longest matching prefix wins."},
+			Help: "Needed when SABnzbd sees its folders under other paths than lootarr. One remote=local entry per folder, for example /downloads=/mnt/media/downloads. The longest matching prefix wins."},
 	},
 }
 
@@ -203,7 +203,7 @@ func (n *num) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// local turns a path SABnzbd reported into corsarr's view of it.
+// local turns a path SABnzbd reported into lootarr's view of it.
 func (c *Client) local(p string) string {
 	out, _ := c.paths.ToLocal(p)
 	return out

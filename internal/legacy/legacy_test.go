@@ -386,12 +386,12 @@ func TestUnknownRoutesAnswer404JSON(t *testing.T) {
 }
 
 func TestStatusHonoursTheBasePath(t *testing.T) {
-	e := newEnv(t, "/corsarr", config.LegacySonarr, config.LegacyRadarr, config.LegacyLidarr, config.LegacyProwlarr)
+	e := newEnv(t, "/lootarr", config.LegacySonarr, config.LegacyRadarr, config.LegacyLidarr, config.LegacyProwlarr)
 	for app, want := range map[string]string{"sonarr/api/v3": "4.", "radarr/api/v3": "5.", "lidarr/api/v1": "2.", "prowlarr/api/v1": "1."} {
 		code, body := e.do("GET", "/legacy/"+app+"/system/status", "")
 		obj := fields(t, body)
 		hasTypes(t, obj, "appName:s version:s urlBase:s startTime:s")
-		if code != 200 || !strings.HasPrefix(obj["version"].(string), want) || !strings.HasPrefix(obj["urlBase"].(string), "/corsarr/legacy/") {
+		if code != 200 || !strings.HasPrefix(obj["version"].(string), want) || !strings.HasPrefix(obj["urlBase"].(string), "/lootarr/legacy/") {
 			t.Errorf("%s: %d %s", app, code, body)
 		}
 	}

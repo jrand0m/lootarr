@@ -135,7 +135,7 @@ func (s *Service) finish(ctx context.Context, d store.StoredDownload, m domain.M
 	return imported(d.ID, m, items, dest, replaced, outcome, cand.quality.Name)
 }
 
-var errConflict = errors.New("a file corsarr does not own is in the way")
+var errConflict = errors.New("a file lootarr does not own is in the way")
 
 // put places the new file first and then recycles the replaced one; when
 // both share a path the old one is recycled first.

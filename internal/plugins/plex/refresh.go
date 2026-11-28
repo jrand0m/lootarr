@@ -29,7 +29,7 @@ func (s *Server) sections(ctx context.Context) ([]section, error) {
 	return c.MediaContainer.Directory, nil
 }
 
-// mapping translates a path prefix as corsarr sees it into Plex's view.
+// mapping translates a path prefix as lootarr sees it into Plex's view.
 type mapping struct{ from, to string }
 
 func parseMappings(raw map[string]any) ([]mapping, error) {

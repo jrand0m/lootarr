@@ -1,6 +1,6 @@
-// Package mcp is corsarr's Model Context Protocol server: AI assistants
+// Package mcp is lootarr's Model Context Protocol server: AI assistants
 // connect over Streamable HTTP at <base>/mcp (or over stdio through
-// `corsarr mcp stdio`) and ask about or act on the library through tools and
+// `lootarr mcp stdio`) and ask about or act on the library through tools and
 // resources.
 //
 // The package only translates: every tool calls the same TV, movie, music,

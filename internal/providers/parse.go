@@ -214,7 +214,7 @@ func (p *parser) valueCondition(path string, c abi.ConditionDecl) {
 	}
 	for k, v := range c.Values {
 		if !slices.Contains(allowed, v) {
-			p.add(fmt.Sprintf("%s.values.%d", path, k), "%q is not a %s value of this corsarr", v, c.Kind)
+			p.add(fmt.Sprintf("%s.values.%d", path, k), "%q is not a %s value of this lootarr", v, c.Kind)
 		}
 	}
 }

@@ -12,7 +12,7 @@ import (
 )
 
 // Pure mappings of source custom formats and quality profiles onto
-// corsarr's documents. Every value that cannot be carried over exactly
+// lootarr's documents. Every value that cannot be carried over exactly
 // leaves a note; nothing is dropped silently.
 
 // norm lower-cases and drops everything but letters and digits.
@@ -48,7 +48,7 @@ func choiceOf(sp SrcSpec, field string, ids map[string]string) string {
 	return ids[sp.Values[field]]
 }
 
-// mappedCondition is one source condition on corsarr's side; ok=false when
+// mappedCondition is one source condition on lootarr's side; ok=false when
 // nothing of it could be kept.
 type mappedCondition struct {
 	doc   decide.ConditionDoc
@@ -85,7 +85,7 @@ var conditionMappers = map[string]conditionMapper{
 func mapCondition(app App, sp SrcSpec) mappedCondition {
 	m, ok := conditionMappers[strings.TrimSuffix(sp.Impl, "Specification")]
 	if !ok {
-		return mappedCondition{notes: []string{fmt.Sprintf("condition %q (%s) has no corsarr equivalent and was left out", sp.Name, sp.Impl)}}
+		return mappedCondition{notes: []string{fmt.Sprintf("condition %q (%s) has no lootarr equivalent and was left out", sp.Name, sp.Impl)}}
 	}
 	return m(app, sp, decide.ConditionDoc{Negate: sp.Negate, Required: sp.Required})
 }
@@ -108,11 +108,11 @@ func mapSource(app App, sp SrcSpec, base decide.ConditionDoc) mappedCondition {
 	src := choiceOf(sp, "value", ids)
 	vs, ok := table[src]
 	if !ok {
-		return dropped(sp, fmt.Sprintf("source %q is not recognised by corsarr", src))
+		return dropped(sp, fmt.Sprintf("source %q is not recognised by lootarr", src))
 	}
 	m := values(base, decide.CondSource, vs...)
 	if src == "televisionraw" {
-		m.notes = append(m.notes, fmt.Sprintf("condition %q: raw HDTV counts as TV in corsarr", sp.Name))
+		m.notes = append(m.notes, fmt.Sprintf("condition %q: raw HDTV counts as TV in lootarr", sp.Name))
 	}
 	return m
 }
@@ -121,11 +121,11 @@ func mapResolution(sp SrcSpec, base decide.ConditionDoc) mappedCondition {
 	r := sp.Values["value"]
 	if near, ok := resolutionNearest[r]; ok {
 		m := values(base, decide.CondResolution, near)
-		m.notes = []string{fmt.Sprintf("condition %q: %sp counts as %sp in corsarr", sp.Name, r, near)}
+		m.notes = []string{fmt.Sprintf("condition %q: %sp counts as %sp in lootarr", sp.Name, r, near)}
 		return m
 	}
 	if !slices.Contains([]string{"480", "576", "720", "1080", "2160"}, r) {
-		return dropped(sp, fmt.Sprintf("resolution %q is not on corsarr's ladder", r))
+		return dropped(sp, fmt.Sprintf("resolution %q is not on lootarr's ladder", r))
 	}
 	return values(base, decide.CondResolution, r)
 }
@@ -137,7 +137,7 @@ func mapModifier(sp SrcSpec, base decide.ConditionDoc) mappedCondition {
 	case "brdisk":
 		return values(base, decide.CondModifier, "disc")
 	default:
-		return dropped(sp, fmt.Sprintf("quality modifier %q is not recognised by corsarr", m))
+		return dropped(sp, fmt.Sprintf("quality modifier %q is not recognised by lootarr", m))
 	}
 }
 
@@ -160,7 +160,7 @@ func mapLanguage(sp SrcSpec, base decide.ConditionDoc) mappedCondition {
 		m.notes = []string{fmt.Sprintf("condition %q: %s counts as %s", sp.Name, lang, iso)}
 		return m
 	}
-	return dropped(sp, fmt.Sprintf("language %q is not recognised by corsarr", lang))
+	return dropped(sp, fmt.Sprintf("language %q is not recognised by lootarr", lang))
 }
 
 func mapFlag(app App, sp SrcSpec, base decide.ConditionDoc) mappedCondition {
@@ -177,7 +177,7 @@ func mapFlag(app App, sp SrcSpec, base decide.ConditionDoc) mappedCondition {
 		return values(base, decide.CondFlag, flag)
 	case unreportedFlags[flag]:
 		m := values(base, decide.CondFlag, flag)
-		m.notes = []string{fmt.Sprintf("condition %q: corsarr's indexers do not report the %s flag yet, so it never matches", sp.Name, flag)}
+		m.notes = []string{fmt.Sprintf("condition %q: lootarr's indexers do not report the %s flag yet, so it never matches", sp.Name, flag)}
 		return m
 	}
 	return dropped(sp, fmt.Sprintf("indexer flag %q is specific to one tracker", flag))
@@ -232,7 +232,7 @@ func profileQuality(name string) (decide.QualityID, bool) {
 }
 
 // mapCustomProfile maps a Sonarr or Radarr profile onto a document (no key);
-// formatKeys maps source format ids onto corsarr format keys.
+// formatKeys maps source format ids onto lootarr format keys.
 func mapCustomProfile(p SrcProfile, kind domain.MediaKind, formatKeys map[int]string, sizes map[string]SrcSize) (decide.ProfileDoc, []string) {
 	doc := decide.ProfileDoc{Name: strings.TrimSpace(p.Name), Kinds: []domain.MediaKind{kind}, Upgrades: p.Upgrades,
 		MinFormatScore: p.MinScore, CutoffFormatScore: p.CutoffScore, MinUpgradeFormatScore: max(p.StepScore, 1)}
@@ -276,9 +276,9 @@ func memberQuality(name string) (decide.QualityID, string) {
 	id, ok := profileQuality(name)
 	switch {
 	case !ok:
-		return "", "has no corsarr equivalent"
+		return "", "has no lootarr equivalent"
 	case decide.BelowFloor(id):
-		return "", "is below corsarr's quality floor"
+		return "", "is below lootarr's quality floor"
 	}
 	return id, ""
 }
@@ -296,7 +296,7 @@ func profileCutoff(doc decide.ProfileDoc, byItem map[int]decide.QualityID, p Src
 		return q, notes
 	}
 	if best != "" {
-		notes = append(notes, fmt.Sprintf("cutoff %q has no corsarr equivalent; the best allowed quality is the cutoff", p.Cutoff))
+		notes = append(notes, fmt.Sprintf("cutoff %q has no lootarr equivalent; the best allowed quality is the cutoff", p.Cutoff))
 	}
 	return best, notes
 }
@@ -318,7 +318,7 @@ func profileScores(scores []SrcScore, formatKeys map[int]string, notes []string)
 }
 
 // profileSizes copies the source quality definitions of the allowed
-// qualities that differ from corsarr's defaults.
+// qualities that differ from lootarr's defaults.
 func profileSizes(groups []decide.GroupDoc, sizes map[string]SrcSize, notes []string) ([]decide.SizeDoc, []string) {
 	byID := map[decide.QualityID]SrcSize{}
 	for name, s := range sizes {
@@ -364,14 +364,14 @@ func orDefault(v *float64, def float64) float64 {
 	return *v
 }
 
-// sourceMax keeps a finite maximum: an unlimited source keeps corsarr's
+// sourceMax keeps a finite maximum: an unlimited source keeps lootarr's
 // default, one above the largest allowed is capped.
 func sourceMax(q decide.QualityID, v *float64, def float64) (float64, []string) {
 	switch {
 	case v == nil || *v <= 0:
-		return def, []string{fmt.Sprintf("%s had no size limit; corsarr keeps a limit of %.0f MB per minute", q, def)}
+		return def, []string{fmt.Sprintf("%s had no size limit; lootarr keeps a limit of %.0f MB per minute", q, def)}
 	case *v > decide.MaxMBPerMinute:
-		return decide.MaxMBPerMinute, []string{fmt.Sprintf("%s limit %.0f MB per minute is above corsarr's largest allowed %.0f", q, *v, decide.MaxMBPerMinute)}
+		return decide.MaxMBPerMinute, []string{fmt.Sprintf("%s limit %.0f MB per minute is above lootarr's largest allowed %.0f", q, *v, decide.MaxMBPerMinute)}
 	}
 	return *v, nil
 }

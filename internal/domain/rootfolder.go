@@ -8,7 +8,7 @@ type RootFolderProblem string
 const (
 	RootOK       RootFolderProblem = ""
 	RootMissing  RootFolderProblem = "missing"   // absent or not a directory
-	RootReadOnly RootFolderProblem = "read-only" // corsarr may not write
+	RootReadOnly RootFolderProblem = "read-only" // lootarr may not write
 	RootFull     RootFolderProblem = "full"      // free space below the reserve
 )
 

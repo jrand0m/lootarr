@@ -6,11 +6,11 @@ import (
 )
 
 func TestParseCheckExec(t *testing.T) {
-	tpl, err := Parse("t", "[corsarr] {{.Title}} {{join .Files}}")
+	tpl, err := Parse("t", "[lootarr] {{.Title}} {{join .Files}}")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := Exec(tpl, map[string]any{"Title": "Imported: X", "Files": []string{"a", "b"}}); got != "[corsarr] Imported: X a, b" {
+	if got := Exec(tpl, map[string]any{"Title": "Imported: X", "Files": []string{"a", "b"}}); got != "[lootarr] Imported: X a, b" {
 		t.Fatal(got)
 	}
 	if err := Check("{{.Title"); err == nil || !strings.Contains(err.Error(), "not a valid message template") {

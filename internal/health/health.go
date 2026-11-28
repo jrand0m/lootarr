@@ -35,11 +35,11 @@ var hints = map[string]string{
 	ClassChallenge:        "The site is behind anti-bot protection (such as Cloudflare or DDoS-Guard), not rejecting the credentials; open it in a browser, wait for the protection to relax or configure a solver.",
 	ClassSessionExpired:   "Sign in again from the integration settings.",
 	ClassIdentityMismatch: "The server answering is not the one configured; check the URL.",
-	ClassRateLimited:      "The service is rate limiting; corsarr retries after the indicated time.",
+	ClassRateLimited:      "The service is rate limiting; lootarr retries after the indicated time.",
 	ClassUnreachable:      "Check the URL, DNS and that the service is running.",
-	ClassTimeout:          "The service is slow or overloaded; corsarr will retry.",
+	ClassTimeout:          "The service is slow or overloaded; lootarr will retry.",
 	ClassDiskFull:         "Free disk space on the affected path.",
-	ClassPath:             "Check that the path exists and corsarr may access it.",
+	ClassPath:             "Check that the path exists and lootarr may access it.",
 	ClassConfig:           "Fix the configuration error shown and reload.",
 }
 

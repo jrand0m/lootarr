@@ -12,10 +12,10 @@ import (
 
 // Resource URIs.
 const (
-	URIQueue     = "corsarr://queue"
-	URIHealth    = "corsarr://health"
-	itemPrefix   = "corsarr://item/"
-	itemTemplate = "corsarr://item/{kind}/{id}"
+	URIQueue     = "lootarr://queue"
+	URIHealth    = "lootarr://health"
+	itemPrefix   = "lootarr://item/"
+	itemTemplate = "lootarr://item/{kind}/{id}"
 )
 
 type resourceInfo struct {

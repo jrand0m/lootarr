@@ -8,7 +8,7 @@ import (
 )
 
 // studioType is the secondary type a music source gives albums that have
-// none; corsarr represents it as an empty list.
+// none; lootarr represents it as an empty list.
 const studioType = "studio"
 
 func readMetaProfiles(ctx context.Context, c *Client, s *Snapshot, _ ReadOptions) error {

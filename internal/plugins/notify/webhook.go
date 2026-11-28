@@ -16,7 +16,7 @@ import (
 )
 
 // DefaultSignatureHeader carries the HMAC-SHA256 of the request body.
-const DefaultSignatureHeader = "X-Corsarr-Signature"
+const DefaultSignatureHeader = "X-Lootarr-Signature"
 
 // webhookTarget posts a JSON envelope: generic[+http|+https]://host/path with
 // optional ?secret=KEY (adds a signature header) and ?signatureHeader=Name.

@@ -55,7 +55,7 @@ func Assess(p Probe, reserve int64) (domain.RootFolderProblem, health.Observatio
 	case !p.Dir:
 		return domain.RootMissing, health.Observation{Class: health.ClassPath, Message: "the folder is missing or not a directory"}
 	case !p.Writable:
-		return domain.RootReadOnly, health.Observation{Class: health.ClassPath, Message: "corsarr may not write to the folder"}
+		return domain.RootReadOnly, health.Observation{Class: health.ClassPath, Message: "lootarr may not write to the folder"}
 	case p.Free < reserve:
 		return domain.RootFull, health.Observation{Class: health.ClassDiskFull, Message: "free space is below the import reserve"}
 	}

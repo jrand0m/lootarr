@@ -40,7 +40,7 @@ var manifest = plugin.Manifest{
 		{Key: "categories", Type: plugin.FieldMap, Label: "Category per media kind", Default: defaultCategories,
 			Help: "qBittorrent category used for each media kind (movie, tv, music, book). Imports only look at these categories."},
 		{Key: "pathMap", Type: plugin.FieldList, Label: "Path mapping", Check: plugin.CheckPathRule,
-			Help: "Needed when qBittorrent sees its download folders under other paths than corsarr (another host, or containers with different mounts). One remote=local entry per folder, for example /downloads=/mnt/media/downloads. The longest matching prefix wins."},
+			Help: "Needed when qBittorrent sees its download folders under other paths than lootarr (another host, or containers with different mounts). One remote=local entry per folder, for example /downloads=/mnt/media/downloads. The longest matching prefix wins."},
 	},
 }
 

@@ -158,7 +158,7 @@ func negotiate(asked string) string {
 	return ProtocolVersions[0]
 }
 
-const instructions = "corsarr manages a media library (movies, TV, music). Use find_media to find something, " +
+const instructions = "lootarr manages a media library (movies, TV, music). Use find_media to find something, " +
 	"show the person the candidate, then request it with request_movie, request_show or request_music and " +
 	"follow it with request_status. Lists are paged: pass nextCursor back as cursor."
 
@@ -175,7 +175,7 @@ func (s *Service) initialize(_ context.Context, sess *Session, params json.RawMe
 			"resources": map[string]bool{"subscribe": true, "listChanged": false},
 			"prompts":   map[string]bool{"listChanged": false},
 		},
-		"serverInfo":   map[string]string{"name": "corsarr", "title": "corsarr", "version": s.d.Version},
+		"serverInfo":   map[string]string{"name": "lootarr", "title": "lootarr", "version": s.d.Version},
 		"instructions": instructions,
 	}, nil
 }
@@ -248,7 +248,7 @@ func toolResult(res Result, err error) map[string]any {
 func errText(err error) string {
 	var me domain.ModeError
 	if errors.As(err, &me) {
-		return fmt.Sprintf("refused: %s is %s in corsarr (mediaKinds.%s.mode), so nothing is changed for it", me.Kind, me.Mode, me.Kind)
+		return fmt.Sprintf("refused: %s is %s in lootarr (mediaKinds.%s.mode), so nothing is changed for it", me.Kind, me.Mode, me.Kind)
 	}
 	return err.Error()
 }

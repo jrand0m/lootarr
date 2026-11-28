@@ -11,13 +11,13 @@ import (
 	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
-// dirExists reports whether p is a folder corsarr can see.
+// dirExists reports whether p is a folder lootarr can see.
 func dirExists(p string) bool {
 	st, err := os.Stat(p)
 	return err == nil && st.IsDir()
 }
 
-// local turns a path qBittorrent reported into corsarr's view of it.
+// local turns a path qBittorrent reported into lootarr's view of it.
 func (c *Client) local(p string) string {
 	out, _ := c.paths.ToLocal(p)
 	return out
@@ -30,7 +30,7 @@ func (c *Client) remote(p string) string {
 }
 
 // checkPaths verifies that the folders qBittorrent saves into (the default
-// save path and the categories corsarr uses) exist locally after mapping.
+// save path and the categories lootarr uses) exist locally after mapping.
 // Settings that cannot be read are skipped: the version check already
 // proved the connection.
 func (c *Client) checkPaths(ctx context.Context) error {
@@ -96,7 +96,7 @@ func pathProblem(reported string, m plugin.PathMap, exists func(string) bool, go
 	case mapped:
 		return plugin.Errorf(plugin.ClassPath, "qBittorrent saves to %s, mapped to %s, which does not exist here; check the pathMap entry and the mounted folders", reported, local)
 	case plugin.WindowsStyle(reported) && goos != "windows":
-		return plugin.Errorf(plugin.ClassPath, "qBittorrent saves to %s, a Windows path; add a pathMap entry such as %s=/downloads naming where corsarr sees that folder", reported, reported)
+		return plugin.Errorf(plugin.ClassPath, "qBittorrent saves to %s, a Windows path; add a pathMap entry such as %s=/downloads naming where lootarr sees that folder", reported, reported)
 	}
 	return plugin.Errorf(plugin.ClassPath, "qBittorrent saves to %s, which does not exist here and no pathMap entry covers it; mount that folder at the same path (for example in a container) or add a pathMap entry remote=local", reported)
 }

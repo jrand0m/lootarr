@@ -79,7 +79,7 @@ func (s *Service) downloaderTools() []Tool {
 			Description: "Switch a client's alternative (scheduler) speed limits on or off; without on, flip them.",
 			Input:       object(map[string]schema{"downloader": str("Client key."), "on": boolean("Turn the alternative limits on or off.")}, "downloader"),
 			Run:         bind(s.toggleAltSpeed)},
-		{Name: "test_downloader", Title: "Test a download client", Description: "Check that corsarr can reach and log in to a client.",
+		{Name: "test_downloader", Title: "Test a download client", Description: "Check that lootarr can reach and log in to a client.",
 			Input: object(map[string]schema{"downloader": str("Client key.")}, "downloader"), Run: bind(s.testDownloader)},
 		{Name: "grab_release", Title: "Grab a release", Write: true, OpenWorld: true,
 			Description: "Grab one release from a recent search_releases result for the item, on the given download client or the first one that takes it. A rejected release needs override: true.",

@@ -10,7 +10,7 @@ import (
 func (b *builder) artist(s Snapshot, src SrcArtist) {
 	e := Entry{ID: entryID(s.Source.App, "artist", src.ID), Category: CatLibrary, Source: s.Source.App, Name: src.Name}
 	if src.MBID == "" {
-		e.Outcome, e.Reason = OutUnsupported, "the source has no MusicBrainz id for it; add it in corsarr by hand"
+		e.Outcome, e.Reason = OutUnsupported, "the source has no MusicBrainz id for it; add it in lootarr by hand"
 		b.add(e)
 		b.artistFiles(s, src, e)
 		return
@@ -59,7 +59,7 @@ func (b *builder) artistFiles(s Snapshot, src SrcArtist, parent Entry) map[strin
 		if !placed && parent.Outcome.writes() {
 			b.add(Entry{ID: entryID(s.Source.App, "trackfile", f.ID), Category: CatFiles, Source: s.Source.App,
 				Name: b.o.Rewrite.Apply(f.Path), Outcome: OutSkip,
-				Reason: "not on a track of the album's selected edition at the source; corsarr matches it when the album is imported again"})
+				Reason: "not on a track of the album's selected edition at the source; lootarr matches it when the album is imported again"})
 			continue
 		}
 		if lf, ok := b.file(s, f.SrcFile, "trackfile", parent); ok {

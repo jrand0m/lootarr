@@ -15,7 +15,7 @@ var update = flag.Bool("update", false, "rewrite the plugin's host model fixture
 // decided here.
 var pluginTestdata = filepath.Join("..", "..", "plugins", "direct-play-profiles", "testdata")
 
-// The module's host model fixture must match this corsarr's host model.
+// The module's host model fixture must match this lootarr's host model.
 func TestPluginHostFixtureIsCurrent(t *testing.T) {
 	want, _ := json.MarshalIndent(HostModel(), "", "  ")
 	want = append(want, '\n')

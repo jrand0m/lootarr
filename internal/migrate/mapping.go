@@ -11,7 +11,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/music"
 )
 
-// Pure mappings from source concepts onto corsarr's model.
+// Pure mappings from source concepts onto lootarr's model.
 
 // qualityID maps a source quality name onto the ladder; exact=false means
 // the name has no rung and the file is recorded as unknown.
@@ -26,7 +26,7 @@ func qualityID(name string) (decide.QualityID, bool) {
 	return "unknown", false
 }
 
-// shippedProfiles lists corsarr's profile keys for a kind.
+// shippedProfiles lists lootarr's profile keys for a kind.
 func shippedProfiles(k domain.MediaKind) map[string]bool {
 	out := map[string]bool{}
 	for _, p := range decide.DefaultProfiles(k) {
@@ -35,7 +35,7 @@ func shippedProfiles(k domain.MediaKind) map[string]bool {
 	return out
 }
 
-// ProfileMapping is how one source quality profile lands in corsarr.
+// ProfileMapping is how one source quality profile lands in lootarr.
 type ProfileMapping struct {
 	Key    string
 	Exact  bool
@@ -66,7 +66,7 @@ func profileNotes(p SrcProfile, k domain.MediaKind) string {
 		return out
 	}
 	if below := belowMusicFloor(p.Allowed); len(below) > 0 {
-		out += "; allowed below corsarr's music quality floor and never grabbed: " + strings.Join(below, ", ")
+		out += "; allowed below lootarr's music quality floor and never grabbed: " + strings.Join(below, ", ")
 	}
 	return out
 }
@@ -111,7 +111,7 @@ func tagLabels(tags map[int]string, ids []int) []string {
 	return out
 }
 
-// seriesTarget maps a source series onto corsarr's series, seasons and episodes.
+// seriesTarget maps a source series onto lootarr's series, seasons and episodes.
 func seriesTarget(s SrcSeries, snap Snapshot, rw Rewrite) (domain.Series, []domain.Season, []domain.Episode) {
 	ser := domain.Series{TMDBID: s.TMDB, TVDBID: s.TVDB, IMDBID: s.IMDB, Title: s.Title, SortTitle: sortTitle(s.Title), Year: s.Year,
 		Status: s.Status, Network: s.Network, RuntimeMin: s.Runtime, RootFolder: rw.Apply(s.Root), Path: rw.Apply(s.Path),
@@ -136,7 +136,7 @@ func sortTitle(t string) string {
 }
 
 // SeriesTargetHash fingerprints the settings and monitoring a migration
-// writes for a series; it tells a corsarr edit from an untouched object.
+// writes for a series; it tells a lootarr edit from an untouched object.
 func SeriesTargetHash(s domain.Series, seasons []domain.Season, eps []domain.Episode) string {
 	mon := make([]string, 0, len(seasons)+len(eps))
 	for _, se := range seasons {
@@ -165,7 +165,7 @@ func minAvailability(raw string) (domain.MinAvailability, bool) {
 	return a, true
 }
 
-// movieTarget maps a source movie onto corsarr's movie.
+// movieTarget maps a source movie onto lootarr's movie.
 func movieTarget(m SrcMovie, snap Snapshot, rw Rewrite) (domain.Movie, []string) {
 	avail, exact := minAvailability(m.MinAvailability)
 	var notes []string

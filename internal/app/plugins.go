@@ -58,7 +58,7 @@ var (
 	ErrModulesUnavailable  = errors.New("plugin modules are not available in this process")
 	ErrCatalogueChanged    = errors.New("the catalogue now offers a different version; review it again")
 	ErrNotInCatalogue      = errors.New("the catalogue does not offer this plugin")
-	ErrIncompatible        = errors.New("this corsarr cannot run the module")
+	ErrIncompatible        = errors.New("this lootarr cannot run the module")
 	ErrNotInstalledModule  = errors.New("no such plugin module")
 	ErrCatalogueUnreadable = errors.New("no verified catalogue is available")
 )
@@ -280,7 +280,7 @@ func (p *PluginAdmin) installFromCatalogue(ctx context.Context, id, version, act
 }
 
 // approvedEntry is the verified catalogue entry of id, when it still offers
-// exactly version ("" = whatever it offers) and this corsarr can run it.
+// exactly version ("" = whatever it offers) and this lootarr can run it.
 func (p *PluginAdmin) approvedEntry(ctx context.Context, url, id, version string) (catalogue.Entry, error) {
 	snap, err := p.fetch.Get(ctx, url, false)
 	if err != nil {

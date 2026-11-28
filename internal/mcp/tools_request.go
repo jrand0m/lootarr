@@ -17,7 +17,7 @@ func (s *Service) requestTools() []Tool {
 	return []Tool{
 		{Name: "find_media", Title: "Find media", OpenWorld: true,
 			Description: "Search movies, TV shows and music (artists, albums or tracks) at the metadata providers. " +
-				"Returns candidates with external ids, year, poster and whether corsarr already has them. Show the person the candidate before requesting it.",
+				"Returns candidates with external ids, year, poster and whether lootarr already has them. Show the person the candidate before requesting it.",
 			Input: object(map[string]schema{
 				"query":  str("What to look for: a title or name."),
 				"kind":   enum("Limit to one kind; all kinds when omitted.", "movie", "tv", "music", "book"),

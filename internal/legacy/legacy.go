@@ -1,9 +1,9 @@
 // Package legacy is the compatibility API under /legacy/<app>: the subset of
 // the Sonarr, Radarr, Lidarr and Prowlarr HTTP APIs that request managers
 // (Jellyseerr, Overseerr) and dashboards (Homepage) use, so they can talk to
-// corsarr unchanged. Each app is off until legacy.<app>.enabled is set; a
+// lootarr unchanged. Each app is off until legacy.<app>.enabled is set; a
 // disabled app answers 404 like any unknown path. Requests authenticate with
-// the corsarr API key (X-Api-Key header or apikey query).
+// the lootarr API key (X-Api-Key header or apikey query).
 //
 // The package only translates: every read and write goes through the TV,
 // movie, music, queue and indexer services the native API uses, so adding a

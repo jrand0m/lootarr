@@ -1,7 +1,7 @@
 // Package indexers manages indexer instances from the web UI next to those
 // from the config file: adding, editing, testing and enabling them, the
 // definition catalogue, and an outbound Torznab endpoint so other tools can
-// search through corsarr's indexers with its limits and health.
+// search through lootarr's indexers with its limits and health.
 package indexers
 
 import (

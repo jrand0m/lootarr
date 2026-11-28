@@ -17,7 +17,7 @@ func TestRoot(t *testing.T) {
 	}{
 		{name: "non-root", id: Identity{UID: 1000, GID: 1000}},
 		{name: "no numeric ids", id: Identity{UID: -1, GID: -1}},
-		{name: "root native", id: Identity{}, wantErr: "refusing to run as root: run corsarr as a dedicated unprivileged user"},
+		{name: "root native", id: Identity{}, wantErr: "refusing to run as root: run lootarr as a dedicated unprivileged user"},
 		{name: "root container", id: Identity{}, container: true, wantErr: "inside a container"},
 		{name: "root allowed", id: Identity{}, allow: true, warn: "--allow-root"},
 		{name: "root allowed in container", id: Identity{}, allow: true, container: true, warn: "--allow-root"},

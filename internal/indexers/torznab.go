@@ -71,7 +71,7 @@ func (s *Service) torznab(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
 	if !s.TorznabEnabled(r.Context()) {
 		w.WriteHeader(http.StatusNotFound)
-		writeError(w, codeUnsupported, "the Torznab endpoint is turned off in corsarr's indexer settings")
+		writeError(w, codeUnsupported, "the Torznab endpoint is turned off in lootarr's indexer settings")
 		return
 	}
 	id := r.PathValue("id")
@@ -87,9 +87,9 @@ func (s *Service) torznab(w http.ResponseWriter, r *http.Request) {
 		writeError(w, codeBadParam, err.Error())
 		return
 	}
-	title := "corsarr"
+	title := "lootarr"
 	if id != AllID && len(ts) == 1 {
-		title = "corsarr: " + firstNonEmpty(ts[0].Name, id)
+		title = "lootarr: " + firstNonEmpty(ts[0].Name, id)
 	}
 	if req.Op == "caps" {
 		_, _ = w.Write(CapsDoc(title, s.caps(r.Context(), ts)))
@@ -227,7 +227,7 @@ func (s *Service) publicBase(r *http.Request, id string) string {
 }
 
 // grabLink remembers where a release came from and returns its proxied
-// download address; the indexer's own link never leaves corsarr.
+// download address; the indexer's own link never leaves lootarr.
 func (s *Service) grabLink(base string, r *http.Request, rel domain.Release) string {
 	src := domain.ObjectKey("")
 	if len(rel.Indexers) > 0 {

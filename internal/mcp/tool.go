@@ -73,7 +73,7 @@ func (e ArgError) Error() string { return e.Field + ": " + e.Msg }
 
 func invalidArg(field, msg string) error { return ArgError{Field: field, Msg: msg} }
 
-// errUnsupported marks an operation corsarr cannot do (yet).
+// errUnsupported marks an operation lootarr cannot do (yet).
 var errUnsupported = errors.New("unsupported")
 
 func unsupported(msg string) error { return fmt.Errorf("%w: %s", errUnsupported, msg) }

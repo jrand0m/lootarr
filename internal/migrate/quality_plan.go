@@ -13,7 +13,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/store"
 )
 
-// QualityState is what corsarr already holds of custom formats and
+// QualityState is what lootarr already holds of custom formats and
 // profiles: content fingerprints of the stored documents by key, and the
 // keys the config file sets.
 type QualityState struct {
@@ -154,7 +154,7 @@ func (q *qualityPlan) addFormat(app App, f SrcFormat) {
 	q.formatKeys[app][f.ID] = doc.Key
 }
 
-// keepCompilable drops conditions corsarr cannot compile (regular
+// keepCompilable drops conditions lootarr cannot compile (regular
 // expression features it does not support), with a note each.
 func keepCompilable(d decide.FormatDoc, notes []string) (decide.FormatDoc, []string) {
 	var kept []decide.ConditionDoc
@@ -316,7 +316,7 @@ func kindList(ks []domain.MediaKind) string {
 	return strings.Join(parts, " and ")
 }
 
-// qualityOutcome compares a planned document with what corsarr holds.
+// qualityOutcome compares a planned document with what lootarr holds.
 func qualityOutcome(stored map[string]string, managed map[string]bool, key, fingerprint, what string) (Outcome, string) {
 	switch have, ok := stored[key]; {
 	case managed[key]:
@@ -324,9 +324,9 @@ func qualityOutcome(stored map[string]string, managed map[string]bool, key, fing
 	case !ok:
 		return OutCreate, fmt.Sprintf("becomes the %s %s", what, key)
 	case have == fingerprint:
-		return OutUnchanged, fmt.Sprintf("corsarr already has this %s (%s)", what, key)
+		return OutUnchanged, fmt.Sprintf("lootarr already has this %s (%s)", what, key)
 	default:
-		return OutUpdate, fmt.Sprintf("replaces corsarr's %s %s, which differs", what, key)
+		return OutUpdate, fmt.Sprintf("replaces lootarr's %s %s, which differs", what, key)
 	}
 }
 
@@ -373,7 +373,7 @@ func saveDoc(ctx context.Context, a *applier, t store.QualityTable, key, name st
 	return a.t.SaveQuality(ctx, t, store.QualityObject{Key: key, Name: name, Doc: raw}, a.now)
 }
 
-// quality reads the custom formats and profiles corsarr holds and the keys
+// quality reads the custom formats and profiles lootarr holds and the keys
 // the config file sets.
 func (s *Service) quality(ctx context.Context, st *State, _ []Snapshot) error {
 	q := configQuality(s.d.Config())

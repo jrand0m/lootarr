@@ -146,7 +146,7 @@ type Options struct {
 	Exclude     map[string]bool // entry ids the owner left out
 }
 
-// Rewrite replaces a path prefix of the source with a corsarr path.
+// Rewrite replaces a path prefix of the source with a lootarr path.
 type Rewrite struct{ From, To string }
 
 // ParseRewrite reads "from:to" ("" = none).
@@ -156,7 +156,7 @@ func ParseRewrite(s string) (Rewrite, error) {
 	}
 	from, to, ok := strings.Cut(s, ":")
 	if !ok || !strings.HasPrefix(from, "/") || !strings.HasPrefix(to, "/") {
-		return Rewrite{}, fmt.Errorf("path rewrite %q must be /source/prefix:/corsarr/prefix", s)
+		return Rewrite{}, fmt.Errorf("path rewrite %q must be /source/prefix:/lootarr/prefix", s)
 	}
 	return Rewrite{From: cleanPath(from), To: cleanPath(to)}, nil
 }
@@ -169,20 +169,20 @@ func (r Rewrite) Apply(p string) string {
 	return r.To + strings.TrimPrefix(p, r.From)
 }
 
-// ClientHit is a download found in a corsarr download client.
+// ClientHit is a download found in a lootarr download client.
 type ClientHit struct {
 	Downloader string
 	Category   string
 	SavePath   string
 }
 
-// State is what corsarr holds, read before planning.
+// State is what lootarr holds, read before planning.
 type State struct {
 	Prov      map[store.ProvenanceKey]store.Provenance
 	Current   map[store.ProvenanceKey]string // current target hash of each provenance target; absent = deleted
 	Index     store.LibraryIndex
-	Live      map[string]bool      // download ids corsarr already tracks
-	Client    map[string]ClientHit // hash → where a corsarr client holds it; nil = no client configured
+	Live      map[string]bool      // download ids lootarr already tracks
+	Client    map[string]ClientHit // hash → where a lootarr client holds it; nil = no client configured
 	Stat      func(path string) (size int64, ok bool)
 	Config    ConfigView
 	Overrides map[string]string // "kind:tv" | "rule:*" → mode already chosen
