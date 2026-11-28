@@ -105,4 +105,3 @@ func aboveMax(p decide.QualityProfile, title string, gbph float64) bool {
 	def, has := p.Spec().Sizes[q.ID]
 	return has && gbph*1024/60 > def.Max()
 }
-
