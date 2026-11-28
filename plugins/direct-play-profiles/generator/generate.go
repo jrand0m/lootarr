@@ -1,0 +1,249 @@
+package generator
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/catalogue"
+	"github.com/jrand0m/corsarr/sdk/go/abi"
+)
+
+// MaxGroups is how many device groups the settings offer.
+const MaxGroups = 4
+
+// Group is one device group from the settings.
+type Group struct {
+	Index    int
+	Name     string
+	Devices  []string
+	Sizes    []string
+	Receiver bool
+}
+
+// FieldError is a settings problem the module reports back.
+type FieldError struct{ Field, Msg string }
+
+func (e FieldError) Error() string { return e.Field + ": " + e.Msg }
+
+// Setting keys of group n.
+func NameKey(n int) string     { return fmt.Sprintf("g%dName", n) }
+func DevicesKey(n int) string  { return fmt.Sprintf("g%dDevices", n) }
+func SizesKey(n int) string    { return fmt.Sprintf("g%dSizes", n) }
+func ReceiverKey(n int) string { return fmt.Sprintf("g%dReceiver", n) }
+
+// DefaultName is a group's name when the owner leaves it empty.
+func DefaultName(n int) string {
+	if n == 1 {
+		return "My devices"
+	}
+	return fmt.Sprintf("Group %d", n)
+}
+
+func listOf(v any) []string {
+	var out []string
+	switch l := v.(type) {
+	case []string:
+		out = l
+	case []any:
+		for _, x := range l {
+			if s, ok := x.(string); ok {
+				out = append(out, s)
+			}
+		}
+	}
+	return out
+}
+
+// Groups reads the device groups from settings: a group without devices is
+// ignored; one with devices but no sizes is a field error.
+func Groups(settings map[string]any) ([]Group, error) {
+	var out []Group
+	for n := 1; n <= MaxGroups; n++ {
+		g := Group{Index: n, Devices: listOf(settings[DevicesKey(n)]), Sizes: listOf(settings[SizesKey(n)])}
+		g.Name, _ = settings[NameKey(n)].(string)
+		if strings.TrimSpace(g.Name) == "" {
+			g.Name = DefaultName(n)
+		}
+		g.Receiver, _ = settings[ReceiverKey(n)].(bool)
+		if len(g.Devices) == 0 {
+			continue
+		}
+		if len(g.Sizes) == 0 {
+			return nil, FieldError{Field: SizesKey(n), Msg: "choose at least one size for " + g.Name}
+		}
+		out = append(out, g)
+	}
+	return out, nil
+}
+
+// Generate builds the declaration for groups (deterministic: groups in
+// order, each group's formats before its profiles, tiers in table order).
+func Generate(cat catalogue.Catalogue, tiers []catalogue.Tier, groups []Group, host abi.HostModel) (abi.Declaration, error) {
+	idx := cat.Index()
+	var d abi.Declaration
+	var profileNames []string
+	for _, g := range groups {
+		devices, warns, err := resolveDevices(idx, g)
+		if err != nil {
+			return abi.Declaration{}, err
+		}
+		d.Warnings = append(d.Warnings, warns...)
+		p := Intersect(devices, g.Receiver)
+		d.Warnings = append(d.Warnings, p.Warnings...)
+		d.Explain = append(d.Explain, explainGroup(g, p)...)
+		if p.Empty {
+			continue
+		}
+		gf := Formats(g.Index, g.Name, p, host)
+		profs, tw := TierProfiles(g.Index, g.Name, p, gf, tiers, g.Sizes, host)
+		d.Warnings = append(d.Warnings, tw...)
+		d.Formats = append(d.Formats, gf.Formats...)
+		d.Profiles = append(d.Profiles, profs...)
+		for _, pr := range profs {
+			profileNames = append(profileNames, pr.Name)
+		}
+		d.Summary = append(d.Summary, fmt.Sprintf("%d rules that keep files playable on %s", len(gf.Formats), p.labels(ids(devices))))
+	}
+	if len(profileNames) > 0 {
+		d.Summary = append([]string{fmt.Sprintf("%s for series and movies: %s", plural(len(profileNames), "profile"), strings.Join(profileNames, ", "))}, d.Summary...)
+	}
+	d.Explain = append(d.Explain, explainTiers(tiers, groups), explainData(cat, groups, idx))
+	d.Warnings = capList(d.Warnings, 20)
+	d.Summary = capList(d.Summary, 10)
+	return d, nil
+}
+
+func capList[T any](l []T, n int) []T {
+	if len(l) > n {
+		return l[:n]
+	}
+	return l
+}
+
+func plural(n int, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+	return fmt.Sprintf("%d %ss", n, word)
+}
+
+func ids(devices []catalogue.Device) []string {
+	out := make([]string, len(devices))
+	for i, d := range devices {
+		out[i] = d.ID
+	}
+	return out
+}
+
+func resolveDevices(idx map[string]catalogue.Device, g Group) ([]catalogue.Device, []abi.Warning, error) {
+	var out []catalogue.Device
+	var warns []abi.Warning
+	for _, id := range g.Devices {
+		d, ok := idx[id]
+		if !ok {
+			return nil, nil, FieldError{Field: DevicesKey(g.Index), Msg: fmt.Sprintf("%q is not a known device", id)}
+		}
+		if d.Status == catalogue.Retired {
+			warns = append(warns, abi.Warning{Code: abi.WarnRetiredDevice,
+				Text: fmt.Sprintf("%s is no longer listed for new choices; its last known data is used.", d.Label)})
+		}
+		out = append(out, d)
+	}
+	return out, warns, nil
+}
+
+// explainGroup lists what plays, what limits it and what is not checked.
+func explainGroup(g Group, p Playable) []abi.Section {
+	what := abi.Section{Title: g.Name + ": what plays"}
+	if p.Empty {
+		what.Lines = append(what.Lines, "Nothing plays on all of these devices, so no rules were made for this group.")
+		return []abi.Section{what}
+	}
+	for _, dim := range []string{"video", "hdr", "audio", "container", "subtitle"} {
+		var vals []string
+		for _, v := range catalogue.Vocabulary[dim] {
+			if p.Plays(dim + "/" + v) {
+				vals = append(vals, label(dim+"/"+v))
+			}
+		}
+		line := dimNames[dim] + ": " + orNone(vals)
+		if dim == "video" {
+			line += fmt.Sprintf(" (up to %dp%s)", p.MaxRes, fps(p.MaxFPS))
+		}
+		what.Lines = append(what.Lines, line)
+	}
+	if p.Receiver {
+		what.Lines = append(what.Lines, "Sound your devices send on to a receiver counts as playable.")
+	}
+	order, by := p.LimitingDevices()
+	for _, id := range order {
+		names := make([]string, len(by[id]))
+		for i, k := range by[id] {
+			names[i] = label(k)
+		}
+		what.Lines = append(what.Lines, fmt.Sprintf("Limited by %s: no %s", p.label(id), joinAnd(names)))
+	}
+	if len(p.ResLimit) == 1 {
+		what.Lines = append(what.Lines, fmt.Sprintf("Limited by %s: up to %dp", p.label(p.ResLimit[0]), p.MaxRes))
+	}
+	checks := abi.Section{Title: g.Name + ": checked only when the title says", Lines: []string{
+		"Video, sound, HDR and file type are checked only when a release title or its file list names them.",
+		"Frame rate, Dolby Vision profiles that a title does not name, and subtitle formats are not checked before download.",
+	}}
+	if !p.Plays("subtitle/pgs") || !p.Plays("subtitle/vobsub") {
+		checks.Lines = append(checks.Lines, "Image subtitles (PGS, VobSub) may make some of these devices convert the file while playing.")
+	}
+	return []abi.Section{what, checks}
+}
+
+func orNone(vals []string) string {
+	if len(vals) == 0 {
+		return "none in common"
+	}
+	return strings.Join(vals, ", ")
+}
+
+func fps(n int) string {
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf(", %d fps", n)
+}
+
+// explainTiers lists the tier rows the groups use.
+func explainTiers(tiers []catalogue.Tier, groups []Group) abi.Section {
+	s := abi.Section{Title: "Sizes (MB per minute: smallest to largest, preferred)"}
+	for _, t := range tiers {
+		if !slices.ContainsFunc(groups, func(g Group) bool { return slices.Contains(g.Sizes, t.ID) }) {
+			continue
+		}
+		var parts []string
+		for _, r := range t.Resolutions {
+			sz, _ := t.Size(r)
+			parts = append(parts, fmt.Sprintf("%dp %g–%g (preferred %g)", r, sz[0], sz[2], sz[1]))
+		}
+		s.Lines = append(s.Lines, t.Label+": "+strings.Join(parts, ", "))
+	}
+	return s
+}
+
+// explainData names the data version and the dates its sources were checked.
+func explainData(cat catalogue.Catalogue, groups []Group, idx map[string]catalogue.Device) abi.Section {
+	var dates []string
+	for _, g := range groups {
+		for _, id := range g.Devices {
+			for _, r := range idx[id].Rows {
+				if src, ok := cat.Source(r.Source); ok && r.Known() {
+					dates = append(dates, src.Checked)
+				}
+			}
+		}
+	}
+	slices.Sort(dates)
+	s := abi.Section{Title: "Device data", Lines: []string{"Device data version " + cat.Version + "."}}
+	if len(dates) > 0 {
+		s.Lines = append(s.Lines, fmt.Sprintf("Sources checked between %s and %s; anything no source confirms counts as not playable.", dates[0], dates[len(dates)-1]))
+	}
+	return s
+}
