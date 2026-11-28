@@ -2,7 +2,9 @@ package gen
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/catalogue"
@@ -46,5 +48,27 @@ func TestDeviceOptionsOrderAndLabels(t *testing.T) {
 	}
 	if d, _ := m.Settings.Fields[5].Default.([]any); len(d) != 0 {
 		t.Errorf("other groups start empty: %v", m.Settings.Fields[5].Default)
+	}
+}
+
+func TestBuildFieldRules(t *testing.T) {
+	m := Build(catalogue.Catalogue{}, catalogue.Tiers{})
+	for n := 1; n <= 4; n++ {
+		g := m.Settings.Groups[n-1]
+		want := []string{fmt.Sprintf("g%dName", n), fmt.Sprintf("g%dDevices", n), fmt.Sprintf("g%dSizes", n), fmt.Sprintf("g%dReceiver", n)}
+		if !slices.Equal(g.Fields, want) || g.Title != fmt.Sprintf("Device group %d", n) {
+			t.Fatalf("group %d: %+v", n, g)
+		}
+	}
+	if f := m.Settings.Fields[2]; f.MinItems != 1 {
+		t.Fatalf("sizes need one choice: %+v", f)
+	}
+	if f := m.Settings.Fields[3]; f.Default != false {
+		t.Fatalf("receiver defaults to no: %v", f.Default)
+	}
+	same := catalogue.Catalogue{Families: []catalogue.Family{{ID: "a", Label: "A"}},
+		Devices: []catalogue.Device{{ID: "first", Family: "a"}, {ID: "second", Family: "a"}, {ID: "third", Family: "a"}}}
+	if o := deviceOptions(same); o[0].Value != "first" || o[1].Value != "second" || o[2].Value != "third" {
+		t.Fatalf("data order within a family: %+v", o)
 	}
 }

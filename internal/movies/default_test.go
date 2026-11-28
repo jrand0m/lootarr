@@ -1,6 +1,9 @@
 package movies
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestNewMoviesGetTheChosenDefaultProfile(t *testing.T) {
 	s := New(Deps{})
@@ -15,5 +18,13 @@ func TestNewMoviesGetTheChosenDefaultProfile(t *testing.T) {
 	s.d.DefaultProfile = func() string { return "" }
 	if s.defaultProfile() != DefaultProfileKey {
 		t.Fatal("empty falls back")
+	}
+}
+
+func TestTMDBIDOneIsValid(t *testing.T) {
+	_, err := New(Deps{RootFolders: func() []string { return []string{"/m"} }}).prepare(AddRequest{TMDBID: 1})
+	var fe FieldError
+	if errors.As(err, &fe) && fe.Field == "tmdbId" {
+		t.Fatal(err)
 	}
 }

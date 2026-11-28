@@ -1,6 +1,9 @@
 package tv
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestNewSeriesGetTheChosenDefaultProfile(t *testing.T) {
 	s := New(Deps{})
@@ -15,5 +18,13 @@ func TestNewSeriesGetTheChosenDefaultProfile(t *testing.T) {
 	s.d.DefaultProfile = func() string { return "" }
 	if s.defaultProfile() != DefaultProfileKey {
 		t.Fatal("empty falls back")
+	}
+}
+
+func TestTMDBIDOneIsValidForSeries(t *testing.T) {
+	_, _, err := New(Deps{RootFolders: func() []string { return []string{"/t"} }}).prepare(AddRequest{TMDBID: 1})
+	var fe FieldError
+	if errors.As(err, &fe) && fe.Field == "tmdbId" {
+		t.Fatal(err)
 	}
 }

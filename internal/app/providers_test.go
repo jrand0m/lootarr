@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"testing"
 
@@ -15,6 +16,8 @@ import (
 	"github.com/jrand0m/corsarr/internal/domain"
 	"github.com/jrand0m/corsarr/internal/modules"
 	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/corsarr/internal/profiles"
+	"github.com/jrand0m/corsarr/internal/providers"
 	"github.com/jrand0m/corsarr/internal/wasm"
 	"github.com/jrand0m/corsarr/internal/wasm/wasmtest"
 	"github.com/jrand0m/corsarr/sdk/go/abi"
@@ -110,5 +113,43 @@ func TestReassignProfileMovesMoviesAndSeries(t *testing.T) {
 	}
 	if left, _ := st.Quality().ProfileUse(ctx, "hd720p"); left != 0 {
 		t.Fatalf("%d items left", left)
+	}
+}
+
+type countingModules struct{ calls int }
+
+func (m *countingModules) Providers() []providers.Module { m.calls++; return nil }
+
+func (m *countingModules) Open(string) (plugin.ProfileProvider, func(), error) { return nil, nil, errors.New("none") }
+
+type failingWriter struct{ providers.Writer }
+
+func (failingWriter) Objects(context.Context) ([]profiles.ObjectInfo, error) { return nil, errors.New("disk") }
+
+func TestProviderWiringEdges(t *testing.T) {
+	reg := plugin.NewRegistry()
+	reg.MustRegister(plugin.Registration{New: func(plugin.Instance) (any, error) { return nil, nil },
+		Manifest: plugin.Manifest{ID: "dl", Kind: plugin.KindDownloader, APIVersion: plugin.APIVersion}})
+	if _, _, err := (providerModules{&App{d: Deps{Plugins: reg}}}).Open("dl"); err == nil {
+		t.Fatal("a downloader is not a profile provider")
+	}
+	a := &App{Providers: providers.New(providers.Deps{Modules: &countingModules{}, Profiles: failingWriter{}})}
+	if _, err := (mcpProviders{a}).ProviderList(context.Background()); err == nil {
+		t.Fatal("list error swallowed")
+	}
+	mods := &countingModules{}
+	ctx, cancel := context.WithCancel(context.Background())
+	a = &App{d: Deps{Config: func() *config.Config { return &config.Config{} }}, ctx: ctx,
+		Providers: providers.New(providers.Deps{Modules: mods, Config: func() *config.Config { return &config.Config{} }})}
+	a.providersOnConfig()
+	a.wg.Wait()
+	if mods.calls != 1 {
+		t.Fatalf("a running pipeline applies config-managed providers (%d)", mods.calls)
+	}
+	cancel()
+	a.providersOnConfig()
+	a.wg.Wait()
+	if mods.calls != 1 {
+		t.Fatal("a stopped pipeline runs nothing")
 	}
 }

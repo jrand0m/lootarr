@@ -91,3 +91,19 @@ func TestQualityOriginsBatchAndReassign(t *testing.T) {
 		t.Fatal("batch not atomic")
 	}
 }
+
+func TestProvidersRepoRawColumns(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, t.TempDir())
+	if err := s.Providers().Save(ctx, ProviderRow{ModuleID: "m", Pending: []byte("1")}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	var detached, orphaned string
+	var pending *string
+	if err := s.R().QueryRow("SELECT detached, orphaned, pending FROM profile_providers WHERE module_id = 'm'").Scan(&detached, &orphaned, &pending); err != nil {
+		t.Fatal(err)
+	}
+	if detached != "[]" || orphaned != "{}" || pending == nil || *pending != "1" {
+		t.Fatalf("%q %q %v", detached, orphaned, pending)
+	}
+}

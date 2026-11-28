@@ -19,9 +19,11 @@ const offer: ProviderOffer = { show: true, showOnEmpty: true, installed: [provid
 describe('provider onboarding model', () => {
   it('takes at most five actions on the default path', () => {
     let m = start(offer, true);
-    expect(m.phase).toBe('offer');
+    expect(m).toMatchObject({ phase: 'offer', step: 0, actions: 0 });
     const sole = soleChoice(offer)!;
+    expect(sole).toEqual({ id: provider.id, installed: true });
     m = choose(m, sole.id, sole.installed, provider);
+    expect(m.step).toBe(0);
     expect(m.values).toEqual({ g1Name: 'My devices', g1Devices: ['any'], g1Sizes: ['medium'], g1Receiver: false });
     m = next(m, provider);
     m = next(m, provider);
@@ -29,7 +31,7 @@ describe('provider onboarding model', () => {
     m = created(m);
     expect(m.phase).toBe('done');
     expect(m.useAsDefault).toBe(true);
-    expect(m.actions).toBeLessThanOrEqual(5);
+    expect(m.actions).toBe(4);
   });
 
   it('installs from the catalogue first, then starts from the defaults', () => {
@@ -38,8 +40,9 @@ describe('provider onboarding model', () => {
     expect(sole.installed).toBe(false);
     let m = choose(start(cat, true), sole.id, false);
     expect(m.phase).toBe('install');
-    m = installed(m, provider);
+    m = installed({ ...m, step: 3 }, provider);
     expect(m.phase).toBe('steps');
+    expect(m.step).toBe(0);
     expect(m.values.g1Sizes).toEqual(['medium']);
     expect(soleChoice({ ...cat, catalogue: [...cat.catalogue, cat.catalogue[0]] })).toBeUndefined();
   });
@@ -52,7 +55,8 @@ describe('provider onboarding model', () => {
   });
 
   it('moves back from the preview and keeps edited values', () => {
-    let m = choose(start(offer, true), provider.id, true, provider);
+    let m = choose({ ...start(offer, true), step: 2 }, provider.id, true, provider);
+    expect(m.step).toBe(0);
     m = setValues(m, { g1Devices: ['ps5'] });
     m = next(next(m, provider), provider);
     expect(currentStep(m)).toBe('preview');

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -87,5 +88,20 @@ func TestLoadRefusesBadData(t *testing.T) {
 	}
 	if _, err := load(devicesJSON, []byte(`nope`)); err == nil {
 		t.Error("garbage tiers accepted")
+	}
+}
+
+func TestLoadReportsASingleProblem(t *testing.T) {
+	cat, _ := catalogue.Decode(devicesJSON)
+	cat.Version = ""
+	b, _ := json.Marshal(cat)
+	if _, err := load(b, tiersJSON); err == nil || !strings.Contains(err.Error(), "1 problems") {
+		t.Fatalf("%v", err)
+	}
+	tt, _ := catalogue.DecodeTiers(tiersJSON)
+	tt.Tiers[0].Label = ""
+	tb, _ := json.Marshal(tt)
+	if _, err := load(devicesJSON, tb); err == nil || !strings.Contains(err.Error(), "label") {
+		t.Fatalf("%v", err)
 	}
 }

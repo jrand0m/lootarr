@@ -20,6 +20,8 @@ describe('toggleChoice', () => {
     expect(toggleChoice(['ps5', 'atv'], devices, 'ps5', false, 1)).toEqual(['atv']);
     expect(toggleChoice(['ps5', 'atv'], devices, 'xbox', true, 0, 2)).toEqual(['ps5', 'atv']);
     expect(toggleChoice(['ps5'], devices, 'ghost', true)).toEqual(['ps5']);
+    expect(toggleChoice(['ps5'], devices, 'xbox', true, 0, 1)).toEqual(['ps5']);
+    expect(toggleChoice(['ps5'], devices, 'xbox', true, 0, 2)).toEqual(['ps5', 'xbox']);
   });
   it('groups in first-appearance order', () => {
     expect(groupChoices(devices).map((g) => [g.group, g.options.length])).toEqual([['', 1], ['Apple', 1], ['Consoles', 2]]);

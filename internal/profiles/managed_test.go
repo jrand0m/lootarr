@@ -243,3 +243,96 @@ func TestWriteErrStatuses(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyResultEmpty(t *testing.T) {
+	for _, r := range []ApplyResult{{Created: []string{"a"}, Updated: []string{"b"}}, {Updated: []string{"a"}, Deleted: []string{"b"}},
+		{Deleted: []string{"a"}, Released: []string{"b"}}, {Released: []string{"a"}}} {
+		if r.Empty() {
+			t.Errorf("%+v is not empty", r)
+		}
+	}
+	if !(ApplyResult{}).Empty() {
+		t.Error("zero result is empty")
+	}
+}
+
+func TestManagedListsOnlyTheModule(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t, newRepo(), nil)
+	if _, err := s.CreateFormat(ctx, decide.FormatDoc{Key: "mine", Name: "Mine", Conditions: provFormat("", "").Conditions}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ApplyProvider(ctx, "other", "1", []ProviderOp{{Type: TypeFormat, Action: ActUpsert, Key: "oxf", Format: provFormat("", "O")}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ApplyProvider(ctx, "dp", "1", upsertOps()); err != nil {
+		t.Fatal(err)
+	}
+	m, _ := s.Managed(ctx, "dp")
+	if len(m) != 2 {
+		t.Fatalf("%+v", m)
+	}
+}
+
+func TestRetireDetailsAndUntouchedKeys(t *testing.T) {
+	ctx := context.Background()
+	repo := newRepo()
+	s, bus := newService(t, repo, nil)
+	ops := append(upsertOps(), ProviderOp{Type: TypeFormat, Action: ActUpsert, Key: "pxspare", LocalKey: "spare", Format: provFormat("", "Spare")})
+	if _, err := s.ApplyProvider(ctx, "dp", "1", ops); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ApplyProvider(ctx, "other", "1", []ProviderOp{{Type: TypeFormat, Action: ActUpsert, Key: "oxf", Format: provFormat("", "O")}}); err != nil {
+		t.Fatal(err)
+	}
+	n := len(bus.events)
+	res, err := s.ApplyProvider(ctx, "dp", "2", []ProviderOp{
+		{Type: TypeFormat, Action: ActRetire, Key: "pxspare"},   // unused: deleted
+		{Type: TypeProfile, Action: ActRetire, Key: "pxmedium"}, // unused: deleted
+		{Type: TypeFormat, Action: ActRetire, Key: "oxf"},       // another module's: untouched
+		{Type: TypeFormat, Action: ActRetire, Key: "ghost"},     // missing: nothing
+	})
+	if err != nil || !slices.Equal(res.Deleted, []string{"pxmedium", "pxspare"}) || len(res.Released) != 0 {
+		t.Fatalf("%+v %v", res, err)
+	}
+	if _, ok := repo.rows[store.TableFormats]["oxf"]; !ok {
+		t.Fatal("another module's format deleted")
+	}
+	got := map[string]domain.QualityChange{}
+	for _, ev := range bus.events[n:] {
+		c := ev.Data.(domain.QualityChange)
+		got[c.Key] = c
+	}
+	if got["pxspare"].Name != "Spare" || got["pxspare"].Object != "format" || got["pxmedium"].Name != "Medium · Mine" || got["pxmedium"].Object != "profile" {
+		t.Fatalf("history %+v", got)
+	}
+}
+
+func TestApplyIgnoresUntouchedInvalidObjects(t *testing.T) {
+	ctx := context.Background()
+	repo := newRepo()
+	broken, _ := json.Marshal(decide.ProfileDoc{Key: "broken", Name: "Broken", Kinds: []domain.MediaKind{domain.KindMovie},
+		Groups: []decide.GroupDoc{{Qualities: []decide.QualityID{"webdl-1080p"}}}, Cutoff: "webdl-1080p",
+		Formats: []decide.ScoreDoc{{Format: "gone", Score: 1}}})
+	repo.rows[store.TableProfiles]["broken"] = store.QualityObject{Key: "broken", Name: "Broken", Doc: broken}
+	s, _ := newService(t, repo, nil)
+	if _, err := s.ApplyProvider(ctx, "dp", "1", upsertOps()); err != nil {
+		t.Fatalf("an invalid object the plan does not touch must not refuse it: %v", err)
+	}
+}
+
+func TestDetachKeepsTheRow(t *testing.T) {
+	ctx := context.Background()
+	repo := newRepo()
+	s, _ := newService(t, repo, nil)
+	if _, err := s.ApplyProvider(ctx, "dp", "1", upsertOps()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Detach(ctx, TypeProfile, "pxmedium"); err != nil {
+		t.Fatal(err)
+	}
+	row, ok := repo.rows[store.TableProfiles]["pxmedium"]
+	if !ok || row.Origin.Managed() || row.Name != "Medium · Mine" {
+		t.Fatalf("%+v %v", row, ok)
+	}
+}

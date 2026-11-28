@@ -30,10 +30,8 @@ func (s *Service) OnUninstall(ctx context.Context, id string) error {
 	if len(ops) == 0 && len(row.Orphaned) == 0 {
 		return nil
 	}
-	if len(ops) > 0 {
-		if _, err := s.d.Profiles.ApplyProvider(ctx, id, s.versionOf(id, row), ops); err != nil {
-			return err
-		}
+	if _, err := s.d.Profiles.ApplyProvider(ctx, id, s.versionOf(id, row), ops); err != nil {
+		return err
 	}
 	row.Pending, row.AppliedHash = nil, ""
 	return s.d.Repo.Save(ctx, row, s.d.Now())

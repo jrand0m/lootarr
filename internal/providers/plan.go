@@ -166,10 +166,10 @@ func (d *differ) stored(generated string) string {
 }
 
 // claimed reports whether the owner chose to have the module maintain the
-// owner object at key (adopted or re-attached).
-func (d *differ) claimed(local, key string) bool {
-	k, ok := d.st.Adopted[local]
-	return ok && k == key
+// owner object at the local key's stored key (adopted or re-attached).
+func (d *differ) claimed(local string) bool {
+	_, ok := d.st.Adopted[local]
+	return ok
 }
 
 func (d *differ) generated(stored string) string {
@@ -219,7 +219,7 @@ func (d *differ) skipped(local, key string, cur profiles.ObjectInfo, exists bool
 		return ""
 	case cur.Origin == "config":
 		return ActConfig
-	case cur.Origin == "database" && d.claimed(local, key):
+	case cur.Origin == "database" && d.claimed(local):
 		return "" // adoption or re-attach the owner chose
 	case cur.Origin != "plugin" || cur.Module != d.v.Module():
 		return ActDetached // owner-owned with this key (orphaned or taken over)
@@ -275,12 +275,12 @@ func (d *differ) retired(objs []profiles.ObjectInfo) {
 // changes lists the leaf fields that differ between two JSON documents.
 func changes(before, after []byte) []Change {
 	b, a := flatten(before), flatten(after)
-	paths := map[string]bool{}
+	paths := map[string]struct{}{}
 	for p := range b {
-		paths[p] = true
+		paths[p] = struct{}{}
 	}
 	for p := range a {
-		paths[p] = true
+		paths[p] = struct{}{}
 	}
 	var out []Change
 	for p := range paths {

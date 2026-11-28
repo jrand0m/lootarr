@@ -90,3 +90,17 @@ func TestDefaultProfileConfig(t *testing.T) {
 		t.Error("music has no default-profile setting")
 	}
 }
+
+func TestProfileProviderEntryRules(t *testing.T) {
+	reg := providerRegistry(t)
+	if _, err := loadYAML(t, reg, "profileProviders:\n  x:\n    g1Receiver: true\n"); err == nil {
+		t.Fatal("an entry without type")
+	}
+	if _, err := loadYAML(t, reg, "profileProviders:\n  x:\n    type: directplayprofiles\n    queryLimit: 3\n"); err == nil {
+		t.Fatal("indexer fields do not apply to providers")
+	}
+	cfg, err := loadYAML(t, reg, "indexers:\n  t:\n    type: torznab\n    url: http://x.example\n    queryLimit: 3\n")
+	if err != nil || cfg.Instances["indexers"]["t"].Settings["queryLimit"] == nil {
+		t.Fatalf("indexers keep their fields: %v", err)
+	}
+}

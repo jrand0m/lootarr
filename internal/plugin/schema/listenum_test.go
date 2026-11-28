@@ -129,3 +129,51 @@ func TestListEnumConvert(t *testing.T) {
 		t.Errorf("default not filled: %v", vals)
 	}
 }
+
+func TestListEnumBounds(t *testing.T) {
+	ok := []func(*Field){
+		func(f *Field) { f.MaxItems = MaxItems },
+		func(f *Field) { f.MinItems, f.MaxItems = 3, 3 },
+		func(f *Field) { f.MinItems, f.MaxItems = 3, 0 },
+		func(f *Field) { f.Options[1].Group = strings.Repeat("g", 40) },
+	}
+	for i, m := range ok {
+		f := devicesField()
+		f.Options = append([]Option(nil), f.Options...)
+		f.Default = nil
+		m(&f)
+		if ps := Check(Schema{Fields: []Field{f}}); len(ps) != 0 {
+			t.Errorf("case %d: %v", i, ps)
+		}
+	}
+	bad := []func(*Field){
+		func(f *Field) { f.MaxItems = -1 },
+		func(f *Field) { f.MaxItems = MaxItems + 1 },
+		func(f *Field) { f.MinItems, f.MaxItems = 2, 1 },
+	}
+	for i, m := range bad {
+		f := devicesField()
+		f.Default = nil
+		m(&f)
+		if ps := Check(Schema{Fields: []Field{f}}); len(ps) == 0 {
+			t.Errorf("bad case %d accepted", i)
+		}
+	}
+	f := devicesField()
+	if got := paths(Validate(Schema{Fields: []Field{f}}, map[string]any{"devices": []any{"ps5", "xbox", "appleTv"}})); got != "" {
+		t.Errorf("exactly maxItems is fine: %s", got)
+	}
+}
+
+func TestListDefaultsStayOutOfConfigFields(t *testing.T) {
+	s := Schema{Fields: []Field{
+		{Key: "a", Type: abi.TypeListString, Label: "A", Default: []any{"x"}},
+		{Key: "b", Type: abi.TypeListInt, Label: "B", Default: []any{1.0}},
+		{Key: "c", Type: abi.TypeMap, Label: "C", Default: map[string]any{"k": "v"}},
+		{Key: "d", Type: abi.TypeString, Label: "D", Default: "s"},
+	}}
+	pf := PluginFields(s)
+	if pf[0].Default != nil || pf[1].Default != nil || pf[2].Default != nil || pf[3].Default != "s" {
+		t.Fatalf("%+v", pf)
+	}
+}

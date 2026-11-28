@@ -92,7 +92,7 @@ func ownerShape(o profiles.ObjectInfo) string {
 
 // formatShape is a format's conditions with values sorted, in a stable order.
 func formatShape(d decide.FormatDoc) string {
-	conds := make([]string, 0, len(d.Conditions))
+	var conds []string
 	for _, c := range d.Conditions {
 		c.Values = slices.Clone(c.Values)
 		sort.Strings(c.Values)

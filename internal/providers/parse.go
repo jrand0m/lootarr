@@ -219,14 +219,10 @@ func (p *parser) valueCondition(path string, c abi.ConditionDecl) {
 	}
 }
 
-func (p *parser) quality(path, id string) bool {
-	for _, q := range p.host.Qualities {
-		if q.ID == id {
-			return true
-		}
+func (p *parser) quality(path, id string) {
+	if !slices.ContainsFunc(p.host.Qualities, func(q abi.HostQuality) bool { return q.ID == id }) {
+		p.add(path, "unknown quality %q", id)
 	}
-	p.add(path, "unknown quality %q", id)
-	return false
 }
 
 func (p *parser) profileDocs(decls []abi.ProfileDecl, local map[string]string) []decide.ProfileDoc {

@@ -287,7 +287,7 @@ func (s *Service) stageUpsert(st *staged, module string, op ProviderOp) error {
 		return err
 	}
 	exists := st.exists(op.Type, op.Key)
-	if op.Type == TypeFormat && op.Format != nil {
+	if op.Format != nil {
 		d := *op.Format
 		d.Key = op.Key
 		st.formats, st.names[op.Key] = upsert(st.formats, d, formatKey), d.Name

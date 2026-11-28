@@ -113,12 +113,7 @@ func Generate(cat catalogue.Catalogue, tiers []catalogue.Tier, groups []Group, h
 	return d, nil
 }
 
-func capList[T any](l []T, n int) []T {
-	if len(l) > n {
-		return l[:n]
-	}
-	return l
-}
+func capList[T any](l []T, n int) []T { return l[:min(len(l), n)] }
 
 func plural(n int, word string) string {
 	if n == 1 {

@@ -21,9 +21,10 @@ import (
 // fakeProvider declares, per tier in the "sizes" setting, one profile scoring
 // one "sound" format; "fail" and "garbage" settings misbehave.
 type fakeProvider struct {
-	mu    sync.Mutex
-	calls int
-	extra string // a codec added to the format, to simulate a data update
+	mu          sync.Mutex
+	calls       int
+	extra       string // a codec added to the format, to simulate a data update ("renamed" renames the profiles)
+	badDescribe bool
 }
 
 var fakeSchema = abi.Schema{Fields: []abi.Field{
@@ -34,6 +35,9 @@ var fakeSchema = abi.Schema{Fields: []abi.Field{
 }}
 
 func (f *fakeProvider) Describe(context.Context) (abi.Describe, error) {
+	if f.badDescribe {
+		return abi.Describe{DataVersion: "d1", Onboarding: &abi.Onboarding{Title: "Set up", Steps: []abi.OnboardingStep{{Title: "S", Fields: []string{"ghost"}}}}}, nil
+	}
 	return abi.Describe{DataVersion: "d1", Onboarding: &abi.Onboarding{Title: "Set up", Steps: []abi.OnboardingStep{{Title: "Sizes", Fields: []string{"sizes"}}}}}, nil
 }
 
@@ -49,12 +53,14 @@ func (f *fakeProvider) Generate(_ context.Context, r abi.GenerateRequest) (json.
 		return nil, &abi.Error{Class: abi.ClassConfig, Message: "sizes: choose at least one size for Group 2"}
 	case "configerr":
 		return nil, &abi.Error{Class: abi.ClassConfig, Message: "something else"}
+	case "unknownfield":
+		return nil, &abi.Error{Class: abi.ClassConfig, Message: "nope: not a setting"}
 	case "garbage":
 		return json.RawMessage(`{"formats":[{"key":"x","name":"X","conditions":[{"kind":"subtitle","values":["pgs"]}]}],"profiles":[]}`), nil
 	}
 	name, _ := r.Settings["group"].(string)
 	audio := []string{"dts", "truehd"}
-	if extra != "" {
+	if extra != "" && extra != "renamed" {
 		audio = append(audio, extra)
 	}
 	d := abi.Declaration{Formats: []abi.FormatDecl{{Key: "nosound", Name: "Won't play on " + name + ": sound",
@@ -62,7 +68,11 @@ func (f *fakeProvider) Generate(_ context.Context, r abi.GenerateRequest) (json.
 	sizes, _ := r.Settings["sizes"].([]any)
 	for _, sz := range sizes {
 		s := sz.(string)
-		d.Profiles = append(d.Profiles, abi.ProfileDecl{Key: s, Name: s + " · " + name, Kinds: []string{"tv", "movie"},
+		pname := s + " · " + name
+		if extra == "renamed" {
+			pname += " 2"
+		}
+		d.Profiles = append(d.Profiles, abi.ProfileDecl{Key: s, Name: pname, Kinds: []string{"tv", "movie"},
 			Groups: []abi.GroupDecl{{Name: "1080p", Qualities: []string{"webdl-1080p"}}}, Cutoff: "1080p", Upgrades: true,
 			Scores: []abi.ScoreDecl{{Format: "nosound", Reject: true}}})
 	}

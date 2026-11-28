@@ -30,7 +30,7 @@ func (c *Config) ProfileProvider(module string) (ProfileProvider, bool) {
 	if c == nil {
 		return ProfileProvider{}, false
 	}
-	keys := make([]string, 0, len(c.ProfileProviders))
+	var keys []string
 	for k := range c.ProfileProviders {
 		keys = append(keys, string(k))
 	}

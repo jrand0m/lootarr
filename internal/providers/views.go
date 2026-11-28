@@ -75,9 +75,6 @@ func (s *Service) List(ctx context.Context) ([]View, error) {
 }
 
 func pendingOf(row store.ProviderRow) *Plan {
-	if len(row.Pending) == 0 {
-		return nil
-	}
 	var p Plan
 	if json.Unmarshal(row.Pending, &p) != nil {
 		return nil

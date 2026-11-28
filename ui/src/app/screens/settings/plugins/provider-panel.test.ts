@@ -18,6 +18,11 @@ describe('provider plan', () => {
     expect(g.map((x) => [x.type, x.ops.length])).toEqual([['Quality profiles', 1], ['Custom formats', 1]]);
     expect(planGroups(undefined)[0].ops).toEqual([]);
     expect(planOp(entry('update'))?.fields).toEqual([]);
+    expect(planOp(entry('update', 'profile', { changes: [{ path: 'a', before: undefined, after: 'x' }] }))?.fields).toEqual([{ path: 'a', before: null, after: 'x' }]);
+    expect(planOp(entry('retireKeep', 'profile', { usedBy: 1 }))?.reason).toContain('used by 1 item:');
+    const g2 = planGroups({ planId: 'p', entries: [entry('create', 'profile', { name: 'P' }), entry('retire', 'format', { name: 'F' })] });
+    expect(g2[0].ops.map((o) => o.name)).toEqual(['P']);
+    expect(g2[1].ops.map((o) => o.name)).toEqual(['F']);
   });
 });
 

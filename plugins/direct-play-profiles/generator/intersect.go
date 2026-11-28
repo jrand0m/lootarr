@@ -79,15 +79,13 @@ func Intersect(devices []catalogue.Device, receiver bool) Playable {
 }
 
 func (p *Playable) limits() {
-	minRes, minFPS := 0, 0
-	for i, d := range p.Devices {
-		res, fps := d.Rows[catalogue.DimResolution].Value, d.Rows[catalogue.DimFramerate].Value
-		if i == 0 || res < minRes {
-			minRes = res
-		}
-		if i == 0 || fps < minFPS {
-			minFPS = fps
-		}
+	if len(p.Devices) == 0 {
+		return
+	}
+	minRes, minFPS := p.Devices[0].Rows[catalogue.DimResolution].Value, p.Devices[0].Rows[catalogue.DimFramerate].Value
+	for _, d := range p.Devices[1:] {
+		minRes = min(minRes, d.Rows[catalogue.DimResolution].Value)
+		minFPS = min(minFPS, d.Rows[catalogue.DimFramerate].Value)
 	}
 	p.MaxRes, p.MaxFPS = minRes, minFPS
 	for _, d := range p.Devices {
@@ -175,7 +173,7 @@ func (p Playable) warnings() []abi.Warning {
 		return []abi.Warning{{Code: abi.WarnEmptyIntersection,
 			Text: fmt.Sprintf("These devices have nothing in common to play: put %s in separate groups.", p.labels(ids))}}
 	}
-	if len(p.ResLimit) == 1 && len(p.Devices) > 1 {
+	if len(p.ResLimit) == 1 { // set only when some devices go higher
 		out = append(out, abi.Warning{Code: abi.WarnLimitingDevice,
 			Text: fmt.Sprintf("%s limits this group to %dp; a separate group lets the others get more.", p.label(p.ResLimit[0]), p.MaxRes)})
 	}
