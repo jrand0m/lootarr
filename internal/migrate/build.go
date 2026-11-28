@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // BuildPlan decides one outcome per source object without writing anything.

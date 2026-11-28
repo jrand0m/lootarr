@@ -6,7 +6,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // defaultsHeader opens the commented default configuration file.

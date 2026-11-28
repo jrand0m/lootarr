@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // call sends a request in an authenticated session. A 403 means the session

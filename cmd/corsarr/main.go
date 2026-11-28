@@ -24,10 +24,10 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/plugin"
 
-	_ "github.com/jrand0m/corsarr/internal/plugins" // registers every built-in plugin
+	_ "github.com/jrand0m/lootarr/internal/plugins" // registers every built-in plugin
 )
 
 var version = "dev"

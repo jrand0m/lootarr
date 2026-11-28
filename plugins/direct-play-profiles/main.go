@@ -17,9 +17,9 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/generator"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/plugins/direct-play-profiles/generator"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
 )
 
 //go:embed manifest.json

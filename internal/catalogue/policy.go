@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/wasm"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/wasm"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // State is what an index entry means for this installation.
@@ -212,7 +212,7 @@ func Offers(ix Index, installed map[string]Installed, corsarr string) []Offer {
 // DefaultURL is the index of the release a build comes from; a build without
 // a release version reads the latest release's index.
 func DefaultURL(buildVersion string) string {
-	const repo = "https://github.com/jrand0m/corsarr/releases/"
+	const repo = "https://github.com/jrand0m/lootarr/releases/"
 	if releaseRe.MatchString(buildVersion) {
 		return repo + "download/" + buildVersion + "/plugins-index.json"
 	}

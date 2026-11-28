@@ -22,7 +22,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // App is a source application type.

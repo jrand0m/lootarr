@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/movies"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // RadarrVersion is the API version the Radarr shim reports.

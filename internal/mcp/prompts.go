@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Prompt is a ready-made request a person can pick in their assistant; the

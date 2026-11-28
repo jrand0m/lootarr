@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plaintext"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plaintext"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Limits on the non-object parts of a declaration.

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // SessionCookie is the session cookie name.

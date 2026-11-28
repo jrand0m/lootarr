@@ -3,7 +3,7 @@ package decide
 import (
 	"math"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Desirability weights: points lost per quality step from the cutoff, the

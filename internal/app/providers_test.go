@@ -7,20 +7,20 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/events"
-	"github.com/jrand0m/corsarr/internal/health"
-	"github.com/jrand0m/corsarr/internal/scheduler"
-	"github.com/jrand0m/corsarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/events"
+	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/testkit"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/modules"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/profiles"
-	"github.com/jrand0m/corsarr/internal/providers"
-	"github.com/jrand0m/corsarr/internal/wasm"
-	"github.com/jrand0m/corsarr/internal/wasm/wasmtest"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/modules"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/profiles"
+	"github.com/jrand0m/lootarr/internal/providers"
+	"github.com/jrand0m/lootarr/internal/wasm"
+	"github.com/jrand0m/lootarr/internal/wasm/wasmtest"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 func TestProviderModulesOpenAnInstalledModule(t *testing.T) {

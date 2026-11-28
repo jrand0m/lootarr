@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // DegradeJob is the scheduled job that keeps the cache under its cap.

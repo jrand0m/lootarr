@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Handler answers one operation: req is the request JSON, the result is

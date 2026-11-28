@@ -5,8 +5,8 @@
 package downloader
 
 import (
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
 )
 
 // Downloader is the core every download-client module implements.

@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Mount registers the migration endpoints.

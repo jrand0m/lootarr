@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Classes for sites that need the owner to act on a session.

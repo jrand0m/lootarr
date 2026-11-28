@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/profiles"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/profiles"
 )
 
 func TestDetachThenReattach(t *testing.T) {

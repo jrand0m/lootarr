@@ -5,10 +5,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/movies"
-	"github.com/jrand0m/corsarr/internal/music"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/music"
 )
 
 // Pure mappings from source concepts onto corsarr's model.

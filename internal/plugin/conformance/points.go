@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // T is the part of testing.T the checks use, so the suite also runs outside

@@ -3,8 +3,8 @@ package musicauto
 import (
 	"context"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // refs are the music item references of an event, by level.

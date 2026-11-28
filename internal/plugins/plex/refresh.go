@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 type section struct {

@@ -6,14 +6,14 @@ import (
 	"errors"
 	"io"
 
-	"github.com/jrand0m/corsarr/internal/catalogue"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/modules"
-	"github.com/jrand0m/corsarr/internal/movies"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/providers"
-	"github.com/jrand0m/corsarr/internal/tv"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/catalogue"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/modules"
+	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/providers"
+	"github.com/jrand0m/lootarr/internal/tv"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // providerModules adapts the module store and the plugin registry to the

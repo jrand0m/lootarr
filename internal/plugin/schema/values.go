@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Validate checks saved values against the schema: unknown keys, missing

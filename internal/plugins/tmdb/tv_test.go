@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // tvFake serves a two-season series recorded in the shape of the public

@@ -5,7 +5,7 @@ package plugintest
 import (
 	"encoding/json"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Describe calls the module's describe operation.

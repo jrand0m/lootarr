@@ -3,8 +3,8 @@ package music
 import (
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 func medium(pos int, format string, titles ...string) plugin.MediumRecord {

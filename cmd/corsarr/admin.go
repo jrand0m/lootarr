@@ -9,8 +9,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // stdin is where reset-password reads the new password; tests replace it.

@@ -11,9 +11,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
-	"github.com/jrand0m/corsarr/sdk/go/plugin/downloader"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/sdk/go/plugin/downloader"
 )
 
 // manifest is plugin.json.

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/internal/profiles"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/profiles"
 )
 
 // Adoption match reasons.

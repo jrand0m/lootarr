@@ -3,7 +3,7 @@ package music
 import (
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // videoFormats are medium formats that hold pictures rather than an audio

@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/jrand0m/corsarr/plugins/transmission/client"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/plugins/transmission/client"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
 )
 
 // module is the Transmission download client: the downloader core and every

@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // host is corsarr's host model, kept current by a core test.

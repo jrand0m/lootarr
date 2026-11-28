@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // call sends a request to a host function and decodes its result.

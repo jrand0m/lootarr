@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/rootfolders"
+	"github.com/jrand0m/lootarr/internal/rootfolders"
 )
 
 // CheckState is the outcome of a quick source check.

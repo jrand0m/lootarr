@@ -21,16 +21,16 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/indexers"
-	"github.com/jrand0m/corsarr/internal/movies"
-	"github.com/jrand0m/corsarr/internal/musicauto"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/store"
-	"github.com/jrand0m/corsarr/internal/tv"
-	"github.com/jrand0m/corsarr/internal/tvauto"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/indexers"
+	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/musicauto"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/tvauto"
 )
 
 // TV is the tv module surface the Sonarr shim uses (tv.Service).

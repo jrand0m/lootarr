@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/jrand0m/corsarr/plugins/rtorrent/client"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/plugins/rtorrent/client"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
 )
 
 // maxPathMaps bounds the path mapping of the settings form.

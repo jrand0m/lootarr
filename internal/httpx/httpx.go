@@ -19,9 +19,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/health"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // Reporter receives per-integration results (health.Registry implements it).

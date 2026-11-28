@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Call outcomes recorded in History.

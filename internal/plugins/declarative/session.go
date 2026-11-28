@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/jrand0m/corsarr/internal/definition"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/definition"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // session holds the cookies an instance sends to its own site: the pasted

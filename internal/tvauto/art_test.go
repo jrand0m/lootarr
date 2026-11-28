@@ -3,8 +3,8 @@ package tvauto
 import (
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/tv"
 )
 
 func TestWantedEntriesLinkPostersThroughTheCache(t *testing.T) {

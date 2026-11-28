@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/health"
 )
 
 // challengePage is an interstitial written for this test.

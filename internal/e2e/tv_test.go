@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 // The TV pipeline: add a series with search → season pack search by tvdb id

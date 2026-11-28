@@ -3,7 +3,7 @@ package plugin
 import (
 	"encoding/binary"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Manifest is plugin.json; build Settings with the schema builder below.

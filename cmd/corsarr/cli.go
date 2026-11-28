@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/config"
 )
 
 func (c cli) validate() int {

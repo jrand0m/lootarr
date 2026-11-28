@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/naming"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/naming"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // Repo is the movie persistence (store.Movies implements it).

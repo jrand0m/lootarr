@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/profiles"
+	"github.com/jrand0m/lootarr/internal/profiles"
 )
 
 // Plan actions.

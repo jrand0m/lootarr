@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // keyed serves the endpoint with a scope chosen by the X-Test-Key header.

@@ -4,14 +4,14 @@
 package plugins
 
 import (
-	_ "github.com/jrand0m/corsarr/internal/plugins/declarative" // bundled tracker definitions
-	_ "github.com/jrand0m/corsarr/internal/plugins/mechanicalwavescloud"
-	_ "github.com/jrand0m/corsarr/internal/plugins/musicbrainz"
-	_ "github.com/jrand0m/corsarr/internal/plugins/notify"
-	_ "github.com/jrand0m/corsarr/internal/plugins/plex"
-	_ "github.com/jrand0m/corsarr/internal/plugins/qbittorrent"
-	_ "github.com/jrand0m/corsarr/internal/plugins/sabnzbd"
-	_ "github.com/jrand0m/corsarr/internal/plugins/tmdb"
-	_ "github.com/jrand0m/corsarr/internal/plugins/torznab"
-	_ "github.com/jrand0m/corsarr/internal/plugins/trubadurcamp"
+	_ "github.com/jrand0m/lootarr/internal/plugins/declarative" // bundled tracker definitions
+	_ "github.com/jrand0m/lootarr/internal/plugins/mechanicalwavescloud"
+	_ "github.com/jrand0m/lootarr/internal/plugins/musicbrainz"
+	_ "github.com/jrand0m/lootarr/internal/plugins/notify"
+	_ "github.com/jrand0m/lootarr/internal/plugins/plex"
+	_ "github.com/jrand0m/lootarr/internal/plugins/qbittorrent"
+	_ "github.com/jrand0m/lootarr/internal/plugins/sabnzbd"
+	_ "github.com/jrand0m/lootarr/internal/plugins/tmdb"
+	_ "github.com/jrand0m/lootarr/internal/plugins/torznab"
+	_ "github.com/jrand0m/lootarr/internal/plugins/trubadurcamp"
 )

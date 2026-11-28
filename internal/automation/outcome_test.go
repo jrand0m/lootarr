@@ -3,7 +3,7 @@ package automation
 import (
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func decided(id string, accepted bool, key string) Decided {

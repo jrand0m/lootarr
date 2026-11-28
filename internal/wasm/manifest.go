@@ -9,9 +9,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/plaintext"
-	"github.com/jrand0m/corsarr/internal/plugin/schema"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/plaintext"
+	"github.com/jrand0m/lootarr/internal/plugin/schema"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 var (

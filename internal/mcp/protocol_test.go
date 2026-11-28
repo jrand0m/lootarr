@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func TestInitializeNegotiatesAndAnnouncesCapabilities(t *testing.T) {

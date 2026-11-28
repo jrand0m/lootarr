@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/httpx"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/wasm/wasmtest"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/httpx"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/wasm/wasmtest"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 func TestLinkChecks(t *testing.T) {

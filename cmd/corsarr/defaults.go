@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // defaults prints every setting with its default and explanation; it needs

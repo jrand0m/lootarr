@@ -11,8 +11,8 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // testEvent is what Test delivers: a harmless, clearly marked event.

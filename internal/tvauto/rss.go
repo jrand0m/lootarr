@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/parse"
-	"github.com/jrand0m/corsarr/internal/tv"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/parse"
+	"github.com/jrand0m/lootarr/internal/tv"
 )
 
 // SyncRSS reads every indexer's TV feed from its cursor, matches releases

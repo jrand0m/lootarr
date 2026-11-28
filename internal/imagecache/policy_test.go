@@ -3,7 +3,7 @@ package imagecache
 import (
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 func TestBuckets(t *testing.T) {

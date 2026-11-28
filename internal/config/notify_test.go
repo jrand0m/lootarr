@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 func TestNotifierInstancesCarryEventToggles(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 func pendingCount(t *testing.T, e *env) int {

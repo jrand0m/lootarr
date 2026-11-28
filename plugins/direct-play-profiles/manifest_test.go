@@ -7,11 +7,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/catalogue"
-	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/gen"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
-	"github.com/jrand0m/corsarr/sdk/go/plugintest"
+	"github.com/jrand0m/lootarr/plugins/direct-play-profiles/catalogue"
+	"github.com/jrand0m/lootarr/plugins/direct-play-profiles/gen"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/sdk/go/plugintest"
 )
 
 // manifest.json is generated from the data: it must be up to date.

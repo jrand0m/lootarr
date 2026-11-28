@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // The read-only shims dashboards use: Lidarr (music) and Prowlarr (indexers).

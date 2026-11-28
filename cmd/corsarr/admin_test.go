@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/api"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 func withStdin(t *testing.T, s string) {

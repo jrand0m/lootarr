@@ -3,8 +3,8 @@ package main
 import (
 	"errors"
 
-	"github.com/jrand0m/corsarr/plugins/transmission/client"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/plugins/transmission/client"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // classify gives a client error the class corsarr acts on. A failure the host

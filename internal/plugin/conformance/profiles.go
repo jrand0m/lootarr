@@ -3,10 +3,10 @@ package conformance
 import (
 	"bytes"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/plugin/schema"
-	"github.com/jrand0m/corsarr/internal/providers"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin/schema"
+	"github.com/jrand0m/lootarr/internal/providers"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Profiles checks a profile provider: describe is well formed and names

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func TestPutReplacesAndRemoveDrops(t *testing.T) {

@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/naming"
-	"github.com/jrand0m/corsarr/internal/rootfolders"
-	"github.com/jrand0m/corsarr/internal/rules"
-	"github.com/jrand0m/corsarr/internal/store"
-	"github.com/jrand0m/corsarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/naming"
+	"github.com/jrand0m/lootarr/internal/rootfolders"
+	"github.com/jrand0m/lootarr/internal/rules"
+	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 var ctx = context.Background()

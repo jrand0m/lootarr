@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/charset"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/charset"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // modeNames maps corsarr search modes to definition mode names.

@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/health"
-	"github.com/jrand0m/corsarr/internal/httpx"
-	"github.com/jrand0m/corsarr/internal/instances"
-	"github.com/jrand0m/corsarr/internal/migrate"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/httpx"
+	"github.com/jrand0m/lootarr/internal/instances"
+	"github.com/jrand0m/lootarr/internal/migrate"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // migrateFlags are the flags of `corsarr migrate plan|run`.

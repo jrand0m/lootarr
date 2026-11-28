@@ -1,4 +1,4 @@
-module github.com/jrand0m/corsarr
+module github.com/jrand0m/lootarr
 
 go 1.27.4
 

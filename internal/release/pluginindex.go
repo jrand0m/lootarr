@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/catalogue"
-	"github.com/jrand0m/corsarr/internal/wasm"
+	"github.com/jrand0m/lootarr/internal/catalogue"
+	"github.com/jrand0m/lootarr/internal/wasm"
 )
 
 // The plugin index: plugins-index.json lists the plugin modules a release

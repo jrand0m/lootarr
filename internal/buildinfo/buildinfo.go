@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Stamped at link time: -X github.com/jrand0m/corsarr/internal/buildinfo.commit=…
+// Stamped at link time: -X github.com/jrand0m/lootarr/internal/buildinfo.commit=…
 var (
 	commit string
 	tag    string

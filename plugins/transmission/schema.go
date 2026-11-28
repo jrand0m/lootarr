@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/jrand0m/corsarr/plugins/transmission/client"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/plugins/transmission/client"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
 )
 
 // maxMapEntries bounds the category and path maps of the settings form.

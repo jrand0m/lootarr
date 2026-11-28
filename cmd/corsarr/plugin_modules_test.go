@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/wasm/wasmtest"
-	"github.com/jrand0m/corsarr/plugins/rtorrent/fakexmlrpc"
-	"github.com/jrand0m/corsarr/plugins/transmission/fakerpc"
+	"github.com/jrand0m/lootarr/internal/wasm/wasmtest"
+	"github.com/jrand0m/lootarr/plugins/rtorrent/fakexmlrpc"
+	"github.com/jrand0m/lootarr/plugins/transmission/fakerpc"
 )
 
 // fixture is one recorded server a module's conformance run talks to.

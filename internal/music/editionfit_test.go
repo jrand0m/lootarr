@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/audiotag"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/audiotag"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // edition is one CD whose tracks are "Song 1".."Song N" of the given lengths.

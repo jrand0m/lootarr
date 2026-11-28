@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/automation"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func TestSearchLibraryPagesAcrossKinds(t *testing.T) {

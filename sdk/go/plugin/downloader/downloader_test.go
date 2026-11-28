@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin/downloader"
-	"github.com/jrand0m/corsarr/sdk/go/plugintest"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin/downloader"
+	"github.com/jrand0m/lootarr/sdk/go/plugintest"
 )
 
 // core implements only Downloader and records what each operation received.

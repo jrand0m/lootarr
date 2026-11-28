@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // Env is a fixed-clock plugin.Env around a test HTTP client.

@@ -20,8 +20,8 @@ import (
 
 	"github.com/tetratelabs/wazero"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Limits are resource caps. Host limits are ceilings; a module's requested

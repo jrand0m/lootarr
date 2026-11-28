@@ -16,7 +16,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Role says how an image is used, which decides its stored width.

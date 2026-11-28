@@ -3,7 +3,7 @@ package decide
 import (
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func withFormats(t *testing.T, cutoffScore int) QualityProfile {

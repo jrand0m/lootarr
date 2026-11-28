@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // ProtocolVersions are the MCP revisions this server speaks, newest first.

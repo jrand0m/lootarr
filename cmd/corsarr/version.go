@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/jrand0m/corsarr/internal/buildinfo"
+	"github.com/jrand0m/lootarr/internal/buildinfo"
 )
 
 func init() { commandFlags["json"] = true }

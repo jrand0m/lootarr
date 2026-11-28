@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // Placeholders stand for parts of a key the owner chooses.

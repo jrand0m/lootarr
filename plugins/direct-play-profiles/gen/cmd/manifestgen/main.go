@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/gen"
+	"github.com/jrand0m/lootarr/plugins/direct-play-profiles/gen"
 )
 
 func main() {

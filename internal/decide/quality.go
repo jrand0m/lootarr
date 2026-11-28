@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/parse"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/parse"
 )
 
 // QualityID is the stable key of a rung on the video ladder ("webdl-1080p").

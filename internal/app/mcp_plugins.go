@@ -3,10 +3,10 @@ package app
 import (
 	"context"
 
-	"github.com/jrand0m/corsarr/internal/catalogue"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/mcp"
-	"github.com/jrand0m/corsarr/internal/modules"
+	"github.com/jrand0m/lootarr/internal/catalogue"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/mcp"
+	"github.com/jrand0m/lootarr/internal/modules"
 )
 
 // mcpPlugins answers list_plugins from the registry, the module store, the

@@ -1,6 +1,6 @@
 package decide
 
-import "github.com/jrand0m/corsarr/internal/domain"
+import "github.com/jrand0m/lootarr/internal/domain"
 
 // Health names how well a torrent is seeded.
 type Health string

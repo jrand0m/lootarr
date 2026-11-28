@@ -3,7 +3,7 @@ package migrate
 import (
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // SourceInfo describes one connected source; it never carries the key.

@@ -9,9 +9,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jrand0m/corsarr/internal/definition"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/definition"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // Delivery is the manifest delivery form of definition plugins.

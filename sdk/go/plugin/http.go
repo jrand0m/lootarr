@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/url"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Request is one outbound HTTP request; Response its answer.

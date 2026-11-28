@@ -1,8 +1,8 @@
 package app
 
 import (
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/mcp"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/mcp"
 )
 
 // newMCP wires the assistant endpoint onto the same services the native API

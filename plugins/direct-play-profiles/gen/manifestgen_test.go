@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/catalogue"
+	"github.com/jrand0m/lootarr/plugins/direct-play-profiles/catalogue"
 )
 
 func TestBuildFromTheShippedData(t *testing.T) {

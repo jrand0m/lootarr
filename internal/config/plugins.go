@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // Plugins is the plugins section: where plugin modules live and the resource

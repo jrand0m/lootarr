@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Module change actions (the plugin admin's History actions).

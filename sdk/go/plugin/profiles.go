@@ -1,6 +1,6 @@
 package plugin
 
-import "github.com/jrand0m/corsarr/sdk/go/abi"
+import "github.com/jrand0m/lootarr/sdk/go/abi"
 
 // ProfileProvider is what a profile-provider module implements: Describe
 // answers once per call with the data version and onboarding steps,

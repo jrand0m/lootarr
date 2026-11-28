@@ -1,8 +1,8 @@
 package migrate
 
 import (
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // ── artists ──────────────────────────────────────────────────────────────────

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/jrand0m/corsarr/internal/charset"
+	"github.com/jrand0m/lootarr/internal/charset"
 )
 
 // cleanXML turns an indexer's answer into text the XML decoder accepts: it

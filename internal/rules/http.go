@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/jrand0m/corsarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/api"
 )
 
 // Mount registers GET /api/v1/rules/actions and POST /api/v1/rules/actions/{id}/undo.

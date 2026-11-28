@@ -7,10 +7,10 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/jrand0m/corsarr/internal/buildinfo"
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/buildinfo"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/scheduler"
 )
 
 // health is liveness + readiness, unauthenticated.

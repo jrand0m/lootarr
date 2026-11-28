@@ -3,8 +3,8 @@
 package main
 
 import (
-	"github.com/jrand0m/corsarr/sdk/go/abi"
-	"github.com/jrand0m/corsarr/sdk/go/plugin"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugin"
 )
 
 var manifest = plugin.Manifest{ID: "testprofiles", Name: "Test profiles", Version: "0.0.1", Kind: abi.KindProfiles,

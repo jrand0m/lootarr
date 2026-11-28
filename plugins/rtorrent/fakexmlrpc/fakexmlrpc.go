@@ -13,7 +13,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/jrand0m/corsarr/plugins/rtorrent/client"
+	"github.com/jrand0m/lootarr/plugins/rtorrent/client"
 )
 
 // Profile is the method set of one rTorrent build as recorded.

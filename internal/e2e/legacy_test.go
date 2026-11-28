@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 // The compatibility API driven the way a request manager drives the

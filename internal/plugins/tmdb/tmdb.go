@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // ID is the plugin id used as `type:` in config.

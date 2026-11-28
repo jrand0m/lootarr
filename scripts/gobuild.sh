@@ -15,7 +15,7 @@ set -eu
 goos=$1 goarch=$2 out=$3
 goarm=
 case "$goarch" in armv7) goarch=arm goarm=7 ;; armv6) goarch=arm goarm=6 ;; esac
-bi=github.com/jrand0m/corsarr/internal/buildinfo
+bi=github.com/jrand0m/lootarr/internal/buildinfo
 ldflags="-s -w -buildid= -X main.version=${VERSION:-dev} -X $bi.commit=${COMMIT:-} -X $bi.tag=${TAG:-}"
 ldflags="$ldflags -X $bi.epoch=${SOURCE_DATE_EPOCH:-} -X $bi.dirty=${DIRTY:-false}"
 CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch GOARM=$goarm \

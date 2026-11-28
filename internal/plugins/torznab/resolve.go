@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // target is where a release's payload comes from; it stays inside the plugin

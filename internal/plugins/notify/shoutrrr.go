@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/shoutrrr/pkg/services"
 	"github.com/nicholas-fedor/shoutrrr/pkg/types"
 
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // ShoutrrrID is the id of the shoutrrr-backed notifier. It is compiled in by

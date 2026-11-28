@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // hostRules are a module's declared HTTP hosts.

@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jrand0m/corsarr/plugins/direct-play-profiles/catalogue"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/plugins/direct-play-profiles/catalogue"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // MaxGroups is how many device groups the settings offer.

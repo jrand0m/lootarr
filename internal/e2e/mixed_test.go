@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/testkit"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 // One running stack serves both kinds: a movie and a show share the

@@ -22,7 +22,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/release"
+	"github.com/jrand0m/lootarr/internal/release"
 )
 
 func main() {

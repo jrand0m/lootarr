@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // APIVersion is the extension-point API version built-ins are compiled against.

@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/plugin/conformance"
-	"github.com/jrand0m/corsarr/internal/plugins/sourcekit"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin/conformance"
+	"github.com/jrand0m/lootarr/internal/plugins/sourcekit"
 )
 
 func TestManifestAndSettings(t *testing.T) {

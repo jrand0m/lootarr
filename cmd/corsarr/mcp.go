@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // mcpStdio serves MCP on stdin/stdout for a local agent. With the data dir

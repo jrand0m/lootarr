@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // kindOf validates a library kind argument.

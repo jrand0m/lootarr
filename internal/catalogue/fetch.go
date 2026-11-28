@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/modules"
+	"github.com/jrand0m/lootarr/internal/modules"
 )
 
 // Doer sends HTTP requests (the shared outbound client).

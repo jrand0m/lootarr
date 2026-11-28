@@ -32,7 +32,7 @@ type fnScore struct {
 func main() {
 	profile := flag.String("profile", "coverage.out", "coverage profile")
 	maxScore := flag.Float64("max", 10, "fail threshold")
-	module := flag.String("module", "github.com/jrand0m/corsarr/", "module prefix to strip")
+	module := flag.String("module", "github.com/jrand0m/lootarr/", "module prefix to strip")
 	flag.Parse()
 
 	blocks, err := readProfile(*profile, *module)

@@ -13,11 +13,11 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/domain"
-	"github.com/jrand0m/corsarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 
-	_ "github.com/jrand0m/corsarr/internal/plugins" // registers the plugins the snippet names
+	_ "github.com/jrand0m/lootarr/internal/plugins" // registers the plugins the snippet names
 )
 
 func TestParseEndpointValidatesAtTheBoundary(t *testing.T) {

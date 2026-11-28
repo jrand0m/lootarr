@@ -10,12 +10,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/config"
-	"github.com/jrand0m/corsarr/internal/plugin"
-	"github.com/jrand0m/corsarr/internal/plugin/schema"
-	"github.com/jrand0m/corsarr/internal/profiles"
-	"github.com/jrand0m/corsarr/internal/store"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugin/schema"
+	"github.com/jrand0m/lootarr/internal/profiles"
+	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // Module is an installed profile-provider module as the service sees it.

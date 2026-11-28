@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // maxTimer caps one timer wait so clock jumps (suspend, NTP) self-correct.

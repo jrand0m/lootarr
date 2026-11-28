@@ -11,8 +11,8 @@ import (
 	"encoding/json"
 	"slices"
 
-	"github.com/jrand0m/corsarr/internal/decide"
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // ModelVersion is the version of the host model's shape.

@@ -9,7 +9,7 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/jrand0m/corsarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/api"
 )
 
 // Mount registers the image route and the cache status and clear endpoints.

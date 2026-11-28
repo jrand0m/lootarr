@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jrand0m/corsarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 type fakeMeta struct{ bytes, evictable int64 }

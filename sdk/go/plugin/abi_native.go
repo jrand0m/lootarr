@@ -9,7 +9,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/jrand0m/corsarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
 // HostFunc answers a host-function call natively: name is the host function
