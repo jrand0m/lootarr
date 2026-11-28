@@ -46,8 +46,11 @@ type Deps struct {
 	Naming      func() naming.Scheme                // movie folder and file naming; nil = built-in
 	Modes       domain.Modes                        // media-kind modes; nil = all active
 	Art         domain.ArtLink                      // artwork addresses in API answers; nil = unchanged
-	Now         func() time.Time
-	Log         *slog.Logger
+	// DefaultProfile is the profile key new items get when none is chosen
+	// (the built-in default when nil).
+	DefaultProfile func() string
+	Now            func() time.Time
+	Log            *slog.Logger
 }
 
 // Service is the movie module and the only writer of Movie.
@@ -139,7 +142,7 @@ func (s *Service) prepare(req AddRequest) (domain.Movie, error) {
 		return m, FieldError{"tmdbId", "a TMDB id is required"}
 	}
 	if m.ProfileKey == "" {
-		m.ProfileKey = DefaultProfileKey
+		m.ProfileKey = s.defaultProfile()
 	}
 	if _, ok := ProfileByKey(m.ProfileKey); !ok {
 		return m, FieldError{"profileKey", "unknown quality profile " + m.ProfileKey}
@@ -388,4 +391,14 @@ func (s *Service) Delete(ctx context.Context, id int64, deleteFiles bool) error 
 // SetFile links the current library file (importer → movies).
 func (s *Service) SetFile(ctx context.Context, id, fileID int64) error {
 	return s.d.Repo.SetFile(ctx, id, fileID)
+}
+
+// defaultProfile is the profile a new item gets when none is chosen.
+func (s *Service) defaultProfile() string {
+	if s.d.DefaultProfile != nil {
+		if k := s.d.DefaultProfile(); k != "" {
+			return k
+		}
+	}
+	return DefaultProfileKey
 }

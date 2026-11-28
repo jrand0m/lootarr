@@ -25,6 +25,8 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("DELETE /api/v1/qualityprofiles/{key}", s.deleteProfile)
 	m.Handle("POST /api/v1/qualityprofiles/{key}/duplicate", s.duplicateProfile)
 	m.Handle("GET /api/v1/quality/choices", choices)
+	m.Handle("GET /api/v1/preferences/default-profile", s.getDefaults)
+	m.Handle("PUT /api/v1/preferences/default-profile", s.putDefaults)
 }
 
 // writeErr maps service errors onto the API error shape.
@@ -51,6 +53,8 @@ func writeErr(w http.ResponseWriter, err error) {
 		api.WriteError(w, http.StatusConflict, "exists", err.Error(), "key")
 	case errors.Is(err, ErrManaged):
 		api.WriteError(w, http.StatusConflict, "managed", err.Error(), "")
+	case errors.Is(err, ErrDefaultLocked):
+		api.WriteError(w, http.StatusForbidden, "managed", err.Error(), "")
 	case errors.Is(err, ErrBuiltin):
 		api.WriteError(w, http.StatusConflict, "builtin", err.Error(), "")
 	default:
@@ -173,4 +177,17 @@ func (s *Service) duplicateProfile(w http.ResponseWriter, r *http.Request) {
 
 func choices(w http.ResponseWriter, _ *http.Request) {
 	api.WriteJSON(w, http.StatusOK, EditorChoices())
+}
+
+func (s *Service) getDefaults(w http.ResponseWriter, r *http.Request) {
+	api.WriteJSON(w, http.StatusOK, s.Defaults(r.Context()))
+}
+
+func (s *Service) putDefaults(w http.ResponseWriter, r *http.Request) {
+	var req DefaultRequest
+	if !api.DecodeJSON(w, r, &req) {
+		return
+	}
+	d, err := s.SetDefaults(r.Context(), req)
+	reply(w, http.StatusOK, d, err)
 }

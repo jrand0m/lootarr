@@ -153,7 +153,7 @@ func (a *App) build() {
 	a.Rules = rules.New(st.Rules(), d.Bus, nil)
 	a.Roots = rootfolders.New(rootfolders.Deps{Roots: a.roots, Repo: st.RootFolders(), Health: d.Health, Log: d.Log})
 	a.Movies = movies.New(movies.Deps{Repo: st.Movies(), Pub: d.Bus, Metadata: a.metadata, Cache: st.Metadata(), Folders: folders{a}, RootFolders: a.movieRoots,
-		Naming: a.namingOf(domain.KindMovie), Modes: modes, Art: a.art, Log: d.Log})
+		Naming: a.namingOf(domain.KindMovie), Modes: modes, Art: a.art, DefaultProfile: a.defaultProfile(domain.KindMovie), Log: d.Log})
 	a.Queue = queue.New(queue.Deps{Repo: st.Queue(), Plugins: plugins{a}, Pub: d.Bus, Jobs: d.Jobs, UIClients: d.UIClients,
 		ItemTitles: a.itemTitles, Payload: decide.PayloadPolicy{}, Modes: modes, Clients: a.downloadClients, TestClient: a.testDownloader,
 		FastPoll: d.Options.FastPoll, SlowPoll: d.Options.SlowPoll, Log: d.Log})

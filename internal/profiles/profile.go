@@ -30,14 +30,14 @@ type ProfileRow struct {
 // profiles' keys).
 var videoKinds = []domain.MediaKind{domain.KindTV, domain.KindMovie}
 
-func builtinRows(c *decide.Catalog) []ProfileRow {
+func builtinRows(c *decide.Catalog, isDefault func(domain.MediaKind, string) bool) []ProfileRow {
 	var out []ProfileRow
 	add := func(p decide.QualityProfile, kinds []domain.MediaKind) {
 		d := p.Doc()
 		d.Kinds = kinds
 		row := ProfileRow{ProfileDoc: d, Builtin: true, Origin: "builtin"}
 		for _, k := range kinds {
-			if defaultKeys[k] == d.Key {
+			if isDefault(k, d.Key) {
 				row.Default = append(row.Default, k)
 			}
 		}
@@ -60,7 +60,7 @@ func servesAny(kinds []domain.MediaKind, want domain.MediaKind) bool {
 func (s *Service) Profiles(ctx context.Context, kind domain.MediaKind) ([]ProfileRow, error) {
 	c := decide.CurrentCatalog()
 	out := []ProfileRow{}
-	for _, r := range builtinRows(c) {
+	for _, r := range builtinRows(c, s.isDefault(ctx)) {
 		if servesAny(r.Kinds, kind) {
 			out = append(out, r)
 		}
@@ -85,9 +85,24 @@ func (s *Service) customRow(ctx context.Context, p decide.QualityProfile) (Profi
 	} else if po := s.pluginOrigin(store.TableProfiles, p.Key()); po != nil {
 		row.Origin, row.Plugin = "plugin", po
 	}
+	for _, k := range defaultableKinds {
+		if p.Serves(k) && s.DefaultKey(ctx, k) == p.Key() {
+			row.Default = append(row.Default, k)
+		}
+	}
 	n, err := s.d.Repo.ProfileUse(ctx, p.Key())
 	row.Items = n
 	return row, err
+}
+
+// isDefault reports, per kind, whether a key is the kind's default profile
+// (resolved once per call).
+func (s *Service) isDefault(ctx context.Context) func(domain.MediaKind, string) bool {
+	keys := map[domain.MediaKind]string{domain.KindMusic: defaultKeys[domain.KindMusic]}
+	for _, k := range defaultableKinds {
+		keys[k] = s.DefaultKey(ctx, k)
+	}
+	return func(k domain.MediaKind, key string) bool { return keys[k] == key }
 }
 
 // Profile finds one profile; kind picks between built-ins sharing a key
@@ -97,7 +112,7 @@ func (s *Service) Profile(ctx context.Context, key string, kind domain.MediaKind
 	if p, ok := c.Custom(key); ok {
 		return s.customRow(ctx, p)
 	}
-	for _, r := range builtinRows(c) {
+	for _, r := range builtinRows(c, s.isDefault(ctx)) {
 		if r.Key == key && servesAny(r.Kinds, kind) {
 			return r, nil
 		}

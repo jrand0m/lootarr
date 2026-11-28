@@ -46,6 +46,8 @@ type Deps struct {
 	Log    *slog.Logger
 	// ModuleName names a plugin module for the managed lock (the id when nil).
 	ModuleName func(id string) string
+	// Prefs holds the owner's default-profile choice (built-in defaults when nil).
+	Prefs Prefs
 }
 
 // Errors the API maps to statuses.

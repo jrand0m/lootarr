@@ -60,8 +60,11 @@ type Deps struct {
 	Naming      func() naming.Scheme                 // series folder naming; nil = built-in
 	Modes       domain.Modes                         // media-kind modes; nil = all active
 	Art         domain.ArtLink                       // artwork addresses in API answers; nil = unchanged
-	Now         func() time.Time
-	Log         *slog.Logger
+	// DefaultProfile is the profile key new items get when none is chosen
+	// (the built-in default when nil).
+	DefaultProfile func() string
+	Now            func() time.Time
+	Log            *slog.Logger
 }
 
 // Service is the TV module and the only writer of series and episodes.
@@ -201,7 +204,7 @@ func (s *Service) prepare(req AddRequest) (domain.Series, domain.MonitorMode, er
 		return ser, "", FieldError{"seriesType", err.Error()}
 	}
 	if ser.ProfileKey == "" {
-		ser.ProfileKey = DefaultProfileKey
+		ser.ProfileKey = s.defaultProfile()
 	}
 	if _, ok := ProfileByKey(ser.ProfileKey); !ok {
 		return ser, "", FieldError{"profileKey", "unknown quality profile " + ser.ProfileKey}
@@ -335,4 +338,14 @@ func (s *Service) naming() naming.Scheme {
 		return naming.DefaultTV()
 	}
 	return s.d.Naming()
+}
+
+// defaultProfile is the profile a new item gets when none is chosen.
+func (s *Service) defaultProfile() string {
+	if s.d.DefaultProfile != nil {
+		if k := s.d.DefaultProfile(); k != "" {
+			return k
+		}
+	}
+	return DefaultProfileKey
 }
