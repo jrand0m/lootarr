@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// The module is optional and separate from corsarr: it may use the SDK but
-// never corsarr's internal packages.
+// The module is optional and separate from lootarr: it may use the SDK but
+// never lootarr's internal packages.
 func TestNoInternalImports(t *testing.T) {
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {

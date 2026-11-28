@@ -14,7 +14,7 @@ import (
 type module struct{}
 
 // cached is the client of the current settings; a module instance serves one
-// corsarr instance, so the cache only changes when the settings do. Keeping
+// lootarr instance, so the cache only changes when the settings do. Keeping
 // the client keeps its session id and what it learned about the server.
 var cached struct {
 	key string
@@ -89,7 +89,7 @@ func (module) List(categories []string) ([]abi.Snapshot, error) {
 	return out, err
 }
 
-// snapshot reports a torrent in corsarr's queue states (the client's
+// snapshot reports a torrent in lootarr's queue states (the client's
 // folding); a torrent with a local error is stalled with its reason.
 func snapshot(t client.Torrent) abi.Snapshot {
 	return abi.Snapshot{

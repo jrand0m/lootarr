@@ -7,9 +7,9 @@ import (
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
-// classify gives a client error the class corsarr acts on. A failure the host
+// classify gives a client error the class lootarr acts on. A failure the host
 // reported (a refused host, a timeout) keeps the host's class; otherwise the
-// client's kind applies, whose names match corsarr's classes.
+// client's kind applies, whose names match lootarr's classes.
 func classify(err error) error {
 	if err == nil {
 		return nil

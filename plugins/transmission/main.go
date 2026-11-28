@@ -3,7 +3,7 @@
 //
 //	just build plugins transmission
 //
-// and check it with `corsarr plugin test <file.wasm> --settings=<file.json>`.
+// and check it with `lootarr plugin test <file.wasm> --settings=<file.json>`.
 package main
 
 import (
@@ -18,9 +18,9 @@ import (
 
 // manifest is plugin.json.
 var manifest = plugin.Manifest{
-	ID: "transmission", Name: "Transmission", Version: "1.0.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
+	ID: "transmission", Name: "Transmission", Version: "1.1.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
 	Description: "Sends torrents to Transmission 3.x or 4.x over its RPC interface and follows them until they finish.",
-	Author:      "corsarr", License: "AGPL-3.0-or-later", Homepage: "https://github.com/jrand0m/corsarr",
+	Author:      "lootarr", License: "AGPL-3.0-or-later", Homepage: "https://github.com/jrand0m/lootarr",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"$setting:" + client.KeyURL}},
 		Secrets: []string{client.KeyPassword}},
 	Settings: settingsSchema(),

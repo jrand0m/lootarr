@@ -7,7 +7,7 @@ import (
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
-// classify gives a client error the class corsarr acts on. A failure the host
+// classify gives a client error the class lootarr acts on. A failure the host
 // reported (a refused host, a timeout) keeps the host's class; otherwise the
 // client's class applies, and a missing torrent or an operation the server
 // cannot do become not_found and unsupported.

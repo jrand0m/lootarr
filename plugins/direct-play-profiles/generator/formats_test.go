@@ -92,7 +92,7 @@ func TestFormatsWithReceiverAndDV(t *testing.T) {
 func TestFormatsSDRAndUnknownHostValues(t *testing.T) {
 	sdr := dev("old", 1080, map[string]string{"video/h264": sup, "video/h264-10bit": sup, "audio/aac": sup})
 	h := host(t)
-	h.Conditions["codec"] = append(h.Conditions["codec"], "h266") // a newer corsarr
+	h.Conditions["codec"] = append(h.Conditions["codec"], "h266") // a newer lootarr
 	f := byKey(Formats(1, "Old", Intersect([]catalogue.Device{sdr}, false), h))
 	if _, has := f["g1hdr"]; has {
 		t.Error("no HDR bonus without HDR")

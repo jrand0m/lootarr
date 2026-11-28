@@ -5,7 +5,7 @@
 //
 //	just build plugins direct-play-profiles
 //
-// and check it with `corsarr plugin test <file.wasm>`. After editing
+// and check it with `lootarr plugin test <file.wasm>`. After editing
 // data/devices.json or data/tiers.json run go generate here to refresh
 // manifest.json.
 package main

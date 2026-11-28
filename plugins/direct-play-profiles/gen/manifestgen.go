@@ -17,14 +17,14 @@ import (
 const (
 	ID      = "directplayprofiles"
 	Name    = "Direct-play profiles"
-	Version = "1.0.0"
+	Version = "1.1.0"
 )
 
 // Build returns the manifest for the data.
 func Build(cat catalogue.Catalogue, tiers catalogue.Tiers) abi.Manifest {
 	m := abi.Manifest{ID: ID, Name: Name, Version: Version, Kind: abi.KindProfiles, ABIVersion: abi.Version,
 		Description: "Creates and maintains quality profiles that only grab files your devices play directly, in the sizes you choose.",
-		Author:      "corsarr", License: "AGPL-3.0-or-later", Homepage: "https://github.com/jrand0m/corsarr"}
+		Author:      "lootarr", License: "AGPL-3.0-or-later", Homepage: "https://github.com/jrand0m/lootarr"}
 	devices := deviceOptions(cat)
 	sizes := make([]abi.Option, 0, len(tiers.Tiers))
 	for _, t := range tiers.Tiers {

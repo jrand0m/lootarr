@@ -52,7 +52,7 @@ func Settings() []Field {
 		{Key: KeyCategoryDirs, Type: FieldMap, Label: "Download directory per category", Default: map[string]string{},
 			Help: "Directory, as Transmission sees it, for the torrents of each category. Optional where Transmission has labels (3.00 and later): the category is stored as a label. Needed on older releases, where the directory is how a category is recognised."},
 		{Key: KeyPathMap, Type: FieldMap, Label: "Path mapping", Default: map[string]string{},
-			Help: "Needed when Transmission sees its download folders under other paths than corsarr (another host, or containers with different mounts). Each entry maps a folder as Transmission sees it to the same folder here, for example /downloads to /mnt/media/downloads. The longest matching prefix wins."},
+			Help: "Needed when Transmission sees its download folders under other paths than lootarr (another host, or containers with different mounts). Each entry maps a folder as Transmission sees it to the same folder here, for example /downloads to /mnt/media/downloads. The longest matching prefix wins."},
 		{Key: KeyAddPaused, Type: FieldBool, Label: "Add paused", Default: false,
 			Help: "Add every torrent stopped, to be started in Transmission."},
 		{Key: KeyTimeout, Type: FieldDuration, Label: "Request timeout", Default: DefaultTimeout.String(),

@@ -4,7 +4,7 @@
 //
 //	just build plugins rtorrent
 //
-// and check it with `corsarr plugin test <file.wasm> --settings=<file.json>`.
+// and check it with `lootarr plugin test <file.wasm> --settings=<file.json>`.
 package main
 
 import (
@@ -18,9 +18,9 @@ import (
 
 // manifest is plugin.json.
 var manifest = plugin.Manifest{
-	ID: "rtorrent", Name: "rTorrent", Version: "1.0.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
+	ID: "rtorrent", Name: "rTorrent", Version: "1.1.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
 	Description: "Sends torrents to rTorrent over XML-RPC (the /RPC2 endpoint of a web front end or reverse proxy) and follows them until they finish.",
-	Author:      "corsarr", License: "AGPL-3.0-or-later", Homepage: "https://github.com/jrand0m/corsarr",
+	Author:      "lootarr", License: "AGPL-3.0-or-later", Homepage: "https://github.com/jrand0m/lootarr",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"$setting:url"}}, Secrets: []string{"password"}},
 	Settings:    settingsSchema(),
 }

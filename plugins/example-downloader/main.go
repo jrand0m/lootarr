@@ -4,7 +4,7 @@
 //	GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o example.wasm ./plugins/example-downloader
 //	go run ./plugins/example-downloader -embed example.wasm -o example.wasm
 //
-// and check it with `corsarr plugin test example.wasm`.
+// and check it with `lootarr plugin test example.wasm`.
 package main
 
 import (
@@ -20,9 +20,9 @@ import (
 
 // manifest is plugin.json.
 var manifest = plugin.Manifest{
-	ID: "exampledl", Name: "Example download client", Version: "1.0.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
+	ID: "exampledl", Name: "Example download client", Version: "1.1.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
 	Description: "Talks to the example JSON download API ⬇\uFE0F. A starting point for your own client.",
-	Author:      "corsarr", License: "MIT",
+	Author:      "lootarr", License: "MIT",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"$setting:url"}}, Secrets: []string{"apiKey"}},
 	Limits:      abi.Limits{MemoryMiB: 32, CallTimeoutMs: 10000, Concurrency: 2},
 	Settings: func() abi.Schema {
@@ -31,7 +31,7 @@ var manifest = plugin.Manifest{
 				Describe("Where the client's API answers, for example http://10.0.0.10:8080."),
 			plugin.SecretField("apiKey", "API key 🔑").Describe("Sent as X-Api-Key; leave empty when the client has none."),
 			plugin.Duration("timeout", "Request timeout").Between("1s", "60s").Default("10s"),
-			plugin.Map("pathMap", "Path mapping").Describe("Client path = corsarr path, for clients on another machine.").
+			plugin.Map("pathMap", "Path mapping").Describe("Client path = lootarr path, for clients on another machine.").
 				Entries(10, abi.TextRule{Pattern: abi.PatternPathAbsolute}, abi.TextRule{Pattern: abi.PatternPathAbsolute}),
 		)
 		s.Groups = []abi.Group{plugin.Group("Connection", "url", "apiKey", "timeout"), plugin.Group("Paths", "pathMap")}
