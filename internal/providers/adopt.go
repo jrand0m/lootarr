@@ -34,13 +34,14 @@ type Candidate struct {
 // Formats compare their conditions; profiles compare kinds, allowed
 // qualities, cutoff and size limits (format scores name different keys, so
 // they are left out).
-func Candidates(objs []profiles.ObjectInfo, p Plan) []Candidate {
+func Candidates(objs []profiles.ObjectInfo, p Plan, shortName string) []Candidate {
 	var out []Candidate
 	for _, op := range p.ops {
 		if op.Action != profiles.ActUpsert || !created(p, op) {
 			continue
 		}
 		name, content := declaredShape(op)
+		plain := strings.TrimSuffix(name, " ("+shortName+")") // before a collision rename
 		for _, o := range objs {
 			if o.Type != op.Type || o.Origin != "database" {
 				continue
@@ -49,7 +50,7 @@ func Candidates(objs []profiles.ObjectInfo, p Plan) []Candidate {
 			switch {
 			case content != "" && content == ownerShape(o):
 				match = MatchContent
-			case normName(o.Name) == normName(name):
+			case normName(o.Name) == normName(plain):
 				match = MatchName
 			default:
 				continue

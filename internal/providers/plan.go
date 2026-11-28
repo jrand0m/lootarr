@@ -208,7 +208,7 @@ func (d *differ) declared(t profiles.ObjectType, key, local, name string, b buil
 	case exists && (cur.Origin != "plugin" || cur.Module != d.v.Module()):
 		e.Action = ActDetached // owner-owned with this key (orphaned or taken over)
 	default:
-		if !exists && d.names[t][strings.ToLower(name)] && d.st.ShortName != "" {
+		if d.names[t][strings.ToLower(name)] && d.st.ShortName != "" {
 			e.Name = fmt.Sprintf("%s (%s)", name, d.st.ShortName)
 		}
 		d.write(&e, cur, exists, b)

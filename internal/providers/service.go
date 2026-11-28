@@ -241,7 +241,7 @@ func (s *Service) generate(ctx context.Context, mod Module, row store.ProviderRo
 		return generation{}, err
 	}
 	g.plan = Diff(objs, v, State{Detached: row.Detached, Adopted: row.Adopted, ShortName: mod.Name})
-	g.plan.Adoption = Candidates(objs, g.plan)
+	g.plan.Adoption = Candidates(objs, g.plan, mod.Name)
 	return g, nil
 }
 
