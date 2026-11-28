@@ -29,6 +29,8 @@ const (
 	KindMetadata    Kind = "metadata"
 	KindArtwork     Kind = "artwork"
 	KindChatbot     Kind = "chatbot"
+	// KindProfiles declares managed custom formats and quality profiles.
+	KindProfiles Kind = "profiles"
 )
 
 // Section returns the config section that holds instances of this kind.
@@ -46,6 +48,8 @@ func (k Kind) Section() string {
 		return "notifications"
 	case KindChatbot:
 		return "chatbots"
+	case KindProfiles:
+		return "profileProviders"
 	default:
 		return "metadata"
 	}

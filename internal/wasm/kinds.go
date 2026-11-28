@@ -29,6 +29,11 @@ var kinds = map[string]KindSpec{
 		Events:   map[string]bool{"download.progress": true, "download.state_changed": true},
 		New:      func(h *Handle) any { return &Downloader{h: h} },
 	},
+	abi.KindProfiles: {
+		Kind:     plugin.KindProfiles,
+		Required: abi.ProfilesRequired,
+		New:      func(h *Handle) any { return &Profiles{h: h} },
+	},
 }
 
 // KindNames lists the kinds modules may implement.
