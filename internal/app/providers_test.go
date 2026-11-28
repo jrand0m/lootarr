@@ -3,7 +3,14 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"testing"
+
+	"github.com/jrand0m/corsarr/internal/config"
+	"github.com/jrand0m/corsarr/internal/events"
+	"github.com/jrand0m/corsarr/internal/health"
+	"github.com/jrand0m/corsarr/internal/scheduler"
+	"github.com/jrand0m/corsarr/internal/testkit"
 
 	"github.com/jrand0m/corsarr/internal/domain"
 	"github.com/jrand0m/corsarr/internal/modules"
@@ -70,5 +77,35 @@ func TestProviderCatalogueKeepsProfileProviders(t *testing.T) {
 func TestProviderEventIgnoresOtherData(t *testing.T) {
 	a := &App{}
 	a.providerEvent(context.Background(), domain.Event{Data: "not a change"}) // must not touch a nil service
-	a.providersOnConfig()                                                    // not started: nothing runs
+	a.providersOnConfig()                                                     // not started: nothing runs
+}
+
+func TestReassignProfileMovesMoviesAndSeries(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	st := testkit.Store(t)
+	bus := events.New()
+	defer bus.Close()
+	cfg := testConfig(t.TempDir())
+	a, err := New(ctx, Deps{Config: func() *config.Config { return cfg }, Store: st, Bus: bus, Health: health.New(bus, nil, nil),
+		Jobs: scheduler.New(scheduler.Options{}), HTTP: httpFor{}, Plugins: registry(), UIClients: func() int { return 0 },
+		Log: slog.New(slog.DiscardHandler)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, key := range []string{"hd720p", "hd720p", "hd1080p"} {
+		if _, _, err := st.Movies().Add(ctx, domain.Movie{TMDBID: int64(i + 1), Title: "M", ProfileKey: key, MinAvailability: domain.AvailReleased}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := st.TV().AddSeries(ctx, domain.Series{TMDBID: 9, Title: "S", ProfileKey: "hd720p", Monitored: true, Type: domain.SeriesStandard, MonitorNew: domain.MonitorNewAll}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	n, err := a.reassignProfile(ctx, "hd720p", "hd1080p")
+	if err != nil || n != 3 {
+		t.Fatalf("moved %d %v", n, err)
+	}
+	if left, _ := st.Quality().ProfileUse(ctx, "hd720p"); left != 0 {
+		t.Fatalf("%d items left", left)
+	}
 }

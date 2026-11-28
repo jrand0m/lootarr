@@ -2,11 +2,15 @@ package providers
 
 import (
 	"context"
+	"errors"
 	"slices"
 
+	"github.com/jrand0m/corsarr/internal/plugin/schema"
 	"github.com/jrand0m/corsarr/internal/profiles"
 	"github.com/jrand0m/corsarr/internal/store"
 )
+
+type schemaProblem = schema.Problem
 
 // OnUninstall hands every object the module maintains to the owner (kept,
 // deciding, editable) and remembers their keys so a reinstall can offer to
@@ -107,4 +111,87 @@ func claim(row *store.ProviderRow, locals []string, keyOf func(string) string) {
 		delete(row.Orphaned, l)
 		row.Detached = slices.DeleteFunc(row.Detached, func(d string) bool { return d == l })
 	}
+}
+
+// Adopt applies the owner's adoption choices: keep changes nothing; adopt
+// makes the owner object managed (same key, same items) with the generated
+// content; replace moves the items using the old profile onto the generated
+// one and leaves the old object as it was. The plan must be the one shown.
+func (s *Service) Adopt(ctx context.Context, id string, req AdoptRequest) (AdoptResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	mod, err := s.module(id)
+	if err != nil {
+		return AdoptResult{}, err
+	}
+	row, err := s.state(ctx, id)
+	if err != nil {
+		return AdoptResult{}, err
+	}
+	settings := s.effective(row).settings
+	g, err := s.generate(ctx, mod, row, settings)
+	if err != nil {
+		return AdoptResult{}, s.fail(ctx, row, err)
+	}
+	if g.plan.ID != req.PlanID {
+		return AdoptResult{}, PlanChangedError{Preview: g.preview()}
+	}
+	return s.adoptWith(ctx, mod, row, settings, g, req.Choices)
+}
+
+// adoptWith claims the adopted owner objects, regenerates, applies the plan
+// and moves the items of replaced profiles. Callers hold mu and checked g's
+// plan id.
+func (s *Service) adoptWith(ctx context.Context, mod Module, row store.ProviderRow, settings map[string]any, g generation, choices []AdoptChoice) (AdoptResult, error) {
+	id := mod.ID
+	valid := map[string]Candidate{}
+	for _, c := range g.plan.Adoption {
+		valid[c.DeclaredKey+"|"+c.TargetKey] = c
+	}
+	var adopt []string
+	targets := map[string]string{}
+	var replace []Candidate
+	for _, ch := range choices {
+		c, ok := valid[ch.DeclaredKey+"|"+ch.TargetKey]
+		switch {
+		case ch.Action == ChoiceKeep || ch.Action == "":
+		case !ok:
+			return AdoptResult{}, SettingsError{Problems: []schemaProblem{{Path: "choices", Msg: "names no adoption candidate (" + ch.TargetKey + ")"}}}
+		case ch.Action == ChoiceAdopt:
+			adopt, targets[ch.DeclaredKey] = append(adopt, ch.DeclaredKey), ch.TargetKey
+		case ch.Action == ChoiceReplace && c.Type == profiles.TypeProfile:
+			replace = append(replace, c)
+		default:
+			return AdoptResult{}, SettingsError{Problems: []schemaProblem{{Path: "choices", Msg: "replace applies to profiles only"}}}
+		}
+	}
+	claim(&row, adopt, func(l string) string { return targets[l] })
+	g, err := s.generate(ctx, mod, row, settings)
+	if err != nil {
+		return AdoptResult{}, s.fail(ctx, row, err)
+	}
+	res, err := s.apply(ctx, row, g, g.plan)
+	if err != nil {
+		return AdoptResult{}, err
+	}
+	out := AdoptResult{Result: res, Moved: map[string]int{}}
+	for _, c := range replace {
+		if s.d.Reassign == nil {
+			return out, errors.New("moving items between profiles is not available")
+		}
+		to := s.storedFor(row, id, c.DeclaredKey)
+		n, err := s.d.Reassign(ctx, c.TargetKey, to)
+		if err != nil {
+			return out, err
+		}
+		out.Moved[c.TargetKey] = n
+	}
+	return out, nil
+}
+
+func (s *Service) storedFor(row store.ProviderRow, id, local string) string {
+	if k, ok := row.Adopted[local]; ok {
+		return k
+	}
+	return StoredKey(id, local)
 }

@@ -17,6 +17,7 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("PUT /api/v1/profile-providers/{id}", s.httpSave)
 	m.Handle("POST /api/v1/profile-providers/{id}/apply", s.httpApply)
 	m.Handle("POST /api/v1/profile-providers/{id}/reattach", s.httpReattach)
+	m.Handle("POST /api/v1/profile-providers/{id}/adopt", s.httpAdopt)
 	m.Handle("POST /api/v1/customformats/{key}/detach", s.httpDetach(profiles.TypeFormat))
 	m.Handle("POST /api/v1/qualityprofiles/{key}/detach", s.httpDetach(profiles.TypeProfile))
 	m.Handle("GET /api/v1/onboarding/providers", s.httpOffer)
@@ -144,4 +145,13 @@ func (s *Service) httpDetach(t profiles.ObjectType) http.HandlerFunc {
 		}
 		reply(w, po, err)
 	}
+}
+
+func (s *Service) httpAdopt(w http.ResponseWriter, r *http.Request) {
+	var req AdoptRequest
+	if !api.DecodeJSON(w, r, &req) {
+		return
+	}
+	res, err := s.Adopt(r.Context(), r.PathValue("id"), req)
+	reply(w, res, err)
 }

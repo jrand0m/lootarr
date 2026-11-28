@@ -132,3 +132,29 @@ func normName(s string) string {
 	}
 	return b.String()
 }
+
+// Adoption choices.
+const (
+	ChoiceKeep    = "keep"
+	ChoiceAdopt   = "adopt"
+	ChoiceReplace = "replace"
+)
+
+// AdoptChoice is the owner's choice for one candidate.
+type AdoptChoice struct {
+	DeclaredKey string `json:"declaredKey"`
+	TargetKey   string `json:"targetKey"`
+	Action      string `json:"action"`
+}
+
+// AdoptRequest applies the owner's choices to the plan they saw.
+type AdoptRequest struct {
+	Choices []AdoptChoice `json:"choices"`
+	PlanID  string        `json:"planId"`
+}
+
+// AdoptResult is what adoption did.
+type AdoptResult struct {
+	Result
+	Moved map[string]int `json:"moved,omitempty"` // replaced profile key → items moved
+}

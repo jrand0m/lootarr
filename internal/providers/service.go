@@ -64,6 +64,9 @@ type Deps struct {
 	UIInstall func() bool
 	// Prefs records the first-run offer as shown.
 	Prefs Prefs
+	// Reassign moves the series and movies using one profile onto another,
+	// through their own services, and returns how many moved.
+	Reassign func(ctx context.Context, from, to string) (int, error)
 }
 
 // Prefs is the small settings store (store.Settings).
@@ -291,6 +294,8 @@ type SaveRequest struct {
 	Settings     map[string]any `json:"settings"`
 	ApplyUpdates string         `json:"applyUpdates"`
 	PlanID       string         `json:"planId"`
+	// Choices are adoption choices made on the same preview.
+	Choices []AdoptChoice `json:"choices,omitempty"`
 }
 
 // Result is what an apply did.
@@ -325,6 +330,10 @@ func (s *Service) Save(ctx context.Context, id string, req SaveRequest) (Result,
 	}
 	row.Settings, _ = json.Marshal(orEmpty(req.Settings))
 	row.ApplyUpdates = orAsk(req.ApplyUpdates)
+	if len(req.Choices) > 0 {
+		res, err := s.adoptWith(ctx, mod, row, req.Settings, g, req.Choices)
+		return res.Result, err
+	}
 	return s.apply(ctx, row, g, g.plan)
 }
 

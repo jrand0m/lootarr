@@ -8,8 +8,10 @@ import (
 	"github.com/jrand0m/corsarr/internal/catalogue"
 	"github.com/jrand0m/corsarr/internal/domain"
 	"github.com/jrand0m/corsarr/internal/modules"
+	"github.com/jrand0m/corsarr/internal/movies"
 	"github.com/jrand0m/corsarr/internal/plugin"
 	"github.com/jrand0m/corsarr/internal/providers"
+	"github.com/jrand0m/corsarr/internal/tv"
 	"github.com/jrand0m/corsarr/sdk/go/abi"
 )
 
@@ -77,7 +79,7 @@ func (a *App) moduleName(id string) string {
 func (a *App) newProviders() {
 	a.Providers = providers.New(providers.Deps{Modules: providerModules{a}, Profiles: a.Profiles, Repo: a.d.Store.Providers(),
 		Config: a.d.Config, Log: a.d.Log, Catalogue: a.providerCatalogue, Prefs: a.d.Store.Settings(),
-		UIInstall: func() bool { return a.d.Config().Plugins.UIInstall }})
+		UIInstall: func() bool { return a.d.Config().Plugins.UIInstall }, Reassign: a.reassignProfile})
 }
 
 // providerCatalogue lists the profile providers the catalogue offers to
@@ -116,4 +118,41 @@ func (a *App) providersOnConfig() {
 		return
 	}
 	a.goRun(func() { a.Providers.OnConfigApplied(ctx) })
+}
+
+// reassignProfile moves every series and movie using profile from onto to,
+// through the movie and TV services (the writers of items).
+func (a *App) reassignProfile(ctx context.Context, from, to string) (int, error) {
+	var ids []int64
+	if err := a.Movies.Each(ctx, func(m domain.Movie) error {
+		if m.ProfileKey == from {
+			ids = append(ids, m.ID)
+		}
+		return nil
+	}); err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, id := range ids {
+		if _, err := a.Movies.Update(ctx, id, movies.Patch{ProfileKey: &to}); err != nil {
+			return n, err
+		}
+		n++
+	}
+	ids = ids[:0]
+	if err := a.TV.EachSeries(ctx, func(s domain.Series) error {
+		if s.ProfileKey == from {
+			ids = append(ids, s.ID)
+		}
+		return nil
+	}); err != nil {
+		return n, err
+	}
+	for _, id := range ids {
+		if _, err := a.TV.Update(ctx, id, tv.Patch{ProfileKey: &to}); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
 }
