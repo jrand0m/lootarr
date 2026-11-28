@@ -1,0 +1,231 @@
+package profiles
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/jrand0m/corsarr/internal/decide"
+	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/corsarr/internal/store"
+)
+
+func provFormat(key, name string) *decide.FormatDoc {
+	return &decide.FormatDoc{Key: key, Name: name, Conditions: []decide.ConditionDoc{{Kind: decide.CondAudio, Values: []string{"dts"}}}}
+}
+
+func provProfile(key, name string, formats ...string) *decide.ProfileDoc {
+	p := ps5Profile("")
+	p.Key, p.Name, p.Formats = key, name, nil
+	for _, f := range formats {
+		p.Formats = append(p.Formats, decide.ScoreDoc{Format: f, Reject: true})
+	}
+	return &p
+}
+
+func upsertOps() []ProviderOp {
+	return []ProviderOp{
+		{Type: TypeProfile, Action: ActUpsert, Key: "pxmedium", LocalKey: "medium", Hash: "hp", Profile: provProfile("", "Medium · Mine", "pxnosound")},
+		{Type: TypeFormat, Action: ActUpsert, Key: "pxnosound", LocalKey: "nosound", Hash: "hf", Format: provFormat("", "Won't play: sound")},
+	}
+}
+
+func TestApplyProviderCreatesUpdatesAndLocks(t *testing.T) {
+	ctx := context.Background()
+	repo := newRepo()
+	s, bus := newService(t, repo, nil)
+	s.d.ModuleName = func(id string) string { return "Direct-play profiles" }
+	res, err := s.ApplyProvider(ctx, "dp", "1.0.0", upsertOps())
+	if err != nil || !slices.Equal(res.Created, []string{"pxnosound", "pxmedium"}) || repo.batches != 1 {
+		t.Fatalf("apply %+v %v (batches %d)", res, err, repo.batches)
+	}
+	if o := repo.rows[store.TableFormats]["pxnosound"].Origin; o != (store.QualityOrigin{Module: "dp", LocalKey: "nosound", Hash: "hf"}) {
+		t.Fatalf("origin %+v", o)
+	}
+	if len(bus.events) != 2 || bus.events[0].Actor != "plugin:dp@1.0.0" {
+		t.Fatalf("history %+v", bus.events)
+	}
+	row, _ := s.Profile(ctx, "pxmedium", "")
+	if row.Origin != "plugin" || row.Plugin == nil || row.Plugin.Name != "Direct-play profiles" || row.Plugin.LocalKey != "medium" {
+		t.Fatalf("row %+v", row)
+	}
+	f, _ := s.Format("pxnosound")
+	if f.Origin != "plugin" || f.Plugin.Module != "dp" {
+		t.Fatalf("format row %+v", f)
+	}
+	// the owner cannot edit or delete managed objects
+	var man ManagedError
+	if _, err := s.UpdateProfile(ctx, "pxmedium", *provProfile("", "Mine")); !errors.As(err, &man) || man.Name != "Direct-play profiles" {
+		t.Fatalf("update: %v", err)
+	}
+	if err := s.DeleteProfile(ctx, "pxmedium"); !errors.As(err, &man) {
+		t.Fatalf("delete profile: %v", err)
+	}
+	if _, err := s.UpdateFormat(ctx, "pxnosound", *provFormat("", "x")); !errors.As(err, &man) {
+		t.Fatalf("update format: %v", err)
+	}
+	if err := s.DeleteFormat(ctx, "pxnosound"); !errors.As(err, &man) {
+		t.Fatalf("delete format: %v", err)
+	}
+	// second apply with a change updates
+	ops := upsertOps()
+	ops[0].Profile.Name, ops[0].Hash = "Medium · Mine 2", "hp2"
+	res, err = s.ApplyProvider(ctx, "dp", "1.1.0", ops)
+	if err != nil || len(res.Updated) != 2 || len(res.Created) != 0 {
+		t.Fatalf("update %+v %v", res, err)
+	}
+	managed, _ := s.Managed(ctx, "dp")
+	if len(managed) != 2 || managed[1].Hash != "hp2" || managed[0].UsedBy != 1 {
+		t.Fatalf("managed %+v", managed)
+	}
+	// managed objects survive a reload
+	s2, _ := newService(t, repo, nil)
+	if row, _ := s2.Profile(ctx, "pxmedium", ""); row.Origin != "plugin" {
+		t.Fatal("origin lost on reload")
+	}
+}
+
+func TestApplyProviderRetire(t *testing.T) {
+	ctx := context.Background()
+	repo := newRepo()
+	s, _ := newService(t, repo, nil)
+	if _, err := s.ApplyProvider(ctx, "dp", "1", upsertOps()); err != nil {
+		t.Fatal(err)
+	}
+	high := []ProviderOp{{Type: TypeProfile, Action: ActUpsert, Key: "pxhigh", LocalKey: "high", Profile: provProfile("", "High · Mine")}}
+	if _, err := s.ApplyProvider(ctx, "dp", "1", high); err != nil {
+		t.Fatal(err)
+	}
+	repo.use["pxmedium"] = 12
+	retire := []ProviderOp{{Type: TypeProfile, Action: ActRetire, Key: "pxmedium"}, {Type: TypeProfile, Action: ActRetire, Key: "pxhigh"},
+		{Type: TypeFormat, Action: ActRetire, Key: "pxnosound"}}
+	res, err := s.ApplyProvider(ctx, "dp", "2", retire)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// medium is in use: kept, owner-owned; high deleted; the format is scored by the kept profile: kept too
+	if !slices.Equal(res.Released, []string{"pxmedium", "pxnosound"}) || !slices.Equal(res.Deleted, []string{"pxhigh"}) {
+		t.Fatalf("%+v", res)
+	}
+	if row, _ := s.Profile(ctx, "pxmedium", ""); row.Origin != "database" {
+		t.Fatalf("kept profile origin %s", row.Origin)
+	}
+	if _, ok := repo.rows[store.TableProfiles]["pxhigh"]; ok {
+		t.Fatal("unused profile not deleted")
+	}
+	if repo.rows[store.TableFormats]["pxnosound"].Origin.Managed() {
+		t.Fatal("format in use kept its origin")
+	}
+	// retiring keys the module does not maintain does nothing
+	res, err = s.ApplyProvider(ctx, "dp", "2", retire)
+	if err != nil || !res.Empty() {
+		t.Fatalf("second retire %+v %v", res, err)
+	}
+}
+
+func TestApplyProviderRefusals(t *testing.T) {
+	ctx := context.Background()
+	repo := newRepo()
+	cfg := loadedConfig(t, "customFormats:\n  pxcfg:\n    name: Config\n    conditions:\n      - kind: audio\n        values: [dts]\n")
+	s, _ := newService(t, repo, cfg)
+	if _, err := s.CreateFormat(ctx, decide.FormatDoc{Key: "mine", Name: "Mine", Conditions: provFormat("", "").Conditions}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ApplyProvider(ctx, "other", "1", []ProviderOp{{Type: TypeFormat, Action: ActUpsert, Key: "oxf", Format: provFormat("", "O")}}); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]struct {
+		ops  []ProviderOp
+		want error
+	}{
+		"config key":  {[]ProviderOp{{Type: TypeFormat, Action: ActUpsert, Key: "pxcfg", Format: provFormat("", "X")}}, ErrManaged},
+		"owner key":   {[]ProviderOp{{Type: TypeFormat, Action: ActUpsert, Key: "mine", Format: provFormat("", "X")}}, ErrTaken},
+		"other's key": {[]ProviderOp{{Type: TypeFormat, Action: ActUpsert, Key: "oxf", Format: provFormat("", "X")}}, ManagedError{}},
+	}
+	for name, c := range cases {
+		before := repo.batches
+		_, err := s.ApplyProvider(ctx, "dp", "1", c.ops)
+		var man ManagedError
+		if _, isMan := c.want.(ManagedError); isMan && !errors.As(err, &man) || !isMan && !errors.Is(err, c.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+		if repo.batches != before {
+			t.Errorf("%s: wrote something", name)
+		}
+	}
+	// a plan whose profile names a missing format does not compile: nothing written
+	bad := []ProviderOp{{Type: TypeProfile, Action: ActUpsert, Key: "pxp", Profile: provProfile("", "P", "pxghost")}}
+	var ae ApplyError
+	if _, err := s.ApplyProvider(ctx, "dp", "1", bad); !errors.As(err, &ae) || !strings.Contains(err.Error(), "pxghost") {
+		t.Fatalf("invalid plan: %v", err)
+	}
+	// Take claims an owner object (adoption)
+	take := []ProviderOp{{Type: TypeFormat, Action: ActUpsert, Key: "mine", LocalKey: "nosound", Take: true, Format: provFormat("", "Adopted")}}
+	if res, err := s.ApplyProvider(ctx, "dp", "1", take); err != nil || !slices.Equal(res.Updated, []string{"mine"}) {
+		t.Fatalf("take %+v %v", res, err)
+	}
+	repo.batchErr = errors.New("disk full")
+	if _, err := s.ApplyProvider(ctx, "dp", "1", upsertOps()); err == nil {
+		t.Fatal("store error swallowed")
+	}
+	if _, err := s.Format("pxnosound"); !errors.Is(err, ErrNotFound) {
+		t.Fatal("memory changed although the store refused")
+	}
+}
+
+func TestDetachAndRelease(t *testing.T) {
+	ctx := context.Background()
+	repo := newRepo()
+	s, bus := newService(t, repo, nil)
+	if _, err := s.ApplyProvider(ctx, "dp", "1", upsertOps()); err != nil {
+		t.Fatal(err)
+	}
+	po, err := s.Detach(ctx, TypeFormat, "pxnosound")
+	if err != nil || po.Module != "dp" || po.LocalKey != "nosound" {
+		t.Fatalf("detach %+v %v", po, err)
+	}
+	if f, _ := s.Format("pxnosound"); f.Origin != "database" || bus.events[len(bus.events)-1].Data.(domain.QualityChange).Action != "detached" {
+		t.Fatalf("after detach %+v", f)
+	}
+	if _, err := s.Detach(ctx, TypeFormat, "pxnosound"); !errors.Is(err, ErrNotManaged) {
+		t.Fatalf("detach twice: %v", err)
+	}
+	// the owner may edit it now
+	if _, err := s.UpdateFormat(ctx, "pxnosound", *provFormat("", "Mine now")); err != nil {
+		t.Fatal(err)
+	}
+	res, err := s.ApplyProvider(ctx, "dp", "1", []ProviderOp{{Type: TypeProfile, Action: ActRelease, Key: "pxmedium"}})
+	if err != nil || !slices.Equal(res.Released, []string{"pxmedium"}) {
+		t.Fatalf("release %+v %v", res, err)
+	}
+	objs, _ := s.Objects(ctx)
+	for _, o := range objs {
+		if o.Origin != "database" {
+			t.Errorf("%s still %s", o.Key, o.Origin)
+		}
+	}
+}
+
+func TestManagedHTTPRefusal(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t, newRepo(), nil)
+	s.d.ModuleName = func(string) string { return "Direct-play profiles" }
+	if _, err := s.ApplyProvider(ctx, "dp", "1", upsertOps()); err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	s.Mount(mounter{mux})
+	req := httptest.NewRequest(http.MethodDelete, "/api/v1/qualityprofiles/pxmedium", nil)
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, req)
+	var body map[string]any
+	_ = json.Unmarshal(w.Body.Bytes(), &body)
+	if w.Code != http.StatusConflict || body["origin"] != "plugin" || body["module"] != "dp" || body["name"] != "Direct-play profiles" {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+}

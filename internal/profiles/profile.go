@@ -18,8 +18,9 @@ var defaultKeys = map[domain.MediaKind]string{domain.KindTV: "hd1080p", domain.K
 type ProfileRow struct {
 	decide.ProfileDoc
 	Builtin bool            `json:"builtin"`
-	Origin  string          `json:"origin"` // builtin | database | config
+	Origin  string          `json:"origin"` // builtin | database | config | plugin
 	Managed *config.Managed `json:"managed,omitempty"`
+	Plugin  *PluginOrigin   `json:"plugin,omitempty"`
 	Items   int             `json:"items"`
 	// Default names the kinds whose new items get this profile.
 	Default []domain.MediaKind `json:"default,omitempty"`
@@ -81,6 +82,8 @@ func (s *Service) customRow(ctx context.Context, p decide.QualityProfile) (Profi
 	row := ProfileRow{ProfileDoc: p.Doc(), Origin: "database"}
 	if m := s.managed("qualityProfiles", p.Key()); m != nil {
 		row.Origin, row.Managed = "config", m
+	} else if po := s.pluginOrigin(store.TableProfiles, p.Key()); po != nil {
+		row.Origin, row.Plugin = "plugin", po
 	}
 	n, err := s.d.Repo.ProfileUse(ctx, p.Key())
 	row.Items = n
@@ -134,6 +137,8 @@ func (s *Service) UpdateProfile(ctx context.Context, key string, d decide.Profil
 		return ProfileRow{}, ErrBuiltin
 	case s.managed("qualityProfiles", key) != nil:
 		return ProfileRow{}, ErrManaged
+	case s.refusePlugin(store.TableProfiles, key) != nil:
+		return ProfileRow{}, s.refusePlugin(store.TableProfiles, key)
 	case indexOf(s.profiles, key, profileKey) < 0:
 		return ProfileRow{}, ErrNotFound
 	}
@@ -166,6 +171,8 @@ func (s *Service) DeleteProfile(ctx context.Context, key string) error {
 		return ErrBuiltin
 	case s.managed("qualityProfiles", key) != nil:
 		return ErrManaged
+	case s.refusePlugin(store.TableProfiles, key) != nil:
+		return s.refusePlugin(store.TableProfiles, key)
 	}
 	i := indexOf(s.profiles, key, profileKey)
 	if i < 0 {

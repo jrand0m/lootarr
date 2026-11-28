@@ -29,6 +29,7 @@ type Repo interface {
 	Save(ctx context.Context, t store.QualityTable, o store.QualityObject, now time.Time) error
 	Delete(ctx context.Context, t store.QualityTable, key string) (bool, error)
 	ProfileUse(ctx context.Context, key string) (int, error)
+	Batch(ctx context.Context, ops []store.QualityOp, now time.Time) error
 }
 
 // Publisher records History events (events.Bus implements it).
@@ -43,6 +44,8 @@ type Deps struct {
 	Pub    Publisher
 	Now    func() time.Time
 	Log    *slog.Logger
+	// ModuleName names a plugin module for the managed lock (the id when nil).
+	ModuleName func(id string) string
 }
 
 // Errors the API maps to statuses.
@@ -85,6 +88,8 @@ type Service struct {
 	mu       sync.Mutex // serialises writes and rebuilds
 	formats  []decide.FormatDoc
 	profiles []decide.ProfileDoc
+	// origins holds the module origin of plugin-managed rows, by table and key.
+	origins map[store.QualityTable]map[string]store.QualityOrigin
 }
 
 // New builds the service; call Load before deciding anything.
@@ -95,27 +100,32 @@ func New(d Deps) *Service {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	return &Service{d: d}
+	return &Service{d: d, origins: emptyOrigins()}
+}
+
+func emptyOrigins() map[store.QualityTable]map[string]store.QualityOrigin {
+	return map[store.QualityTable]map[string]store.QualityOrigin{store.TableFormats: {}, store.TableProfiles: {}}
 }
 
 // Load reads the database documents and puts the merged catalog in force.
 func (s *Service) Load(ctx context.Context) error {
-	formats, err := readDocs[decide.FormatDoc](ctx, s.d.Repo, store.TableFormats)
+	origins := emptyOrigins()
+	formats, err := readDocs[decide.FormatDoc](ctx, s.d.Repo, store.TableFormats, origins)
 	if err != nil {
 		return err
 	}
-	profiles, err := readDocs[decide.ProfileDoc](ctx, s.d.Repo, store.TableProfiles)
+	profiles, err := readDocs[decide.ProfileDoc](ctx, s.d.Repo, store.TableProfiles, origins)
 	if err != nil {
 		return err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.formats, s.profiles = formats, profiles
+	s.formats, s.profiles, s.origins = formats, profiles, origins
 	s.rebuild()
 	return nil
 }
 
-func readDocs[T any](ctx context.Context, r Repo, t store.QualityTable) ([]T, error) {
+func readDocs[T any](ctx context.Context, r Repo, t store.QualityTable, origins map[store.QualityTable]map[string]store.QualityOrigin) ([]T, error) {
 	rows, err := r.List(ctx, t)
 	if err != nil {
 		return nil, err
@@ -125,6 +135,9 @@ func readDocs[T any](ctx context.Context, r Repo, t store.QualityTable) ([]T, er
 		var d T
 		if err := json.Unmarshal(row.Doc, &d); err != nil {
 			return nil, fmt.Errorf("%s %s: %w", t, row.Key, err)
+		}
+		if row.Origin.Managed() {
+			origins[t][row.Key] = row.Origin
 		}
 		out = append(out, d)
 	}
@@ -189,10 +202,14 @@ func (s *Service) managed(section, key string) *config.Managed {
 }
 
 func (s *Service) publish(object, key, name, action string) {
+	s.publishAs("user", object, key, name, action)
+}
+
+func (s *Service) publishAs(actor, object, key, name, action string) {
 	if s.d.Pub == nil {
 		return
 	}
-	_, _ = s.d.Pub.Publish(domain.Event{Type: domain.EvQualityChanged, Actor: "user",
+	_, _ = s.d.Pub.Publish(domain.Event{Type: domain.EvQualityChanged, Actor: actor,
 		Data: domain.QualityChange{Object: object, Key: key, Name: name, Action: action}})
 }
 
@@ -201,8 +218,9 @@ func (s *Service) publish(object, key, name, action string) {
 // FormatRow is a format with where it comes from and who uses it.
 type FormatRow struct {
 	decide.FormatDoc
-	Origin  string          `json:"origin"` // database | config
+	Origin  string          `json:"origin"` // database | config | plugin
 	Managed *config.Managed `json:"managed,omitempty"`
+	Plugin  *PluginOrigin   `json:"plugin,omitempty"`
 	UsedBy  []string        `json:"usedBy"`
 }
 
@@ -220,6 +238,8 @@ func (s *Service) formatRow(c *decide.Catalog, f decide.CustomFormat) FormatRow 
 	row := FormatRow{FormatDoc: f.Doc(), Origin: "database", UsedBy: []string{}}
 	if m := s.managed("customFormats", f.Key()); m != nil {
 		row.Origin, row.Managed = "config", m
+	} else if po := s.pluginOrigin(store.TableFormats, f.Key()); po != nil {
+		row.Origin, row.Plugin = "plugin", po
 	}
 	for _, p := range c.UsedBy(f.Key()) {
 		row.UsedBy = append(row.UsedBy, p.Key())
@@ -259,6 +279,9 @@ func (s *Service) UpdateFormat(ctx context.Context, key string, d decide.FormatD
 	defer s.mu.Unlock()
 	if s.managed("customFormats", key) != nil {
 		return FormatRow{}, ErrManaged
+	}
+	if err := s.refusePlugin(store.TableFormats, key); err != nil {
+		return FormatRow{}, err
 	}
 	if indexOf(s.formats, key, formatKey) < 0 {
 		return FormatRow{}, ErrNotFound
@@ -313,6 +336,9 @@ func (s *Service) DeleteFormat(ctx context.Context, key string) error {
 	defer s.mu.Unlock()
 	if s.managed("customFormats", key) != nil {
 		return ErrManaged
+	}
+	if err := s.refusePlugin(store.TableFormats, key); err != nil {
+		return err
 	}
 	i := indexOf(s.formats, key, formatKey)
 	if i < 0 {

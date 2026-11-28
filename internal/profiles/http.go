@@ -31,7 +31,13 @@ func (s *Service) Mount(m api.Mounter) {
 func writeErr(w http.ResponseWriter, err error) {
 	var inv InvalidError
 	var use InUseError
+	var man ManagedError
 	switch {
+	case errors.As(err, &man):
+		api.WriteJSON(w, http.StatusConflict, map[string]any{
+			"error":  api.ErrorDetail{Code: "managed", Message: err.Error()},
+			"origin": "plugin", "module": man.Module, "name": man.Name,
+		})
 	case errors.As(err, &inv):
 		api.WriteJSON(w, http.StatusUnprocessableEntity, map[string]any{
 			"error":  api.ErrorDetail{Code: "invalid", Message: inv.Error(), Field: inv.Errs[0].Path},

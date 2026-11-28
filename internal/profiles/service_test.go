@@ -23,10 +23,12 @@ import (
 )
 
 type fakeRepo struct {
-	mu      sync.Mutex
-	rows    map[store.QualityTable]map[string]store.QualityObject
-	use     map[string]int
-	listErr error
+	mu       sync.Mutex
+	rows     map[store.QualityTable]map[string]store.QualityObject
+	use      map[string]int
+	listErr  error
+	batchErr error
+	batches  int
 }
 
 func newRepo() *fakeRepo {
@@ -63,6 +65,23 @@ func (r *fakeRepo) Delete(_ context.Context, t store.QualityTable, key string) (
 }
 
 func (r *fakeRepo) ProfileUse(_ context.Context, key string) (int, error) { return r.use[key], nil }
+
+func (r *fakeRepo) Batch(_ context.Context, ops []store.QualityOp, _ time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.batchErr != nil {
+		return r.batchErr
+	}
+	for _, op := range ops {
+		if op.Save {
+			r.rows[op.Table][op.Object.Key] = op.Object
+		} else {
+			delete(r.rows[op.Table], op.Key)
+		}
+	}
+	r.batches++
+	return nil
+}
 
 type fakeBus struct{ events []domain.Event }
 
