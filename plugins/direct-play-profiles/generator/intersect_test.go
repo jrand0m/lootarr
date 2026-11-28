@@ -86,7 +86,7 @@ func TestIntersectLimitsAndWarnings(t *testing.T) {
 		}
 		texts = append(texts, w.Text)
 	}
-	if !strings.Contains(strings.Join(texts, "|"), "Device hd limits this group to 1080p") {
+	if len(texts) != 1 || !strings.Contains(texts[0], "Device hd stops at 1080p and can't play HEVC") {
 		t.Fatalf("%v", texts)
 	}
 	if o, _ := Intersect([]catalogue.Device{ps5()}, false).LimitingDevices(); o != nil {
@@ -110,5 +110,37 @@ func TestIntersectEmpty(t *testing.T) {
 	}
 	if joinAnd(nil) != "" || joinAnd([]string{"a", "b", "c"}) != "a, b and c" {
 		t.Error("joinAnd")
+	}
+}
+
+// One warning names what each device blocks; no device is called "the only one".
+func TestLimitingWarningNamesWhatEachDeviceBlocks(t *testing.T) {
+	p := Intersect([]catalogue.Device{ps5(), atv()}, false)
+	if len(p.Warnings) != 1 {
+		t.Fatalf("%+v", p.Warnings)
+	}
+	w := p.Warnings[0]
+	for _, want := range []string{"Device ps5 can't play", "Dolby Vision without HDR10", "Device atv can't play", "MKV", "own group"} {
+		if !strings.Contains(w.Text, want) {
+			t.Errorf("%q lacks %q", w.Text, want)
+		}
+	}
+	if strings.Contains(w.Text, "only device") || strings.Contains(w.Text, "keeps more files") {
+		t.Errorf("unclear wording: %q", w.Text)
+	}
+	if len(w.Text) > 500 {
+		t.Errorf("too long: %d", len(w.Text))
+	}
+	if ws := Intersect([]catalogue.Device{ps5()}, false).Warnings; len(ws) != 0 {
+		t.Fatalf("one device: nothing to act on: %+v", ws)
+	}
+}
+
+func TestLongBlockListsAreShortened(t *testing.T) {
+	rich := dev("rich", 2160, map[string]string{"video/h264": sup, "video/h265": sup, "video/av1": sup, "video/vp9": sup, "video/vc1": sup, "video/mpeg2": sup, "audio/aac": sup})
+	poor := dev("poor", 2160, map[string]string{"video/h264": sup, "audio/aac": sup})
+	w := Intersect([]catalogue.Device{rich, poor}, false).Warnings[0].Text
+	if !strings.Contains(w, "and 1 more") {
+		t.Fatalf("%q", w)
 	}
 }

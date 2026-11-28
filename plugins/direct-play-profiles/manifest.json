@@ -25,7 +25,7 @@
       {
         "key": "g1Devices",
         "type": "list\u003cenum\u003e",
-        "label": "Which devices do you watch on?",
+        "label": "Devices",
         "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
         "default": [
           "any"
@@ -267,7 +267,7 @@
       {
         "key": "g1Sizes",
         "type": "list\u003cenum\u003e",
-        "label": "How big should files be?",
+        "label": "Sizes",
         "description": "Each size becomes one profile for series and movies.",
         "default": [
           "medium"
@@ -309,7 +309,7 @@
       {
         "key": "g2Devices",
         "type": "list\u003cenum\u003e",
-        "label": "Which devices do you watch on?",
+        "label": "Devices",
         "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
         "default": [],
         "options": [
@@ -549,7 +549,7 @@
       {
         "key": "g2Sizes",
         "type": "list\u003cenum\u003e",
-        "label": "How big should files be?",
+        "label": "Sizes",
         "description": "Each size becomes one profile for series and movies.",
         "default": [
           "medium"
@@ -591,7 +591,7 @@
       {
         "key": "g3Devices",
         "type": "list\u003cenum\u003e",
-        "label": "Which devices do you watch on?",
+        "label": "Devices",
         "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
         "default": [],
         "options": [
@@ -831,7 +831,7 @@
       {
         "key": "g3Sizes",
         "type": "list\u003cenum\u003e",
-        "label": "How big should files be?",
+        "label": "Sizes",
         "description": "Each size becomes one profile for series and movies.",
         "default": [
           "medium"
@@ -873,7 +873,7 @@
       {
         "key": "g4Devices",
         "type": "list\u003cenum\u003e",
-        "label": "Which devices do you watch on?",
+        "label": "Devices",
         "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
         "default": [],
         "options": [
@@ -1113,7 +1113,7 @@
       {
         "key": "g4Sizes",
         "type": "list\u003cenum\u003e",
-        "label": "How big should files be?",
+        "label": "Sizes",
         "description": "Each size becomes one profile for series and movies.",
         "default": [
           "medium"

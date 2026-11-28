@@ -33,14 +33,14 @@ func TestNoResolutionWarningWhenDevicesShareTheLimit(t *testing.T) {
 	a := dev("a", 1080, map[string]string{"video/h264": sup})
 	b := dev("b", 1080, map[string]string{"video/h264": sup})
 	for _, w := range Intersect([]catalogue.Device{a, b}, false).Warnings {
-		if strings.Contains(w.Text, "limits this group to") {
+		if strings.Contains(w.Text, "stops at") {
 			t.Fatal(w.Text)
 		}
 	}
 	four := dev("c", 2160, map[string]string{"video/h264": sup})
 	p := Intersect([]catalogue.Device{a, b, four}, false)
 	for _, w := range p.Warnings {
-		if strings.Contains(w.Text, "limits this group to") {
+		if strings.Contains(w.Text, "stops at") {
 			t.Fatal("two devices at the limit: no single limiting device")
 		}
 	}

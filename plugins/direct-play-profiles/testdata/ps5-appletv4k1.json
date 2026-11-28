@@ -372,11 +372,7 @@
   "warnings": [
     {
       "code": "limitingDevice",
-      "text": "PlayStation 5 (2020) is the only device here that cannot play some files the others can; a separate group keeps more files."
-    },
-    {
-      "code": "limitingDevice",
-      "text": "Apple TV 4K (1st gen, 2017) is the only device here that cannot play some files the others can; a separate group keeps more files."
+      "text": "Some devices hold this group back: PlayStation 5 (2020) can't play HEVC, 10-bit HEVC, HDR10, Dolby Vision without HDR10 (profile 5) and 5 more; Apple TV 4K (1st gen, 2017) can't play VP9, Opus and MKV. Give a device its own group to keep those files for the others."
     }
   ],
   "explain": [

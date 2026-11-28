@@ -163,8 +163,10 @@ func VocabularyKeys() []string {
 	return out
 }
 
+// maxNamed bounds how many values one device's clause names.
+const maxNamed = 4
+
 func (p Playable) warnings() []abi.Warning {
-	var out []abi.Warning
 	if p.Empty {
 		ids := make([]string, len(p.Devices))
 		for i, d := range p.Devices {
@@ -173,14 +175,52 @@ func (p Playable) warnings() []abi.Warning {
 		return []abi.Warning{{Code: abi.WarnEmptyIntersection,
 			Text: fmt.Sprintf("These devices have nothing in common to play: put %s in separate groups.", p.labels(ids))}}
 	}
-	if len(p.ResLimit) == 1 { // set only when some devices go higher
-		out = append(out, abi.Warning{Code: abi.WarnLimitingDevice,
-			Text: fmt.Sprintf("%s limits this group to %dp; a separate group lets the others get more.", p.label(p.ResLimit[0]), p.MaxRes)})
+	clauses := p.limitClauses()
+	if len(clauses) == 0 {
+		return nil
 	}
-	order, _ := p.LimitingDevices()
+	lead := "One device holds this group back: "
+	if len(clauses) > 1 {
+		lead = "Some devices hold this group back: "
+	}
+	return []abi.Warning{{Code: abi.WarnLimitingDevice,
+		Text: lead + strings.Join(clauses, "; ") + ". Give a device its own group to keep those files for the others."}}
+}
+
+// limitClauses say, per device that alone holds the group back, what it
+// stops at and cannot play ("PlayStation 5 can't play HEVC and DTS").
+func (p Playable) limitClauses() []string {
+	order, by := p.LimitingDevices()
+	res := map[string]bool{}
+	if len(p.ResLimit) == 1 {
+		res[p.ResLimit[0]] = true
+		if _, listed := by[p.ResLimit[0]]; !listed {
+			order = append(order, p.ResLimit[0])
+			slices.SortStableFunc(order, func(a, b string) int { return p.index(a) - p.index(b) })
+		}
+	}
+	var out []string
 	for _, id := range order {
-		out = append(out, abi.Warning{Code: abi.WarnLimitingDevice,
-			Text: fmt.Sprintf("%s is the only device here that cannot play some files the others can; a separate group keeps more files.", p.label(id))})
+		var parts []string
+		if res[id] {
+			parts = append(parts, fmt.Sprintf("stops at %dp", p.MaxRes))
+		}
+		if names := namedValues(by[id]); names != "" {
+			parts = append(parts, "can't play "+names)
+		}
+		out = append(out, p.label(id)+" "+strings.Join(parts, " and "))
 	}
 	return out
+}
+
+// namedValues names up to maxNamed values and counts the rest.
+func namedValues(keys []string) string {
+	names := make([]string, 0, len(keys))
+	for _, k := range keys[:min(len(keys), maxNamed)] {
+		names = append(names, label(k))
+	}
+	if extra := len(keys) - maxNamed; extra > 0 {
+		names = append(names, fmt.Sprintf("%d more", extra))
+	}
+	return joinAnd(names)
 }

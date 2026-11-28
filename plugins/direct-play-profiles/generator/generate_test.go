@@ -102,23 +102,17 @@ func TestOwnerShape(t *testing.T) {
 	}
 }
 
-func TestMainFlowTextsAvoidFormatNames(t *testing.T) {
+// The summary stays in plain words; a limiting-device warning names the
+// formats a device blocks, since that is what the owner acts on.
+func TestSummaryAvoidsFormatNames(t *testing.T) {
 	d := generate(t, goldens["ps5-appletv4k1"])
-	for _, s := range append(append([]string{}, d.Summary...), warningTexts(d)...) {
+	for _, s := range d.Summary {
 		for _, jargon := range []string{"HEVC", "H.264", "HDR10", "Dolby", "DTS", "AAC", "MKV"} {
 			if strings.Contains(s, jargon) {
 				t.Errorf("%q names %s outside the explanation", s, jargon)
 			}
 		}
 	}
-}
-
-func warningTexts(d abi.Declaration) []string {
-	var out []string
-	for _, w := range d.Warnings {
-		out = append(out, w.Text)
-	}
-	return out
 }
 
 func TestGroupsFromSettings(t *testing.T) {

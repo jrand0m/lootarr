@@ -85,3 +85,21 @@ func TestModuleServesDescribeAndGenerate(t *testing.T) {
 		t.Fatalf("unknown device: %v", err)
 	}
 }
+
+// Onboarding says each thing once: a step's title and description are not
+// repeated by the label or help of its fields.
+func TestOnboardingTextsDoNotRepeat(t *testing.T) {
+	m := manifest()
+	byKey := map[string]abi.Field{}
+	for _, f := range m.Settings.Fields {
+		byKey[f.Key] = f
+	}
+	for _, st := range onboarding.Steps {
+		for _, k := range st.Fields {
+			f := byKey[k]
+			if f.Label == st.Title || (f.Description != "" && f.Description == st.Description) {
+				t.Errorf("step %q repeats field %s (%q)", st.Title, k, f.Label)
+			}
+		}
+	}
+}

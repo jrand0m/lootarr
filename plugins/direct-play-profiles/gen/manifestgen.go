@@ -39,9 +39,9 @@ func Build(cat catalogue.Catalogue, tiers catalogue.Tiers) abi.Manifest {
 		fields := []abi.Field{
 			{Key: generator.NameKey(n), Type: abi.TypeString, Label: "Name", Description: "Shown in the names of the profiles and rules this group makes.",
 				Default: generator.DefaultName(n), MaxLength: &maxName},
-			{Key: generator.DevicesKey(n), Type: abi.TypeListEnum, Label: "Which devices do you watch on?",
+			{Key: generator.DevicesKey(n), Type: abi.TypeListEnum, Label: "Devices",
 				Description: "Files are kept playable on every device you pick. Leave empty to not use this group.", Options: devices, Default: def},
-			{Key: generator.SizesKey(n), Type: abi.TypeListEnum, Label: "How big should files be?",
+			{Key: generator.SizesKey(n), Type: abi.TypeListEnum, Label: "Sizes",
 				Description: "Each size becomes one profile for series and movies.", Options: sizes, MinItems: 1, Default: []any{"medium"}},
 			{Key: generator.ReceiverKey(n), Type: abi.TypeBool, Label: "Do you play sound through a soundbar or AV receiver?", Default: false},
 		}
