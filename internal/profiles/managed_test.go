@@ -229,3 +229,17 @@ func TestManagedHTTPRefusal(t *testing.T) {
 		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 }
+
+func TestWriteErrStatuses(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		want int
+	}{{ErrNotFound, 404}, {ErrExists, 409}, {ErrManaged, 409}, {ErrDefaultLocked, 403}, {ErrBuiltin, 409},
+		{InUseError{Items: 2}, 409}, {InvalidError{Errs: []decide.DocError{{Path: "name", Msg: "x"}}}, 422}, {errors.New("boom"), 500}} {
+		w := httptest.NewRecorder()
+		writeErr(w, c.err)
+		if w.Code != c.want {
+			t.Errorf("%v: %d, want %d", c.err, w.Code, c.want)
+		}
+	}
+}

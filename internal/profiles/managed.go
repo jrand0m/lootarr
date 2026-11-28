@@ -1,6 +1,7 @@
 package profiles
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -24,19 +25,15 @@ const (
 	TypeProfile ObjectType = "profile"
 )
 
-func (t ObjectType) table() store.QualityTable {
-	if t == TypeProfile {
-		return store.TableProfiles
-	}
-	return store.TableFormats
-}
+// tables and sections of each object type (formats when unknown).
+var (
+	tables   = map[ObjectType]store.QualityTable{TypeFormat: store.TableFormats, TypeProfile: store.TableProfiles}
+	sections = map[ObjectType]string{TypeFormat: "customFormats", TypeProfile: "qualityProfiles"}
+)
 
-func (t ObjectType) section() string {
-	if t == TypeProfile {
-		return "qualityProfiles"
-	}
-	return "customFormats"
-}
+func (t ObjectType) table() store.QualityTable { return cmp.Or(tables[t], store.TableFormats) }
+
+func (t ObjectType) section() string { return cmp.Or(sections[t], "customFormats") }
 
 // PluginOrigin names the module maintaining an object.
 type PluginOrigin struct {
@@ -181,11 +178,16 @@ func (r ApplyResult) Empty() bool {
 type ApplyError struct{ Problems []decide.ObjectError }
 
 func (e ApplyError) Error() string {
-	msgs := make([]string, len(e.Problems))
-	for i, p := range e.Problems {
-		msgs[i] = p.Error()
+	return "the plan would leave invalid objects: " + joinErrors(e.Problems)
+}
+
+// joinErrors joins error texts with "; ".
+func joinErrors[E error](errs []E) string {
+	msgs := make([]string, len(errs))
+	for i, e := range errs {
+		msgs[i] = e.Error()
 	}
-	return "the plan would leave invalid objects: " + strings.Join(msgs, "; ")
+	return strings.Join(msgs, "; ")
 }
 
 // staged is the service state an apply builds before committing it.

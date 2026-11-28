@@ -81,6 +81,19 @@ func deviceOptions(cat catalogue.Catalogue) []abi.Option {
 	return out
 }
 
+// FromData decodes the devices and tiers files and renders the manifest.
+func FromData(devices, tiers []byte) ([]byte, error) {
+	cat, err := catalogue.Decode(devices)
+	if err != nil {
+		return nil, err
+	}
+	t, err := catalogue.DecodeTiers(tiers)
+	if err != nil {
+		return nil, err
+	}
+	return JSON(Build(cat, t))
+}
+
 // JSON renders the manifest as manifest.json.
 func JSON(m abi.Manifest) ([]byte, error) {
 	b, err := json.MarshalIndent(m, "", "  ")

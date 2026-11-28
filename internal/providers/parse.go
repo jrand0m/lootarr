@@ -81,10 +81,15 @@ func (p *parser) add(path, format string, a ...any) {
 
 func (p *parser) text(path, s string, kind plaintext.Kind) string {
 	out, err := plaintext.Check(s, kind)
+	p.addErr(path, err)
+	return out
+}
+
+// addErr records err at path when there is one.
+func (p *parser) addErr(path string, err error) {
 	if err != nil {
 		p.add(path, "%v", err)
 	}
-	return out
 }
 
 func (p *parser) name(path, s string) string {
@@ -345,12 +350,8 @@ func (p *parser) compile(formats []decide.FormatDoc, profiles []decide.ProfileDo
 	return fout, pout
 }
 
-func join(base, path string) string {
-	if path == "" {
-		return base
-	}
-	return base + "." + path
-}
+// join appends a document path to a declaration path ("" adds nothing).
+func join(base, path string) string { return strings.TrimSuffix(base+"."+path, ".") }
 
 // docPaths maps profile document field names onto declaration field names.
 var docPaths = map[string]string{"formats": "scores", "minFormatScore": "minScore", "cutoffFormatScore": "cutoffScore",

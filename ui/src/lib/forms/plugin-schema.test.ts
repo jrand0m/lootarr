@@ -343,6 +343,17 @@ describe('list<enum>', () => {
     expect(toFormValues(schema.fields, { g1Devices: 'ps5' })).toEqual({ g1Devices: ['ps5'] });
     expect(fromFormValues(schema.fields, { g1Devices: ['ps5'] })).toEqual({ g1Devices: ['ps5'] });
   });
+  it('reads a bare list<enum> without bounds, groups or default', () => {
+    const f = toFormSchema({ fields: [{ key: 'tags', type: 'list<enum>', label: 'Tags', options: [{ value: 'a', label: 'A' }] }] }).schema.fields[0];
+    expect(f.required).toBeUndefined();
+    expect(f.default).toBeUndefined();
+    expect(f.validation).toEqual({ maxItems: undefined, minItems: undefined });
+    expect(f.options).toEqual([{ value: 'a', label: 'A', group: undefined, exclusive: undefined }]);
+    const none = toFormSchema({ fields: [{ key: 'tags', type: 'list<enum>', label: 'Tags', required: true }] }).schema.fields[0];
+    expect(none.options).toEqual([]);
+    expect(none.required).toBe(true);
+  });
+
   it('checks the fewest values on the client', () => {
     const f = toFormSchema(schema).schema.fields[0];
     expect(validateField({ ...f, required: false }, ['a'], {})).toBeUndefined();

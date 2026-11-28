@@ -98,10 +98,11 @@ func (e GenerateError) Error() string {
 	if len(e.Paths) == 0 {
 		return e.Msg
 	}
-	return fmt.Sprintf("%s: %s", e.Msg, summarisePaths(e.Paths))
+	return fmt.Sprintf("%s: %s", e.Msg, Summarise(e.Paths))
 }
 
-func summarisePaths(ps []PathError) string {
+// Summarise names the first three problems and counts the rest.
+func Summarise(ps []PathError) string {
 	if len(ps) > 3 {
 		return fmt.Sprintf("%v and %d more", ps[:3], len(ps)-3)
 	}

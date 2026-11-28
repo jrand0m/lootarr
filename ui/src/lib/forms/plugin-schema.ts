@@ -71,11 +71,15 @@ const builders: Record<string, Build> = {
 
 /** A multi-select of the module's options: MultiselectField in settings, cards in onboarding. */
 function listEnumField(f: ModuleField, base: SchemaField): SchemaField {
-  const options = (f.options ?? []).map((o) => ({ value: String(o.value), label: String(o.label), group: o.group ? String(o.group) : undefined,
-    exclusive: o.exclusive === true || undefined }));
   const def = Array.isArray(f.default) ? f.default.map(String) : undefined;
-  return { ...base, type: 'multiselect', options, default: def, required: (f.minItems ?? 0) > 0 || base.required,
-    validation: { maxItems: f.maxItems || undefined, minItems: f.minItems || undefined } };
+  const min = f.minItems || undefined;
+  return { ...base, type: 'multiselect', options: (f.options ?? []).map(choiceOption), default: def, required: !!min || base.required,
+    validation: { maxItems: f.maxItems || undefined, minItems: min } };
+}
+
+/** A list<enum> option as text: value, label, group and the exclusive flag. */
+function choiceOption(o: NonNullable<ModuleField['options']>[number]) {
+  return { value: String(o.value), label: String(o.label), group: o.group ? String(o.group) : undefined, exclusive: o.exclusive === true || undefined };
 }
 
 /** The same schema with every multi-select shown as cards (onboarding steps). */

@@ -74,37 +74,66 @@ func TierProfiles(g int, name string, p Playable, gf GroupFormats, tiers []catal
 	list, warns := capTiers(tiers, selected, p.MaxRes)
 	var out []abi.ProfileDecl
 	for _, c := range list {
-		prof := abi.ProfileDecl{Key: fmt.Sprintf("g%d%s", g, c.tier.ID), Name: c.tier.Label + " · " + name,
-			Kinds: []string{"tv", "movie"}, Upgrades: true, Step: 1, CutoffScore: ScorePlaysOn}
-		for _, res := range c.resolutions {
-			grp := qualityGroup(host, res)
-			if len(grp.Qualities) == 0 {
-				warns = append(warns, abi.Warning{Code: abi.WarnQualityMissing,
-					Text: fmt.Sprintf("This corsarr has no %dp web or Blu-ray qualities; %s leaves %dp out.", res, c.tier.Label, res)})
-				continue
-			}
-			prof.Groups = append(prof.Groups, grp)
-			size, ok := c.tier.Size(res)
-			if !ok { // capped below every resolution the tier lists
-				size, _ = c.tier.Size(c.tier.Resolutions[0])
-			}
-			for _, q := range grp.Qualities {
-				prof.Sizes = append(prof.Sizes, abi.SizeDecl{Quality: q, Min: size[0], Preferred: size[1], Max: size[2]})
-			}
-		}
+		prof, missing := tierProfile(g, name, c, host)
+		warns = append(warns, missing...)
 		if len(prof.Groups) == 0 {
 			continue
 		}
-		prof.Cutoff = prof.Groups[len(prof.Groups)-1].Name
-		prof.Scores = []abi.ScoreDecl{{Format: gf.PlaysOn, Score: ScorePlaysOn}}
-		if c.tier.PreferHDR && gf.HDR != "" && !c.wasCapped {
-			prof.Scores = append(prof.Scores, abi.ScoreDecl{Format: gf.HDR, Score: ScoreHDR})
-			prof.CutoffScore += ScoreHDR
-		}
-		for _, r := range gf.Reject {
-			prof.Scores = append(prof.Scores, abi.ScoreDecl{Format: r, Reject: true})
-		}
+		var bonus int
+		prof.Scores, bonus = scores(c, gf)
+		prof.CutoffScore += bonus
 		out = append(out, prof)
 	}
 	return out, warns
+}
+
+// tierProfile is a tier's profile without scores: one group per allowed
+// resolution with its size limits, cutoff at the top group.
+func tierProfile(g int, name string, c capped, host abi.HostModel) (abi.ProfileDecl, []abi.Warning) {
+	prof := abi.ProfileDecl{Key: fmt.Sprintf("g%d%s", g, c.tier.ID), Name: c.tier.Label + " · " + name,
+		Kinds: []string{"tv", "movie"}, Upgrades: true, Step: 1, CutoffScore: ScorePlaysOn}
+	var warns []abi.Warning
+	for _, res := range c.resolutions {
+		grp := qualityGroup(host, res)
+		if len(grp.Qualities) == 0 {
+			warns = append(warns, abi.Warning{Code: abi.WarnQualityMissing,
+				Text: fmt.Sprintf("This corsarr has no %dp web or Blu-ray qualities; %s leaves %dp out.", res, c.tier.Label, res)})
+			continue
+		}
+		prof.Groups = append(prof.Groups, grp)
+		size := tierSize(c.tier, res)
+		for _, q := range grp.Qualities {
+			prof.Sizes = append(prof.Sizes, abi.SizeDecl{Quality: q, Min: size[0], Preferred: size[1], Max: size[2]})
+		}
+	}
+	if len(prof.Groups) > 0 {
+		prof.Cutoff = prof.Groups[len(prof.Groups)-1].Name
+	}
+	return prof, warns
+}
+
+// tierSize is a tier's limits for a resolution; capped below every listed
+// resolution it takes the lowest one's.
+func tierSize(t catalogue.Tier, res int) [3]float64 {
+	if size, ok := t.Size(res); ok {
+		return size
+	}
+	size, _ := t.Size(t.Resolutions[0])
+	return size
+}
+
+// scores: Plays on, the HDR bonus for an uncapped HDR-preferring tier, and
+// every reject format.
+// The second result is the HDR bonus the cutoff then requires.
+func scores(c capped, gf GroupFormats) ([]abi.ScoreDecl, int) {
+	out := []abi.ScoreDecl{{Format: gf.PlaysOn, Score: ScorePlaysOn}}
+	bonus := 0
+	if c.tier.PreferHDR && gf.HDR != "" && !c.wasCapped {
+		out = append(out, abi.ScoreDecl{Format: gf.HDR, Score: ScoreHDR})
+		bonus = ScoreHDR
+	}
+	for _, r := range gf.Reject {
+		out = append(out, abi.ScoreDecl{Format: r, Reject: true})
+	}
+	return out, bonus
 }

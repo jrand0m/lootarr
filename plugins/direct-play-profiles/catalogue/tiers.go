@@ -1,8 +1,6 @@
 package catalogue
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strconv"
@@ -34,15 +32,7 @@ func (t Tier) Size(res int) ([3]float64, bool) {
 }
 
 // DecodeTiers parses the tier table strictly.
-func DecodeTiers(data []byte) (Tiers, error) {
-	var t Tiers
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&t); err != nil {
-		return Tiers{}, fmt.Errorf("tiers: %w", err)
-	}
-	return t, nil
-}
+func DecodeTiers(data []byte) (Tiers, error) { return decodeStrict[Tiers](data, "tiers") }
 
 // CheckTiers enforces the tier rules: ids, plain text, ascending
 // resolutions each with sizes, and min < preferred <= max.
@@ -58,20 +48,25 @@ func CheckTiers(t Tiers) []error {
 			c.add("%s: id is invalid or repeated", path)
 		}
 		seen[tier.ID] = true
-		c.text(path+".label", tier.Label, 80)
-		c.text(path+".text", tier.Text, 200)
-		if len(tier.Resolutions) == 0 || !slices.IsSorted(tier.Resolutions) {
-			c.add("%s: resolutions must be listed lowest first", path)
-		}
-		for _, r := range tier.Resolutions {
-			s, ok := tier.Size(r)
-			if !ok || !(s[0] >= 0 && s[0] < s[1] && s[1] <= s[2]) {
-				c.add("%s: sizes for %d must satisfy 0 <= min < preferred <= max", path, r)
-			}
-		}
-		if len(tier.Sizes) != len(tier.Resolutions) {
-			c.add("%s: sizes must cover exactly the allowed resolutions", path)
-		}
+		c.tier(path, tier)
 	}
 	return c.errs
 }
+
+func (c *checker) tier(path string, tier Tier) {
+	c.text(path+".label", tier.Label, 80)
+	c.text(path+".text", tier.Text, 200)
+	if len(tier.Resolutions) == 0 || !slices.IsSorted(tier.Resolutions) {
+		c.add("%s: resolutions must be listed lowest first", path)
+	}
+	for _, r := range tier.Resolutions {
+		if s, ok := tier.Size(r); !ok || !validSize(s) {
+			c.add("%s: sizes for %d must satisfy 0 <= min < preferred <= max", path, r)
+		}
+	}
+	if len(tier.Sizes) != len(tier.Resolutions) {
+		c.add("%s: sizes must cover exactly the allowed resolutions", path)
+	}
+}
+
+func validSize(s [3]float64) bool { return s[0] >= 0 && s[0] < s[1] && s[1] <= s[2] }

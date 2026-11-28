@@ -61,13 +61,7 @@ var (
 // InvalidError lists a document's validation failures.
 type InvalidError struct{ Errs []decide.DocError }
 
-func (e InvalidError) Error() string {
-	msgs := make([]string, len(e.Errs))
-	for i, x := range e.Errs {
-		msgs[i] = x.Error()
-	}
-	return strings.Join(msgs, "; ")
-}
+func (e InvalidError) Error() string { return joinErrors(e.Errs) }
 
 // InUseError refuses a delete: the format is scored by profiles, or the
 // profile is used by items.

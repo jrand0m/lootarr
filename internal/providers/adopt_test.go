@@ -116,3 +116,14 @@ func TestAdoptWithSavedSettings(t *testing.T) {
 		t.Fatalf("bogus: %v", err)
 	}
 }
+
+func TestSortChoicesRefusesReplaceForFormats(t *testing.T) {
+	cands := []Candidate{{DeclaredKey: "f", TargetKey: "x", Type: "format"}}
+	if _, err := sortChoices(cands, []AdoptChoice{{DeclaredKey: "f", TargetKey: "x", Action: ChoiceReplace}}); err == nil {
+		t.Fatal("replace of a format accepted")
+	}
+	sc, err := sortChoices(cands, []AdoptChoice{{DeclaredKey: "f", TargetKey: "x"}, {DeclaredKey: "f", TargetKey: "x", Action: ChoiceAdopt}})
+	if err != nil || len(sc.adopt) != 1 || sc.targets["f"] != "x" {
+		t.Fatalf("%+v %v", sc, err)
+	}
+}

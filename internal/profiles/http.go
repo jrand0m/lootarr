@@ -29,8 +29,36 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("PUT /api/v1/preferences/default-profile", s.putDefaults)
 }
 
+// statuses map the plain service errors onto status and code.
+var statuses = []struct {
+	err    error
+	status int
+	code   string
+	field  string
+}{
+	{ErrNotFound, http.StatusNotFound, "not_found", "key"},
+	{ErrExists, http.StatusConflict, "exists", "key"},
+	{ErrManaged, http.StatusConflict, "managed", ""},
+	{ErrDefaultLocked, http.StatusForbidden, "managed", ""},
+	{ErrBuiltin, http.StatusConflict, "builtin", ""},
+}
+
 // writeErr maps service errors onto the API error shape.
 func writeErr(w http.ResponseWriter, err error) {
+	if writeTyped(w, err) {
+		return
+	}
+	for _, s := range statuses {
+		if errors.Is(err, s.err) {
+			api.WriteError(w, s.status, s.code, err.Error(), s.field)
+			return
+		}
+	}
+	api.WriteError(w, http.StatusInternalServerError, "internal", "internal error", "")
+}
+
+// writeTyped answers the errors that carry details; false for the others.
+func writeTyped(w http.ResponseWriter, err error) bool {
 	var inv InvalidError
 	var use InUseError
 	var man ManagedError
@@ -47,19 +75,10 @@ func writeErr(w http.ResponseWriter, err error) {
 		})
 	case errors.As(err, &use):
 		api.WriteError(w, http.StatusConflict, "in_use", err.Error(), "")
-	case errors.Is(err, ErrNotFound):
-		api.WriteError(w, http.StatusNotFound, "not_found", err.Error(), "key")
-	case errors.Is(err, ErrExists):
-		api.WriteError(w, http.StatusConflict, "exists", err.Error(), "key")
-	case errors.Is(err, ErrManaged):
-		api.WriteError(w, http.StatusConflict, "managed", err.Error(), "")
-	case errors.Is(err, ErrDefaultLocked):
-		api.WriteError(w, http.StatusForbidden, "managed", err.Error(), "")
-	case errors.Is(err, ErrBuiltin):
-		api.WriteError(w, http.StatusConflict, "builtin", err.Error(), "")
 	default:
-		api.WriteError(w, http.StatusInternalServerError, "internal", "internal error", "")
+		return false
 	}
+	return true
 }
 
 func reply[T any](w http.ResponseWriter, status int, v T, err error) {

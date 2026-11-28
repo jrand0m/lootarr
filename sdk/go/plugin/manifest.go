@@ -68,8 +68,8 @@ func Enum(key, label string, options ...abi.Option) *Field {
 // ListEnum is a multi-select between options; group options with
 // GroupedOpt and mark one as chosen alone with ExclusiveOpt.
 func ListEnum(key, label string, options ...abi.Option) *Field {
-	f := newField(key, abi.TypeListEnum, label)
-	f.f.Options = options
+	f := Enum(key, label, options...)
+	f.f.Type = abi.TypeListEnum
 	return f
 }
 

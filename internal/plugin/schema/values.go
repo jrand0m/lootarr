@@ -3,6 +3,7 @@ package schema
 import (
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -113,12 +114,11 @@ func listEnumProblem(f Field, v any) string {
 }
 
 func optionOf(f Field, value string) (Option, bool) {
-	for _, o := range f.Options {
-		if o.Value == value {
-			return o, true
-		}
+	i := slices.IndexFunc(f.Options, func(o Option) bool { return o.Value == value })
+	if i < 0 {
+		return Option{}, false
 	}
-	return Option{}, false
+	return f.Options[i], true
 }
 
 func stringProblem(r abi.TextRule, v any) string {

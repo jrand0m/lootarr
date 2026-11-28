@@ -133,12 +133,8 @@ func (s *Service) Detail(ctx context.Context, id string) (Detail, error) {
 	return d, nil
 }
 
-func nonNil(s []string) []string {
-	if s == nil {
-		return []string{}
-	}
-	return s
-}
+// nonNil turns a nil list into an empty one (JSON [] instead of null).
+func nonNil(s []string) []string { return append([]string{}, s...) }
 
 // Describe returns the module's validated describe result.
 func (s *Service) Describe(ctx context.Context, id string) (abi.Describe, error) {

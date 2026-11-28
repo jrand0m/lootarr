@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"io"
@@ -29,17 +30,10 @@ func (m providerModules) Providers() []providers.Module {
 		if info.Kind != abi.KindProfiles {
 			continue
 		}
-		out = append(out, providers.Module{ID: info.ID, Name: orID(info.Manifest.Name, info.ID), Version: info.Version,
+		out = append(out, providers.Module{ID: info.ID, Name: cmp.Or(info.Manifest.Name, info.ID), Version: info.Version,
 			Schema: info.Manifest.Settings, Active: info.Status == modules.StatusActive})
 	}
 	return out
-}
-
-func orID(name, id string) string {
-	if name == "" {
-		return id
-	}
-	return name
 }
 
 var errNotProvider = errors.New("not a profile-provider plugin")
@@ -70,7 +64,7 @@ func (a *App) moduleName(id string) string {
 		return id
 	}
 	if info, ok := a.d.Modules.Get(id); ok {
-		return orID(info.Manifest.Name, id)
+		return cmp.Or(info.Manifest.Name, id)
 	}
 	return id
 }

@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"fmt"
+	"slices"
 )
 
 // ProfileProviders lists the installed profile-provider plugins and their
@@ -30,13 +31,12 @@ type ProvidersOut struct {
 	Providers []ProviderInfo `json:"providers"`
 }
 
+// providerTools is list_profile_providers when a provider source is wired.
 func (s *Service) providerTools() []Tool {
-	if s.d.ProfileProviders == nil {
-		return nil
-	}
-	return []Tool{{Name: "list_profile_providers", Title: "List profile providers",
+	tool := Tool{Name: "list_profile_providers", Title: "List profile providers",
 		Description: "Installed profile-provider plugins with version, data version, where their settings come from, state (ok, changes waiting, error), how many changes wait and how many formats and profiles each maintains. Read-only.",
-		Input:       object(map[string]schema{}), Run: bind(s.listProviders)}}
+		Input:       object(map[string]schema{}), Run: bind(s.listProviders)}
+	return slices.DeleteFunc([]Tool{tool}, func(Tool) bool { return s.d.ProfileProviders == nil })
 }
 
 func (s *Service) listProviders(ctx context.Context, _ struct{}) (Result, error) {

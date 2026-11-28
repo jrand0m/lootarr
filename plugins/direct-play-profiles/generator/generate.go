@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -33,12 +34,10 @@ func SizesKey(n int) string    { return fmt.Sprintf("g%dSizes", n) }
 func ReceiverKey(n int) string { return fmt.Sprintf("g%dReceiver", n) }
 
 // DefaultName is a group's name when the owner leaves it empty.
-func DefaultName(n int) string {
-	if n == 1 {
-		return "My devices"
-	}
-	return fmt.Sprintf("Group %d", n)
-}
+func DefaultName(n int) string { return cmp.Or(firstName[n], fmt.Sprintf("Group %d", n)) }
+
+// firstName names group 1 when the owner leaves it empty.
+var firstName = map[int]string{1: "My devices"}
 
 func listOf(v any) []string {
 	var out []string
@@ -129,9 +128,9 @@ func plural(n int, word string) string {
 }
 
 func ids(devices []catalogue.Device) []string {
-	out := make([]string, len(devices))
-	for i, d := range devices {
-		out[i] = d.ID
+	var out []string
+	for _, d := range devices {
+		out = append(out, d.ID)
 	}
 	return out
 }
@@ -160,6 +159,13 @@ func explainGroup(g Group, p Playable) []abi.Section {
 		what.Lines = append(what.Lines, "Nothing plays on all of these devices, so no rules were made for this group.")
 		return []abi.Section{what}
 	}
+	what.Lines = append(playLines(p), limitLines(p)...)
+	return []abi.Section{what, checkSection(g, p)}
+}
+
+// playLines name the playable values per dimension.
+func playLines(p Playable) []string {
+	var out []string
 	for _, dim := range []string{"video", "hdr", "audio", "container", "subtitle"} {
 		var vals []string
 		for _, v := range catalogue.Vocabulary[dim] {
@@ -171,30 +177,48 @@ func explainGroup(g Group, p Playable) []abi.Section {
 		if dim == "video" {
 			line += fmt.Sprintf(" (up to %dp%s)", p.MaxRes, fps(p.MaxFPS))
 		}
-		what.Lines = append(what.Lines, line)
+		out = append(out, line)
 	}
 	if p.Receiver {
-		what.Lines = append(what.Lines, "Sound your devices send on to a receiver counts as playable.")
+		out = append(out, "Sound your devices send on to a receiver counts as playable.")
 	}
+	return out
+}
+
+// limitLines name the device that alone removes each value.
+func limitLines(p Playable) []string {
+	var out []string
 	order, by := p.LimitingDevices()
 	for _, id := range order {
 		names := make([]string, len(by[id]))
 		for i, k := range by[id] {
 			names[i] = label(k)
 		}
-		what.Lines = append(what.Lines, fmt.Sprintf("Limited by %s: no %s", p.label(id), joinAnd(names)))
+		out = append(out, fmt.Sprintf("Limited by %s: no %s", p.label(id), joinAnd(names)))
 	}
-	if len(p.ResLimit) == 1 {
-		what.Lines = append(what.Lines, fmt.Sprintf("Limited by %s: up to %dp", p.label(p.ResLimit[0]), p.MaxRes))
+	for _, id := range p.ResLimit[:boolInt(len(p.ResLimit) == 1)] {
+		out = append(out, fmt.Sprintf("Limited by %s: up to %dp", p.label(id), p.MaxRes))
 	}
-	checks := abi.Section{Title: g.Name + ": checked only when the title says", Lines: []string{
+	return out
+}
+
+func checkSection(g Group, p Playable) abi.Section {
+	s := abi.Section{Title: g.Name + ": checked only when the title says", Lines: []string{
 		"Video, sound, HDR and file type are checked only when a release title or its file list names them.",
 		"Frame rate, Dolby Vision profiles that a title does not name, and subtitle formats are not checked before download.",
 	}}
-	if !p.Plays("subtitle/pgs") || !p.Plays("subtitle/vobsub") {
-		checks.Lines = append(checks.Lines, "Image subtitles (PGS, VobSub) may make some of these devices convert the file while playing.")
+	imageSubs := !p.Plays("subtitle/pgs") || !p.Plays("subtitle/vobsub")
+	return abi.Section{Title: s.Title, Lines: append(s.Lines, imageSubtitles[:boolInt(imageSubs)]...)}
+}
+
+// imageSubtitles warns that image subtitles may force a conversion.
+var imageSubtitles = []string{"Image subtitles (PGS, VobSub) may make some of these devices convert the file while playing."}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
 	}
-	return []abi.Section{what, checks}
+	return 0
 }
 
 func orNone(vals []string) string {

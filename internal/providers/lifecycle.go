@@ -191,22 +191,30 @@ func sortChoices(cands []Candidate, choices []AdoptChoice) (sortedChoices, error
 	}
 	out := sortedChoices{targets: map[string]string{}}
 	for _, ch := range choices {
-		if ch.Action == ChoiceKeep || ch.Action == "" {
-			continue
-		}
-		c, ok := valid[ch.DeclaredKey+"|"+ch.TargetKey]
-		switch {
-		case !ok:
-			return out, choiceError("names no adoption candidate (" + ch.TargetKey + ")")
-		case ch.Action == ChoiceAdopt:
-			out.adopt, out.targets[ch.DeclaredKey] = append(out.adopt, ch.DeclaredKey), ch.TargetKey
-		case ch.Action == ChoiceReplace && c.Type == profiles.TypeProfile:
-			out.replace = append(out.replace, c)
-		default:
-			return out, choiceError("replace applies to profiles only")
+		if err := out.take(valid, ch); err != nil {
+			return out, err
 		}
 	}
 	return out, nil
+}
+
+// take files one choice; keep needs nothing.
+func (sc *sortedChoices) take(valid map[string]Candidate, ch AdoptChoice) error {
+	if ch.Action == ChoiceKeep || ch.Action == "" {
+		return nil
+	}
+	c, ok := valid[ch.DeclaredKey+"|"+ch.TargetKey]
+	switch {
+	case !ok:
+		return choiceError("names no adoption candidate (" + ch.TargetKey + ")")
+	case ch.Action == ChoiceAdopt:
+		sc.adopt, sc.targets[ch.DeclaredKey] = append(sc.adopt, ch.DeclaredKey), ch.TargetKey
+	case ch.Action == ChoiceReplace && c.Type == profiles.TypeProfile:
+		sc.replace = append(sc.replace, c)
+	default:
+		return choiceError("replace applies to profiles only")
+	}
+	return nil
 }
 
 // moveItems moves the items of each replaced profile onto the generated one.

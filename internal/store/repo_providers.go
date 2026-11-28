@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 )
 
@@ -56,18 +57,9 @@ func scanProvider(sc rowScanner) (ProviderRow, error) {
 		r.Pending = json.RawMessage(pending.String)
 	}
 	r.Error, r.UpdatedAt = errText.String, fromMS(updated)
-	err := firstErr(json.Unmarshal([]byte(detached), &r.Detached), json.Unmarshal([]byte(orphaned), &r.Orphaned),
+	err := errors.Join(json.Unmarshal([]byte(detached), &r.Detached), json.Unmarshal([]byte(orphaned), &r.Orphaned),
 		json.Unmarshal([]byte(adopted), &r.Adopted))
 	return r, err
-}
-
-func firstErr(errs ...error) error {
-	for _, e := range errs {
-		if e != nil {
-			return e
-		}
-	}
-	return nil
 }
 
 // Get returns one module's state; false when it has none.
@@ -95,12 +87,8 @@ func (r Providers) List(ctx context.Context) ([]ProviderRow, error) {
 	return out, rows.Err()
 }
 
-func nullStr(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
-}
+// nullStr stores "" as NULL.
+func nullStr(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }
 
 func jsonOr(v any, empty string) string {
 	b, err := json.Marshal(v)

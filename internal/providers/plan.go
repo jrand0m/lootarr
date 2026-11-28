@@ -317,9 +317,5 @@ func walk(path string, v any, out map[string]any) {
 	}
 }
 
-func dotted(path, seg string) string {
-	if path == "" {
-		return seg
-	}
-	return path + "." + seg
-}
+// dotted appends a segment to a path ("" starts one).
+func dotted(path, seg string) string { return strings.TrimPrefix(path+"."+seg, ".") }

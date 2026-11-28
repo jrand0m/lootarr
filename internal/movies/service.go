@@ -1,6 +1,7 @@
 package movies
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -394,11 +395,12 @@ func (s *Service) SetFile(ctx context.Context, id, fileID int64) error {
 }
 
 // defaultProfile is the profile a new item gets when none is chosen.
-func (s *Service) defaultProfile() string {
-	if s.d.DefaultProfile != nil {
-		if k := s.d.DefaultProfile(); k != "" {
-			return k
-		}
+func (s *Service) defaultProfile() string { return ChosenOr(s.d.DefaultProfile, DefaultProfileKey) }
+
+// ChosenOr is the key chosen gives, or fallback when it is nil or gives "".
+func ChosenOr(chosen func() string, fallback string) string {
+	if chosen == nil {
+		return fallback
 	}
-	return DefaultProfileKey
+	return cmp.Or(chosen(), fallback)
 }

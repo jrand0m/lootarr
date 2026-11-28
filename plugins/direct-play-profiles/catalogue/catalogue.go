@@ -125,14 +125,18 @@ func Keys() []string {
 var RequiredFamilies = []string{"apple", "amazon", "google", "roku", "nvidia", "otherBoxes", "consoles", "tvs", "phones", "browsers"}
 
 // Decode parses a devices file strictly: unknown fields are an error.
-func Decode(data []byte) (Catalogue, error) {
-	var c Catalogue
+func Decode(data []byte) (Catalogue, error) { return decodeStrict[Catalogue](data, "devices") }
+
+// decodeStrict decodes JSON refusing unknown fields; what names the file.
+func decodeStrict[T any](data []byte, what string) (T, error) {
+	var v T
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&c); err != nil {
-		return Catalogue{}, fmt.Errorf("devices: %w", err)
+	if err := dec.Decode(&v); err != nil {
+		var zero T
+		return zero, fmt.Errorf("%s: %w", what, err)
 	}
-	return c, nil
+	return v, nil
 }
 
 var (
@@ -286,15 +290,22 @@ func (c *checker) row(path, key string, r Row, sources map[string]bool) {
 	}
 }
 
+// limitRanges bound the value rows.
+var limitRanges = map[string]struct {
+	lo, hi int
+	what   string
+}{DimResolution: {480, 4320, "resolution"}, DimFramerate: {1, 240, "frame rate"}}
+
 func (c *checker) limit(path, key string, r Row) {
-	switch {
-	case r.Value == 0 && r.State == Unknown:
-	case r.State != "":
+	if r.Value == 0 && r.State == Unknown {
+		return
+	}
+	if r.State != "" {
 		c.add("%s: takes a value, or state unknown", path)
-	case key == DimResolution && (r.Value < 480 || r.Value > 4320):
-		c.add("%s: resolution must be between 480 and 4320", path)
-	case key == DimFramerate && (r.Value < 1 || r.Value > 240):
-		c.add("%s: frame rate must be between 1 and 240", path)
+		return
+	}
+	if lr := limitRanges[key]; r.Value < lr.lo || r.Value > lr.hi {
+		c.add("%s: %s must be between %d and %d", path, lr.what, lr.lo, lr.hi)
 	}
 }
 
@@ -329,10 +340,9 @@ func (cat Catalogue) Index() map[string]Device {
 
 // Source finds a source by id.
 func (cat Catalogue) Source(id string) (Source, bool) {
-	for _, s := range cat.Sources {
-		if s.ID == id {
-			return s, true
-		}
+	i := slices.IndexFunc(cat.Sources, func(s Source) bool { return s.ID == id })
+	if i < 0 {
+		return Source{}, false
 	}
-	return Source{}, false
+	return cat.Sources[i], true
 }

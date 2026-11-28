@@ -67,61 +67,94 @@ type GroupFormats struct {
 	HDR     string // "" when the group plays no HDR format
 }
 
+// builder collects one group's formats.
+type builder struct {
+	g    int
+	p    Playable
+	host abi.HostModel
+	out  GroupFormats
+}
+
+func (b *builder) key(k string) string { return fmt.Sprintf("g%d%s", b.g, k) }
+
+func (b *builder) add(k, title string, reject bool, conds ...abi.ConditionDecl) {
+	b.out.Formats = append(b.out.Formats, abi.FormatDecl{Key: b.key(k), Name: title, Conditions: conds})
+	if reject {
+		b.out.Reject = append(b.out.Reject, b.key(k))
+	}
+}
+
 // Formats builds the formats of group g (1-based) named name.
 func Formats(g int, name string, p Playable, host abi.HostModel) GroupFormats {
-	key := func(k string) string { return fmt.Sprintf("g%d%s", g, k) }
-	var out GroupFormats
-	add := func(k, title string, reject bool, conds ...abi.ConditionDecl) {
-		out.Formats = append(out.Formats, abi.FormatDecl{Key: key(k), Name: title, Conditions: conds})
-		if reject {
-			out.Reject = append(out.Reject, key(k))
-		}
-	}
+	b := &builder{g: g, p: p, host: host}
 	codecs, noCodecs := split(p, host, "codec")
-	audio, noAudio := split(p, host, "audio")
-	playsOn := []abi.ConditionDecl{values("codec", codecs)}
-	if len(audio) > 0 {
-		playsOn = append(playsOn, values("audio", audio))
-	}
-	add(KeyPlaysOn, "Plays on "+name, false, playsOn...)
-	out.PlaysOn = key(KeyPlaysOn)
+	b.playsOn(name, codecs)
 	wont := "Won't play on " + name + ": "
-	if len(noCodecs) > 0 {
-		add(KeyVideo, wont+"video", true, values("codec", noCodecs))
-	}
-	if tb := tenBitCodecs(p, codecs); len(tb) > 0 && slices.Contains(host.Conditions["bitdepth"], "10") {
-		c := values("codec", tb)
-		c.Required = true
-		depth := values("bitdepth", hostSubset(host, "bitdepth", "10", "12"))
-		depth.Required = true
-		add(KeyTenBit, wont+"10-bit video", true, c, depth)
-	}
-	if len(noAudio) > 0 {
-		add(KeySound, wont+"sound", true, values("audio", noAudio))
-	}
+	b.rejectIf(KeyVideo, wont+"video", "codec", noCodecs)
+	b.tenBit(wont, codecs)
+	_, noAudio := split(p, host, "audio")
+	b.rejectIf(KeySound, wont+"sound", "audio", noAudio)
 	hdr, noHDR := split(p, host, "hdr")
-	if len(noHDR) > 0 {
-		add(KeyHDR, wont+"HDR", true, values("hdr", noHDR))
+	b.rejectIf(KeyHDR, wont+"HDR", "hdr", noHDR)
+	b.dolbyVision(wont)
+	_, noFile := split(p, host, "container")
+	b.rejectIf(KeyFile, wont+"file type", "container", noFile)
+	b.rejectIf(KeyDisc, wont+"discs and remuxes", "source", hostSubset(host, "source", "remux", "disc"))
+	b.hdrBonus(name, hdr)
+	return b.out
+}
+
+// playsOn is the positive format: video and sound both playable.
+func (b *builder) playsOn(name string, codecs []string) {
+	audio, _ := split(b.p, b.host, "audio")
+	conds := []abi.ConditionDecl{values("codec", codecs)}
+	if len(audio) > 0 {
+		conds = append(conds, values("audio", audio))
 	}
-	if !p.Plays("hdr/dv-p5") && slices.Contains(host.Conditions["hdr"], "dv") {
-		base := values("hdr", hostSubset(host, "hdr", "hdr10", "hdr10+"))
-		base.Negate, base.Required = true, true
-		add(KeyDV, wont+"Dolby Vision without HDR10", true, values("hdr", []string{"dv"}), base)
+	b.add(KeyPlaysOn, "Plays on "+name, false, conds...)
+	b.out.PlaysOn = b.key(KeyPlaysOn)
+}
+
+// rejectIf adds a reject format over the values that do not play, if any.
+func (b *builder) rejectIf(k, title, kind string, no []string) {
+	if len(no) > 0 {
+		b.add(k, title, true, values(kind, no))
 	}
-	if _, noFile := split(p, host, "container"); len(noFile) > 0 {
-		add(KeyFile, wont+"file type", true, values("container", noFile))
+}
+
+// tenBit rejects 10-bit releases of codecs that play only in 8-bit.
+func (b *builder) tenBit(wont string, codecs []string) {
+	tb := tenBitCodecs(b.p, codecs)
+	if len(tb) == 0 || !slices.Contains(b.host.Conditions["bitdepth"], "10") {
+		return
 	}
-	if disc := hostSubset(host, "source", "remux", "disc"); len(disc) > 0 {
-		add(KeyDisc, wont+"discs and remuxes", true, values("source", disc))
+	c := values("codec", tb)
+	c.Required = true
+	depth := values("bitdepth", hostSubset(b.host, "bitdepth", "10", "12"))
+	depth.Required = true
+	b.add(KeyTenBit, wont+"10-bit video", true, c, depth)
+}
+
+// dolbyVision rejects Dolby Vision without an HDR10 base when profile 5
+// does not play everywhere.
+func (b *builder) dolbyVision(wont string) {
+	if b.p.Plays("hdr/dv-p5") || !slices.Contains(b.host.Conditions["hdr"], "dv") {
+		return
 	}
-	if p.Plays("hdr/dv") && slices.Contains(host.Conditions["hdr"], "dv") {
+	base := values("hdr", hostSubset(b.host, "hdr", "hdr10", "hdr10+"))
+	base.Negate, base.Required = true, true
+	b.add(KeyDV, wont+"Dolby Vision without HDR10", true, values("hdr", []string{"dv"}), base)
+}
+
+// hdrBonus scores the HDR formats every device plays.
+func (b *builder) hdrBonus(name string, hdr []string) {
+	if b.p.Plays("hdr/dv") && slices.Contains(b.host.Conditions["hdr"], "dv") {
 		hdr = append(hdr, "dv")
 	}
 	if len(hdr) > 0 {
-		add(KeyHDRPlus, "HDR on "+name, false, values("hdr", hdr))
-		out.HDR = key(KeyHDRPlus)
+		b.add(KeyHDRPlus, "HDR on "+name, false, values("hdr", hdr))
+		b.out.HDR = b.key(KeyHDRPlus)
 	}
-	return out
 }
 
 // tenBitCodecs are the playable codecs whose 10-bit form is not playable.

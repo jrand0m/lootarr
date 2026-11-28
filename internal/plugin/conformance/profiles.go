@@ -2,7 +2,6 @@ package conformance
 
 import (
 	"bytes"
-	"fmt"
 
 	"github.com/jrand0m/corsarr/internal/plugin"
 	"github.com/jrand0m/corsarr/internal/plugin/schema"
@@ -24,18 +23,11 @@ func Profiles(t T, p plugin.ProfileProvider, moduleID string, s abi.Schema) {
 	first, err := p.Generate(ctx(t), req)
 	must(t, "Generate", err)
 	if _, errs := providers.Parse(first, req.Host, moduleID); len(errs) > 0 {
-		t.Errorf("declaration on the default settings is refused: %s", summarise(errs))
+		t.Errorf("declaration on the default settings is refused: %s", providers.Summarise(errs))
 	}
 	again, err := p.Generate(ctx(t), req)
 	must(t, "Generate (again)", err)
 	if !bytes.Equal(first, again) {
 		t.Error("generate is not deterministic: the same input gave different declarations")
 	}
-}
-
-func summarise(errs []providers.PathError) string {
-	if len(errs) > 3 {
-		return fmt.Sprintf("%v and %d more", errs[:3], len(errs)-3)
-	}
-	return fmt.Sprint(errs)
 }

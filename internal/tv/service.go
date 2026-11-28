@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/corsarr/internal/movies"
 	"github.com/jrand0m/corsarr/internal/naming"
 	"github.com/jrand0m/corsarr/internal/plugin"
 )
@@ -340,12 +341,7 @@ func (s *Service) naming() naming.Scheme {
 	return s.d.Naming()
 }
 
-// defaultProfile is the profile a new item gets when none is chosen.
+// defaultProfile is the profile a new series gets when none is chosen.
 func (s *Service) defaultProfile() string {
-	if s.d.DefaultProfile != nil {
-		if k := s.d.DefaultProfile(); k != "" {
-			return k
-		}
-	}
-	return DefaultProfileKey
+	return movies.ChosenOr(s.d.DefaultProfile, DefaultProfileKey)
 }
