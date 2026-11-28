@@ -338,8 +338,11 @@ describe('list<enum>', () => {
       { value: 'ps5', label: 'PlayStation 5', group: 'Consoles', exclusive: undefined }]);
   });
   it('shows cards in onboarding and converts values both ways', () => {
-    const cards = asCards(toFormSchema(schema).schema);
+    const cards = asCards(toFormSchema({ fields: [{ ...schema.fields[0], description: 'Help' }, { key: 'r', type: 'bool', label: 'R', description: 'More help' }] }).schema);
     expect(cards.fields[0].appearance).toBe('cards');
+    expect(cards.fields[0].help).toBeUndefined();
+    expect(cards.fields[1]).toMatchObject({ type: 'bool', help: undefined });
+    expect(cards.fields[1].appearance).toBeUndefined();
     expect(toFormValues(schema.fields, { g1Devices: 'ps5' })).toEqual({ g1Devices: ['ps5'] });
     expect(fromFormValues(schema.fields, { g1Devices: ['ps5'] })).toEqual({ g1Devices: ['ps5'] });
   });

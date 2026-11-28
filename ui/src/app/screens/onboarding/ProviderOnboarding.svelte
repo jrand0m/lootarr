@@ -14,7 +14,6 @@
   import Drawer from '../../../lib/components/organisms/Drawer/Drawer.svelte';
   import Banner from '../../../lib/components/molecules/Banner/Banner.svelte';
   import EmptyState from '../../../lib/components/molecules/EmptyState/EmptyState.svelte';
-  import PropertyList, { type Property } from '../../../lib/components/molecules/PropertyList/PropertyList.svelte';
   import Button from '../../../lib/components/atoms/Button/Button.svelte';
   import Checkbox from '../../../lib/components/atoms/Checkbox/Checkbox.svelte';
   import Spinner from '../../../lib/components/atoms/Spinner/Spinner.svelte';
@@ -129,12 +128,6 @@
     }
   }
 
-  const createdNames = (p: ProviderPreview) => p.plan.entries.filter((e) => e.action === 'create');
-  const rows = (p: ProviderPreview): Property[] => [
-    ...p.summary.map((s, i) => ({ key: `s${i}`, label: i === 0 ? 'Summary' : '', value: s })),
-    { key: 'profiles', label: 'Profiles', value: createdNames(p).filter((e) => e.type === 'profile').map((e) => e.name).join(', ') || null },
-    { key: 'rules', label: 'Rules', value: String(createdNames(p).filter((e) => e.type === 'format').length) },
-  ];
 </script>
 
 {#if loadError}
@@ -142,7 +135,9 @@
     <Banner tone="error" icon="alert-octagon" title="The setup could not load">{loadError}</Banner>
   </SettingsPage>
 {:else if !offer}
-  <SettingsPage sections={settingsSections()} current="profiles" title="Set up quality"><Spinner label="Loading" /></SettingsPage>
+  <SettingsPage sections={settingsSections()} current="profiles" title="Set up quality">
+    <p class="status" role="status"><Spinner /> Starting the plugin; the first start takes a few seconds.</p>
+  </SettingsPage>
 {:else if model.phase === 'skipped'}
   <SettingsPage sections={settingsSections()} current="profiles" title="Set up quality">
     <EmptyState icon="sliders" title="Nothing to set up">
@@ -185,7 +180,7 @@
         {#if previewError}<Banner tone="error" icon="alert-octagon" title="The preview failed">{previewError}</Banner>{/if}
         {#if !preview && !previewError}<Spinner label="Working out what to create" />{/if}
         {#if preview}
-          <PropertyList items={rows(preview)} />
+          <ul class="summary">{#each preview.summary as line, i (i)}<li>{line}</li>{/each}</ul>
           {#each preview.warnings as w, i (i)}<Banner tone="warn" icon="alert-triangle" title={w.text} />{/each}
           <div class="row">
             <Button variant="ghost" icon="info" onclick={() => (explain = true)}>Show what this allows</Button>
@@ -218,6 +213,8 @@
   .choice :global(button) { justify-self: start; }
   .name { margin: 0; font-weight: var(--weight-medium); }
   .desc { margin: 0; color: var(--ink-muted); }
+  .status { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-muted); }
+  .summary { margin: 0 0 var(--space-3); padding-left: var(--space-4); display: grid; gap: var(--space-1-5); }
   .row { display: flex; gap: var(--space-2); margin-block: var(--space-3); }
   .sec h3 { font-size: var(--text-md); margin: 0 0 var(--space-1-5); }
   .sec ul { margin: 0 0 var(--space-4); padding-left: var(--space-4); }

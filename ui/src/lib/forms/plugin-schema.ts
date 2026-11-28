@@ -82,9 +82,12 @@ function choiceOption(o: NonNullable<ModuleField['options']>[number]) {
   return { value: String(o.value), label: String(o.label), group: o.group ? String(o.group) : undefined, exclusive: o.exclusive === true || undefined };
 }
 
-/** The same schema with every multi-select shown as cards (onboarding steps). */
+/**
+ * The same schema for an onboarding step: multi-selects as cards, and no field help (the step's own
+ * description says it once).
+ */
 export function asCards(s: SettingsSchema): SettingsSchema {
-  return { ...s, fields: s.fields.map((f) => (f.type === 'multiselect' ? { ...f, appearance: 'cards' as const } : f)) };
+  return { ...s, fields: s.fields.map((f) => ({ ...f, help: undefined, ...(f.type === 'multiselect' ? { appearance: 'cards' as const } : {}) })) };
 }
 
 /** Throws UnsupportedSchema unless the field is an object with an identifier key, a known type and pattern. */

@@ -84,7 +84,7 @@ export function stepSchema(provider: ProviderOfferInstalled, step: number): Modu
 /** The wizard steps: the provider's, then the preview. */
 export function wizardSteps(provider: ProviderOfferInstalled): { id: string; label: string; description?: string }[] {
   return [...provider.onboarding.steps.map((s, i) => ({ id: `s${i}`, label: s.title, description: s.description })),
-    { id: 'preview', label: 'Check and create', description: 'What will be created, in plain words.' }];
+    { id: 'preview', label: 'Check and create' }];
 }
 
 /** The id of the current wizard step. */
