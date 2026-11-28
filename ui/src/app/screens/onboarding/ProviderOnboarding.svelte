@@ -6,7 +6,7 @@
   after the first-run password (?from=setup) and from the empty Profiles page.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import WizardPage from '../../../lib/components/templates/WizardPage/WizardPage.svelte';
   import SettingsPage from '../../../lib/components/templates/SettingsPage/SettingsPage.svelte';
   import PluginSettingsForm from '../../../lib/components/organisms/PluginSettingsForm/PluginSettingsForm.svelte';
@@ -196,7 +196,9 @@
         {/if}
       {:else}
         {@const s = stepSchema(provider, Number(step.id.slice(1)))}
-        <PluginSettingsForm schema={s} values={model.values} label={step.label} cards onvalues={(v) => (model = setValues(model, v))} />
+        {#key step.id}
+          <PluginSettingsForm schema={s} values={untrack(() => model.values)} label={step.label} cards onvalues={(v) => (model = setValues(model, v))} />
+        {/key}
       {/if}
     {/snippet}
   </WizardPage>
