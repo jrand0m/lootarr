@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import App from './App.svelte';
 
 type Routes = Record<string, unknown>;
@@ -35,6 +35,23 @@ describe('App', () => {
     const { findByRole } = render(App);
     expect((await findByRole('heading', { level: 1 })).textContent).toBe('Set up corsarr');
     expect(location.hash).toBe('#/setup');
+  });
+
+  it('takes the owner from the setup screen to quality setup when a provider is offered', async () => {
+    vi.stubGlobal('fetch', serve({
+      firstrun: { required: true, authMode: 'password' }, 'auth/setup': {}, 'auth/apikey': { apiKey: 'k3y' },
+      'onboarding/providers': { show: true, showOnEmpty: true, installed: [], catalogue: [] },
+    }));
+    const { findByRole, container } = render(App);
+    await findByRole('heading', { level: 1, name: 'Set up corsarr' });
+    const [pw, confirm] = [...container.querySelectorAll<HTMLInputElement>('input[autocomplete="new-password"]')];
+    await fireEvent.input(pw, { target: { value: 'correct horse battery staple' } });
+    await fireEvent.input(confirm, { target: { value: 'correct horse battery staple' } });
+    await fireEvent.click(await findByRole('button', { name: 'Set password and continue' }));
+    await fireEvent.click(await findByRole('button', { name: 'Set up quality for the devices you watch on' }));
+    await waitFor(() => expect(location.hash).toBe('#/settings/profiles/setup'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(location.hash).toBe('#/settings/profiles/setup');
   });
 
   it('sends a signed-out visitor to sign-in', async () => {

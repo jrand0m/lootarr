@@ -9,7 +9,6 @@
   import { app } from '../../context.svelte';
   import { toApiError } from '../../api/client';
   import type { ProviderOffer, SystemStatus } from '../../api/types';
-  import { navigateTo } from '../../context.svelte';
   import type { ScreenProps } from '../../screen';
 
   let { onsignedin }: ScreenProps = $props();
@@ -46,8 +45,7 @@
   }
 
   function setUp() {
-    onsignedin?.();
-    navigateTo('/settings/profiles/setup', new URLSearchParams({ from: 'setup' }));
+    onsignedin?.('/settings/profiles/setup');
   }
 
   async function skipSetup() {

@@ -20,15 +20,14 @@
   import Spinner from '../../../lib/components/atoms/Spinner/Spinner.svelte';
   import { app } from '../../context.svelte';
   import { ApiError } from '../../api/client';
-  import { currentRoute } from '../../../lib/route/hash';
   import { settingsSections } from '../settings/sections';
   import type { ProviderOffer, ProviderOfferInstalled, ProviderPreview } from '../../api/types';
   import { back, choose, created, currentStep, installed, next, setValues, skip, soleChoice, start, stepSchema, toggleDefault, wizardSteps, type Model } from './providerOnboarding';
 
   const { api, navigate, toasts } = app();
-  const firstRun = currentRoute().params.get('from') === 'setup';
 
   let offer = $state<ProviderOffer>();
+  let firstRun = false;
   let model = $state<Model>(start(undefined, false));
   let loadError = $state<string>();
   let preview = $state<ProviderPreview>();
@@ -45,6 +44,7 @@
   onMount(async () => {
     try {
       offer = await api.get<ProviderOffer>('onboarding/providers');
+      firstRun = offer.show; // the first-run offer, not shown before
       model = start(offer, firstRun);
       const sole = soleChoice(offer);
       // Coming from the first-run screen the owner already chose "Set up": go straight in.

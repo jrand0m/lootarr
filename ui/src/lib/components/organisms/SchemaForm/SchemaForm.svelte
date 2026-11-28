@@ -3,7 +3,8 @@
   UI code. Each field type maps to its field molecule; groups become fieldsets; conditional
   fields follow their parent; dynamic options load through `loadoptions` when the form opens.
   Managed-by-config fields are locked with their source key, drift is marked per field, secrets
-  are write-only. Dirty tracking drives Save/Cancel; client checks run on save and the server's
+  are write-only. With `onsave`, dirty tracking drives a Save/Cancel footer (without it there is
+  none: the page saves another way); client checks run on save and the server's
   per-field messages (from `errors` or returned by `onsave`) win. Setup flows render
   as generic SetupFlow panels that fill the secret fields.
 
@@ -295,7 +296,7 @@
     {/if}
   {/each}
 
-  {#if !readonly && !allManaged}
+  {#if !readonly && !allManaged && onsave}
     <div class="footer">
       <p class="state" role="status">
         {#if dirty.length}{dirty.length === 1 ? '1 unsaved change' : `${dirty.length} unsaved changes`}{:else if saved}Saved{:else}No changes{/if}

@@ -82,7 +82,8 @@
     }
   }
 
-  function signedIn() {
+  function signedIn(to?: string) {
+    if (to) returnTo = to;
     session = 'in';
     expired = false;
     live.start();
