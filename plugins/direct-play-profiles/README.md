@@ -4,7 +4,80 @@ A profile-provider module for corsarr. You pick the devices you watch on and
 how big files should be; the module declares custom formats and quality
 profiles that only accept releases every chosen device plays directly, and
 corsarr keeps them up to date when you change the settings or update the
-module.
+module. corsarr works fully without it.
 
-The module has no network access and no secrets. corsarr works fully without
-it.
+The module has no network access and no secrets: everything it knows is in
+`data/`.
+
+## What it creates
+
+Per device group (up to four):
+
+- **Plays on <group>**: the video and sound formats every device plays.
+- **Won't play on <group>: video / 10-bit video / sound / HDR / Dolby Vision
+  without HDR10 / file type / discs and remuxes**: reject formats listing what
+  at least one device cannot play. They list the values that do not play, so
+  a release title that does not name a codec or a sound format is never
+  rejected for it; the explanation says which checks only happen when the
+  title says.
+- **HDR on <group>**: a bonus for HDR formats every device plays.
+- One profile per size you pick (Low, Medium, High, Ultra), named
+  "<Size> · <group>", with size limits per quality in MB per minute, web and
+  Blu-ray encodes only, upgrades until the top resolution of the size. A size
+  is capped at the lowest maximum resolution of the group; two sizes that end
+  up allowing the same are merged.
+
+A value counts as playable only when every device in the group plays it
+directly (an HDR format through its fallback, a sound format through
+pass-through when you answer yes to the receiver question). Anything no
+source confirms counts as not playable.
+
+## The any-device baseline
+
+"Any device" is a conservative baseline that plays everywhere: H.264 8-bit
+video up to 1080p, AAC stereo sound, SDR, in MP4 or MKV. It is chosen on its
+own; picking another device clears it.
+
+## Data format
+
+`data/devices.json` (schema 1) lists `families` (`id`, `label`, `order`),
+`sources` (`id`, `title`, `url`, `checked` as YYYY-MM-DD) and `devices`
+(`id`, `family`, `label`, `year`, `status` `active` or `retired`,
+`exclusive`, `inherits`, `rows`). Every device has one row per capability:
+
+| Rows | Values | States |
+| --- | --- | --- |
+| `resolution/max`, `framerate/max` | a number | `value`, or `{"state": "unknown"}` |
+| `container/*` | mkv, mp4, avi, ts, iso | supported, unsupported, unknown |
+| `video/*` | h264, h264-10bit, h265, h265-10bit, av1, vp9, xvid, vc1, mpeg2 | supported, unsupported, unknown |
+| `hdr/*` | hdr10, hdr10plus, dv, dv-p5, hlg | supported, fallback, unsupported, unknown |
+| `audio/*` | aac, ac3, eac3, eac3-atmos, dts, dts-hd, dts-x, truehd, truehd-atmos, flac, opus, mp3, lpcm | supported, passthrough, unsupported, unknown (`channels`) |
+| `subtitle/*` | srt, ass, pgs, vobsub | supported, unsupported, unknown |
+
+`dv` is Dolby Vision with an HDR10 base (profiles 7 and 8); `dv-p5` is
+profile 5. A device that `inherits` another starts from its rows and lists
+only what differs (one step, no chains). `data/tiers.json` holds the sizes.
+
+## Adding a device
+
+1. Add the device to `data/devices.json` with every row; write
+   `{"state": "unknown"}` where no source says.
+2. Every row that is not unknown names a source in `sources` with its URL and
+   the date you checked it.
+3. Add its id to `testdata/known-ids.txt`. Ids are never reused or removed:
+   set `"status": "retired"` instead.
+4. Run `go generate` in this folder to refresh `manifest.json`, then
+   `go test ./plugins/direct-play-profiles/...` and review the golden files
+   (`-update` rewrites them).
+
+## Sources
+
+Rows come only from manufacturer and platform pages: device technical
+specifications, developer device specifications, support articles and
+browser vendor documentation. Device profiles of media servers, other
+projects, reviews and forums are not sources.
+
+## Reusing the generator
+
+`generator` takes a decoded catalogue and tier table as values, so another
+module can use it with its own data files.
