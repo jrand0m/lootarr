@@ -1,0 +1,230 @@
+{
+  "model": 1,
+  "conditions": {
+    "audio": [
+      "aac",
+      "ac3",
+      "eac3",
+      "dts",
+      "dts-hd",
+      "dts-x",
+      "truehd",
+      "flac",
+      "opus",
+      "mp3",
+      "lpcm"
+    ],
+    "bitdepth": [
+      "8",
+      "10",
+      "12"
+    ],
+    "channels": [
+      "1.0",
+      "2.0",
+      "2.1",
+      "5.1",
+      "6.1",
+      "7.1"
+    ],
+    "codec": [
+      "h264",
+      "h265",
+      "av1",
+      "vp9",
+      "xvid",
+      "vc1",
+      "mpeg2"
+    ],
+    "container": [
+      "mkv",
+      "mp4",
+      "m4v",
+      "avi",
+      "ts",
+      "m2ts",
+      "wmv",
+      "iso"
+    ],
+    "dvfallback": [
+      "none",
+      "hdr10"
+    ],
+    "hdr": [
+      "hdr10",
+      "hdr10+",
+      "dv",
+      "hlg",
+      "sdr"
+    ],
+    "modifier": [
+      "remux",
+      "disc",
+      "screener",
+      "regional",
+      "rawhd"
+    ],
+    "regex": [
+      "title"
+    ],
+    "resolution": [
+      "480",
+      "576",
+      "720",
+      "1080",
+      "2160"
+    ],
+    "source": [
+      "cam",
+      "telesync",
+      "telecine",
+      "screener",
+      "dvd",
+      "hdtv",
+      "webrip",
+      "webdl",
+      "bluray",
+      "remux",
+      "disc"
+    ]
+  },
+  "qualities": [
+    {
+      "id": "cam",
+      "resolution": 480,
+      "source": "cam"
+    },
+    {
+      "id": "telesync",
+      "resolution": 480,
+      "source": "telesync"
+    },
+    {
+      "id": "telecine",
+      "resolution": 480,
+      "source": "telecine"
+    },
+    {
+      "id": "screener",
+      "resolution": 480,
+      "source": "screener"
+    },
+    {
+      "id": "dvd",
+      "resolution": 480,
+      "source": "dvd"
+    },
+    {
+      "id": "sdtv",
+      "resolution": 480,
+      "source": "hdtv"
+    },
+    {
+      "id": "webrip-480p",
+      "resolution": 480,
+      "source": "webrip"
+    },
+    {
+      "id": "webdl-480p",
+      "resolution": 480,
+      "source": "webdl"
+    },
+    {
+      "id": "bluray-480p",
+      "resolution": 480,
+      "source": "bluray"
+    },
+    {
+      "id": "bluray-576p",
+      "resolution": 480,
+      "source": "bluray"
+    },
+    {
+      "id": "hdtv-720p",
+      "resolution": 720,
+      "source": "hdtv"
+    },
+    {
+      "id": "webrip-720p",
+      "resolution": 720,
+      "source": "webrip"
+    },
+    {
+      "id": "webdl-720p",
+      "resolution": 720,
+      "source": "webdl"
+    },
+    {
+      "id": "bluray-720p",
+      "resolution": 720,
+      "source": "bluray"
+    },
+    {
+      "id": "hdtv-1080p",
+      "resolution": 1080,
+      "source": "hdtv"
+    },
+    {
+      "id": "webrip-1080p",
+      "resolution": 1080,
+      "source": "webrip"
+    },
+    {
+      "id": "webdl-1080p",
+      "resolution": 1080,
+      "source": "webdl"
+    },
+    {
+      "id": "bluray-1080p",
+      "resolution": 1080,
+      "source": "bluray"
+    },
+    {
+      "id": "remux-1080p",
+      "resolution": 1080,
+      "source": "remux"
+    },
+    {
+      "id": "disc-1080p",
+      "resolution": 1080,
+      "source": "disc"
+    },
+    {
+      "id": "hdtv-2160p",
+      "resolution": 2160,
+      "source": "hdtv"
+    },
+    {
+      "id": "webrip-2160p",
+      "resolution": 2160,
+      "source": "webrip"
+    },
+    {
+      "id": "webdl-2160p",
+      "resolution": 2160,
+      "source": "webdl"
+    },
+    {
+      "id": "bluray-2160p",
+      "resolution": 2160,
+      "source": "bluray"
+    },
+    {
+      "id": "remux-2160p",
+      "resolution": 2160,
+      "source": "remux"
+    },
+    {
+      "id": "disc-2160p",
+      "resolution": 2160,
+      "source": "disc"
+    }
+  ],
+  "sizeUnit": "MB/min",
+  "limits": {
+    "formats": 64,
+    "profiles": 32,
+    "conditionsPerFormat": 40,
+    "explainLines": 200
+  }
+}
