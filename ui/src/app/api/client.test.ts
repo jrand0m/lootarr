@@ -67,6 +67,8 @@ describe('Client', () => {
     expect(err.code).toBe('network');
     expect(err.status).toBe(0);
     expect(toApiError(new DOMException('x', 'AbortError')).code).toBe('aborted');
+    expect(toApiError(new DOMException('x', 'AbortError')).status).toBe(0);
+    expect(toApiError(new DOMException('x', 'NetworkError')).code).toBe('network');
   });
 
   it('reads a null list as empty and passes the cursor', async () => {

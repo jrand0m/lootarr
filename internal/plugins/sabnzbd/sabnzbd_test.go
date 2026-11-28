@@ -2,6 +2,8 @@ package sabnzbd
 
 import (
 	"context"
+	"crypto/sha1"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -308,6 +310,14 @@ func TestClientWideControls(t *testing.T) {
 	}
 	if !strings.HasPrefix(jobName(plugin.Payload{URL: "u"}), "lootarr-") {
 		t.Fatal("job name")
+	}
+	// named after the content when there is any, else after the URL
+	sum := func(s string) string { h := sha1.Sum([]byte(s)); return "lootarr-" + hex.EncodeToString(h[:6]) }
+	if got := jobName(plugin.Payload{URL: "u"}); got != sum("u") {
+		t.Errorf("from URL: %s", got)
+	}
+	if got := jobName(plugin.Payload{URL: "u", Content: []byte("c")}); got != sum("c") {
+		t.Errorf("from content: %s", got)
 	}
 }
 
