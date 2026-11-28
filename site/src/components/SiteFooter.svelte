@@ -29,7 +29,7 @@
 </footer>
 
 <style>
-  .site-footer { margin-top: var(--space-16); padding: var(--space-10) 0 var(--space-12); background: var(--surface-sunken); border-top: var(--border-w) solid var(--line); font-size: var(--text-md); }
+  .site-footer { padding: var(--space-10) 0 var(--space-12); background: var(--surface-sunken); border-top: var(--border-w) solid var(--line); font-size: var(--text-md); }
   .grid { display: grid; gap: var(--space-8); grid-template-columns: 1fr; }
   @media (width >= 48rem) { .grid { grid-template-columns: 2fr 1fr 1fr; } }
   .about { display: grid; gap: var(--space-2); align-content: start; }

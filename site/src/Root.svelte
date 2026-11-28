@@ -4,9 +4,10 @@
   import DocsLayout from './components/DocsLayout.svelte';
   import { routeFor } from './routes';
 
-  let { path }: { path: string } = $props();
+  import type { Component } from 'svelte';
+
+  let { path, page: Page }: { path: string; page: Component } = $props();
   const route = $derived(routeFor(path));
-  const Page = $derived(route.component);
 </script>
 
 <svelte:head>

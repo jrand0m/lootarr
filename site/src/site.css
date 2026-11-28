@@ -26,7 +26,6 @@ main { flex: 1; }
 .prose :not(pre) > code { padding: 0.1em 0.35em; font-size: 0.875em; background: var(--surface-sunken); border: var(--border-w) solid var(--line); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
 .prose .lead { font-size: var(--text-lg); color: var(--ink-muted); }
 
-.eyebrow { font-size: var(--text-sm); font-weight: var(--weight-semibold); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-ink); }
 
 /* Plain reference tables in the docs. */
 .table { overflow-x: auto; border: var(--border-w) solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); }
@@ -34,3 +33,6 @@ main { flex: 1; }
 .table th, .table td { padding: var(--space-2) var(--space-3); text-align: left; vertical-align: top; border-bottom: var(--border-w) solid var(--line); }
 .table tbody tr:last-child > * { border-bottom: 0; }
 .table thead th { font-size: var(--text-sm); color: var(--ink-muted); font-weight: var(--weight-semibold); background: var(--surface-sunken); }
+
+main { padding-bottom: var(--space-16); }
+main:has(> .closing:last-child) { padding-bottom: 0; }

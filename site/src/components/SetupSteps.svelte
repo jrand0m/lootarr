@@ -8,7 +8,7 @@
 </script>
 
 <div class="path">
-  <p class="summary">{variant.summary} <span class="needs">Needs {variant.needs.charAt(0).toLowerCase()}{variant.needs.slice(1)}</span></p>
+  <p class="summary">{variant.summary} <span class="needs">Needs: {variant.needs}</span></p>
   <ol class="steps">
     {#each variant.steps as step, i (i)}
       <li>

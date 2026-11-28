@@ -52,8 +52,10 @@
           onchange={(id) => remember(id)}>
           {#snippet children(id)}
             {@const v = t.variants.find((x) => x.id === id) ?? t.variants[0]}
-            <SetupSteps variant={v} {details} />
-            <p class="sample"><Link href={source(v.sample)} external>Sample files: {v.sample}</Link></p>
+            <div class="variant">
+              <SetupSteps variant={v} {details} />
+              <p class="sample"><Link href={source(v.sample)} external>Sample files: {v.sample}</Link></p>
+            </div>
           {/snippet}
         </Tabs>
       {:else}
@@ -72,6 +74,7 @@
 <style>
   .picker { display: grid; gap: var(--space-6); min-width: 0; }
   .picker > :global(.seg) { justify-self: start; }
+  @media (width < 48rem) { .picker > :global(.seg) { flex-wrap: wrap; } }
   .target { display: grid; gap: var(--space-6); min-width: 0; }
   .target[hidden] { display: none; }
   .picker:not(.enhanced) .target + .target { padding-top: var(--space-8); border-top: var(--border-w) solid var(--line); }
