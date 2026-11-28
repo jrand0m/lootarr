@@ -38,8 +38,8 @@ jobs:
         run: scripts/quality.sh
       - name: Size and idle-memory budget
         run: |
-          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o bin/corsarr-linux-amd64 ./cmd/corsarr
-          scripts/budget.sh bin/corsarr-linux-amd64
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o bin/lootarr-linux-amd64 ./cmd/lootarr
+          scripts/budget.sh bin/lootarr-linux-amd64
 
   cross-compile:
     runs-on: ubuntu-latest
@@ -59,7 +59,7 @@ jobs:
           CGO_ENABLED: "0"
         run: |
           go vet ./...
-          go build -trimpath -ldflags "-s -w" -o /dev/null ./cmd/corsarr
+          go build -trimpath -ldflags "-s -w" -o /dev/null ./cmd/lootarr
 
   container:
     # Runs the image as restricted platforms do: the image user, a random uid
@@ -69,13 +69,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build image
         run: |
-          for i in 1 2 3; do docker build --build-arg VERSION=ci -t corsarr:container-test . && break; sleep $((i*15)); done
-          docker image inspect corsarr:container-test >/dev/null
+          for i in 1 2 3; do docker build --build-arg VERSION=ci -t lootarr:container-test . && break; sleep $((i*15)); done
+          docker image inspect lootarr:container-test >/dev/null
       - name: Docker — uid 65532, random uid + gid 0, read-only root, refusals
-        run: scripts/container-test.sh corsarr:container-test docker
+        run: scripts/container-test.sh lootarr:container-test docker
       - name: Rootless Podman
         run: |
           if ! command -v podman >/dev/null; then echo "podman is not installed on this runner; skipping"; exit 0; fi
           test "$(podman info --format '{{.Host.Security.Rootless}}')" = true
-          docker save corsarr:container-test | podman load
-          scripts/container-test.sh corsarr:container-test podman
+          docker save lootarr:container-test | podman load
+          scripts/container-test.sh lootarr:container-test podman

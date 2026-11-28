@@ -12,7 +12,7 @@
 # the only host requirements are bash, git, docker with buildx, curl and Go (for
 # the comparison report). Environment:
 #   PLATFORMS  image platforms (default linux/amd64,linux/arm64)
-#   REPO       owner/name on GitHub (default jrand0m/corsarr)
+#   REPO       owner/name on GitHub (default jrand0m/lootarr)
 #   IMAGE      published image (default ghcr.io/$REPO)
 #   GOPROXY    Go module mirror for the build (go.sum still pins every module)
 #   BUILD_PROXY  HTTP proxy for downloads inside the build, as the build containers
@@ -23,9 +23,9 @@ top="$(cd "$(dirname "$0")/.." && pwd)"
 BUILDKIT_IMAGE="$(sed -n 's/^FROM //p' "$top/build/buildkit/Dockerfile")"
 [[ "$BUILDKIT_IMAGE" == moby/buildkit:*@sha256:* ]] || { echo "no pinned BuildKit in build/buildkit/Dockerfile" >&2; exit 1; }
 # one builder per BuildKit pin, so a new pin never reuses an old builder
-BUILDER="corsarr-repro-$(printf '%s' "${BUILDKIT_IMAGE##*sha256:}" | cut -c1-12)"
+BUILDER="lootarr-repro-$(printf '%s' "${BUILDKIT_IMAGE##*sha256:}" | cut -c1-12)"
 PLATFORMS="${PLATFORMS:-linux/amd64,linux/arm64}"
-REPO="${REPO:-jrand0m/corsarr}"
+REPO="${REPO:-jrand0m/lootarr}"
 IMAGE="${IMAGE:-ghcr.io/$REPO}"
 
 r() { for i in 1 2 3 4 5; do "$@" && return 0; echo "retry $i: $*" >&2; sleep $((i * 5)); done; return 1; }

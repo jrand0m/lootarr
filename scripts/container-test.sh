@@ -39,7 +39,7 @@ volume() {
 start() {
   local name="$tag-$1"; shift
   "$engine" run -d --name "$name" -p 127.0.0.1::8090 \
-    -e CORSARR_ROOTFOLDERS_0_PATH=/media -e CORSARR_ROOTFOLDERS_0_KIND=movie "$@" "$image" >/dev/null
+    -e LOOTARR_ROOTFOLDERS_0_PATH=/media -e LOOTARR_ROOTFOLDERS_0_KIND=movie "$@" "$image" >/dev/null
   echo "$name"
 }
 

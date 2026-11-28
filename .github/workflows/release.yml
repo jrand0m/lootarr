@@ -10,7 +10,7 @@ name: release
 # attestations (release tags also move :latest and :stable and publish the Helm
 # chart to ghcr.io/<owner>/charts). The plugin index is signed with the Ed25519
 # key in the PLUGIN_INDEX_SIGNING_KEY secret, which only the publish job reads
-# (without it the index is published unsigned and corsarr refuses it). Build
+# (without it the index is published unsigned and lootarr refuses it). Build
 # jobs have no secrets and read-only access; publishing uses short-lived OIDC
 # credentials. VERIFYING.md explains how to check any of it.
 on:
@@ -148,24 +148,24 @@ jobs:
           set -euo pipefail
           for p in amd64 arm64; do
             "${{ steps.syft.outputs.cmd }}" scan "registry:${{ steps.push.outputs.repo }}@${{ steps.push.outputs.digest }}" \
-              --platform "linux/$p" -o "spdx-json=corsarr-image-linux-$p.spdx.json"
+              --platform "linux/$p" -o "spdx-json=lootarr-image-linux-$p.spdx.json"
           done
       - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
           subject-name: ${{ steps.push.outputs.repo }}
           subject-digest: ${{ steps.push.outputs.digest }}
-          sbom-path: corsarr-image-linux-amd64.spdx.json
+          sbom-path: lootarr-image-linux-amd64.spdx.json
           push-to-registry: true
       - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
           subject-name: ${{ steps.push.outputs.repo }}
           subject-digest: ${{ steps.push.outputs.digest }}
-          sbom-path: corsarr-image-linux-arm64.spdx.json
+          sbom-path: lootarr-image-linux-arm64.spdx.json
           push-to-registry: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-image
-          path: corsarr-image-*.spdx.json
+          path: lootarr-image-*.spdx.json
           retention-days: 3
 
   files:
@@ -198,20 +198,20 @@ jobs:
           kind="${ID%-*}" arch="${ID#*-}"
           rarch=x86_64; [ "$arch" = arm64 ] && rarch=aarch64
           case "$kind" in
-            windows) file="corsarr-$ID.zip" ;;
-            linux|darwin) file="corsarr-$ID.tar.gz" ;;
-            deb) file=$(ls corsarr_*_"$arch".deb) ;;
-            rpm) file=$(ls corsarr-*."$rarch".rpm) ;;
-            apk) file=$(ls corsarr_*_"$rarch".apk) ;;
+            windows) file="lootarr-$ID.zip" ;;
+            linux|darwin) file="lootarr-$ID.tar.gz" ;;
+            deb) file=$(ls lootarr_*_"$arch".deb) ;;
+            rpm) file=$(ls lootarr-*."$rarch".rpm) ;;
+            apk) file=$(ls lootarr_*_"$rarch".apk) ;;
           esac
           # a package carries the linux binary of its architecture
-          src="corsarr-$ID"; case "$kind" in deb|rpm|apk) src="corsarr-linux-$arch" ;; esac
+          src="lootarr-$ID"; case "$kind" in deb|rpm|apk) src="lootarr-linux-$arch" ;; esac
           mkdir -p ../x
           case "$src" in
-            corsarr-windows-*) unzip -q "$src.zip" -d ../x ;;
+            lootarr-windows-*) unzip -q "$src.zip" -d ../x ;;
             *) tar -xzf "$src.tar.gz" -C ../x ;;
           esac
-          "$SYFT" scan "dir:../x/$src" --source-name corsarr --source-version "$GITHUB_REF_NAME" \
+          "$SYFT" scan "dir:../x/$src" --source-name lootarr --source-version "$GITHUB_REF_NAME" \
             -o "spdx-json=../$file.spdx.json"
           echo "FILE=build/archives/$file" >> "$GITHUB_ENV"
           echo "SBOM=build/$file.spdx.json" >> "$GITHUB_ENV"
@@ -290,17 +290,17 @@ jobs:
         with:
           persist-credentials: false
       - id: push
-        name: Package and push the chart to ghcr.io/<owner>/charts/corsarr
+        name: Package and push the chart to ghcr.io/<owner>/charts/lootarr
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           echo "$TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          helm package deploy/helm/corsarr --version "${GITHUB_REF_NAME#v}" --app-version "$GITHUB_REF_NAME" --destination chart
-          out=$(helm push chart/corsarr-*.tgz "oci://ghcr.io/$owner/charts" 2>&1) || { echo "$out"; exit 1; }
+          helm package deploy/helm/lootarr --version "${GITHUB_REF_NAME#v}" --app-version "$GITHUB_REF_NAME" --destination chart
+          out=$(helm push chart/lootarr-*.tgz "oci://ghcr.io/$owner/charts" 2>&1) || { echo "$out"; exit 1; }
           echo "$out"
-          echo "name=ghcr.io/$owner/charts/corsarr" >> "$GITHUB_OUTPUT"
+          echo "name=ghcr.io/$owner/charts/lootarr" >> "$GITHUB_OUTPUT"
           echo "digest=$(echo "$out" | sed -n 's/^Digest: //p')" >> "$GITHUB_OUTPUT"
       # The attestation is pushed next to the chart, which needs registry credentials
       # in the Docker config (helm's own login is not visible to it).
@@ -352,7 +352,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$KEY" ]; then
-            echo "::warning::PLUGIN_INDEX_SIGNING_KEY is not set: the plugin index is published unsigned and corsarr will refuse it"
+            echo "::warning::PLUGIN_INDEX_SIGNING_KEY is not set: the plugin index is published unsigned and lootarr will refuse it"
             exit 0
           fi
           go build -mod=readonly -o "$RUNNER_TEMP/pluginindex" ./scripts/pluginindex
@@ -361,7 +361,7 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$KEY" > "$key"
           "$RUNNER_TEMP/pluginindex" sign -key "$key" -o build/archives/plugins-index.json.sig build/archives/plugins-index.json
-          # corsarr trusts only the keys compiled in from internal/catalogue/trusted; an index
+          # lootarr trusts only the keys compiled in from internal/catalogue/trusted; an index
           # signed with any other key would be refused, so the release stops here instead
           pubs=(internal/catalogue/trusted/*.pub)
           [ -e "${pubs[0]}" ] || { echo "::error::no trusted key in internal/catalogue/trusted: commit the public key of PLUGIN_INDEX_SIGNING_KEY"; exit 1; }
@@ -389,7 +389,7 @@ jobs:
             echo
             echo '```'
             echo "sha256sum -c SHA256SUMS --ignore-missing"
-            echo "gh attestation verify corsarr-linux-amd64.tar.gz --repo $GITHUB_REPOSITORY"
+            echo "gh attestation verify lootarr-linux-amd64.tar.gz --repo $GITHUB_REPOSITORY"
             module=$(basename "$(find build/archives -maxdepth 1 -name '*.wasm' | sort | head -1)")
             echo "gh attestation verify $module --repo $GITHUB_REPOSITORY   # any plugin module"
             echo "cosign verify $repo@$IMAGE_DIGEST --certificate-identity-regexp '^https://github.com/$GITHUB_REPOSITORY/' --certificate-oidc-issuer https://token.actions.githubusercontent.com"
@@ -401,7 +401,7 @@ jobs:
           } > notes.md
           cd build/archives
           sig=(); [ -f plugins-index.json.sig ] && sig=(plugins-index.json.sig)
-          gh release create "$GITHUB_REF_NAME" corsarr[-_]* ./*.wasm plugins-index.json ${sig[@]+"${sig[@]}"} SHA256SUMS ../../sbom/*.spdx.json \
-            --repo "$GITHUB_REPOSITORY" --title "corsarr $GITHUB_REF_NAME" \
+          gh release create "$GITHUB_REF_NAME" lootarr[-_]* ./*.wasm plugins-index.json ${sig[@]+"${sig[@]}"} SHA256SUMS ../../sbom/*.spdx.json \
+            --repo "$GITHUB_REPOSITORY" --title "lootarr $GITHUB_REF_NAME" \
             --notes-file ../../notes.md --generate-notes \
             $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
