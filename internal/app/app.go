@@ -32,6 +32,7 @@ import (
 	"github.com/jrand0m/corsarr/internal/notify"
 	"github.com/jrand0m/corsarr/internal/plugin"
 	"github.com/jrand0m/corsarr/internal/profiles"
+	"github.com/jrand0m/corsarr/internal/providers"
 	"github.com/jrand0m/corsarr/internal/queue"
 	"github.com/jrand0m/corsarr/internal/rootfolders"
 	"github.com/jrand0m/corsarr/internal/rules"
@@ -102,6 +103,8 @@ type App struct {
 	// Profiles is the one writer of custom formats, custom profiles and the
 	// decision catalog.
 	Profiles *profiles.Service
+	// Providers runs profile-provider plugins.
+	Providers *providers.Service
 	// Images is the artwork cache.
 	Images *imagecache.Cache
 	// Plugins installs and manages plugin modules from the catalogue.
@@ -134,6 +137,7 @@ func New(ctx context.Context, d Deps) (*App, error) {
 	if err := a.newProfiles(ctx); err != nil {
 		return nil, err
 	}
+	a.newProviders()
 	a.applyInstances(d.Config())
 	a.build()
 	if err := a.Importer.RegisterRules(a.Rules, d.Options.PurgeMode); err != nil {
@@ -337,7 +341,7 @@ func (a *App) importWaiting(ctx context.Context, k domain.MediaKind) {
 func (a *App) Mounts() []func(api.Mounter) {
 	return []func(api.Mounter){a.Movies.Mount, a.Queue.Mount, a.Automation.Mount, a.Rules.Mount,
 		a.Roots.Mount, a.Notify.Mount, a.TV.Mount, a.TVAuto.Mount, a.IndexerAdmin.Mount, a.Migrate.Mount,
-		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount}
+		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount}
 }
 
 func typeIn(types ...domain.EventType) func(domain.EventType) bool {

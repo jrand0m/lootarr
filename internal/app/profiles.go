@@ -9,6 +9,7 @@ import (
 // newProfiles builds the custom format and profile service and puts the
 // catalog in force before any module decides.
 func (a *App) newProfiles(ctx context.Context) error {
-	a.Profiles = profiles.New(profiles.Deps{Repo: a.d.Store.Quality(), Config: a.d.Config, Pub: a.d.Bus, Log: a.d.Log})
+	a.Profiles = profiles.New(profiles.Deps{Repo: a.d.Store.Quality(), Config: a.d.Config, Pub: a.d.Bus, Log: a.d.Log,
+		ModuleName: a.moduleName})
 	return a.Profiles.Load(ctx)
 }
