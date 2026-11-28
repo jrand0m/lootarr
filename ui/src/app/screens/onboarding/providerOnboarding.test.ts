@@ -1,65 +1,78 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import ProviderOnboarding from './ProviderOnboarding.svelte';
-import { appContextKey } from '../../context.svelte';
-import type { ProviderOffer, ProviderPreview } from '../../api/types';
+import { describe, expect, it } from 'vitest';
+import type { ProviderOffer, ProviderOfferInstalled } from '../../api/types';
+import { back, choose, created, currentStep, initialValues, installed, next, setValues, skip, soleChoice, start, stepSchema, toggleDefault, wizardSteps } from './providerOnboarding';
 
-const offer: ProviderOffer = {
-  show: true, showOnEmpty: true, catalogue: [],
-  installed: [{
-    id: 'directplayprofiles', name: 'Direct-play profiles',
-    onboarding: { title: 'Set up quality for the devices you watch on', steps: [
-      { title: 'Which devices do you watch on?', description: 'Files will play directly on every device you pick.', fields: ['g1Devices'] },
-      { title: 'How big should files be?', description: 'Each size you pick becomes a profile for series and movies.', fields: ['g1Sizes'] },
-    ] },
-    schema: { fields: [
-      { key: 'g1Devices', type: 'list<enum>', label: 'Devices', description: 'Files stay playable on every device you pick.', default: ['any'],
-        options: [{ value: 'any', label: 'Any device', exclusive: true }] },
-      { key: 'g1Sizes', type: 'list<enum>', label: 'Sizes', description: 'Each size becomes one profile for series and movies.', minItems: 1,
-        default: ['medium'], options: [{ value: 'medium', label: 'Medium' }] },
-    ] },
-  }],
+const provider: ProviderOfferInstalled = {
+  id: 'directplayprofiles', name: 'Direct-play profiles',
+  onboarding: { title: 'Set up quality', steps: [{ title: 'Which devices do you watch on?', fields: ['g1Devices', 'g1Receiver'] },
+    { title: 'How big should files be?', fields: ['g1Sizes'] }] },
+  schema: { fields: [
+    { key: 'g1Name', type: 'string', label: 'Name', default: 'My devices' },
+    { key: 'g1Devices', type: 'list<enum>', label: 'Devices', default: ['any'], options: [{ value: 'any', label: 'Any device', exclusive: true }] },
+    { key: 'g1Sizes', type: 'list<enum>', label: 'Sizes', default: ['medium'], minItems: 1, options: [{ value: 'medium', label: 'Medium' }] },
+    { key: 'g1Receiver', type: 'bool', label: 'Receiver', default: false },
+    { key: 'token', type: 'secret', label: 'Token', default: 'x' },
+  ] },
 };
+const offer: ProviderOffer = { show: true, showOnEmpty: true, installed: [provider], catalogue: [] };
 
-const preview: ProviderPreview = {
-  planId: 'p', summary: ['1 profile for series and movies: Medium · My devices', '8 rules that keep files playable on Any device'],
-  warnings: [], explain: [], plan: { planId: 'p', entries: [{ type: 'profile', key: 'k', localKey: 'g1medium', name: 'Medium · My devices', action: 'create', usedBy: 0 }] },
-};
-
-function mount(get: (path: string) => Promise<unknown>) {
-  const api = { get: vi.fn(get), post: vi.fn(async () => preview), put: vi.fn(async () => ({})) };
-  const ctx = { api, navigate: vi.fn(), toasts: { push: vi.fn() } };
-  render(ProviderOnboarding, { context: new Map([[appContextKey, ctx]]) });
-  return ctx;
-}
-
-/** Occurrences on a wide screen (the wizard's phone-only step line is left out). */
-function count(text: string): number {
-  const body = document.body.cloneNode(true) as HTMLElement;
-  body.querySelectorAll('.count').forEach((e) => e.remove());
-  return (body.textContent ?? '').split(text).length - 1;
-}
-
-describe('ProviderOnboarding', () => {
-  it('says what it is doing while the plugin starts', () => {
-    mount(() => new Promise(() => {}));
-    expect(screen.getByText(/Starting the plugin/)).toBeTruthy();
+describe('provider onboarding model', () => {
+  it('takes at most five actions on the default path', () => {
+    let m = start(offer, true);
+    expect(m).toMatchObject({ phase: 'offer', step: 0, actions: 0 });
+    const sole = soleChoice(offer)!;
+    expect(sole).toEqual({ id: provider.id, installed: true });
+    m = choose(m, sole.id, sole.installed, provider);
+    expect(m.step).toBe(0);
+    expect(m.values).toEqual({ g1Name: 'My devices', g1Devices: ['any'], g1Sizes: ['medium'], g1Receiver: false });
+    m = next(m, provider);
+    m = next(m, provider);
+    expect(m.phase).toBe('preview');
+    m = created(m);
+    expect(m.phase).toBe('done');
+    expect(m.useAsDefault).toBe(true);
+    expect(m.actions).toBe(4);
   });
 
-  it('says each thing once on a step and in the preview', async () => {
-    mount(async () => offer);
-    await screen.findByRole('heading', { name: 'Which devices do you watch on?' });
-    expect(count('Files will play directly')).toBe(1);
-    expect(count('Files stay playable')).toBe(0);
-    expect(screen.queryByRole('button', { name: 'Check settings' })).toBeNull();
-    await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    await screen.findByRole('heading', { name: 'How big should files be?' });
-    expect(count('How big should files be?')).toBe(2); // the step list and the heading; the field is "Sizes"
-    expect(count('becomes a profile')).toBe(1);
-    expect(count('becomes one profile')).toBe(0);
-    await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    await waitFor(() => expect(screen.getByText('1 profile for series and movies: Medium · My devices')).toBeTruthy());
-    expect(count('Medium · My devices')).toBe(2); // the summary line and the default choice
-    expect(count('in plain words')).toBe(0);
+  it('installs from the catalogue first, then starts from the defaults', () => {
+    const cat: ProviderOffer = { show: true, showOnEmpty: true, installed: [], catalogue: [{ id: 'directplayprofiles', name: 'Direct-play profiles', version: '1.0.0', permissions: { http: {} } }] };
+    const sole = soleChoice(cat)!;
+    expect(sole.installed).toBe(false);
+    let m = choose(start(cat, true), sole.id, false);
+    expect(m.phase).toBe('install');
+    m = installed({ ...m, step: 3 }, provider);
+    expect(m.phase).toBe('steps');
+    expect(m.step).toBe(0);
+    expect(m.values.g1Sizes).toEqual(['medium']);
+    expect(soleChoice({ ...cat, catalogue: [...cat.catalogue, cat.catalogue[0]] })).toBeUndefined();
+  });
+
+  it('shows nothing when there is nothing to offer, and the first-run offer once', () => {
+    expect(start(undefined, true).phase).toBe('skipped');
+    expect(start({ ...offer, show: false }, true).phase).toBe('skipped');
+    expect(start({ ...offer, show: false }, false).phase).toBe('offer');
+    expect(skip(start(offer, true)).phase).toBe('skipped');
+  });
+
+  it('moves back from the preview and keeps edited values', () => {
+    let m = choose({ ...start(offer, true), step: 2 }, provider.id, true, provider);
+    expect(m.step).toBe(0);
+    m = setValues(m, { g1Devices: ['ps5'] });
+    m = next(next(m, provider), provider);
+    expect(currentStep(m)).toBe('preview');
+    m = back(m, provider);
+    expect(currentStep(m)).toBe('s1');
+    m = back(back(m, provider), provider);
+    expect(m.step).toBe(0);
+    expect(m.values.g1Devices).toEqual(['ps5']);
+    expect(toggleDefault(m).useAsDefault).toBe(false);
+  });
+
+  it('builds each step from its fields', () => {
+    expect(stepSchema(provider, 0).fields.map((f) => f.key)).toEqual(['g1Devices', 'g1Receiver']);
+    expect(stepSchema(provider, 9).fields).toEqual([]);
+    expect(wizardSteps(provider).map((s) => s.id)).toEqual(['s0', 's1', 'preview']);
+    expect(wizardSteps(provider)[2].description).toBeUndefined();
+    expect(initialValues(provider.schema).token).toBeUndefined();
   });
 });
