@@ -9,7 +9,8 @@
   import { Resource } from '../../resource.svelte';
   import { refetchOn } from '../../live.svelte';
   import { ApiError } from '../../api/client';
-  import type { ActionResult, ModuleInfo, ModuleList, ProblemList } from '../../api/types';
+  import type { ActionResult, FormatRow, ModuleInfo, ModuleList, ProblemList, ProfileRow, ProviderDetail, ProviderPreview } from '../../api/types';
+  import ProviderPanel from './plugins/ProviderPanel.svelte';
   import type { ActionReply } from '../../../lib/components/organisms/PluginSettingsForm/PluginSettingsForm.svelte';
   import { parseEnvExport } from '../../model';
   import PluginModuleView from './PluginModuleView.svelte';
@@ -24,6 +25,12 @@
   const mod = new Resource((s) => api.get<ModuleInfo>(path, undefined, s));
   const policy = new Resource((s) => api.get<ModuleList>('plugins/modules', undefined, s));
   const cfg = new Resource(async () => parseEnvExport(await api.text('config/export', { format: 'env', full: true })));
+  const providerPath = $derived(`profile-providers/${encodeURIComponent(id)}`);
+  const provider = new Resource((s) => api.get<ProviderDetail>(providerPath, undefined, s));
+  const owned = new Resource(async (s) => {
+    const [p, f] = await Promise.all([api.list<ProfileRow>('qualityprofiles', undefined, s), api.list<FormatRow>('customformats', undefined, s)]);
+    return [...p, ...f].filter((r) => r.origin === 'plugin' && r.plugin?.module === id).map((r) => r.name);
+  });
 
   onMount(() => {
     void policy.load();
@@ -32,6 +39,7 @@
     const offs = [
       refetchOn(live, ['plugin.changed', 'plugin.loaded'], () => { void mod.load(true); void policy.load(true); }),
       refetchOn(live, ['config.applied'], () => { void cfg.load(true); void mod.load(true); }),
+      refetchOn(live, ['quality.changed', 'plugin.changed', 'config.applied'], () => { if (mod.data?.kind === 'profiles') { void provider.load(true); void owned.load(true); } }),
     ];
     return () => offs.forEach((off) => off());
   });
@@ -39,7 +47,40 @@
     void path;
     void mod.load();
   });
+  $effect(() => {
+    if (mod.data?.kind === 'profiles') { void provider.load(); void owned.load(); }
+  });
 
+  /** A plan that changed since it was shown comes back as the new preview. */
+  function changedPreview(e: unknown): ProviderPreview | undefined {
+    return e instanceof ApiError && e.code === 'planChanged' ? (e.body as { preview?: ProviderPreview })?.preview : undefined;
+  }
+  const onpreview = (settings: Record<string, unknown>) => api.post<ProviderPreview>(`${providerPath}/preview`, { settings });
+  async function onsave(req: object): Promise<ProviderPreview | void> {
+    try {
+      await api.put(providerPath, req);
+      toasts.push({ tone: 'ok', message: 'Saved and applied' });
+      await provider.load(true);
+    } catch (e) {
+      const p = changedPreview(e);
+      if (p) return p;
+      throw e;
+    }
+  }
+  async function onapply(planId: string): Promise<ProviderPreview | void> {
+    try {
+      await api.post(`${providerPath}/apply`, { planId });
+      toasts.push({ tone: 'ok', message: 'Applied' });
+      await provider.load(true);
+    } catch (e) {
+      const p = changedPreview(e);
+      if (p) return p;
+      throw e;
+    }
+  }
+  const onreattach = (keys: string[]) => api.post<ProviderPreview>(`${providerPath}/reattach`, { keys });
+
+  const providerDetail = $derived(provider.data);
   const notFound = $derived(mod.error instanceof ApiError && mod.error.status === 404);
   const instances = $derived(mod.data ? instanceViews(mod.data, cfg.data?.instances ?? []) : []);
 
@@ -74,4 +115,10 @@
 
 <PluginModuleView {id} module={notFound ? undefined : mod.data} {instances} policy={policy.data?.policy} source={status.data?.configSource}
   loading={mod.loading && !mod.data} error={mod.error && !notFound ? { message: mod.error.message, label: mod.error.label } : undefined}
-  onretry={mod.retry} {onaction} {onvalidate} {onchange} />
+  onretry={mod.retry} {onaction} {onvalidate} {onchange} staying={owned.data ?? []}>
+  {#snippet provider()}
+    {#if providerDetail}
+      <ProviderPanel detail={providerDetail} {onpreview} {onsave} {onapply} {onreattach} />
+    {/if}
+  {/snippet}
+</PluginModuleView>

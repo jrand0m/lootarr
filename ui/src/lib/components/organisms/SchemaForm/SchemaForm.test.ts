@@ -92,3 +92,13 @@ describe('SchemaForm', () => {
     await waitFor(() => expect(onvalues).toHaveBeenLastCalledWith(expect.objectContaining({ url: 'http://box:9091' })));
   });
 });
+
+describe('SchemaForm multi-select appearance', () => {
+  it('shows a cards multi-select as a ChoiceCardGroup', () => {
+    const schema = { fields: [{ key: 'devices', type: 'multiselect' as const, label: 'Devices', appearance: 'cards' as const,
+      options: [{ value: 'any', label: 'Any device', exclusive: true }, { value: 'ps5', label: 'PlayStation 5', group: 'Consoles' }] }] };
+    const { container, getByRole } = render(SchemaForm, { schema, values: { devices: ['any'] }, label: 'Onboarding' });
+    expect(container.querySelector('.ccg')).toBeTruthy();
+    expect(getByRole('group', { name: 'Consoles' })).toBeTruthy();
+  });
+});

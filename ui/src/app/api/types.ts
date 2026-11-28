@@ -646,7 +646,9 @@ export interface FormatDoc { key: string; name: string; conditions: ConditionDoc
 
 export interface ManagedRef { key: string; kind: string; file?: string; name?: string }
 
-export interface FormatRow extends FormatDoc { origin: 'database' | 'config'; managed?: ManagedRef; usedBy: string[] }
+/** The plugin module maintaining a format or profile. */
+export interface PluginOrigin { module: string; name: string; localKey: string }
+export interface FormatRow extends FormatDoc { origin: 'database' | 'config' | 'plugin'; managed?: ManagedRef; plugin?: PluginOrigin; usedBy: string[] }
 
 export interface GroupDoc { name?: string; qualities: string[] }
 export interface ScoreDoc { format: string; score: number; reject?: boolean }
@@ -657,7 +659,8 @@ export interface ProfileDoc {
   sizes?: SizeDoc[]; allowDiscImage?: boolean; allow3D?: boolean;
 }
 export interface ProfileRow extends ProfileDoc {
-  builtin: boolean; origin: 'builtin' | 'database' | 'config'; managed?: ManagedRef; items: number; default?: MediaKind[];
+  builtin: boolean; origin: 'builtin' | 'database' | 'config' | 'plugin'; managed?: ManagedRef; plugin?: PluginOrigin; items: number;
+  default?: MediaKind[];
 }
 
 export interface ConditionKindInfo {
@@ -694,3 +697,38 @@ export interface CacheStatus {
   lowWater: number;
   lastRun?: CacheRun;
 }
+
+// ── profile providers ────────────────────────────────────────────────────────
+
+export interface OnboardingStep { title: string; description?: string; fields: string[] }
+export interface Onboarding { title: string; description?: string; steps: OnboardingStep[] }
+export interface ProviderDescribe { dataVersion?: string; onboarding?: Onboarding }
+export interface ProviderWarning { code: string; text: string }
+export interface ProviderSection { title: string; lines: string[] }
+export type ProviderAction = 'create' | 'update' | 'unchanged' | 'retire' | 'retireKeep' | 'detached' | 'config';
+export interface ProviderChange { path: string; before: unknown; after: unknown }
+export interface ProviderEntry {
+  type: 'format' | 'profile'; key: string; localKey: string; name: string; action: ProviderAction; changes?: ProviderChange[]; usedBy: number;
+}
+export interface AdoptionCandidate {
+  declaredKey: string; name: string; targetKey: string; targetName: string; type: 'format' | 'profile'; match: 'sameContent' | 'sameName'; usedBy: number;
+}
+export interface ProviderPlan { planId: string; entries: ProviderEntry[]; adoption?: AdoptionCandidate[] }
+export interface ProviderPreview {
+  planId: string; plan: ProviderPlan; summary: string[]; warnings: ProviderWarning[]; explain: ProviderSection[]; dataVersion?: string;
+}
+export type ProviderState = 'ok' | 'changesWaiting' | 'error';
+export interface ProviderView {
+  id: string; name: string; version: string; active: boolean; dataVersion?: string; settingsOrigin: 'db' | 'config'; managed?: ManagedRef;
+  state: ProviderState; error?: string; waiting: number; formats: number; profiles: number;
+}
+export interface ProviderDetail extends ProviderView {
+  settings: Record<string, unknown>; applyUpdates: 'ask' | 'auto'; schema: import('../../lib/forms/plugin-types').ModuleSchema;
+  pending?: ProviderPlan; detached: string[]; reattachable: string[]; appliedAt?: string;
+}
+export interface ProviderOfferInstalled { id: string; name: string; onboarding: Onboarding; schema: import('../../lib/forms/plugin-types').ModuleSchema }
+export interface ProviderOfferCatalogue {
+  id: string; name: string; description?: string; version: string; permissions: import('../../lib/forms/plugin-types').ModulePermissions;
+}
+export interface ProviderOffer { show: boolean; showOnEmpty: boolean; installed: ProviderOfferInstalled[]; catalogue: ProviderOfferCatalogue[] }
+export interface DefaultProfiles { tv: string; movie: string; managed?: ManagedRef }

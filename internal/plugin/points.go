@@ -2,12 +2,14 @@ package plugin
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"reflect"
 	"time"
 
 	"github.com/jrand0m/corsarr/internal/domain"
+	"github.com/jrand0m/corsarr/sdk/go/abi"
 )
 
 // HTTPDoer is the shared outbound client every plugin must use.
@@ -329,4 +331,14 @@ func As[T any](impl any) (T, bool) {
 		return zero, false
 	}
 	return t, true
+}
+
+// ── profile provider ─────────────────────────────────────────────────────────
+
+// ProfileProvider declares custom formats and quality profiles for the host to
+// keep in sync. Generate returns the raw declaration so the host parses and
+// validates it once, strictly.
+type ProfileProvider interface {
+	Describe(ctx context.Context) (abi.Describe, error)
+	Generate(ctx context.Context, req abi.GenerateRequest) (json.RawMessage, error)
 }

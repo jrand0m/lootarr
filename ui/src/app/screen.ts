@@ -6,6 +6,6 @@ export interface ScreenProps {
   screen?: string;
   /** Access screens: the session ended (show "sign in again"). */
   expired?: boolean;
-  /** Access screens: call after the session exists. */
-  onsignedin?: () => void;
+  /** Access screens: call after the session exists; `to` is where to go next (default: where the visitor came from). */
+  onsignedin?: (to?: string) => void;
 }

@@ -17,9 +17,11 @@
   import Dialog from '../../../lib/components/organisms/Dialog/Dialog.svelte';
   import LiveTestBox, { type TestResult } from '../../../lib/components/organisms/LiveTestBox/LiveTestBox.svelte';
   import type { ActionItem } from '../../../lib/components/molecules/ActionMenu/ActionMenu.svelte';
-  import type { ConditionDoc, ConditionKindInfo, FormatDoc, FormatRow, FormatTestResult } from '../../api/types';
+  import type { ConditionDoc, ConditionKindInfo, FormatDoc, FormatRow, FormatTestResult, ProviderView } from '../../api/types';
   import { conditionSummary, emptyFormat, formatDoc, formatSummary, type Refused } from './quality';
   import { settingsSections } from './sections';
+  import PluginManaged from './PluginManaged.svelte';
+  import ProviderBanners from './ProviderBanners.svelte';
 
   interface Props {
     rows: FormatRow[];
@@ -34,8 +36,12 @@
     ontest: (title: string, draft: FormatDoc) => Promise<FormatTestResult | undefined>;
     /** Story state: an editor open from the start ('' = a new format). */
     initialEdit?: string;
+    /** Profile providers, for "changes waiting". */
+    providers?: ProviderView[];
+    /** Hands a plugin-managed format to the owner; resolves with a refusal message. */
+    ondetach?: (row: FormatRow) => Promise<string | void>;
   }
-  let { rows, kinds, loading = false, error, onretry, onsave, ondelete, ontest, initialEdit }: Props = $props();
+  let { rows, kinds, loading = false, error, onretry, onsave, ondelete, ontest, initialEdit, providers, ondetach }: Props = $props();
 
   const open = (key: string | undefined): FormatDoc | undefined => {
     if (key === undefined) return undefined;
@@ -54,7 +60,7 @@
   let busy = $state(false);
 
   const editRow = $derived(draft && !isNew ? rows.find((r) => r.key === draft!.key) : undefined);
-  const readonly = $derived(editRow?.origin === 'config');
+  const readonly = $derived(editRow?.origin === 'config' || editRow?.origin === 'plugin');
 
   function edit(key: string) { draft = open(key); isNew = false; refused = undefined; results = undefined; }
   function add() { draft = emptyFormat(); isNew = true; refused = undefined; results = undefined; }
@@ -115,10 +121,11 @@
     { id: 'source', label: 'Source', width: '9rem', value: (r) => r.origin, phone: 'hidden' },
   ];
   function rowActions(r: FormatRow): ActionItem[] {
-    const managed = r.origin === 'config';
+    const managed = r.origin === 'config' || r.origin === 'plugin';
     return [
       { id: 'edit', label: managed ? 'View' : 'Edit', icon: managed ? 'eye' : 'pencil' },
       { id: 'duplicate', label: 'Duplicate', icon: 'copy' },
+      ...(r.origin === 'plugin' && ondetach ? [{ id: 'detach', label: 'Detach…', icon: 'unlock' as const }] : []),
       { id: 'delete', label: 'Delete…', icon: 'trash', danger: true, disabled: managed, group: 'danger' },
     ];
   }
@@ -126,13 +133,14 @@
     if (id === 'edit') edit(r.key);
     else if (id === 'duplicate') duplicate(r);
     else if (id === 'delete') { deleteError = undefined; deleting = r; }
+    else if (id === 'detach') edit(r.key);
   }
 </script>
 
 {#snippet cell(r: FormatRow, c: Column<FormatRow>)}
   {#if c.id === 'name'}<button type="button" class="name" onclick={() => edit(r.key)}>{r.name}</button>
   {:else if c.id === 'used'}{r.usedBy.length ? `${r.usedBy.length} profile${r.usedBy.length === 1 ? '' : 's'}` : '—'}
-  {:else if c.id === 'source'}{#if r.origin === 'config'}<ManagedValue value="Config" managed={r.managed ?? { key: `customFormats.${r.key}` }} />{:else}<span class="muted">Added here</span>{/if}
+  {:else if c.id === 'source'}{#if r.origin === 'config'}<ManagedValue value="Config" managed={r.managed ?? { key: `customFormats.${r.key}` }} />{:else if r.origin === 'plugin' && r.plugin}<ManagedValue value="Plugin" managed={{ kind: 'plugin', name: r.plugin.name }} />{:else}<span class="muted">Added here</span>{/if}
   {:else}{c.value?.(r)}{/if}
 {/snippet}
 
@@ -140,6 +148,7 @@
   description="Tests a release can pass, such as an audio codec your player handles or a group you avoid. Profiles score them.">
   {#snippet actions()}<Button variant="primary" icon="plus" onclick={add}>Add format</Button>{/snippet}
   {#if deleteError}<Banner tone="error" title="Not deleted" ondismiss={() => (deleteError = undefined)}>{deleteError}</Banner>{/if}
+  <ProviderBanners {providers} />
   <DataTable {rows} {columns} rowKey={(r) => r.key} label="Custom formats" noun="format" {cell} height="auto"
     {loading} error={error?.message} errorCode={error?.label} {onretry} onopen={(r) => edit(r.key)} {rowActions} {onaction}>
     {#snippet empty()}
@@ -152,11 +161,13 @@
 </SettingsPage>
 
 <Dialog open={!!draft} title={isNew ? 'Add custom format' : (draft?.name ?? '')} size="lg"
-  description={readonly ? 'From the config file' : 'A release matches when each kind of condition has a hit and every required condition holds.'}
+  description={editRow?.origin === 'plugin' ? 'From a plugin' : readonly ? 'From the config file' : 'A release matches when each kind of condition has a hit and every required condition holds.'}
   onclose={close}>
   {#if draft}
     <div class="dialog">
-      {#if readonly}<Banner preset="managed" title="Managed by config">Change <code>customFormats.{draft.key}</code> in the config file; corsarr picks up the change.</Banner>{/if}
+      {#if editRow?.origin === 'plugin' && editRow.plugin}
+        <PluginManaged plugin={editRow.plugin} noun="format" name={editRow.name} ondetach={ondetach && editRow ? () => ondetach(editRow!) : undefined} />
+      {:else if readonly}<Banner preset="managed" title="Managed by config">Change <code>customFormats.{draft.key}</code> in the config file; corsarr picks up the change.</Banner>{/if}
       {#if refused?.message && !Object.keys(refused.fields).length && !refused.conditions.length}<Banner tone="error" title="Not saved">{refused.message}</Banner>{/if}
       <TextField label="Name" bind:value={draft.name} required disabled={readonly} error={refused?.fields.name ?? refused?.fields.key}
         help="Shown in profiles and in decision reasons." />

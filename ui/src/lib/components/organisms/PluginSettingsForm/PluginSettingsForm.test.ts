@@ -138,3 +138,12 @@ describe('PluginSettingsForm fuzz', () => {
     }
   });
 });
+
+describe('PluginSettingsForm without a submit', () => {
+  it('shows no save footer when nothing can be saved from it', () => {
+    const { queryByText, queryByRole } = render(PluginSettingsForm, { schema: { fields: [{ key: 'a', type: 'string', label: 'A' }] }, label: 'Step' });
+    expect(queryByText('No changes')).toBeNull();
+    expect(queryByRole('button', { name: 'Check settings' })).toBeNull();
+    expect(queryByRole('button', { name: 'Cancel' })).toBeNull();
+  });
+});

@@ -72,7 +72,7 @@ func (s *Schema) Reference() Reference {
 		w.walk(f.Node, []string{f.Name}, "")
 	}
 	ref := Reference{Rows: w.rows}
-	for _, k := range instanceSections {
+	for _, k := range append(append([]plugin.Kind{}, instanceSections...), plugin.KindProfiles) {
 		for _, m := range s.Plugins.List(k) {
 			ref.Plugins = append(ref.Plugins, pluginTable(k, m))
 		}

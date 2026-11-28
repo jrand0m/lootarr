@@ -58,6 +58,9 @@ const (
 	TypeListString = "list<string>"
 	TypeListInt    = "list<int>"
 	TypeMap        = "map<string,string>"
+	// TypeListEnum is a multi-select of option values; options may carry a
+	// group label and one may be exclusive (selecting it clears the others).
+	TypeListEnum = "list<enum>"
 )
 
 // String patterns: a fixed list.
@@ -105,6 +108,8 @@ type Field struct {
 
 	// list<…>
 	MaxItems int `json:"maxItems,omitempty"`
+	// list<enum>: the fewest values to choose
+	MinItems int `json:"minItems,omitempty"`
 
 	// map<string,string>
 	MaxEntries int       `json:"maxEntries,omitempty"`
@@ -112,10 +117,14 @@ type Field struct {
 	ValueRule  *TextRule `json:"valueRule,omitempty"`
 }
 
-// Option is one enum choice.
+// Option is one enum choice. Group and Exclusive apply to list<enum> only:
+// options are shown under their group labels in first-appearance order, and
+// an exclusive option is chosen alone.
 type Option struct {
-	Value string `json:"value"`
-	Label string `json:"label"`
+	Value     string `json:"value"`
+	Label     string `json:"label"`
+	Group     string `json:"group,omitempty"`
+	Exclusive bool   `json:"exclusive,omitempty"`
 }
 
 // TextRule constrains one side of a map entry.

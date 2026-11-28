@@ -25,13 +25,49 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("DELETE /api/v1/qualityprofiles/{key}", s.deleteProfile)
 	m.Handle("POST /api/v1/qualityprofiles/{key}/duplicate", s.duplicateProfile)
 	m.Handle("GET /api/v1/quality/choices", choices)
+	m.Handle("GET /api/v1/preferences/default-profile", s.getDefaults)
+	m.Handle("PUT /api/v1/preferences/default-profile", s.putDefaults)
+}
+
+// statuses map the plain service errors onto status and code.
+var statuses = []struct {
+	err    error
+	status int
+	code   string
+	field  string
+}{
+	{ErrNotFound, http.StatusNotFound, "not_found", "key"},
+	{ErrExists, http.StatusConflict, "exists", "key"},
+	{ErrManaged, http.StatusConflict, "managed", ""},
+	{ErrDefaultLocked, http.StatusForbidden, "managed", ""},
+	{ErrBuiltin, http.StatusConflict, "builtin", ""},
 }
 
 // writeErr maps service errors onto the API error shape.
 func writeErr(w http.ResponseWriter, err error) {
+	if writeTyped(w, err) {
+		return
+	}
+	for _, s := range statuses {
+		if errors.Is(err, s.err) {
+			api.WriteError(w, s.status, s.code, err.Error(), s.field)
+			return
+		}
+	}
+	api.WriteError(w, http.StatusInternalServerError, "internal", "internal error", "")
+}
+
+// writeTyped answers the errors that carry details; false for the others.
+func writeTyped(w http.ResponseWriter, err error) bool {
 	var inv InvalidError
 	var use InUseError
+	var man ManagedError
 	switch {
+	case errors.As(err, &man):
+		api.WriteJSON(w, http.StatusConflict, map[string]any{
+			"error":  api.ErrorDetail{Code: "managed", Message: err.Error()},
+			"origin": "plugin", "module": man.Module, "name": man.Name,
+		})
 	case errors.As(err, &inv):
 		api.WriteJSON(w, http.StatusUnprocessableEntity, map[string]any{
 			"error":  api.ErrorDetail{Code: "invalid", Message: inv.Error(), Field: inv.Errs[0].Path},
@@ -39,17 +75,10 @@ func writeErr(w http.ResponseWriter, err error) {
 		})
 	case errors.As(err, &use):
 		api.WriteError(w, http.StatusConflict, "in_use", err.Error(), "")
-	case errors.Is(err, ErrNotFound):
-		api.WriteError(w, http.StatusNotFound, "not_found", err.Error(), "key")
-	case errors.Is(err, ErrExists):
-		api.WriteError(w, http.StatusConflict, "exists", err.Error(), "key")
-	case errors.Is(err, ErrManaged):
-		api.WriteError(w, http.StatusConflict, "managed", err.Error(), "")
-	case errors.Is(err, ErrBuiltin):
-		api.WriteError(w, http.StatusConflict, "builtin", err.Error(), "")
 	default:
-		api.WriteError(w, http.StatusInternalServerError, "internal", "internal error", "")
+		return false
 	}
+	return true
 }
 
 func reply[T any](w http.ResponseWriter, status int, v T, err error) {
@@ -167,4 +196,17 @@ func (s *Service) duplicateProfile(w http.ResponseWriter, r *http.Request) {
 
 func choices(w http.ResponseWriter, _ *http.Request) {
 	api.WriteJSON(w, http.StatusOK, EditorChoices())
+}
+
+func (s *Service) getDefaults(w http.ResponseWriter, r *http.Request) {
+	api.WriteJSON(w, http.StatusOK, s.Defaults(r.Context()))
+}
+
+func (s *Service) putDefaults(w http.ResponseWriter, r *http.Request) {
+	var req DefaultRequest
+	if !api.DecodeJSON(w, r, &req) {
+		return
+	}
+	d, err := s.SetDefaults(r.Context(), req)
+	reply(w, http.StatusOK, d, err)
 }

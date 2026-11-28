@@ -61,7 +61,9 @@ export interface AppContext {
   navigate: (path: string, params?: URLSearchParams) => void;
 }
 
-const KEY = Symbol('corsarr-app');
+/** The context key of the app state (tests render a screen with it). */
+export const appContextKey = Symbol('corsarr-app');
+const KEY = appContextKey;
 
 export const setApp = (ctx: AppContext) => setContext(KEY, ctx);
 export const app = (): AppContext => getContext<AppContext>(KEY);

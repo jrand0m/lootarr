@@ -55,3 +55,10 @@ export function formatTest(title: string): FormatTestResult {
   const audioHit = /\b(AAC|E?AC-?3|DDP?)/i.test(title);
   return { title, parsed: {}, formats: [{ key: 'draft', name: 'Draft', matched: audioHit, conditions: [audioHit] }] };
 }
+
+/** A format and a profile a profile-provider plugin maintains. */
+export const pluginFormat: FormatRow = { key: 'directplayprofilxg1nosound', name: "Won't play on My devices: sound", origin: 'plugin',
+  plugin: { module: 'directplayprofiles', name: 'Direct-play profiles', localKey: 'g1nosound' }, usedBy: ['directplayprofilxg1medium'],
+  conditions: [{ kind: 'audio', values: ['dts', 'truehd'] }] };
+export const pluginProfile: ProfileRow = { ...profileRows[2], key: 'directplayprofilxg1medium', name: 'Medium · My devices', origin: 'plugin',
+  plugin: { module: 'directplayprofiles', name: 'Direct-play profiles', localKey: 'g1medium' }, items: 3, default: ['tv', 'movie'] };

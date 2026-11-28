@@ -29,27 +29,22 @@ const (
 	KindMetadata    Kind = "metadata"
 	KindArtwork     Kind = "artwork"
 	KindChatbot     Kind = "chatbot"
+	// KindProfiles declares managed custom formats and quality profiles.
+	KindProfiles Kind = "profiles"
 )
 
 // Section returns the config section that holds instances of this kind.
 func (k Kind) Section() string {
-	switch k {
-	case KindIndexer:
-		return "indexers"
-	case KindSource:
-		return "sources"
-	case KindDownloader:
-		return "downloadClients"
-	case KindMediaServer:
-		return "mediaServers"
-	case KindNotifier:
-		return "notifications"
-	case KindChatbot:
-		return "chatbots"
-	default:
-		return "metadata"
+	if s, ok := sections[k]; ok {
+		return s
 	}
+	return "metadata"
 }
+
+// sections maps kinds to their config sections (metadata and artwork share
+// the metadata section).
+var sections = map[Kind]string{KindIndexer: "indexers", KindSource: "sources", KindDownloader: "downloadClients",
+	KindMediaServer: "mediaServers", KindNotifier: "notifications", KindChatbot: "chatbots", KindProfiles: "profileProviders"}
 
 // FieldType is a settings-schema field type; each maps to a UI field molecule.
 type FieldType string

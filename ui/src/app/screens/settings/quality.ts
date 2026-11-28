@@ -153,5 +153,5 @@ export function formatDoc(r: FormatDoc & { origin?: unknown; managed?: unknown; 
 
 /** Where a row comes from, in plain words. */
 export function originLabel(r: { origin: string }): string {
-  return r.origin === 'builtin' ? 'Built-in' : r.origin === 'config' ? 'Config file' : 'Added here';
+  return r.origin === 'builtin' ? 'Built-in' : r.origin === 'config' ? 'Config file' : r.origin === 'plugin' ? 'Plugin' : 'Added here';
 }

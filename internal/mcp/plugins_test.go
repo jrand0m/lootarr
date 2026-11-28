@@ -1,6 +1,9 @@
 package mcp
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 type fakePlugins struct{}
 
@@ -23,5 +26,33 @@ func TestListPlugins(t *testing.T) {
 	}
 	if New(Deps{Config: h.cfg.Load}).byName["list_plugins"] != nil {
 		t.Fatal("no plugin source, no tool")
+	}
+}
+
+type fakeProviders struct{}
+
+func (fakeProviders) ProviderList(context.Context) ([]ProviderInfo, error) {
+	return []ProviderInfo{{ID: "directplayprofiles", Name: "Direct-play profiles", Version: "1.0.0", SettingsOrigin: "db", State: "changesWaiting", Waiting: 2, Formats: 8, Profiles: 2}}, nil
+}
+
+type nilProviders struct{}
+
+func (nilProviders) ProviderList(context.Context) ([]ProviderInfo, error) { return nil, nil }
+
+func TestListProfileProviders(t *testing.T) {
+	h := newHarness(t)
+	out := h.ok(t, "list_profile_providers", map[string]any{}, "1 profile providers", "changesWaiting")
+	if list, _ := out.Data["providers"].([]any); len(list) != 1 {
+		t.Fatalf("%v", out.Data)
+	}
+	if tool := h.s.byName["list_profile_providers"]; tool.Write || tool.Destructive {
+		t.Fatal("read-only")
+	}
+	if New(Deps{Config: h.cfg.Load}).byName["list_profile_providers"] != nil {
+		t.Fatal("no source, no tool")
+	}
+	s := New(Deps{Config: h.cfg.Load, ProfileProviders: nilProviders{}})
+	if r, err := s.listProviders(context.Background(), struct{}{}); err != nil || len(r.Data.(ProvidersOut).Providers) != 0 {
+		t.Fatalf("%+v %v", r, err)
 	}
 }

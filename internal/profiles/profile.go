@@ -18,8 +18,9 @@ var defaultKeys = map[domain.MediaKind]string{domain.KindTV: "hd1080p", domain.K
 type ProfileRow struct {
 	decide.ProfileDoc
 	Builtin bool            `json:"builtin"`
-	Origin  string          `json:"origin"` // builtin | database | config
+	Origin  string          `json:"origin"` // builtin | database | config | plugin
 	Managed *config.Managed `json:"managed,omitempty"`
+	Plugin  *PluginOrigin   `json:"plugin,omitempty"`
 	Items   int             `json:"items"`
 	// Default names the kinds whose new items get this profile.
 	Default []domain.MediaKind `json:"default,omitempty"`
@@ -29,14 +30,14 @@ type ProfileRow struct {
 // profiles' keys).
 var videoKinds = []domain.MediaKind{domain.KindTV, domain.KindMovie}
 
-func builtinRows(c *decide.Catalog) []ProfileRow {
+func builtinRows(c *decide.Catalog, isDefault func(domain.MediaKind, string) bool) []ProfileRow {
 	var out []ProfileRow
 	add := func(p decide.QualityProfile, kinds []domain.MediaKind) {
 		d := p.Doc()
 		d.Kinds = kinds
 		row := ProfileRow{ProfileDoc: d, Builtin: true, Origin: "builtin"}
 		for _, k := range kinds {
-			if defaultKeys[k] == d.Key {
+			if isDefault(k, d.Key) {
 				row.Default = append(row.Default, k)
 			}
 		}
@@ -59,7 +60,7 @@ func servesAny(kinds []domain.MediaKind, want domain.MediaKind) bool {
 func (s *Service) Profiles(ctx context.Context, kind domain.MediaKind) ([]ProfileRow, error) {
 	c := decide.CurrentCatalog()
 	out := []ProfileRow{}
-	for _, r := range builtinRows(c) {
+	for _, r := range builtinRows(c, s.isDefault(ctx)) {
 		if servesAny(r.Kinds, kind) {
 			out = append(out, r)
 		}
@@ -81,10 +82,27 @@ func (s *Service) customRow(ctx context.Context, p decide.QualityProfile) (Profi
 	row := ProfileRow{ProfileDoc: p.Doc(), Origin: "database"}
 	if m := s.managed("qualityProfiles", p.Key()); m != nil {
 		row.Origin, row.Managed = "config", m
+	} else if po := s.pluginOrigin(store.TableProfiles, p.Key()); po != nil {
+		row.Origin, row.Plugin = "plugin", po
+	}
+	for _, k := range defaultableKinds {
+		if p.Serves(k) && s.DefaultKey(ctx, k) == p.Key() {
+			row.Default = append(row.Default, k)
+		}
 	}
 	n, err := s.d.Repo.ProfileUse(ctx, p.Key())
 	row.Items = n
 	return row, err
+}
+
+// isDefault reports, per kind, whether a key is the kind's default profile
+// (resolved once per call).
+func (s *Service) isDefault(ctx context.Context) func(domain.MediaKind, string) bool {
+	keys := map[domain.MediaKind]string{domain.KindMusic: defaultKeys[domain.KindMusic]}
+	for _, k := range defaultableKinds {
+		keys[k] = s.DefaultKey(ctx, k)
+	}
+	return func(k domain.MediaKind, key string) bool { return keys[k] == key }
 }
 
 // Profile finds one profile; kind picks between built-ins sharing a key
@@ -94,7 +112,7 @@ func (s *Service) Profile(ctx context.Context, key string, kind domain.MediaKind
 	if p, ok := c.Custom(key); ok {
 		return s.customRow(ctx, p)
 	}
-	for _, r := range builtinRows(c) {
+	for _, r := range builtinRows(c, s.isDefault(ctx)) {
 		if r.Key == key && servesAny(r.Kinds, kind) {
 			return r, nil
 		}
@@ -134,6 +152,8 @@ func (s *Service) UpdateProfile(ctx context.Context, key string, d decide.Profil
 		return ProfileRow{}, ErrBuiltin
 	case s.managed("qualityProfiles", key) != nil:
 		return ProfileRow{}, ErrManaged
+	case s.refusePlugin(store.TableProfiles, key) != nil:
+		return ProfileRow{}, s.refusePlugin(store.TableProfiles, key)
 	case indexOf(s.profiles, key, profileKey) < 0:
 		return ProfileRow{}, ErrNotFound
 	}
@@ -166,6 +186,8 @@ func (s *Service) DeleteProfile(ctx context.Context, key string) error {
 		return ErrBuiltin
 	case s.managed("qualityProfiles", key) != nil:
 		return ErrManaged
+	case s.refusePlugin(store.TableProfiles, key) != nil:
+		return s.refusePlugin(store.TableProfiles, key)
 	}
 	i := indexOf(s.profiles, key, profileKey)
 	if i < 0 {

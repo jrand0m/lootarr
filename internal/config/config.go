@@ -95,6 +95,10 @@ type Config struct {
 	QualityProfiles []decide.ProfileDoc
 	// Naming is each kind's folder and file naming.
 	Naming map[domain.MediaKind]naming.Scheme
+	// DefaultProfiles maps tv and movie → the profile key new items get.
+	DefaultProfiles map[domain.MediaKind]string
+	// ProfileProviders are the profileProviders entries, by key.
+	ProfileProviders map[domain.ObjectKey]Instance
 	// Instances maps section (indexers, downloadClients, …) → key → instance.
 	Instances map[string]map[domain.ObjectKey]Instance
 	Source    Source
@@ -297,6 +301,8 @@ func build(s *Schema, t tree) *Config {
 	for k, v := range t["mediaKinds"].(tree) {
 		c.MediaKinds[domain.MediaKind(k)] = domain.KindMode(v.(tree)["mode"].(string))
 	}
+	c.DefaultProfiles = defaultProfiles(t)
+	c.ProfileProviders = instances(ProfileProvidersSection, t[ProfileProvidersSection].(tree))
 	for _, v := range t["rootFolders"].([]any) {
 		f := v.(tree)
 		c.RootFolders = append(c.RootFolders, RootFolder{Path: f["path"].(string), Kind: domain.MediaKind(f["kind"].(string))})

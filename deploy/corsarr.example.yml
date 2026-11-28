@@ -137,10 +137,16 @@ mediaKinds:
     # How corsarr handles TV series: disabled turns it off, shadow decides everything but only
     # records what it would grab, active grabs and imports. One of: disabled, shadow, active.
     mode: active
+    # Key of the quality profile new TV series get when none is chosen; leave empty to use the
+    # setting from the web UI, else the built-in default.
+    # defaultProfile:
   movie:
     # How corsarr handles movies: disabled turns it off, shadow decides everything but only
     # records what it would grab, active grabs and imports. One of: disabled, shadow, active.
     mode: active
+    # Key of the quality profile new movies get when none is chosen; leave empty to use the
+    # setting from the web UI, else the built-in default.
+    # defaultProfile:
   music:
     # How corsarr handles music: disabled turns it off, shadow decides everything but only records
     # what it would grab, active grabs and imports. One of: disabled, shadow, active.
@@ -364,6 +370,21 @@ mcp:
   # send no Origin are always allowed.
   # allowedOrigins:
   #   -
+
+# Settings of profile-provider plugins, one entry per plugin (name the entry after the plugin
+# id); an entry here wins over the settings saved in the web UI and applies without asking.
+# profileProviders:
+#   <name>:
+#     # Which plugin this entry uses; its own settings are listed per plugin.
+#     type:
+#     # Name shown in the web UI.
+#     name:
+#     # Set to false to keep the entry but stop using it. true or false.
+#     enabled: true
+#     # What happens when a plugin update or a corsarr upgrade changes the generated formats and
+#     # profiles: ask waits for you to apply them, auto applies new and changed ones (removals still
+#     # wait). Changes made here in the config file always apply. One of: ask, auto.
+#     applyUpdates: ask
 
 # Your indexer connections, one entry per name you choose (lower-case letters and digits).
 # indexers:

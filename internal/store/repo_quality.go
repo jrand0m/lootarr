@@ -13,8 +13,27 @@ type QualityObject struct {
 	Key       string
 	Name      string
 	Doc       json.RawMessage
+	Origin    QualityOrigin
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+// QualityOrigin says which profile-provider module maintains an object; the
+// zero value is an object the owner (or a migration) made.
+type QualityOrigin struct {
+	Module   string // module id; "" for owner-owned objects
+	LocalKey string // the key in the module's declaration
+	Hash     string // hash of the document last applied
+}
+
+// Managed reports whether a module maintains the object.
+func (o QualityOrigin) Managed() bool { return o.Module != "" }
+
+func (o QualityOrigin) columns() (origin string, module, key, hash any) {
+	if !o.Managed() {
+		return "db", nil, nil, nil
+	}
+	return "plugin", o.Module, o.LocalKey, o.Hash
 }
 
 // QualityTable names the two document tables.
@@ -34,7 +53,8 @@ func (s *Store) Quality() Quality { return Quality{s} }
 
 // List returns every object of a table, sorted by key.
 func (r Quality) List(ctx context.Context, t QualityTable) ([]QualityObject, error) {
-	rows, err := r.s.R().QueryContext(ctx, "SELECT key, name, doc, created_at, updated_at FROM "+string(t)+" ORDER BY key")
+	rows, err := r.s.R().QueryContext(ctx, "SELECT key, name, doc, origin_module, origin_key, origin_hash, created_at, updated_at FROM "+
+		string(t)+" ORDER BY key")
 	if err != nil {
 		return nil, err
 	}
@@ -43,21 +63,78 @@ func (r Quality) List(ctx context.Context, t QualityTable) ([]QualityObject, err
 	for rows.Next() {
 		var o QualityObject
 		var doc string
+		var module, key, hash sql.NullString
 		var created, updated int64
-		if err := rows.Scan(&o.Key, &o.Name, &doc, &created, &updated); err != nil {
+		if err := rows.Scan(&o.Key, &o.Name, &doc, &module, &key, &hash, &created, &updated); err != nil {
 			return nil, err
 		}
 		o.Doc, o.CreatedAt, o.UpdatedAt = json.RawMessage(doc), fromMS(created), fromMS(updated)
+		o.Origin = QualityOrigin{Module: module.String, LocalKey: key.String, Hash: hash.String}
 		out = append(out, o)
 	}
 	return out, rows.Err()
 }
 
-// Save inserts or replaces an object, keeping its creation time.
+// Save inserts or replaces an object with its origin, keeping its creation
+// time.
 func (r Quality) Save(ctx context.Context, t QualityTable, o QualityObject, now time.Time) error {
-	return r.s.exec(ctx, "INSERT INTO "+string(t)+` (key, name, doc, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT (key) DO UPDATE SET name = excluded.name, doc = excluded.doc, updated_at = excluded.updated_at`,
-		o.Key, o.Name, string(o.Doc), ms(now), ms(now))
+	return r.s.Write(ctx, func(tx *sql.Tx) error { return saveQuality(ctx, tx, t, o, now) })
+}
+
+func saveQuality(ctx context.Context, tx *sql.Tx, t QualityTable, o QualityObject, now time.Time) error {
+	origin, module, key, hash := o.Origin.columns()
+	_, err := tx.ExecContext(ctx, "INSERT INTO "+string(t)+` (key, name, doc, origin, origin_module, origin_key, origin_hash, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (key) DO UPDATE SET name = excluded.name, doc = excluded.doc, origin = excluded.origin,
+			origin_module = excluded.origin_module, origin_key = excluded.origin_key, origin_hash = excluded.origin_hash,
+			updated_at = excluded.updated_at`,
+		o.Key, o.Name, string(o.Doc), origin, module, key, hash, ms(now), ms(now))
+	return err
+}
+
+// QualityOp is one write of a batch: Save stores Object, otherwise the
+// object with Key is deleted.
+type QualityOp struct {
+	Table  QualityTable
+	Save   bool
+	Object QualityObject
+	Key    string
+}
+
+// Batch applies every op in one transaction, in order.
+func (r Quality) Batch(ctx context.Context, ops []QualityOp, now time.Time) error {
+	return r.s.Write(ctx, func(tx *sql.Tx) error {
+		for _, op := range ops {
+			var err error
+			if op.Save {
+				err = saveQuality(ctx, tx, op.Table, op.Object, now)
+			} else {
+				_, err = tx.ExecContext(ctx, "DELETE FROM "+string(op.Table)+" WHERE key = ?", op.Key)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// ReassignProfile moves every series and movie using profile from onto to
+// and returns how many moved.
+func (r Quality) ReassignProfile(ctx context.Context, from, to string) (int, error) {
+	var n int64
+	err := r.s.Write(ctx, func(tx *sql.Tx) error {
+		for _, table := range []string{"series", "movies"} {
+			res, err := tx.ExecContext(ctx, "UPDATE "+table+" SET profile_key = ? WHERE profile_key = ?", to, from)
+			if err != nil {
+				return err
+			}
+			c, _ := res.RowsAffected()
+			n += c
+		}
+		return nil
+	})
+	return int(n), err
 }
 
 // Delete removes an object; false when it did not exist.

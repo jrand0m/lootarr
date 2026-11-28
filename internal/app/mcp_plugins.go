@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+
 	"github.com/jrand0m/corsarr/internal/catalogue"
 	"github.com/jrand0m/corsarr/internal/config"
 	"github.com/jrand0m/corsarr/internal/mcp"
@@ -54,4 +56,20 @@ func finish(info mcp.PluginInfo, cfg *config.Config, offers map[string]catalogue
 		info.Update = o.Entry.Version
 	}
 	return info
+}
+
+// mcpProviders answers list_profile_providers from the provider service.
+type mcpProviders struct{ a *App }
+
+func (p mcpProviders) ProviderList(ctx context.Context) ([]mcp.ProviderInfo, error) {
+	views, err := p.a.Providers.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]mcp.ProviderInfo, 0, len(views))
+	for _, v := range views {
+		out = append(out, mcp.ProviderInfo{ID: v.ID, Name: v.Name, Version: v.Version, DataVersion: v.DataVersion,
+			SettingsOrigin: v.SettingsOrigin, State: v.State, Error: v.Error, Waiting: v.Waiting, Formats: v.Formats, Profiles: v.Profiles})
+	}
+	return out, nil
 }

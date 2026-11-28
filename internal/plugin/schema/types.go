@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/jrand0m/corsarr/internal/plaintext"
 	"github.com/jrand0m/corsarr/sdk/go/abi"
@@ -39,6 +40,7 @@ var typeRules = map[string]typeRule{
 	abi.TypeListString: {props("minLength", "maxLength", "pattern", "maxItems"), checkList},
 	abi.TypeListInt:    {props("min", "max", "step", "maxItems"), checkList},
 	abi.TypeMap:        {props("maxEntries", "keyRule", "valueRule"), checkMap},
+	abi.TypeListEnum:   {props("options", "maxItems", "minItems"), checkListEnum},
 }
 
 // presentProps names the type-specific properties a field sets.
@@ -48,10 +50,10 @@ func presentProps(f Field) []string {
 		"minLength": f.MinLength != nil, "maxLength": f.MaxLength != nil, "pattern": f.Pattern != "",
 		"min": f.Min != nil, "max": f.Max != nil, "step": f.Step != nil, "decimals": f.Decimals != nil,
 		"options": f.Options != nil, "minDuration": f.MinDuration != "", "maxDuration": f.MaxDuration != "",
-		"maxItems": f.MaxItems != 0, "maxEntries": f.MaxEntries != 0, "keyRule": f.KeyRule != nil, "valueRule": f.ValueRule != nil,
+		"maxItems": f.MaxItems != 0, "minItems": f.MinItems != 0, "maxEntries": f.MaxEntries != 0, "keyRule": f.KeyRule != nil, "valueRule": f.ValueRule != nil,
 	}
 	for _, name := range []string{"minLength", "maxLength", "pattern", "min", "max", "step", "decimals", "options",
-		"minDuration", "maxDuration", "maxItems", "maxEntries", "keyRule", "valueRule"} {
+		"minDuration", "maxDuration", "maxItems", "minItems", "maxEntries", "keyRule", "valueRule"} {
 		if set[name] {
 			out = append(out, name)
 		}
@@ -102,11 +104,58 @@ func checkWhole(c *collector, p string, f Field) {
 }
 
 func checkEnum(c *collector, p string, f Field) {
-	if len(f.Options) == 0 || len(f.Options) > MaxOptions {
-		c.add(p+".options", "needs between 1 and %d options", MaxOptions)
+	checkOptions(c, p, f.Options, MaxOptions)
+	for i, o := range f.Options {
+		op := fmt.Sprintf("%s.options[%d]", p, i)
+		if o.Group != "" {
+			c.add(op+".group", "only applies to list<enum> options")
+		}
+		if o.Exclusive {
+			c.add(op+".exclusive", "only applies to list<enum> options")
+		}
+	}
+}
+
+// checkListEnum checks a multi-select: up to MaxListOptions options with
+// short group labels, at most one exclusive option and sane item bounds.
+func checkListEnum(c *collector, p string, f Field) {
+	checkOptions(c, p, f.Options, MaxListOptions)
+	checkOptionGroups(c, p, f.Options)
+	if f.MaxItems < 0 || f.MaxItems > MaxItems {
+		c.add(p+".maxItems", "must be between 1 and %d", MaxItems)
+	}
+	if f.MinItems < 0 || f.MaxItems > 0 && f.MinItems > f.MaxItems {
+		c.add(p+".minItems", "must be between 0 and maxItems")
+	}
+}
+
+// checkOptionGroups checks group labels and that one option at most is exclusive.
+func checkOptionGroups(c *collector, p string, options []Option) {
+	exclusive := 0
+	for i, o := range options {
+		if o.Exclusive {
+			exclusive++
+		}
+		if o.Group == "" {
+			continue
+		}
+		op := fmt.Sprintf("%s.options[%d].group", p, i)
+		c.text(op, o.Group, plaintext.Label)
+		if utf8.RuneCountInString(o.Group) > MaxGroupLabel {
+			c.add(op, "must be at most %d characters", MaxGroupLabel)
+		}
+	}
+	if exclusive > 1 {
+		c.add(p+".options", "at most one option can be exclusive")
+	}
+}
+
+func checkOptions(c *collector, p string, options []Option, limit int) {
+	if len(options) == 0 || len(options) > limit {
+		c.add(p+".options", "needs between 1 and %d options", limit)
 	}
 	seen := map[string]bool{}
-	for i, o := range f.Options {
+	for i, o := range options {
 		op := fmt.Sprintf("%s.options[%d]", p, i)
 		if !IsIdentifier(o.Value) {
 			c.add(op+".value", "must start with a lower-case letter followed by letters or digits (at most 48)")

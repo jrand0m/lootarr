@@ -11,7 +11,15 @@ export type SchemaFieldType =
   | 'text' | 'password' | 'number' | 'bool' | 'select' | 'multiselect' | 'duration' | 'size'
   | 'url' | 'path' | 'regex' | 'list' | 'map';
 
-export interface SchemaOption { value: string; label: string; description?: string }
+export interface SchemaOption {
+  value: string;
+  label: string;
+  description?: string;
+  /** multiselect: options with the same group are shown together. */
+  group?: string;
+  /** multiselect: chosen on its own. */
+  exclusive?: boolean;
+}
 
 export interface SchemaCondition {
   /** Key of the field this one depends on. */
@@ -31,6 +39,8 @@ export interface SchemaValidation {
   /** URL schemes allowed for `url` fields. */
   schemes?: string[];
   maxItems?: number;
+  /** multiselect: the fewest values to choose. */
+  minItems?: number;
 }
 
 export interface SchemaField {
@@ -58,8 +68,8 @@ export interface SchemaField {
   itemLabel?: string;
   durationUnits?: DurationUnit[];
   sizeUnits?: SizeUnit[];
-  /** select: radios instead of a dropdown (few, described options). */
-  appearance?: 'select' | 'radio';
+  /** select: radios instead of a dropdown (few, described options); multiselect: cards (onboarding). */
+  appearance?: 'select' | 'radio' | 'cards';
 }
 
 export interface SchemaGroup { id: string; label: string; help?: string }
@@ -181,8 +191,11 @@ function regexProblem(value: unknown): string | undefined {
 
 const mapProblem: Check = (value) => (duplicateKeys(value as MapEntry[]).size ? 'Each key can appear only once' : undefined);
 
-const itemsProblem: Check = (value, r) =>
-  r.maxItems !== undefined && (value as string[]).length > r.maxItems ? `Use at most ${r.maxItems}` : undefined;
+const itemsProblem: Check = (value, r) => {
+  const n = (value as string[]).length;
+  if (r.maxItems !== undefined && n > r.maxItems) return `Use at most ${r.maxItems}`;
+  return r.minItems !== undefined && n < r.minItems ? `Choose at least ${r.minItems}` : undefined;
+};
 
 /** Text-like fields: the optional pattern. */
 function patternProblem(value: unknown, r: SchemaValidation, field: SchemaField): string | undefined {

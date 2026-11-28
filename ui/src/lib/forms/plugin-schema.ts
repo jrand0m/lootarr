@@ -29,7 +29,7 @@ const IDENT = '^[a-z][a-zA-Z0-9]{0,47}$';
 const identRe = new RegExp(IDENT);
 const HOSTNAME = '^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$';
 
-const types = new Set(['string', 'secret', 'bool', 'int', 'number', 'enum', 'duration', 'list<string>', 'list<int>', 'map<string,string>']);
+const types = new Set(['string', 'secret', 'bool', 'int', 'number', 'enum', 'duration', 'list<string>', 'list<int>', 'map<string,string>', 'list<enum>']);
 const patterns = new Set(['hostname', 'url-http', 'path-absolute', 'identifier']);
 
 type Build = (f: ModuleField, base: SchemaField) => SchemaField;
@@ -66,7 +66,29 @@ const builders: Record<string, Build> = {
   'list<string>': (f, base) => ({ ...base, type: 'list', validation: itemLimit(f) }),
   'list<int>': (f, base) => ({ ...base, type: 'list', mono: true, default: Array.isArray(f.default) ? f.default.map(String) : undefined, validation: itemLimit(f) }),
   'map<string,string>': (_f, base) => ({ ...base, type: 'map', mono: true }),
+  'list<enum>': listEnumField,
 };
+
+/** A multi-select of the module's options: MultiselectField in settings, cards in onboarding. */
+function listEnumField(f: ModuleField, base: SchemaField): SchemaField {
+  const def = Array.isArray(f.default) ? f.default.map(String) : undefined;
+  const min = f.minItems || undefined;
+  return { ...base, type: 'multiselect', options: (f.options ?? []).map(choiceOption), default: def, required: !!min || base.required,
+    validation: { maxItems: f.maxItems || undefined, minItems: min } };
+}
+
+/** A list<enum> option as text: value, label, group and the exclusive flag. */
+function choiceOption(o: NonNullable<ModuleField['options']>[number]) {
+  return { value: String(o.value), label: String(o.label), group: o.group ? String(o.group) : undefined, exclusive: o.exclusive === true || undefined };
+}
+
+/**
+ * The same schema for an onboarding step: multi-selects as cards, and no field help (the step's own
+ * description says it once).
+ */
+export function asCards(s: SettingsSchema): SettingsSchema {
+  return { ...s, fields: s.fields.map((f) => ({ ...f, help: undefined, ...(f.type === 'multiselect' ? { appearance: 'cards' as const } : {}) })) };
+}
 
 /** Throws UnsupportedSchema unless the field is an object with an identifier key, a known type and pattern. */
 function checkField(f: ModuleField): void {
@@ -165,7 +187,7 @@ const readers = new Map<string, (v: unknown) => unknown>([
   ['int', Number], ['number', Number],
   ['bool', (v) => v === true || v === 'true'],
   ['duration', (v) => (typeof v === 'number' ? v : parseGoDuration(String(v)))],
-  ['list<int>', toList], ['list<string>', toList],
+  ['list<int>', toList], ['list<string>', toList], ['list<enum>', toList],
 ]);
 
 /** Config or server values (the env export gives strings) → the shapes SchemaForm binds. */

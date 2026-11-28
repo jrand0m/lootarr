@@ -8,7 +8,8 @@
   /** Where a managed value is set: the dotted key and the active config source. */
   export interface ManagedSource {
     key?: string;
-    kind?: 'file' | 'args' | 'env' | string;
+    /** `plugin`: a plugin module maintains it; `name` is the plugin's name. */
+    kind?: 'file' | 'args' | 'env' | 'plugin' | string;
     /** The config file path (file source). */
     file?: string;
     /** The argument or environment variable name (args and env sources). */
@@ -21,12 +22,14 @@
       case 'file': return m.file ? `config file ${m.file}` : 'the config file';
       case 'args': return m.name ? `command-line argument ${m.name}` : 'command-line arguments';
       case 'env': return m.name ? `environment variable ${m.name}` : 'environment variables';
+      case 'plugin': return `plugin ${m.name ?? ''}`.trim();
       default: return 'the config';
     }
   }
 
   /** "Managed by <key> via <source>". */
   export function managedText(m: ManagedSource): string {
+    if (m.kind === 'plugin') return `Managed by ${sourceText(m)}`;
     return m.key ? `Managed by ${m.key} via ${sourceText(m)}` : `Managed via ${sourceText(m)}`;
   }
 

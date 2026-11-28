@@ -32,6 +32,10 @@ Each asks for one network permission, the host of its own address setting
 `<id>-<version>.wasm` of your release and install it like any module, or
 build it yourself with `just build plugins <id>`.
 
+| Module | Kind | Notes |
+| --- | --- | --- |
+| [`directplayprofiles`](../plugins/direct-play-profiles/README.md) | profile provider | quality profiles that only grab files your devices play directly; no network access, no secrets |
+
 ## Installing a module
 
 - **Drop-in**: copy `mymodule.wasm` (and `mymodule.json` when the manifest is
@@ -399,6 +403,7 @@ Field types (a closed set):
 | `list<string>` | the string options plus `maxItems` |
 | `list<int>` | the int options plus `maxItems` |
 | `map<string,string>` | `maxEntries`, `keyRule` and `valueRule` (each `minLength`, `maxLength`, `pattern`); written as `key=value` entries in config files |
+| `list<enum>` | `options`: up to 200 `{value, label, group, exclusive}`; `minItems`, `maxItems`; `default` is a list of option values. Options with the same `group` (at most 40 characters) are shown together; one option may be `exclusive` (chosen on its own) |
 
 Every field has a `key`, a `type`, a `label` and optionally `description`,
 `hint` (shown with validation errors), `required` and `default`.
@@ -418,3 +423,71 @@ Every field has a `key`, a `type`, a `label` and optionally `description`,
   overrides and isolates, zero-width characters, other emoji and symbols.
   `<` and `>` are fine; they are never interpreted. There is no markdown and
   there are no links.
+
+## Profile providers
+
+A module of kind `profiles` declares custom formats and quality profiles for
+corsarr to create and keep up to date. It needs no network access: corsarr
+sends it the settings and a description of what this corsarr supports, and
+it answers with a declaration.
+
+Operations (besides `capabilities`): `describe` and `generate`.
+
+- `describe` answers `{dataVersion, onboarding}`. `onboarding` is optional: a
+  title, a description and up to 5 steps of up to 4 setting keys each. When
+  present, corsarr offers the provider at first run and on an empty Profiles
+  page and renders the steps from the settings schema, followed by its own
+  preview.
+- `generate` takes `{settings, host}` and answers the declaration. `host`
+  holds the model version, the condition kinds with their closed value lists
+  (plus `regex`: the kinds that take a pattern), the video qualities with
+  their resolution and source, the size unit (`MB/min`) and the limits.
+
+The declaration has `formats` (`key`, `name`, `conditions`), `profiles`
+(`key`, `name`, `kinds` within `tv` and `movie`, `groups`, `cutoff` naming a
+group or a quality, `upgrades`, `scores` with `reject`, `minScore`,
+`cutoffScore`, `step`, `sizes` in MB per minute), `summary` lines, coded
+`warnings` and `explain` sections. corsarr checks it as a whole and refuses
+all of it on any problem, with the path of every problem:
+
+- keys match `^[a-z][a-z0-9]{0,23}$` and are unique per object type; names
+  and texts follow the plain-text rules above;
+- every condition kind and value, and every quality, is one the request
+  offered; profiles only score formats of the same declaration;
+- at most 64 formats, 32 profiles, 40 conditions per format, 10 summary
+  lines, 20 warnings and 200 explanation lines; at most 1 MiB in all;
+- the formats and profiles must pass the same checks as ones you make by
+  hand.
+
+Warning codes: `emptyIntersection`, `limitingDevice`, `tierCapped`,
+`tierMerged`, `retiredDevice`, `notCheckedBeforeDownload`, `qualityMissing`
+and `notice` (any other code is shown as `notice`).
+
+corsarr stores the objects under keys prefixed with the module id (letters
+and digits, at most 16, plus `x`), shows them read-only as "Managed by plugin
+<name>" and refuses edits until you detach one. It plans every change first
+(create, update, retire, kept because in use, detached, set by the config
+file), applies a plan in one transaction and writes nothing when the plan is
+empty. It regenerates when you save the settings, when the module is
+installed, updated or rolled back, when the config file changes the
+provider's entry, and once at start after a corsarr upgrade changed the host
+model. Changes after an update wait for you unless `applyUpdates` is `auto`
+(new and changed objects apply; removals still wait). Uninstalling keeps the
+objects as yours; reinstalling offers to re-attach them.
+
+In the config file an entry under `profileProviders` sets a provider's
+settings and wins over the web UI:
+
+```yaml
+profileProviders:
+  directplayprofiles:
+    type: directplayprofiles
+    applyUpdates: ask
+    g1Devices: [ps5, appleTv4kGen1]
+    g1Sizes: [medium, high]
+```
+
+`type`, `name`, `enabled` and `applyUpdates` are entry fields, so a provider
+should not use them as setting keys. `corsarr plugin test <file.wasm>` runs
+the provider checks (describe, generate on the defaults, determinism) without
+a settings file.

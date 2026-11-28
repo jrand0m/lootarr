@@ -32,6 +32,13 @@ describe('PluginInstallDialog', () => {
     expect(getByRole('button', { name: 'Uninstall' })).toBeTruthy();
   });
 
+  it('lists the formats and profiles a provider uninstall leaves behind', () => {
+    const { getByRole, container } = render(PluginInstallDialog, { open: true, modal: false, change: 'uninstall', name: 'Direct-play profiles',
+      staying: ['Medium · My devices'] });
+    expect(getByRole('list', { name: 'Formats and profiles that stay' }).textContent).toContain('Medium · My devices');
+    expect(container.textContent).not.toContain('No configured instance');
+  });
+
   it('keeps the change button off when the config locks module changes', () => {
     const { getByRole, container } = render(PluginInstallDialog, { open: true, modal: false, change: 'install', name: 'Dock', version: '1', lock: { key: 'plugins.uiInstall', kind: 'env', name: 'CORSARR_PLUGINS_UIINSTALL' } });
     expect((getByRole('button', { name: 'Install' }) as HTMLButtonElement).disabled).toBe(true);

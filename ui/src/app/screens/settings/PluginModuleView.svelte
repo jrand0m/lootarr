@@ -6,6 +6,7 @@
   to the config. Rollback and uninstall go through PluginInstallDialog and follow the config lock.
 -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import SettingsPage from '../../../lib/components/templates/SettingsPage/SettingsPage.svelte';
   import Button from '../../../lib/components/atoms/Button/Button.svelte';
   import ManagedValue from '../../../lib/components/atoms/ManagedValue/ManagedValue.svelte';
@@ -41,8 +42,12 @@
     /** Server check of draft values; resolves with its problems. */
     onvalidate?: (values: Record<string, unknown>) => Promise<Problem[]>;
     onchange?: (change: Change, m: ModuleInfo) => Promise<string | void>;
+    /** A profile provider's panel, shown instead of instances for modules of kind profiles. */
+    provider?: Snippet;
+    /** Uninstall: the formats and profiles that stay (as the owner's). */
+    staying?: string[];
   }
-  let { id, module: m, instances = [], policy, source, loading = false, error, onretry, onaction, onvalidate, onchange }: Props = $props();
+  let { id, module: m, instances = [], policy, source, loading = false, error, onretry, onaction, onvalidate, onchange, provider, staying = [] }: Props = $props();
 
   const lock = $derived(lockOf(policy, source));
   const name = $derived(m?.manifest.name || m?.id || id);
@@ -144,6 +149,9 @@
       <div class="card"><PermissionList permissions={m.manifest.permissions} {labels} /></div>
     </section>
 
+    {#if m.kind === 'profiles'}
+      {@render provider?.()}
+    {:else}
     <section class="block" aria-labelledby="pm-inst">
       <h2 id="pm-inst">Instances using it</h2>
       {#if instances.length}
@@ -178,12 +186,13 @@
         {/if}
       </div>
     </section>
+    {/if}
   {/if}
 </SettingsPage>
 
 {#if m && pending}
   <PluginInstallDialog bind:open change={pending} {name} version={pending === 'rollback' ? m.previous : undefined} installed={m.version}
-    usedBy={m.usedBy ?? []} {labels} {lock} {busy} error={refusal} onconfirm={confirm} />
+    usedBy={m.usedBy ?? []} {labels} {lock} {busy} error={refusal} onconfirm={confirm} staying={pending === 'uninstall' ? staying : []} />
 {/if}
 
 <style>

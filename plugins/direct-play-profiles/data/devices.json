@@ -1,0 +1,6318 @@
+{
+  "schema": 1,
+  "version": "2026.12.0",
+  "families": [
+    {
+      "id": "any",
+      "label": "Any device",
+      "order": 0
+    },
+    {
+      "id": "apple",
+      "label": "Apple",
+      "order": 10
+    },
+    {
+      "id": "amazon",
+      "label": "Amazon",
+      "order": 20
+    },
+    {
+      "id": "google",
+      "label": "Google",
+      "order": 30
+    },
+    {
+      "id": "roku",
+      "label": "Roku",
+      "order": 40
+    },
+    {
+      "id": "nvidia",
+      "label": "Nvidia",
+      "order": 50
+    },
+    {
+      "id": "otherBoxes",
+      "label": "Other boxes",
+      "order": 60
+    },
+    {
+      "id": "consoles",
+      "label": "Consoles",
+      "order": 70
+    },
+    {
+      "id": "tvs",
+      "label": "TVs",
+      "order": 80
+    },
+    {
+      "id": "phones",
+      "label": "Phones and tablets",
+      "order": 90
+    },
+    {
+      "id": "browsers",
+      "label": "Browsers",
+      "order": 100
+    }
+  ],
+  "sources": [
+    {
+      "id": "amazonCubeSpecs",
+      "title": "Fire TV Cube Specifications",
+      "url": "https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-cube",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "amazonStreamingSpecs",
+      "title": "Fire TV Streaming Media Player Specifications",
+      "url": "https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "androidSupportedFormats",
+      "title": "Android Developers: Supported media formats",
+      "url": "https://developer.android.com/media/platform/supported-formats",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "anyBaseline",
+      "title": "Direct-play profiles: the any-device baseline",
+      "url": "https://github.com/jrand0m/corsarr/blob/master/plugins/direct-play-profiles/README.md",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "appleTv4k1Specs",
+      "title": "Apple TV 4K (1st generation) - Technical Specifications",
+      "url": "https://support.apple.com/en-mz/111929",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "appleTv4k2Specs",
+      "title": "Apple TV 4K (2nd generation) - Technical Specifications",
+      "url": "https://support.apple.com/en-al/111922",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "appleTv4k3Specs",
+      "title": "Apple TV 4K (3rd generation) - Technical Specifications",
+      "url": "https://support.apple.com/en-mk/111839",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "appleTvHdSpecs",
+      "title": "Apple TV HD - Technical Specifications",
+      "url": "https://support.apple.com/en-al/111928",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "googleChromecastSpecs",
+      "title": "Chromecast & Google TV Streamer specifications",
+      "url": "https://support.google.com/chromecast/answer/3046409",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "iphone16Specs",
+      "title": "iPhone 16 - Tech Specs - Apple Support",
+      "url": "https://support.apple.com/en-us/121029",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "lgWebos230",
+      "title": "LG webOS TV Developer: Audio and Video Format on webOS TV 23",
+      "url": "https://webostv.developer.lge.com/develop/specifications/video-audio-230",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "lgWebos260",
+      "title": "LG webOS TV Developer: Audio and Video Format on webOS TV 26",
+      "url": "https://webostv.developer.lge.com/develop/specifications/video-audio-260",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "lgWebos45",
+      "title": "LG webOS TV Developer: Audio and Video Format on webOS TV 4.5",
+      "url": "https://webostv.developer.lge.com/develop/specifications/video-audio-45",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "lgWebos60",
+      "title": "LG webOS TV Developer: Audio and Video Format on webOS TV 6.0",
+      "url": "https://webostv.developer.lge.com/develop/specifications/video-audio-60",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "mdnAudioCodecs",
+      "title": "Web audio codec guide - MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Audio_codecs",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "mdnContainers",
+      "title": "Media container formats (file types) - MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Containers",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "mdnVideoCodecs",
+      "title": "Web video codec guide - MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Video_codecs",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "nvidiaShieldTvSpecs",
+      "title": "NVIDIA SHIELD TV specifications",
+      "url": "https://www.nvidia.com/en-us/shield/shield-tv/",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "playstationMediaFormats",
+      "title": "PlayStation Support: Play video and music from discs and USB drives",
+      "url": "https://www.playstation.com/en-au/support/hardware/play-video-music-discs-usb-drives/",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "rokuHardwareSpecs",
+      "title": "Roku developer docs: Hardware specifications",
+      "url": "https://developer.roku.com/dev/docs/hardware",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "rokuMediaPlayerHelp",
+      "title": "Roku Support: How to use Roku Media Player",
+      "url": "https://support.roku.com/article/208754908-how-to-use-roku-media-player-to-play-your-videos-music-and-photos",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "rokuStreamingSpecs",
+      "title": "Roku developer docs: Streaming specifications",
+      "url": "https://developer.roku.com/dev/docs/media",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "samsung2020",
+      "title": "2020 TV Video Specifications (Samsung Smart TV developer)",
+      "url": "https://developer.samsung.com/smarttv/develop/specifications/media-specifications/2020-tv-video-specifications.html",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "samsung2022",
+      "title": "2022 TV Video Specifications (Samsung Smart TV developer)",
+      "url": "https://developer.samsung.com/smarttv/develop/specifications/media-specifications/2022-tv-video-specifications.html",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "samsung2024",
+      "title": "2024 TV Video Specifications (Samsung Smart TV developer)",
+      "url": "https://developer.samsung.com/smarttv/develop/specifications/media-specifications/2024-tv-video-specifications.html",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "samsung2025",
+      "title": "2025 TV Video Specifications (Samsung Smart TV developer)",
+      "url": "https://developer.samsung.com/smarttv/develop/specifications/media-specifications/2025-tv-video-specifications.html",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "xboxUwp4kHevc",
+      "title": "Microsoft Learn: 4K video playback for UWP apps on Xbox",
+      "url": "https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/hevc-xbox",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "xiaomiTvBoxS2Specs",
+      "title": "Xiaomi TV Box S (2nd Gen) - Specs",
+      "url": "https://www.mi.com/global/product/xiaomi-tv-box-s-2nd-gen/specs",
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "xiaomiTvStick4kSpecs",
+      "title": "Xiaomi TV Stick 4K - Specs",
+      "url": "https://www.mi.com/global/product/xiaomi-tv-stick-4k/specs",
+      "checked": "2026-11-28"
+    }
+  ],
+  "devices": [
+    {
+      "id": "any",
+      "family": "any",
+      "label": "Any device (conservative baseline)",
+      "year": 2026,
+      "status": "active",
+      "exclusive": true,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "source": "anyBaseline",
+          "notes": "stereo",
+          "channels": 2
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "source": "anyBaseline"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "anyBaseline"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 1080,
+          "source": "anyBaseline",
+          "notes": "the baseline plays everywhere: H.264 8-bit up to 1080p, AAC stereo, SDR, MP4 or MKV"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "source": "anyBaseline",
+          "notes": "8-bit"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "appleTvHd",
+      "family": "apple",
+      "label": "Apple TV HD (2015)",
+      "year": 2015,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC up to 320 Kbps, HE-AAC v1, protected AAC",
+          "source": "appleTvHdSpecs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital 5.1",
+          "channels": 6,
+          "source": "appleTvHdSpecs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus 7.1",
+          "channels": 8,
+          "source": "appleTvHdSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "appleTvHdSpecs"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "notes": "up to 320 Kbps, VBR",
+          "source": "appleTvHdSpecs"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "notes": "m4v, mp4, mov",
+          "source": "appleTvHdSpecs"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "appleTvHdSpecs"
+        },
+        "hdr/dv": {
+          "state": "unsupported",
+          "notes": "spec lists SDR video only",
+          "source": "appleTvHdSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "unsupported",
+          "notes": "spec lists SDR video only",
+          "source": "appleTvHdSpecs"
+        },
+        "hdr/hdr10": {
+          "state": "unsupported",
+          "notes": "spec lists SDR video only",
+          "source": "appleTvHdSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "unsupported",
+          "notes": "spec lists SDR video only",
+          "source": "appleTvHdSpecs"
+        },
+        "hdr/hlg": {
+          "state": "unsupported",
+          "notes": "spec lists SDR video only",
+          "source": "appleTvHdSpecs"
+        },
+        "resolution/max": {
+          "value": 1080,
+          "source": "appleTvHdSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "High/Main level 4.2 or lower",
+          "source": "appleTvHdSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "SDR only, Main/Main 10, up to 1080p 30 fps",
+          "source": "appleTvHdSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10",
+          "source": "appleTvHdSpecs"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "appleTv4kGen1",
+      "family": "apple",
+      "label": "Apple TV 4K (1st gen, 2017)",
+      "year": 2017,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC up to 320 Kbps, HE-AAC v1, protected AAC",
+          "source": "appleTv4k1Specs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital 5.1",
+          "channels": 6,
+          "source": "appleTv4k1Specs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus 7.1",
+          "channels": 8,
+          "source": "appleTv4k1Specs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "Dolby Atmos",
+          "channels": 8,
+          "source": "appleTv4k1Specs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "appleTv4k1Specs"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "notes": "up to 320 Kbps, VBR",
+          "source": "appleTv4k1Specs"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "notes": "m4v, mp4, mov",
+          "source": "appleTv4k1Specs"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "appleTv4k1Specs"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "supported",
+          "notes": "Profile 5",
+          "source": "appleTv4k1Specs"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "notes": "HEVC Main 10",
+          "source": "appleTv4k1Specs"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "appleTv4k1Specs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "Main/High; 4K 60 fps",
+          "source": "appleTv4k1Specs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "SDR Main/Main 10 up to 2160p 60 fps",
+          "source": "appleTv4k1Specs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10",
+          "source": "appleTv4k1Specs"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "appleTv4kGen2",
+      "family": "apple",
+      "label": "Apple TV 4K (2nd gen, 2021)",
+      "year": 2021,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC up to 320 Kbps, HE-AAC v1, protected AAC",
+          "source": "appleTv4k2Specs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital 5.1",
+          "channels": 6,
+          "source": "appleTv4k2Specs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus 7.1",
+          "channels": 8,
+          "source": "appleTv4k2Specs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "Dolby Atmos",
+          "channels": 8,
+          "source": "appleTv4k2Specs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "appleTv4k2Specs"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "notes": "up to 320 Kbps, VBR",
+          "source": "appleTv4k2Specs"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "notes": "m4v, mp4, mov",
+          "source": "appleTv4k2Specs"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "appleTv4k2Specs"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "supported",
+          "notes": "Profile 5; other DV profiles not stated on spec page",
+          "source": "appleTv4k2Specs"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "notes": "HEVC Main 10",
+          "source": "appleTv4k2Specs"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "appleTv4k2Specs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "appleTv4k2Specs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "Main/High; 4K 60 fps",
+          "source": "appleTv4k2Specs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "SDR Main/Main 10 up to 2160p 60 fps",
+          "source": "appleTv4k2Specs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10",
+          "source": "appleTv4k2Specs"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "appleTv4kGen3Wifi",
+      "family": "apple",
+      "label": "Apple TV 4K (3rd gen, 2022, Wi-Fi)",
+      "year": 2022,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC up to 320 Kbps, HE-AAC v1, protected AAC",
+          "source": "appleTv4k3Specs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital 5.1",
+          "channels": 6,
+          "source": "appleTv4k3Specs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus 7.1",
+          "channels": 8,
+          "source": "appleTv4k3Specs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "Dolby Atmos",
+          "channels": 8,
+          "source": "appleTv4k3Specs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "appleTv4k3Specs"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "notes": "up to 320 Kbps, VBR",
+          "source": "appleTv4k3Specs"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "notes": "m4v, mp4, mov",
+          "source": "appleTv4k3Specs"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "appleTv4k3Specs"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "supported",
+          "notes": "Profile 5; other DV profiles not stated on support page",
+          "source": "appleTv4k3Specs"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "notes": "HEVC Main 10",
+          "source": "appleTv4k3Specs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "notes": "HEVC Main 10",
+          "source": "appleTv4k3Specs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "notes": "HEVC Main 10",
+          "source": "appleTv4k3Specs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "appleTv4k3Specs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "Main/High; 4K 60 fps",
+          "source": "appleTv4k3Specs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "AVC/HEVC SDR Main/Main 10 up to 2160p 60 fps",
+          "source": "appleTv4k3Specs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10",
+          "source": "appleTv4k3Specs"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "appleTv4kGen3Ethernet",
+      "family": "apple",
+      "label": "Apple TV 4K (3rd gen, 2022, Wi-Fi + Ethernet)",
+      "year": 2022,
+      "status": "active",
+      "exclusive": false,
+      "inherits": "appleTv4kGen3Wifi",
+      "rows": {}
+    },
+    {
+      "id": "fireTvStickHd",
+      "family": "amazon",
+      "label": "Fire TV Stick HD (2024)",
+      "year": 2024,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC-LC, HE-AAC v1/v2",
+          "channels": 6,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/ac3": {
+          "state": "passthrough",
+          "notes": "HDMI passthrough",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/dts": {
+          "state": "passthrough",
+          "notes": "HDMI passthrough",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "passthrough",
+          "notes": "HDMI passthrough",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "passthrough",
+          "notes": "HDMI passthrough; Atmos on select titles",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM/WAVE",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/dv": {
+          "state": "unsupported",
+          "notes": "not in the listed HDR formats",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "unsupported",
+          "notes": "not in the listed HDR formats",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "resolution/max": {
+          "value": 1080,
+          "source": "amazonStreamingSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "High Profile up to Level 4, 1080p 60 fps",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 1080p 60 fps, Main 10 Level 4.1",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10, HDR10/HDR10+/HLG input",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 1080p 60 fps",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 1080p 60 fps, Profile 2",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "MPEG-4 Simple and Advanced Simple Profile, up to 1080p30, non-secure",
+          "source": "amazonStreamingSpecs"
+        }
+      }
+    },
+    {
+      "id": "fireTvStick4kGen1",
+      "family": "amazon",
+      "label": "Fire TV Stick 4K (1st gen, 2018)",
+      "year": 2018,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC-LC, HE-AAC v1/v2",
+          "channels": 6,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital",
+          "channels": 6,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus",
+          "channels": 8,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "Dolby Atmos (EC3_JOC)",
+          "channels": 8,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM/WAVE",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "notes": "Profiles 4-MEL, 5, 8, 9",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "supported",
+          "notes": "Profiles 4-MEL, 5, 8, 9",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "amazonStreamingSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "High Profile",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "supported",
+          "notes": "High 10 Profile Level 5.2",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 4K 60 fps, Main 10 Level 5.1",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10, HDR10/HDR10+/HLG input",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 1080p 60 fps",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 4K 60 fps, Profile 2",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "MPEG-4 Simple and Advanced Simple Profile, up to 1080p30, non-secure",
+          "source": "amazonStreamingSpecs"
+        }
+      }
+    },
+    {
+      "id": "fireTvStick4kGen2",
+      "family": "amazon",
+      "label": "Fire TV Stick 4K (2nd gen, 2023)",
+      "year": 2023,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC-LC, HE-AAC v1/v2",
+          "channels": 6,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "AC3/EAC3/Atmos (DDP+JOC)/AC4; Dolby MAT transcoding for streaming apps",
+          "channels": 6,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/dts": {
+          "state": "passthrough",
+          "notes": "DTS passthrough",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/dts-hd": {
+          "state": "passthrough",
+          "notes": "DTS-HD passthrough, basic profile",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "channels": 8,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "DDP+JOC",
+          "channels": 8,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM/WAVE",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/truehd": {
+          "state": "passthrough",
+          "notes": "Dolby TrueHD passthrough",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/truehd-atmos": {
+          "state": "passthrough",
+          "notes": "Dolby TrueHD (Atmos) passthrough",
+          "source": "amazonStreamingSpecs"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "notes": "Profiles 4-MEL, 5, 8, 9 and 10",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "supported",
+          "notes": "Profiles 4-MEL, 5, 8, 9 and 10",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "amazonStreamingSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 4K 60 fps, Main Profile Level 5.1",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "High Profile",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "supported",
+          "notes": "High 10 Profile Level 5.2",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 4K 60 fps, Main 10 Level 5.1",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10, HDR10/HDR10+/HLG input",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 1080p 60 fps",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 4K 60 fps, Profile 2",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "MPEG-4 Simple and Advanced Simple Profile, up to 1080p30, non-secure",
+          "source": "amazonStreamingSpecs"
+        }
+      }
+    },
+    {
+      "id": "fireTvStick4kMaxGen1",
+      "family": "amazon",
+      "label": "Fire TV Stick 4K Max (1st gen, 2021)",
+      "year": 2021,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC-LC, HE-AAC v1/v2",
+          "channels": 6,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital",
+          "channels": 6,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus",
+          "channels": 8,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "Dolby Atmos (EC3_JOC)",
+          "channels": 8,
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM/WAVE",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "notes": "Profiles 4-MEL, 5, 8, 9",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "supported",
+          "notes": "Profiles 4-MEL, 5, 8, 9",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "amazonStreamingSpecs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "amazonStreamingSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 4K 60 fps, Main Profile Level 5.1",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "High Profile",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "supported",
+          "notes": "High 10 Profile Level 5.2",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 4K 60 fps, Main 10 Level 5.1",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10, HDR10/HDR10+/HLG input",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 1080p 60 fps",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 4K 60 fps, Profile 2",
+          "source": "amazonStreamingSpecs"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "MPEG-4 Simple and Advanced Simple Profile, up to 1080p30, non-secure",
+          "source": "amazonStreamingSpecs"
+        }
+      }
+    },
+    {
+      "id": "fireTvStick4kMaxGen2",
+      "family": "amazon",
+      "label": "Fire TV Stick 4K Max (2nd gen, 2023)",
+      "year": 2023,
+      "status": "active",
+      "exclusive": false,
+      "inherits": "fireTvStick4kGen2",
+      "rows": {}
+    },
+    {
+      "id": "fireTvCubeGen2",
+      "family": "amazon",
+      "label": "Fire TV Cube (2nd gen, 2019)",
+      "year": 2019,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC-LC, HE-AAC v1/v2",
+          "channels": 6,
+          "source": "amazonCubeSpecs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital",
+          "channels": 6,
+          "source": "amazonCubeSpecs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus",
+          "channels": 8,
+          "source": "amazonCubeSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "Dolby Atmos (EC3_JOC)",
+          "channels": 8,
+          "source": "amazonCubeSpecs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM/WAVE",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "amazonCubeSpecs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "notes": "listed in HDR formats; profiles not stated",
+          "source": "amazonCubeSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "amazonCubeSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "High Profile up to Level 4, 2160p 30 fps or 1080p 60 fps",
+          "source": "amazonCubeSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main Profile Level 5.1, hardware accelerated up to 2160p 60 fps",
+          "source": "amazonCubeSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10, HDR10/HDR10+/HLG input",
+          "source": "amazonCubeSpecs"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Up to 2160p 60 fps with limitations",
+          "source": "amazonCubeSpecs"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "fireTvCubeGen3",
+      "family": "amazon",
+      "label": "Fire TV Cube (3rd gen, 2022)",
+      "year": 2022,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC-LC, HE-AAC v1/v2",
+          "channels": 6,
+          "source": "amazonCubeSpecs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "AC3/EAC3/Atmos (DDP+JOC)/AC4; Dolby MAT transcoding for streaming apps",
+          "channels": 6,
+          "source": "amazonCubeSpecs"
+        },
+        "audio/dts": {
+          "state": "passthrough",
+          "notes": "DTS passthrough",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/dts-hd": {
+          "state": "passthrough",
+          "notes": "DTS-HD passthrough, basic profile",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "channels": 8,
+          "source": "amazonCubeSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "DDP+JOC",
+          "channels": 8,
+          "source": "amazonCubeSpecs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM/WAVE",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/truehd": {
+          "state": "passthrough",
+          "notes": "Dolby TrueHD passthrough",
+          "source": "amazonCubeSpecs"
+        },
+        "audio/truehd-atmos": {
+          "state": "passthrough",
+          "notes": "Dolby TrueHD (Atmos) passthrough",
+          "source": "amazonCubeSpecs"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "amazonCubeSpecs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "notes": "Profiles 4-MEL, 5, 8, 9 and 10",
+          "source": "amazonCubeSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "supported",
+          "notes": "Profiles 4-MEL, 5, 8, 9 and 10",
+          "source": "amazonCubeSpecs"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "amazonCubeSpecs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "amazonCubeSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 2160p 60 fps, Main Profile 10 bit Level 5.1",
+          "source": "amazonCubeSpecs"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "High Profile Level 5.1, 8 bit, 2160p 30 fps or 1080p 60 fps",
+          "source": "amazonCubeSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "unsupported",
+          "notes": "spec lists 8 bit only",
+          "source": "amazonCubeSpecs"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 2160p 60 fps, Main 10 Level 5.1",
+          "source": "amazonCubeSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10, HDR10/HDR10+/HLG input",
+          "source": "amazonCubeSpecs"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "Hardware accelerated up to 1080p 60 fps",
+          "source": "amazonCubeSpecs"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Up to UHD 60 fps",
+          "source": "amazonCubeSpecs"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "MPEG-4 Simple and Advanced Simple Profile, up to 1080p30, non-secure",
+          "source": "amazonCubeSpecs"
+        }
+      }
+    },
+    {
+      "id": "chromecastGoogleTv4k",
+      "family": "google",
+      "label": "Chromecast with Google TV (4K, 2020)",
+      "year": 2020,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "unknown"
+        },
+        "audio/ac3": {
+          "state": "passthrough",
+          "notes": "Dolby audio pass-through mode",
+          "source": "googleChromecastSpecs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "passthrough",
+          "notes": "Dolby audio pass-through mode",
+          "source": "googleChromecastSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "notes": "Dolby Vision decode",
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "notes": "HLG decode",
+          "source": "googleChromecastSpecs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "googleChromecastSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "unknown"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "VP9 decode",
+          "source": "googleChromecastSpecs"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "chromecastGoogleTvHd",
+      "family": "google",
+      "label": "Chromecast with Google TV (HD, 2022)",
+      "year": 2022,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "unknown"
+        },
+        "audio/ac3": {
+          "state": "passthrough",
+          "notes": "HDMI pass-through",
+          "source": "googleChromecastSpecs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "passthrough",
+          "notes": "HDMI pass-through",
+          "source": "googleChromecastSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "passthrough",
+          "notes": "HDMI pass-through",
+          "source": "googleChromecastSpecs"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/dv": {
+          "state": "unsupported",
+          "notes": "not listed for the HD model",
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "unsupported",
+          "notes": "not listed for the HD model",
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "googleChromecastSpecs"
+        },
+        "resolution/max": {
+          "value": 1080,
+          "source": "googleChromecastSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "unknown"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "googleTvStreamer",
+      "family": "google",
+      "label": "Google TV Streamer (4K, 2024)",
+      "year": 2024,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "unknown"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "source": "googleChromecastSpecs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "source": "googleChromecastSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "Dolby Atmos",
+          "source": "googleChromecastSpecs"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "googleChromecastSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "googleChromecastSpecs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "googleChromecastSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "unknown"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "rokuStreamingStick4k",
+      "family": "roku",
+      "label": "Roku Streaming Stick 4K (2021/2022)",
+      "year": 2022,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "decode on all devices; stereo AAC required",
+          "channels": 2,
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/ac3": {
+          "state": "passthrough",
+          "notes": "passthrough to receiver; decode is device specific",
+          "channels": 6,
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/dts": {
+          "state": "passthrough",
+          "notes": "passthrough only",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/dts-hd": {
+          "state": "unsupported",
+          "notes": "DTS-HD and lossless DTS not supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "passthrough",
+          "notes": "passthrough to receiver; decode is device specific",
+          "channels": 8,
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "passthrough",
+          "notes": "passthrough",
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM in WAV/MKV/MP4/MOV",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "notes": "MKV/WebM",
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/truehd": {
+          "state": "unsupported",
+          "notes": "Dolby TrueHD not supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/truehd-atmos": {
+          "state": "unsupported",
+          "notes": "Dolby TrueHD not supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "notes": "H.264, HEVC",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "notes": "also MOV, M4V",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "notes": "Dolby Vision supported; profile coverage for local files not stated",
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "rokuHardwareSpecs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "rokuHardwareSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "supported",
+          "notes": "embedded in MKV, external SRT/VTT",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "Main/High, Level 4.1/4.2",
+          "source": "rokuStreamingSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main, 4K-capable devices",
+          "source": "rokuStreamingSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10",
+          "source": "rokuStreamingSpecs"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "rokuExpress4kPlus",
+      "family": "roku",
+      "label": "Roku Express 4K+ (2021/2022)",
+      "year": 2022,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "decode on all devices; stereo AAC required",
+          "channels": 2,
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/ac3": {
+          "state": "passthrough",
+          "notes": "passthrough to receiver; decode is device specific",
+          "channels": 6,
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/dts": {
+          "state": "passthrough",
+          "notes": "passthrough only",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/dts-hd": {
+          "state": "unsupported",
+          "notes": "DTS-HD and lossless DTS not supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "passthrough",
+          "notes": "passthrough to receiver; decode is device specific",
+          "channels": 8,
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "passthrough",
+          "notes": "passthrough",
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM in WAV/MKV/MP4/MOV",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "notes": "MKV/WebM",
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/truehd": {
+          "state": "unsupported",
+          "notes": "Dolby TrueHD not supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/truehd-atmos": {
+          "state": "unsupported",
+          "notes": "Dolby TrueHD not supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "notes": "H.264, HEVC",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "notes": "also MOV, M4V",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/dv": {
+          "state": "unsupported",
+          "notes": "not in the model's HDR list",
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "unsupported",
+          "notes": "not in the model's HDR list",
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "rokuHardwareSpecs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "rokuHardwareSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "supported",
+          "notes": "embedded in MKV, external SRT/VTT",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "Main/High, Level 4.1/4.2",
+          "source": "rokuStreamingSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main, 4K-capable devices",
+          "source": "rokuStreamingSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10",
+          "source": "rokuStreamingSpecs"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "rokuUltra",
+      "family": "roku",
+      "label": "Roku Ultra (2024, 4850X)",
+      "year": 2024,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "decode on all devices; stereo AAC required",
+          "channels": 2,
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/ac3": {
+          "state": "passthrough",
+          "notes": "passthrough to receiver; decode is device specific",
+          "channels": 6,
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/dts": {
+          "state": "passthrough",
+          "notes": "passthrough only",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/dts-hd": {
+          "state": "unsupported",
+          "notes": "DTS-HD and lossless DTS not supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "passthrough",
+          "notes": "passthrough to receiver; decode is device specific",
+          "channels": 8,
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "Ultra models support Dolby Atmos (MS12)",
+          "channels": 8,
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM in WAV/MKV/MP4/MOV",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "notes": "MKV/WebM",
+          "source": "rokuStreamingSpecs"
+        },
+        "audio/truehd": {
+          "state": "unsupported",
+          "notes": "Dolby TrueHD not supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "audio/truehd-atmos": {
+          "state": "unsupported",
+          "notes": "Dolby TrueHD not supported",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "notes": "H.264, HEVC",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "notes": "also MOV, M4V",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "notes": "Dolby Vision supported; profile coverage for local files not stated",
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "rokuHardwareSpecs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "rokuHardwareSpecs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "rokuHardwareSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "supported",
+          "notes": "embedded in MKV, external SRT/VTT",
+          "source": "rokuMediaPlayerHelp"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "Main/High, Level 4.1/4.2",
+          "source": "rokuStreamingSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main, 4K-capable devices",
+          "source": "rokuStreamingSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main 10",
+          "source": "rokuStreamingSpecs"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "shieldTv2019",
+      "family": "nvidia",
+      "label": "NVIDIA SHIELD TV (2019)",
+      "year": 2019,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC, AAC+, eAAC+",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "passthrough",
+          "notes": "pass-through",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "audio/dts-x": {
+          "state": "passthrough",
+          "notes": "pass-through over HDMI",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "Dolby Atmos",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM/WAVE",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "passthrough",
+          "notes": "pass-through",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "supported",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "notes": "MKV/MOV/MP4/WEBM/AVI/ASF/M2TS/MPEG-TS",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "container/ts": {
+          "state": "supported",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "notes": "Dolby Vision HDR; profiles not stated",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "up to 4K 60 fps",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "up to 4K HDR 60 fps",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "HDR playback up to 4K 60 fps",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "MPEG1/2 up to 4K 60 fps",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "video/vc1": {
+          "state": "supported",
+          "notes": "WMV9/VC1 up to 1080p 60 fps",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "up to 4K 60 fps",
+          "source": "nvidiaShieldTvSpecs"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "Xvid/DivX, up to 1080p 60 fps",
+          "source": "nvidiaShieldTvSpecs"
+        }
+      }
+    },
+    {
+      "id": "shieldTvPro2019",
+      "family": "nvidia",
+      "label": "NVIDIA SHIELD TV Pro (2019)",
+      "year": 2019,
+      "status": "active",
+      "exclusive": false,
+      "inherits": "shieldTv2019",
+      "rows": {}
+    },
+    {
+      "id": "onn4kStreamingBox",
+      "family": "otherBoxes",
+      "label": "onn 4K Streaming Box (2021)",
+      "year": 2021,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "unknown"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "state": "unknown"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "unknown"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "onn4kPro",
+      "family": "otherBoxes",
+      "label": "onn 4K Pro (2024)",
+      "year": 2024,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "unknown"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "state": "unknown"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "unknown"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "xiaomiTvStick4k",
+      "family": "otherBoxes",
+      "label": "Xiaomi TV Stick 4K (2022)",
+      "year": 2022,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "unknown"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "supported",
+          "notes": "DTS HD decoder",
+          "source": "xiaomiTvStick4kSpecs"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "notes": "Dolby Atmos decoder",
+          "source": "xiaomiTvStick4kSpecs"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "xiaomiTvStick4kSpecs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "source": "xiaomiTvStick4kSpecs"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "listed video decoder; profiles and bit depth not stated",
+          "source": "xiaomiTvStick4kSpecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "listed video decoder; profiles and bit depth not stated",
+          "source": "xiaomiTvStick4kSpecs"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "source": "xiaomiTvStick4kSpecs"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "source": "xiaomiTvStick4kSpecs"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "miBoxS2",
+      "family": "otherBoxes",
+      "label": "Mi Box S (2nd gen, Xiaomi TV Box S, 2022)",
+      "year": 2022,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "unknown"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "listed as Dolby Audio",
+          "source": "xiaomiTvBoxS2Specs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "supported",
+          "notes": "DTS-HD decoding",
+          "source": "xiaomiTvBoxS2Specs"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "listed as Dolby Audio",
+          "source": "xiaomiTvBoxS2Specs"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "xiaomiTvBoxS2Specs"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "notes": "Dolby Vision; profiles not stated",
+          "source": "xiaomiTvBoxS2Specs"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "xiaomiTvBoxS2Specs"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "xiaomiTvBoxS2Specs"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "unknown"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "ps5",
+      "family": "consoles",
+      "label": "PlayStation 5 (2020)",
+      "year": 2020,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC LC",
+          "source": "playstationMediaFormats"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "notes": "WebM only",
+          "source": "playstationMediaFormats"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "notes": "H.264 High Profile Level 4.2, AAC LC",
+          "source": "playstationMediaFormats"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "notes": "H.264 High Profile Level 5.2, AAC LC",
+          "source": "playstationMediaFormats"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "playstationMediaFormats"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "High Profile Level 4.2 (MKV), 5.2 (MP4)",
+          "source": "playstationMediaFormats"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "WebM only",
+          "source": "playstationMediaFormats"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "ps4Pro",
+      "family": "consoles",
+      "label": "PlayStation 4 Pro (2016)",
+      "year": 2016,
+      "status": "active",
+      "exclusive": false,
+      "inherits": "ps4",
+      "rows": {
+        "video/h264": {
+          "state": "supported",
+          "notes": "High Profile Level 4.2; Level 5.2 in MP4 on PS4 Pro only",
+          "source": "playstationMediaFormats"
+        }
+      }
+    },
+    {
+      "id": "ps4",
+      "family": "consoles",
+      "label": "PlayStation 4 (2013)",
+      "year": 2013,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC LC",
+          "source": "playstationMediaFormats"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital",
+          "source": "playstationMediaFormats"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "depends on container",
+          "source": "playstationMediaFormats"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "playstationMediaFormats"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "supported",
+          "notes": "MPEG4 ASP / H.264",
+          "source": "playstationMediaFormats"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "notes": "H.264 High Profile Level 4.2",
+          "source": "playstationMediaFormats"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "playstationMediaFormats"
+        },
+        "container/ts": {
+          "state": "supported",
+          "notes": "MPEG-2 TS, AVCHD",
+          "source": "playstationMediaFormats"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "state": "unknown"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "High Profile Level 4.2",
+          "source": "playstationMediaFormats"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "MPEG-2 PS/TS",
+          "source": "playstationMediaFormats"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "MPEG4 ASP in AVI",
+          "source": "playstationMediaFormats"
+        }
+      }
+    },
+    {
+      "id": "xboxSeriesX",
+      "family": "consoles",
+      "label": "Xbox Series X (2020)",
+      "year": 2020,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "unknown"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "notes": "4K HDR10 supported on Xbox One S and later",
+          "source": "xboxUwp4kHevc"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "xboxUwp4kHevc"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "unknown"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "hardware HEVC decode",
+          "source": "xboxUwp4kHevc"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "10-bit decode",
+          "source": "xboxUwp4kHevc"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "xboxSeriesS",
+      "family": "consoles",
+      "label": "Xbox Series S (2020)",
+      "year": 2020,
+      "status": "active",
+      "exclusive": false,
+      "inherits": "xboxSeriesX",
+      "rows": {}
+    },
+    {
+      "id": "xboxOneX",
+      "family": "consoles",
+      "label": "Xbox One X (2017)",
+      "year": 2017,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "unknown"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "unknown"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "notes": "4K HDR10 supported on Xbox One S and later",
+          "source": "xboxUwp4kHevc"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "xboxUwp4kHevc"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "unknown"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "hardware HEVC decode",
+          "source": "xboxUwp4kHevc"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "10-bit decode",
+          "source": "xboxUwp4kHevc"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "xboxOneS",
+      "family": "consoles",
+      "label": "Xbox One S (2016)",
+      "year": 2016,
+      "status": "active",
+      "exclusive": false,
+      "inherits": "xboxOneX",
+      "rows": {}
+    },
+    {
+      "id": "lgWebos2018",
+      "family": "tvs",
+      "label": "LG webOS TV (2018-2019, webOS 4.x)",
+      "year": 2018,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC (Main profile not supported)",
+          "source": "lgWebos45"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital",
+          "source": "lgWebos45"
+        },
+        "audio/dts": {
+          "state": "supported",
+          "notes": "MKV/AVI; LG help pages report DTS unsupported on some model years",
+          "source": "lgWebos45"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus",
+          "source": "lgWebos45"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM in MKV/TS",
+          "source": "lgWebos45"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "lgWebos45"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "supported",
+          "source": "lgWebos45"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "source": "lgWebos45"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "lgWebos45"
+        },
+        "container/ts": {
+          "state": "supported",
+          "source": "lgWebos45"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "lgWebos45"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "lgWebos45"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown",
+          "notes": "AV1 only on 8K models in this generation"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "BP/MP/HP up to Level 4.2 (1080p60); 4K 30 fps, some models 4K 60 fps",
+          "source": "lgWebos45"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main/Main10 up to Level 5.1, 4K 60 fps",
+          "source": "lgWebos45"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main10",
+          "source": "lgWebos45"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "MKV/TS",
+          "source": "lgWebos45"
+        },
+        "video/vc1": {
+          "state": "supported",
+          "notes": "ASF/WMV, Simple/Main/Advanced Profile",
+          "source": "lgWebos45"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "in MKV; 4K 60 fps on Ultra HD models",
+          "source": "lgWebos45"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "AVI, except 3 warp-point GMC",
+          "source": "lgWebos45"
+        }
+      }
+    },
+    {
+      "id": "lgWebos2020",
+      "family": "tvs",
+      "label": "LG webOS TV (2020-2021, webOS 5-6)",
+      "year": 2020,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC (Main profile not supported)",
+          "source": "lgWebos60"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital",
+          "source": "lgWebos60"
+        },
+        "audio/dts": {
+          "state": "unknown",
+          "notes": "listed in webOS 5.0 and 6.0 tables but LG help pages report DTS unsupported on 2020 TVs"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus",
+          "source": "lgWebos60"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM in MKV/TS",
+          "source": "lgWebos60"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "lgWebos60"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "supported",
+          "source": "lgWebos60"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "source": "lgWebos60"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "lgWebos60"
+        },
+        "container/ts": {
+          "state": "supported",
+          "source": "lgWebos60"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "lgWebos60"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "lgWebos60"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "notes": "MKV/MP4, Ultra HD models",
+          "source": "lgWebos60"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "BP/MP/HP up to Level 4.2 (1080p60); 4K 30 fps, some models 4K 60 fps",
+          "source": "lgWebos60"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main/Main10 up to Level 5.1, 4K 60 fps",
+          "source": "lgWebos60"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main10",
+          "source": "lgWebos60"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "MKV/TS",
+          "source": "lgWebos60"
+        },
+        "video/vc1": {
+          "state": "supported",
+          "notes": "ASF/WMV, Simple/Main/Advanced Profile",
+          "source": "lgWebos60"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "in MKV; 4K 60 fps on Ultra HD models",
+          "source": "lgWebos60"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "AVI, except 3 warp-point GMC",
+          "source": "lgWebos60"
+        }
+      }
+    },
+    {
+      "id": "lgWebos2022",
+      "family": "tvs",
+      "label": "LG webOS TV (2022-2023, webOS 22-23)",
+      "year": 2022,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC (Main profile not supported)",
+          "source": "lgWebos230"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital",
+          "source": "lgWebos230"
+        },
+        "audio/dts": {
+          "state": "unknown",
+          "notes": "DTS, DTS-HD and DTS:X available in specific models only"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus",
+          "source": "lgWebos230"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM in MKV/TS",
+          "source": "lgWebos230"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "lgWebos230"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "supported",
+          "source": "lgWebos230"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "source": "lgWebos230"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "lgWebos230"
+        },
+        "container/ts": {
+          "state": "supported",
+          "source": "lgWebos230"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "lgWebos230"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "lgWebos230"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "notes": "MKV/MP4, Ultra HD models",
+          "source": "lgWebos230"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "BP/MP/HP up to Level 4.2 (1080p60); 4K 30 fps, some models 4K 60 fps",
+          "source": "lgWebos230"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main/Main10 up to Level 5.1, 4K 60 fps",
+          "source": "lgWebos230"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main10",
+          "source": "lgWebos230"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "MKV/TS",
+          "source": "lgWebos230"
+        },
+        "video/vc1": {
+          "state": "supported",
+          "notes": "ASF/WMV, Simple/Main/Advanced Profile",
+          "source": "lgWebos230"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "in MKV; 4K 60 fps on Ultra HD models",
+          "source": "lgWebos230"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "AVI, except 3 warp-point GMC",
+          "source": "lgWebos230"
+        }
+      }
+    },
+    {
+      "id": "lgWebos2024",
+      "family": "tvs",
+      "label": "LG webOS TV (2024 and later, webOS 24+)",
+      "year": 2024,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC (Main profile not supported)",
+          "source": "lgWebos260"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "notes": "Dolby Digital",
+          "source": "lgWebos260"
+        },
+        "audio/dts": {
+          "state": "unknown",
+          "notes": "DTS, DTS-HD and DTS:X available in specific models only"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "Dolby Digital Plus",
+          "source": "lgWebos260"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM in MKV/TS",
+          "source": "lgWebos260"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "lgWebos260"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "notes": "MKV",
+          "source": "lgWebos260"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "supported",
+          "source": "lgWebos260"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "source": "lgWebos260"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "lgWebos260"
+        },
+        "container/ts": {
+          "state": "supported",
+          "source": "lgWebos260"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "lgWebos260"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "lgWebos260"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "notes": "MKV/MP4, Ultra HD models",
+          "source": "lgWebos260"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "BP/MP/HP up to Level 4.2 (1080p60); 4K 30 fps, some models 4K 60 fps",
+          "source": "lgWebos260"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main/Main10 up to Level 5.1, 4K 60 fps",
+          "source": "lgWebos260"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main10",
+          "source": "lgWebos260"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "notes": "MKV/TS",
+          "source": "lgWebos260"
+        },
+        "video/vc1": {
+          "state": "unknown",
+          "notes": "some models may not support VC-1"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "in MKV; 4K 60 fps on Ultra HD models",
+          "source": "lgWebos260"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "AVI, except 3 warp-point GMC",
+          "source": "lgWebos260"
+        }
+      }
+    },
+    {
+      "id": "samsungTizen2019",
+      "family": "tvs",
+      "label": "Samsung Tizen TV (2019-2020)",
+      "year": 2019,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC, HE-AAC",
+          "source": "samsung2020"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "source": "samsung2020"
+        },
+        "audio/dts": {
+          "state": "unsupported",
+          "notes": "Samsung documents the DTS Audio codec as not supported",
+          "source": "samsung2020"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "DD+",
+          "source": "samsung2020"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "source": "samsung2020"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "samsung2020"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "samsung2020"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "supported",
+          "source": "samsung2020"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "source": "samsung2020"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "samsung2020"
+        },
+        "container/ts": {
+          "state": "supported",
+          "source": "samsung2020"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "samsung2020"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "samsung2020"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "BP/MP/HP, Level 4.2 FHD, Level 5.1 UHD",
+          "source": "samsung2020"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main/Main10; MKV/MP4/TS only; 8K on some models",
+          "source": "samsung2020"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main10; MKV/MP4/TS only",
+          "source": "samsung2020"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "source": "samsung2020"
+        },
+        "video/vc1": {
+          "state": "supported",
+          "notes": "Windows Media Video 9 (VC-1)",
+          "source": "samsung2020"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Profile 0/2 in WebM",
+          "source": "samsung2020"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "MPEG-4 SP/ASP",
+          "source": "samsung2020"
+        }
+      }
+    },
+    {
+      "id": "samsungTizen2021",
+      "family": "tvs",
+      "label": "Samsung Tizen TV (2021-2022)",
+      "year": 2021,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC, HE-AAC",
+          "source": "samsung2022"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "source": "samsung2022"
+        },
+        "audio/dts": {
+          "state": "unsupported",
+          "notes": "Samsung documents the DTS Audio codec as not supported",
+          "source": "samsung2022"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "DD+",
+          "source": "samsung2022"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "source": "samsung2022"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "samsung2022"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "samsung2022"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "supported",
+          "source": "samsung2022"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "source": "samsung2022"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "samsung2022"
+        },
+        "container/ts": {
+          "state": "supported",
+          "source": "samsung2022"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "samsung2022"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "samsung2022"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "notes": "listed in AV1 rows",
+          "source": "samsung2022"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "BP/MP/HP, Level 4.2 FHD, Level 5.1 UHD",
+          "source": "samsung2022"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main/Main10; MKV/MP4/TS only; 8K on some models",
+          "source": "samsung2022"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main10; MKV/MP4/TS only",
+          "source": "samsung2022"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "source": "samsung2022"
+        },
+        "video/vc1": {
+          "state": "supported",
+          "notes": "Windows Media Video 9 (VC-1)",
+          "source": "samsung2022"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Profile 0/2 in WebM",
+          "source": "samsung2022"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "MPEG-4 SP/ASP",
+          "source": "samsung2022"
+        }
+      }
+    },
+    {
+      "id": "samsungTizen2023",
+      "family": "tvs",
+      "label": "Samsung Tizen TV (2023-2024)",
+      "year": 2023,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC, HE-AAC",
+          "source": "samsung2024"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "source": "samsung2024"
+        },
+        "audio/dts": {
+          "state": "unsupported",
+          "notes": "Samsung documents the DTS Audio codec as not supported",
+          "source": "samsung2024"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "DD+",
+          "source": "samsung2024"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "source": "samsung2024"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "samsung2024"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "samsung2024"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "supported",
+          "source": "samsung2024"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "source": "samsung2024"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "samsung2024"
+        },
+        "container/ts": {
+          "state": "supported",
+          "source": "samsung2024"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "samsung2024"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "samsung2024"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "notes": "listed in AV1 rows",
+          "source": "samsung2024"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "BP/MP/HP, Level 4.2 FHD, Level 5.1 UHD",
+          "source": "samsung2024"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main/Main10; MKV/MP4/TS only; 8K on some models",
+          "source": "samsung2024"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main10; MKV/MP4/TS only",
+          "source": "samsung2024"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "source": "samsung2024"
+        },
+        "video/vc1": {
+          "state": "supported",
+          "notes": "Windows Media Video 9 (VC-1)",
+          "source": "samsung2024"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Profile 0/2 in WebM",
+          "source": "samsung2024"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "MPEG-4 SP/ASP",
+          "source": "samsung2024"
+        }
+      }
+    },
+    {
+      "id": "samsungTizen2025",
+      "family": "tvs",
+      "label": "Samsung Tizen TV (2025 and later)",
+      "year": 2025,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC, HE-AAC",
+          "source": "samsung2025"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "source": "samsung2025"
+        },
+        "audio/dts": {
+          "state": "unsupported",
+          "notes": "Samsung documents the DTS Audio codec as not supported",
+          "source": "samsung2025"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "notes": "DD+",
+          "source": "samsung2025"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "unknown"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "source": "samsung2025"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "samsung2025"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "samsung2025"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "supported",
+          "source": "samsung2025"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "source": "samsung2025"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "samsung2025"
+        },
+        "container/ts": {
+          "state": "supported",
+          "source": "samsung2025"
+        },
+        "framerate/max": {
+          "value": 60,
+          "source": "samsung2025"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "samsung2025"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "notes": "listed in AV1 rows",
+          "source": "samsung2025"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "BP/MP/HP, Level 4.2 FHD, Level 5.1 UHD",
+          "source": "samsung2025"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "notes": "Main/Main10; MKV/MP4/TS only; 8K on some models",
+          "source": "samsung2025"
+        },
+        "video/h265-10bit": {
+          "state": "supported",
+          "notes": "Main10; MKV/MP4/TS only",
+          "source": "samsung2025"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "source": "samsung2025"
+        },
+        "video/vc1": {
+          "state": "unsupported",
+          "notes": "WMV/VC-1/WMA no longer supported on 2025 and later models",
+          "source": "samsung2025"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Profile 0/2 in WebM",
+          "source": "samsung2025"
+        },
+        "video/xvid": {
+          "state": "supported",
+          "notes": "MPEG-4 SP/ASP",
+          "source": "samsung2025"
+        }
+      }
+    },
+    {
+      "id": "iosIpados",
+      "family": "phones",
+      "label": "iPhone and iPad (current iOS/iPadOS)",
+      "year": 2025,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "audio/ac3": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "audio/eac3-atmos": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "audio/opus": {
+          "state": "unknown"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "unknown"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "supported",
+          "source": "iphone16Specs",
+          "notes": "profiles not stated"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "hdr/hdr10plus": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "hdr/hlg": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "resolution/max": {
+          "value": 2160,
+          "source": "iphone16Specs",
+          "notes": "4K HDR video out"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "source": "iphone16Specs",
+          "notes": "iPhone 15 Pro and later"
+        },
+        "video/h264": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "supported",
+          "source": "iphone16Specs"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "unknown"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "androidGeneric",
+      "family": "phones",
+      "label": "Android phones and tablets (generic, conservative)",
+      "year": 2025,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "notes": "AAC LC, mono/stereo/5.0/5.1",
+          "channels": 6,
+          "source": "androidSupportedFormats"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "notes": "mono/stereo, no multichannel",
+          "channels": 2,
+          "source": "androidSupportedFormats"
+        },
+        "audio/lpcm": {
+          "state": "supported",
+          "notes": "PCM/WAVE",
+          "source": "androidSupportedFormats"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "notes": "mono/stereo",
+          "channels": 2,
+          "source": "androidSupportedFormats"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "notes": "Android 5.0+",
+          "source": "androidSupportedFormats"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "supported",
+          "notes": "H.264, HEVC, VP8, VP9, AV1 in Matroska",
+          "source": "androidSupportedFormats"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "androidSupportedFormats"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "state": "unknown"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown",
+          "notes": "device dependent"
+        },
+        "video/h264": {
+          "state": "supported",
+          "notes": "Baseline/Main/High decode",
+          "source": "androidSupportedFormats"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown",
+          "notes": "device dependent"
+        },
+        "video/h265-10bit": {
+          "state": "unknown",
+          "notes": "device dependent, optional Main10 profile"
+        },
+        "video/mpeg2": {
+          "state": "unknown"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "notes": "Android 4.4+",
+          "source": "androidSupportedFormats"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "chrome",
+      "family": "browsers",
+      "label": "Google Chrome (desktop)",
+      "year": 2025,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "source": "mdnAudioCodecs",
+          "notes": "MP4 only, AAC Main profile"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "mdnContainers",
+          "notes": "MP4 plays in all browsers"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "state": "unknown"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/h264": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown",
+          "notes": "depends on OS/hardware support"
+        },
+        "video/h265-10bit": {
+          "state": "unknown",
+          "notes": "depends on OS/hardware support"
+        },
+        "video/mpeg2": {
+          "state": "unsupported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/xvid": {
+          "state": "unsupported",
+          "source": "mdnVideoCodecs",
+          "notes": "MPEG-4 Part 2 not supported"
+        }
+      }
+    },
+    {
+      "id": "safari",
+      "family": "browsers",
+      "label": "Apple Safari (macOS/iOS)",
+      "year": 2025,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "source": "mdnContainers",
+          "notes": "AAC in MP4"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/opus": {
+          "state": "unknown",
+          "notes": "Safari supports Opus only in CAF; iOS 17/macOS 14+ stereo in MP4"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "mdnContainers",
+          "notes": "MP4 plays in all browsers"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "state": "unknown"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "unknown",
+          "notes": "depends on device and settings"
+        },
+        "video/h264": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown",
+          "notes": "depends on device and settings"
+        },
+        "video/h265": {
+          "state": "unknown"
+        },
+        "video/h265-10bit": {
+          "state": "unknown"
+        },
+        "video/mpeg2": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/xvid": {
+          "state": "unsupported",
+          "source": "mdnVideoCodecs",
+          "notes": "MPEG-4 Part 2 not supported"
+        }
+      }
+    },
+    {
+      "id": "firefox",
+      "family": "browsers",
+      "label": "Mozilla Firefox (desktop)",
+      "year": 2025,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "source": "mdnAudioCodecs",
+          "notes": "through the operating system's codecs"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "mdnContainers",
+          "notes": "MP4 plays in all browsers"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "state": "unknown"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/h264": {
+          "state": "supported",
+          "source": "mdnVideoCodecs",
+          "notes": "through the operating system's codecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown",
+          "notes": "depends on OS/hardware support"
+        },
+        "video/h265-10bit": {
+          "state": "unknown",
+          "notes": "depends on OS/hardware support"
+        },
+        "video/mpeg2": {
+          "state": "unsupported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/xvid": {
+          "state": "unknown"
+        }
+      }
+    },
+    {
+      "id": "edge",
+      "family": "browsers",
+      "label": "Microsoft Edge (desktop)",
+      "year": 2025,
+      "status": "active",
+      "exclusive": false,
+      "inherits": null,
+      "rows": {
+        "audio/aac": {
+          "state": "supported",
+          "source": "mdnContainers",
+          "notes": "AAC in MP4"
+        },
+        "audio/ac3": {
+          "state": "unknown"
+        },
+        "audio/dts": {
+          "state": "unknown"
+        },
+        "audio/dts-hd": {
+          "state": "unknown"
+        },
+        "audio/dts-x": {
+          "state": "unknown"
+        },
+        "audio/eac3": {
+          "state": "unknown"
+        },
+        "audio/eac3-atmos": {
+          "state": "unknown"
+        },
+        "audio/flac": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/lpcm": {
+          "state": "unknown"
+        },
+        "audio/mp3": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/opus": {
+          "state": "supported",
+          "source": "mdnAudioCodecs"
+        },
+        "audio/truehd": {
+          "state": "unknown"
+        },
+        "audio/truehd-atmos": {
+          "state": "unknown"
+        },
+        "container/avi": {
+          "state": "unknown"
+        },
+        "container/iso": {
+          "state": "unknown"
+        },
+        "container/mkv": {
+          "state": "unknown"
+        },
+        "container/mp4": {
+          "state": "supported",
+          "source": "mdnContainers",
+          "notes": "MP4 plays in all browsers"
+        },
+        "container/ts": {
+          "state": "unknown"
+        },
+        "framerate/max": {
+          "state": "unknown"
+        },
+        "hdr/dv": {
+          "state": "unknown",
+          "notes": "only in Edge on Windows with the Dolby Vision add-on"
+        },
+        "hdr/dv-p5": {
+          "state": "unknown"
+        },
+        "hdr/hdr10": {
+          "state": "unknown"
+        },
+        "hdr/hdr10plus": {
+          "state": "unknown"
+        },
+        "hdr/hlg": {
+          "state": "unknown"
+        },
+        "resolution/max": {
+          "state": "unknown"
+        },
+        "subtitle/ass": {
+          "state": "unknown"
+        },
+        "subtitle/pgs": {
+          "state": "unknown"
+        },
+        "subtitle/srt": {
+          "state": "unknown"
+        },
+        "subtitle/vobsub": {
+          "state": "unknown"
+        },
+        "video/av1": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/h264": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/h264-10bit": {
+          "state": "unknown"
+        },
+        "video/h265": {
+          "state": "unknown",
+          "notes": "depends on OS/hardware support"
+        },
+        "video/h265-10bit": {
+          "state": "unknown",
+          "notes": "depends on OS/hardware support"
+        },
+        "video/mpeg2": {
+          "state": "unsupported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/vc1": {
+          "state": "unknown"
+        },
+        "video/vp9": {
+          "state": "supported",
+          "source": "mdnVideoCodecs"
+        },
+        "video/xvid": {
+          "state": "unsupported",
+          "source": "mdnVideoCodecs",
+          "notes": "MPEG-4 Part 2 not supported"
+        }
+      }
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 /** Field types of a module's settings schema: a closed set the server enforces. */
 export type ModuleFieldType =
   | 'string' | 'secret' | 'bool' | 'int' | 'number' | 'enum' | 'duration'
-  | 'list<string>' | 'list<int>' | 'map<string,string>';
+  | 'list<string>' | 'list<int>' | 'map<string,string>' | 'list<enum>';
 
 /** Fixed string patterns a module may ask for. */
 export type ModulePattern = 'hostname' | 'url-http' | 'path-absolute' | 'identifier';
@@ -28,11 +28,14 @@ export interface ModuleField {
   max?: number;
   step?: number;
   decimals?: number;
-  options?: { value: string; label: string }[];
+  /** enum and list<enum>; group and exclusive apply to list<enum> only. */
+  options?: { value: string; label: string; group?: string; exclusive?: boolean }[];
   /** Go durations: "30s", "5m". */
   minDuration?: string;
   maxDuration?: string;
   maxItems?: number;
+  /** list<enum>: the fewest values to choose. */
+  minItems?: number;
   maxEntries?: number;
   keyRule?: ModuleTextRule;
   valueRule?: ModuleTextRule;

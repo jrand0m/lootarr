@@ -12,7 +12,8 @@ var fieldTypes = map[string]plugin.FieldType{
 	abi.TypeString: plugin.FieldText, abi.TypeSecret: plugin.FieldSecret, abi.TypeBool: plugin.FieldBool,
 	abi.TypeInt: plugin.FieldNumber, abi.TypeNumber: plugin.FieldNumber, abi.TypeEnum: plugin.FieldEnum,
 	abi.TypeDuration: plugin.FieldDuration, abi.TypeListString: plugin.FieldList, abi.TypeListInt: plugin.FieldList,
-	abi.TypeMap: plugin.FieldList, // config files write a map as "key=value" entries
+	abi.TypeMap:      plugin.FieldList, // config files write a map as "key=value" entries
+	abi.TypeListEnum: plugin.FieldList,
 }
 
 // PluginFields converts a validated schema into the registry's field model,
@@ -35,7 +36,7 @@ func PluginFields(s Schema) []plugin.Field {
 }
 
 func isList(t string) bool {
-	return t == abi.TypeListString || t == abi.TypeListInt || t == abi.TypeMap
+	return t == abi.TypeListString || t == abi.TypeListInt || t == abi.TypeMap || t == abi.TypeListEnum
 }
 
 // entryCheck validates one config text value (a scalar or one list entry).
@@ -52,6 +53,8 @@ func entryCheck(f Field) func(string) error {
 		check = func(s string) string { return durationProblem(f, s) }
 	case abi.TypeMap:
 		check = func(s string) string { return mapProblem(f, []any{s}) }
+	case abi.TypeListEnum:
+		check = func(s string) string { return enumProblem(f, s) }
 	default:
 		return nil
 	}

@@ -45,6 +45,7 @@
     <Row label="Rollback"><PluginInstallDialog modal={false} open change="rollback" name="Harbour" version="1.2.0" installed="1.3.0" /></Row>
     <Row label="Uninstall listing instances"><PluginInstallDialog modal={false} open change="uninstall" name="Harbour" installed="1.3.0" {usedBy} /></Row>
     <Row label="Uninstall, unused"><PluginInstallDialog modal={false} open change="uninstall" name="Quay" installed="0.4.1" /></Row>
+    <Row label="Uninstall a profile provider"><PluginInstallDialog modal={false} open change="uninstall" name="Direct-play profiles" installed="1.0.0" staying={["Medium · My devices", "High · My devices", "Won't play on My devices: sound"]} /></Row>
     <Row label="Locked by config"><PluginInstallDialog modal={false} open change="install" name="Dock" version="1.0.2" permissions={dock.entry.permissions} {lock} /></Row>
     <Row label="Busy"><PluginInstallDialog modal={false} open busy change="install" name="Dock" version="1.0.2" permissions={dock.entry.permissions} /></Row>
     <Row label="Refused by the server">

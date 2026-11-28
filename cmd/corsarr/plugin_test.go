@@ -218,3 +218,11 @@ func TestStartBudgetFlag(t *testing.T) {
 		t.Errorf("a start of exactly the budget is within it: %+v", checks)
 	}
 }
+
+func TestPluginTestProfiles(t *testing.T) {
+	mod := writeModule(t, "p.wasm", wasmtest.Module(t, "./internal/wasm/testdata/profiles"))
+	code, out, errs := cliRun(t, nil, "plugin", "test", mod)
+	if !strings.Contains(out, "PASS  profiles conformance") || !(code == 0 || raceEnabled) {
+		t.Fatalf("%d\n%s\n%s", code, out, errs)
+	}
+}

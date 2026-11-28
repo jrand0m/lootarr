@@ -22,7 +22,7 @@
   import PluginActionResult, { type ActionState } from '../../molecules/PluginActionResult/PluginActionResult.svelte';
   import SchemaForm from '../SchemaForm/SchemaForm.svelte';
   import type { FieldMeta, FormValues } from '../../../forms/schema';
-  import { UnsupportedSchema, fromFormValues, problemErrors, toFormSchema, toFormValues } from '../../../forms/plugin-schema';
+  import { UnsupportedSchema, asCards, fromFormValues, problemErrors, toFormSchema, toFormValues } from '../../../forms/plugin-schema';
 
   interface Props {
     schema: ModuleSchema;
@@ -45,15 +45,18 @@
     onvalues?: (values: Record<string, unknown>) => void;
     /** A result already on screen (stories). */
     result?: { action: string; state: ActionState; text?: string };
+    /** Multi-selects as cards (onboarding steps). */
+    cards?: boolean;
   }
   let {
     schema, values = {}, meta = {}, problems = [], label, readonly = false, managedBanner = false,
-    onaction, onsubmit, submitLabel = 'Check settings', onvalues, result: initialResult,
+    onaction, onsubmit, submitLabel = 'Check settings', onvalues, result: initialResult, cards = false,
   }: Props = $props();
 
   const form = $derived.by(() => {
     try {
-      return { ok: true as const, ...toFormSchema(schema) };
+      const f = toFormSchema(schema);
+      return { ok: true as const, ...f, schema: cards ? asCards(f.schema) : f.schema };
     } catch (e) {
       if (e instanceof UnsupportedSchema) return { ok: false as const };
       throw e;

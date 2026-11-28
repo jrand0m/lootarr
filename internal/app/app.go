@@ -32,6 +32,7 @@ import (
 	"github.com/jrand0m/corsarr/internal/notify"
 	"github.com/jrand0m/corsarr/internal/plugin"
 	"github.com/jrand0m/corsarr/internal/profiles"
+	"github.com/jrand0m/corsarr/internal/providers"
 	"github.com/jrand0m/corsarr/internal/queue"
 	"github.com/jrand0m/corsarr/internal/rootfolders"
 	"github.com/jrand0m/corsarr/internal/rules"
@@ -102,6 +103,8 @@ type App struct {
 	// Profiles is the one writer of custom formats, custom profiles and the
 	// decision catalog.
 	Profiles *profiles.Service
+	// Providers runs profile-provider plugins.
+	Providers *providers.Service
 	// Images is the artwork cache.
 	Images *imagecache.Cache
 	// Plugins installs and manages plugin modules from the catalogue.
@@ -134,6 +137,7 @@ func New(ctx context.Context, d Deps) (*App, error) {
 	if err := a.newProfiles(ctx); err != nil {
 		return nil, err
 	}
+	a.newProviders()
 	a.applyInstances(d.Config())
 	a.build()
 	if err := a.Importer.RegisterRules(a.Rules, d.Options.PurgeMode); err != nil {
@@ -149,7 +153,7 @@ func (a *App) build() {
 	a.Rules = rules.New(st.Rules(), d.Bus, nil)
 	a.Roots = rootfolders.New(rootfolders.Deps{Roots: a.roots, Repo: st.RootFolders(), Health: d.Health, Log: d.Log})
 	a.Movies = movies.New(movies.Deps{Repo: st.Movies(), Pub: d.Bus, Metadata: a.metadata, Cache: st.Metadata(), Folders: folders{a}, RootFolders: a.movieRoots,
-		Naming: a.namingOf(domain.KindMovie), Modes: modes, Art: a.art, Log: d.Log})
+		Naming: a.namingOf(domain.KindMovie), Modes: modes, Art: a.art, DefaultProfile: a.defaultProfile(domain.KindMovie), Log: d.Log})
 	a.Queue = queue.New(queue.Deps{Repo: st.Queue(), Plugins: plugins{a}, Pub: d.Bus, Jobs: d.Jobs, UIClients: d.UIClients,
 		ItemTitles: a.itemTitles, Payload: decide.PayloadPolicy{}, Modes: modes, Clients: a.downloadClients, TestClient: a.testDownloader,
 		FastPoll: d.Options.FastPoll, SlowPoll: d.Options.SlowPoll, Log: d.Log})
@@ -254,6 +258,7 @@ func (a *App) Start(ctx context.Context) error {
 	a.goRun(func() { a.MCP.Run(ctx) })
 	a.goRun(func() { _ = a.Instances.TestAll(ctx) })
 	a.goRun(func() { a.autoUpdateSoon(ctx) })
+	a.goRun(func() { a.Providers.Start(ctx) })
 	a.Queue.Adjust(ctx)
 	return a.d.Jobs.RunNow(queue.SweepJob) // reconciliation at start
 }
@@ -298,6 +303,7 @@ func (a *App) OnConfig(cfg *config.Config) {
 	a.applyInstances(cfg)
 	a.applyRuleModes(cfg)
 	a.Profiles.OnConfig()
+	a.providersOnConfig()
 	a.recheckRoots("")
 	a.publishModeChanges(cfg, "config")
 }
@@ -337,7 +343,7 @@ func (a *App) importWaiting(ctx context.Context, k domain.MediaKind) {
 func (a *App) Mounts() []func(api.Mounter) {
 	return []func(api.Mounter){a.Movies.Mount, a.Queue.Mount, a.Automation.Mount, a.Rules.Mount,
 		a.Roots.Mount, a.Notify.Mount, a.TV.Mount, a.TVAuto.Mount, a.IndexerAdmin.Mount, a.Migrate.Mount,
-		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount}
+		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount}
 }
 
 func typeIn(types ...domain.EventType) func(domain.EventType) bool {
@@ -356,6 +362,7 @@ func (a *App) subscribe(ctx context.Context) {
 		domain.EvImportCompleted, domain.EvFileDeleted, domain.EvGrabSent, domain.EvDownloadFailed, domain.EvGrabFailed,
 		domain.EvPayloadRejected, domain.EvDownloadRemoved), a.automationEvent)
 	a.listen(ctx, notifyFilter, a.Notify.OnEvent)
+	a.listen(ctx, typeIn(domain.EvPluginChanged), a.providerEvent)
 }
 
 func (a *App) importerEvent(ctx context.Context, ev domain.Event) {

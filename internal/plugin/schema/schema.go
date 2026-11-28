@@ -31,8 +31,12 @@ const (
 	MaxGroups  = 10
 	MaxActions = 3
 	MaxOptions = 100
-	MaxItems   = 1000 // ceiling for list maxItems and map maxEntries
-	MaxText    = 4096 // ceiling for string maxLength
+	// MaxListOptions bounds a list<enum> field's options.
+	MaxListOptions = 200
+	// MaxGroupLabel bounds a list<enum> option's group label.
+	MaxGroupLabel = 40
+	MaxItems      = 1000 // ceiling for list maxItems and map maxEntries
+	MaxText       = 4096 // ceiling for string maxLength
 )
 
 // identRe is the rule for keys, enum values and action ids.

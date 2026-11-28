@@ -44,6 +44,7 @@ const routes: [pattern: string, area: Area, screen: string][] = [
   ['/settings/plugins/:id', 'settings', 'plugins'],
   ['/settings/indexers', 'settings', 'indexers'],
   ['/settings/profiles', 'settings', 'profiles'],
+  ['/settings/profiles/setup', 'settings', 'providerSetup'],
   ['/settings/custom-formats', 'settings', 'custom-formats'],
 ];
 

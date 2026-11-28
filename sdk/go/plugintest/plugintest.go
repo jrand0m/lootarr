@@ -84,9 +84,14 @@ func (hs *Harness) Call(op string, req, resp any) error {
 
 // Capabilities asks the module for its capability list.
 func (hs *Harness) Capabilities() (abi.Capabilities, error) {
-	var c abi.Capabilities
-	err := hs.Call(abi.OpCapabilities, struct{}{}, &c)
-	return c, err
+	return callFor[abi.Capabilities](hs, abi.OpCapabilities, struct{}{})
+}
+
+// callFor runs one operation and returns its decoded result.
+func callFor[T any](hs *Harness, op string, req any) (T, error) {
+	var out T
+	err := hs.Call(op, req, &out)
+	return out, err
 }
 
 // Logs returns the captured log lines.

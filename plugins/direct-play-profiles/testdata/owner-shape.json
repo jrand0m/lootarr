@@ -1,0 +1,2224 @@
+{
+  "formats": [
+    {
+      "key": "g1playson",
+      "name": "Plays on PS5",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h264",
+            "vp9"
+          ]
+        },
+        {
+          "kind": "audio",
+          "values": [
+            "aac",
+            "opus"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1novideo",
+      "name": "Won't play on PS5: video",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h265",
+            "av1",
+            "xvid",
+            "vc1",
+            "mpeg2"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1notenbit",
+      "name": "Won't play on PS5: 10-bit video",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h264"
+          ],
+          "required": true
+        },
+        {
+          "kind": "bitdepth",
+          "values": [
+            "10",
+            "12"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "g1nosound",
+      "name": "Won't play on PS5: sound",
+      "conditions": [
+        {
+          "kind": "audio",
+          "values": [
+            "ac3",
+            "eac3",
+            "dts",
+            "dts-hd",
+            "dts-x",
+            "truehd",
+            "flac",
+            "mp3",
+            "lpcm"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1nohdr",
+      "name": "Won't play on PS5: HDR",
+      "conditions": [
+        {
+          "kind": "hdr",
+          "values": [
+            "hdr10",
+            "hdr10+",
+            "hlg"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1nodv",
+      "name": "Won't play on PS5: Dolby Vision without HDR10",
+      "conditions": [
+        {
+          "kind": "hdr",
+          "values": [
+            "dv"
+          ]
+        },
+        {
+          "kind": "hdr",
+          "values": [
+            "hdr10",
+            "hdr10+"
+          ],
+          "negate": true,
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "g1nofile",
+      "name": "Won't play on PS5: file type",
+      "conditions": [
+        {
+          "kind": "container",
+          "values": [
+            "avi",
+            "ts",
+            "m2ts",
+            "wmv",
+            "iso"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1nodisc",
+      "name": "Won't play on PS5: discs and remuxes",
+      "conditions": [
+        {
+          "kind": "source",
+          "values": [
+            "remux",
+            "disc"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g2playson",
+      "name": "Plays on Apple TV 4K 1st",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h264",
+            "h265"
+          ]
+        },
+        {
+          "kind": "audio",
+          "values": [
+            "aac",
+            "ac3",
+            "eac3",
+            "flac",
+            "mp3"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g2novideo",
+      "name": "Won't play on Apple TV 4K 1st: video",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "av1",
+            "vp9",
+            "xvid",
+            "vc1",
+            "mpeg2"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g2notenbit",
+      "name": "Won't play on Apple TV 4K 1st: 10-bit video",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h264"
+          ],
+          "required": true
+        },
+        {
+          "kind": "bitdepth",
+          "values": [
+            "10",
+            "12"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "g2nosound",
+      "name": "Won't play on Apple TV 4K 1st: sound",
+      "conditions": [
+        {
+          "kind": "audio",
+          "values": [
+            "dts",
+            "dts-hd",
+            "dts-x",
+            "truehd",
+            "opus",
+            "lpcm"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g2nohdr",
+      "name": "Won't play on Apple TV 4K 1st: HDR",
+      "conditions": [
+        {
+          "kind": "hdr",
+          "values": [
+            "hlg"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g2nofile",
+      "name": "Won't play on Apple TV 4K 1st: file type",
+      "conditions": [
+        {
+          "kind": "container",
+          "values": [
+            "mkv",
+            "avi",
+            "ts",
+            "m2ts",
+            "wmv",
+            "iso"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g2nodisc",
+      "name": "Won't play on Apple TV 4K 1st: discs and remuxes",
+      "conditions": [
+        {
+          "kind": "source",
+          "values": [
+            "remux",
+            "disc"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g2hdr",
+      "name": "HDR on Apple TV 4K 1st",
+      "conditions": [
+        {
+          "kind": "hdr",
+          "values": [
+            "hdr10",
+            "hdr10+"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g3playson",
+      "name": "Plays on Apple TV 4K 3rd",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h264",
+            "h265"
+          ]
+        },
+        {
+          "kind": "audio",
+          "values": [
+            "aac",
+            "ac3",
+            "eac3",
+            "flac",
+            "mp3"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g3novideo",
+      "name": "Won't play on Apple TV 4K 3rd: video",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "av1",
+            "vp9",
+            "xvid",
+            "vc1",
+            "mpeg2"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g3notenbit",
+      "name": "Won't play on Apple TV 4K 3rd: 10-bit video",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h264"
+          ],
+          "required": true
+        },
+        {
+          "kind": "bitdepth",
+          "values": [
+            "10",
+            "12"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "g3nosound",
+      "name": "Won't play on Apple TV 4K 3rd: sound",
+      "conditions": [
+        {
+          "kind": "audio",
+          "values": [
+            "dts",
+            "dts-hd",
+            "dts-x",
+            "truehd",
+            "opus",
+            "lpcm"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g3nofile",
+      "name": "Won't play on Apple TV 4K 3rd: file type",
+      "conditions": [
+        {
+          "kind": "container",
+          "values": [
+            "mkv",
+            "avi",
+            "ts",
+            "m2ts",
+            "wmv",
+            "iso"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g3nodisc",
+      "name": "Won't play on Apple TV 4K 3rd: discs and remuxes",
+      "conditions": [
+        {
+          "kind": "source",
+          "values": [
+            "remux",
+            "disc"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g3hdr",
+      "name": "HDR on Apple TV 4K 3rd",
+      "conditions": [
+        {
+          "kind": "hdr",
+          "values": [
+            "hdr10",
+            "hdr10+",
+            "hlg"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g4playson",
+      "name": "Plays on Universal",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h264"
+          ]
+        },
+        {
+          "kind": "audio",
+          "values": [
+            "aac"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g4novideo",
+      "name": "Won't play on Universal: video",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h265",
+            "av1",
+            "vp9",
+            "xvid",
+            "vc1",
+            "mpeg2"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g4notenbit",
+      "name": "Won't play on Universal: 10-bit video",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h264"
+          ],
+          "required": true
+        },
+        {
+          "kind": "bitdepth",
+          "values": [
+            "10",
+            "12"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "g4nosound",
+      "name": "Won't play on Universal: sound",
+      "conditions": [
+        {
+          "kind": "audio",
+          "values": [
+            "ac3",
+            "eac3",
+            "dts",
+            "dts-hd",
+            "dts-x",
+            "truehd",
+            "flac",
+            "opus",
+            "mp3",
+            "lpcm"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g4nohdr",
+      "name": "Won't play on Universal: HDR",
+      "conditions": [
+        {
+          "kind": "hdr",
+          "values": [
+            "hdr10",
+            "hdr10+",
+            "hlg"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g4nodv",
+      "name": "Won't play on Universal: Dolby Vision without HDR10",
+      "conditions": [
+        {
+          "kind": "hdr",
+          "values": [
+            "dv"
+          ]
+        },
+        {
+          "kind": "hdr",
+          "values": [
+            "hdr10",
+            "hdr10+"
+          ],
+          "negate": true,
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "g4nofile",
+      "name": "Won't play on Universal: file type",
+      "conditions": [
+        {
+          "kind": "container",
+          "values": [
+            "avi",
+            "ts",
+            "m2ts",
+            "wmv",
+            "iso"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g4nodisc",
+      "name": "Won't play on Universal: discs and remuxes",
+      "conditions": [
+        {
+          "kind": "source",
+          "values": [
+            "remux",
+            "disc"
+          ]
+        }
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "key": "g1low",
+      "name": "Low · PS5",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "720p WEB/Bluray",
+          "qualities": [
+            "webrip-720p",
+            "webdl-720p",
+            "bluray-720p"
+          ]
+        },
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        }
+      ],
+      "cutoff": "1080p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g1playson",
+          "score": 100
+        },
+        {
+          "format": "g1novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nodv",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "webdl-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "bluray-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "webrip-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        }
+      ]
+    },
+    {
+      "key": "g1medium",
+      "name": "Medium · PS5",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "720p WEB/Bluray",
+          "qualities": [
+            "webrip-720p",
+            "webdl-720p",
+            "bluray-720p"
+          ]
+        },
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        }
+      ],
+      "cutoff": "1080p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g1playson",
+          "score": 100
+        },
+        {
+          "format": "g1novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nodv",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webdl-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "bluray-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webrip-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        }
+      ]
+    },
+    {
+      "key": "g1high",
+      "name": "High · PS5",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        },
+        {
+          "name": "2160p WEB/Bluray",
+          "qualities": [
+            "webrip-2160p",
+            "webdl-2160p",
+            "bluray-2160p"
+          ]
+        }
+      ],
+      "cutoff": "2160p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g1playson",
+          "score": 100
+        },
+        {
+          "format": "g1novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nodv",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "webrip-2160p",
+          "min": 83,
+          "preferred": 133,
+          "max": 233
+        },
+        {
+          "quality": "webdl-2160p",
+          "min": 83,
+          "preferred": 133,
+          "max": 233
+        },
+        {
+          "quality": "bluray-2160p",
+          "min": 83,
+          "preferred": 133,
+          "max": 233
+        }
+      ]
+    },
+    {
+      "key": "g1ultra",
+      "name": "Ultra · PS5",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        },
+        {
+          "name": "2160p WEB/Bluray",
+          "qualities": [
+            "webrip-2160p",
+            "webdl-2160p",
+            "bluray-2160p"
+          ]
+        }
+      ],
+      "cutoff": "2160p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g1playson",
+          "score": 100
+        },
+        {
+          "format": "g1novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nodv",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-1080p",
+          "min": 83,
+          "preferred": 167,
+          "max": 333
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 83,
+          "preferred": 167,
+          "max": 333
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 83,
+          "preferred": 167,
+          "max": 333
+        },
+        {
+          "quality": "webrip-2160p",
+          "min": 167,
+          "preferred": 250,
+          "max": 583
+        },
+        {
+          "quality": "webdl-2160p",
+          "min": 167,
+          "preferred": 250,
+          "max": 583
+        },
+        {
+          "quality": "bluray-2160p",
+          "min": 167,
+          "preferred": 250,
+          "max": 583
+        }
+      ]
+    },
+    {
+      "key": "g2low",
+      "name": "Low · Apple TV 4K 1st",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "720p WEB/Bluray",
+          "qualities": [
+            "webrip-720p",
+            "webdl-720p",
+            "bluray-720p"
+          ]
+        },
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        }
+      ],
+      "cutoff": "1080p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g2playson",
+          "score": 100
+        },
+        {
+          "format": "g2novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "webdl-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "bluray-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "webrip-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        }
+      ]
+    },
+    {
+      "key": "g2medium",
+      "name": "Medium · Apple TV 4K 1st",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "720p WEB/Bluray",
+          "qualities": [
+            "webrip-720p",
+            "webdl-720p",
+            "bluray-720p"
+          ]
+        },
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        }
+      ],
+      "cutoff": "1080p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g2playson",
+          "score": 100
+        },
+        {
+          "format": "g2novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webdl-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "bluray-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webrip-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        }
+      ]
+    },
+    {
+      "key": "g2high",
+      "name": "High · Apple TV 4K 1st",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        },
+        {
+          "name": "2160p WEB/Bluray",
+          "qualities": [
+            "webrip-2160p",
+            "webdl-2160p",
+            "bluray-2160p"
+          ]
+        }
+      ],
+      "cutoff": "2160p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g2playson",
+          "score": 100
+        },
+        {
+          "format": "g2novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "webrip-2160p",
+          "min": 83,
+          "preferred": 133,
+          "max": 233
+        },
+        {
+          "quality": "webdl-2160p",
+          "min": 83,
+          "preferred": 133,
+          "max": 233
+        },
+        {
+          "quality": "bluray-2160p",
+          "min": 83,
+          "preferred": 133,
+          "max": 233
+        }
+      ]
+    },
+    {
+      "key": "g2ultra",
+      "name": "Ultra · Apple TV 4K 1st",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        },
+        {
+          "name": "2160p WEB/Bluray",
+          "qualities": [
+            "webrip-2160p",
+            "webdl-2160p",
+            "bluray-2160p"
+          ]
+        }
+      ],
+      "cutoff": "2160p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g2playson",
+          "score": 100
+        },
+        {
+          "format": "g2hdr",
+          "score": 50
+        },
+        {
+          "format": "g2novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g2nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 150,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-1080p",
+          "min": 83,
+          "preferred": 167,
+          "max": 333
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 83,
+          "preferred": 167,
+          "max": 333
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 83,
+          "preferred": 167,
+          "max": 333
+        },
+        {
+          "quality": "webrip-2160p",
+          "min": 167,
+          "preferred": 250,
+          "max": 583
+        },
+        {
+          "quality": "webdl-2160p",
+          "min": 167,
+          "preferred": 250,
+          "max": 583
+        },
+        {
+          "quality": "bluray-2160p",
+          "min": 167,
+          "preferred": 250,
+          "max": 583
+        }
+      ]
+    },
+    {
+      "key": "g3low",
+      "name": "Low · Apple TV 4K 3rd",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "720p WEB/Bluray",
+          "qualities": [
+            "webrip-720p",
+            "webdl-720p",
+            "bluray-720p"
+          ]
+        },
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        }
+      ],
+      "cutoff": "1080p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g3playson",
+          "score": 100
+        },
+        {
+          "format": "g3novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "webdl-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "bluray-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "webrip-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        }
+      ]
+    },
+    {
+      "key": "g3medium",
+      "name": "Medium · Apple TV 4K 3rd",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "720p WEB/Bluray",
+          "qualities": [
+            "webrip-720p",
+            "webdl-720p",
+            "bluray-720p"
+          ]
+        },
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        }
+      ],
+      "cutoff": "1080p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g3playson",
+          "score": 100
+        },
+        {
+          "format": "g3novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webdl-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "bluray-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webrip-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        }
+      ]
+    },
+    {
+      "key": "g3high",
+      "name": "High · Apple TV 4K 3rd",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        },
+        {
+          "name": "2160p WEB/Bluray",
+          "qualities": [
+            "webrip-2160p",
+            "webdl-2160p",
+            "bluray-2160p"
+          ]
+        }
+      ],
+      "cutoff": "2160p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g3playson",
+          "score": 100
+        },
+        {
+          "format": "g3novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "webrip-2160p",
+          "min": 83,
+          "preferred": 133,
+          "max": 233
+        },
+        {
+          "quality": "webdl-2160p",
+          "min": 83,
+          "preferred": 133,
+          "max": 233
+        },
+        {
+          "quality": "bluray-2160p",
+          "min": 83,
+          "preferred": 133,
+          "max": 233
+        }
+      ]
+    },
+    {
+      "key": "g3ultra",
+      "name": "Ultra · Apple TV 4K 3rd",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        },
+        {
+          "name": "2160p WEB/Bluray",
+          "qualities": [
+            "webrip-2160p",
+            "webdl-2160p",
+            "bluray-2160p"
+          ]
+        }
+      ],
+      "cutoff": "2160p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g3playson",
+          "score": 100
+        },
+        {
+          "format": "g3hdr",
+          "score": 50
+        },
+        {
+          "format": "g3novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g3nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 150,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-1080p",
+          "min": 83,
+          "preferred": 167,
+          "max": 333
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 83,
+          "preferred": 167,
+          "max": 333
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 83,
+          "preferred": 167,
+          "max": 333
+        },
+        {
+          "quality": "webrip-2160p",
+          "min": 167,
+          "preferred": 250,
+          "max": 583
+        },
+        {
+          "quality": "webdl-2160p",
+          "min": 167,
+          "preferred": 250,
+          "max": 583
+        },
+        {
+          "quality": "bluray-2160p",
+          "min": 167,
+          "preferred": 250,
+          "max": 583
+        }
+      ]
+    },
+    {
+      "key": "g4low",
+      "name": "Low · Universal",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "720p WEB/Bluray",
+          "qualities": [
+            "webrip-720p",
+            "webdl-720p",
+            "bluray-720p"
+          ]
+        },
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        }
+      ],
+      "cutoff": "1080p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g4playson",
+          "score": 100
+        },
+        {
+          "format": "g4novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nodv",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "webdl-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "bluray-720p",
+          "min": 8,
+          "preferred": 17,
+          "max": 25
+        },
+        {
+          "quality": "webrip-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        }
+      ]
+    },
+    {
+      "key": "g4medium",
+      "name": "Medium · Universal",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "720p WEB/Bluray",
+          "qualities": [
+            "webrip-720p",
+            "webdl-720p",
+            "bluray-720p"
+          ]
+        },
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        }
+      ],
+      "cutoff": "1080p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g4playson",
+          "score": 100
+        },
+        {
+          "format": "g4novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nodv",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webdl-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "bluray-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webrip-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 67
+        }
+      ]
+    },
+    {
+      "key": "g4high",
+      "name": "High · Universal",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        }
+      ],
+      "cutoff": "1080p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g4playson",
+          "score": 100
+        },
+        {
+          "format": "g4novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nosound",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nodv",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g4nodisc",
+          "score": 0,
+          "reject": true
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 50,
+          "preferred": 100,
+          "max": 167
+        }
+      ]
+    }
+  ],
+  "summary": [
+    "15 profiles for series and movies: Low · PS5, Medium · PS5, High · PS5, Ultra · PS5, Low · Apple TV 4K 1st, Medium · Apple TV 4K 1st, High · Apple TV 4K 1st, Ultra · Apple TV 4K 1st, Low · Apple TV 4K 3rd, Medium · Apple TV 4K 3rd, High · Apple TV 4K 3rd, Ultra · Apple TV 4K 3rd, Low · Universal, Medium · Universal, High · Universal",
+    "8 rules that keep files playable on PlayStation 5 (2020)",
+    "8 rules that keep files playable on Apple TV 4K (1st gen, 2017)",
+    "7 rules that keep files playable on Apple TV 4K (3rd gen, 2022, Wi-Fi)",
+    "8 rules that keep files playable on Any device (conservative baseline)"
+  ],
+  "warnings": [
+    {
+      "code": "tierCapped",
+      "text": "High is limited to 1080p on these devices."
+    },
+    {
+      "code": "tierCapped",
+      "text": "Ultra is limited to 1080p on these devices."
+    },
+    {
+      "code": "tierMerged",
+      "text": "Ultra would be the same as High on these devices, so only High is created."
+    }
+  ],
+  "explain": [
+    {
+      "title": "PS5: what plays",
+      "lines": [
+        "Video: H.264, VP9 (up to 2160p)",
+        "HDR: none in common",
+        "Sound: AAC, Opus",
+        "File types: MKV, MP4",
+        "Subtitles: none in common"
+      ]
+    },
+    {
+      "title": "PS5: checked only when the title says",
+      "lines": [
+        "Video, sound, HDR and file type are checked only when a release title or its file list names them.",
+        "Frame rate, Dolby Vision profiles that a title does not name, and subtitle formats are not checked before download.",
+        "Image subtitles (PGS, VobSub) may make some of these devices convert the file while playing."
+      ]
+    },
+    {
+      "title": "Apple TV 4K 1st: what plays",
+      "lines": [
+        "Video: H.264, HEVC, 10-bit HEVC (up to 2160p, 60 fps)",
+        "HDR: HDR10, HDR10+, Dolby Vision without HDR10 (profile 5)",
+        "Sound: AAC, Dolby Digital, Dolby Digital Plus, Dolby Atmos (Dolby Digital Plus), FLAC, MP3",
+        "File types: MP4",
+        "Subtitles: none in common"
+      ]
+    },
+    {
+      "title": "Apple TV 4K 1st: checked only when the title says",
+      "lines": [
+        "Video, sound, HDR and file type are checked only when a release title or its file list names them.",
+        "Frame rate, Dolby Vision profiles that a title does not name, and subtitle formats are not checked before download.",
+        "Image subtitles (PGS, VobSub) may make some of these devices convert the file while playing."
+      ]
+    },
+    {
+      "title": "Apple TV 4K 3rd: what plays",
+      "lines": [
+        "Video: H.264, HEVC, 10-bit HEVC (up to 2160p, 60 fps)",
+        "HDR: HDR10, HDR10+, Dolby Vision without HDR10 (profile 5), HLG",
+        "Sound: AAC, Dolby Digital, Dolby Digital Plus, Dolby Atmos (Dolby Digital Plus), FLAC, MP3",
+        "File types: MP4",
+        "Subtitles: none in common"
+      ]
+    },
+    {
+      "title": "Apple TV 4K 3rd: checked only when the title says",
+      "lines": [
+        "Video, sound, HDR and file type are checked only when a release title or its file list names them.",
+        "Frame rate, Dolby Vision profiles that a title does not name, and subtitle formats are not checked before download.",
+        "Image subtitles (PGS, VobSub) may make some of these devices convert the file while playing."
+      ]
+    },
+    {
+      "title": "Universal: what plays",
+      "lines": [
+        "Video: H.264 (up to 1080p)",
+        "HDR: none in common",
+        "Sound: AAC",
+        "File types: MKV, MP4",
+        "Subtitles: none in common"
+      ]
+    },
+    {
+      "title": "Universal: checked only when the title says",
+      "lines": [
+        "Video, sound, HDR and file type are checked only when a release title or its file list names them.",
+        "Frame rate, Dolby Vision profiles that a title does not name, and subtitle formats are not checked before download.",
+        "Image subtitles (PGS, VobSub) may make some of these devices convert the file while playing."
+      ]
+    },
+    {
+      "title": "Sizes (MB per minute: smallest to largest, preferred)",
+      "lines": [
+        "Low: 720p 8–25 (preferred 17), 1080p 13–33 (preferred 25)",
+        "Medium: 720p 13–33 (preferred 25), 1080p 25–67 (preferred 50)",
+        "High: 1080p 50–167 (preferred 100), 2160p 83–233 (preferred 133)",
+        "Ultra: 1080p 83–333 (preferred 167), 2160p 167–583 (preferred 250)"
+      ]
+    },
+    {
+      "title": "Device data",
+      "lines": [
+        "Device data version 2026.12.0.",
+        "Sources checked between 2026-11-28 and 2026-11-28; anything no source confirms counts as not playable."
+      ]
+    }
+  ]
+}

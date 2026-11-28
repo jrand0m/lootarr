@@ -129,6 +129,7 @@ func NewSchema(reg *plugin.Registry) *Schema {
 		legacyField(LegacyProwlarr, "Prowlarr-compatible read-only API at /legacy/prowlarr/api/v1 (indexers)."),
 	)})
 	fields = append(fields, Field{Name: "mcp", Live: true, Node: mcpNode()})
+	fields = append(fields, Field{Name: ProfileProvidersSection, Live: true, Node: profileProvidersNode()})
 	for _, k := range instanceSections {
 		fields = append(fields, Field{Name: k.Section(), Live: true, Node: &Node{
 			Kind: KindMap, Doc: fmt.Sprintf("Your %s connections, one entry per name you choose (lower-case letters and digits).", kindLabel(k)),
@@ -189,8 +190,12 @@ func enum(def, doc string, opts ...string) *Node {
 }
 
 func kindField(k domain.MediaKind, def domain.KindMode) Field {
-	return Field{Name: string(k), Node: obj("", Field{Name: "mode", Node: enum(string(def), fmt.Sprintf("How corsarr handles %s: disabled turns it off, shadow decides everything but only records what it would grab, active grabs and imports.", kindLabels[k]),
-		string(domain.ModeDisabled), string(domain.ModeShadow), string(domain.ModeActive))})}
+	fields := []Field{{Name: "mode", Node: enum(string(def), fmt.Sprintf("How corsarr handles %s: disabled turns it off, shadow decides everything but only records what it would grab, active grabs and imports.", kindLabels[k]),
+		string(domain.ModeDisabled), string(domain.ModeShadow), string(domain.ModeActive))}}
+	if k == domain.KindTV || k == domain.KindMovie {
+		fields = append(fields, defaultProfileField(k))
+	}
+	return Field{Name: string(k), Node: obj("", fields...)}
 }
 
 // The compatibility API apps (keys of the legacy section).
@@ -220,6 +225,8 @@ func kindLabel(k plugin.Kind) string {
 		return "media server"
 	case plugin.KindNotifier:
 		return "notification"
+	case plugin.KindProfiles:
+		return "profile provider"
 	}
 	return string(k)
 }
@@ -266,6 +273,9 @@ func commonInstanceFields(k plugin.Kind, reg *plugin.Registry) []Field {
 			Field{Name: "queryLimit", Node: &Node{Kind: KindInt, Default: "0", Check: nonNegative,
 				Doc: "Most searches sent to this indexer per queryLimitPer, for sites that limit API use; 0 means no limit. Past the limit the indexer is skipped until the window frees up."}},
 			Field{Name: "queryLimitPer", Node: enum("day", "Whether queryLimit counts per hour or per day.", "hour", "day")})
+	}
+	if k == plugin.KindProfiles {
+		fields = append(fields, Field{Name: "applyUpdates", Node: enum("ask", "What happens when a plugin update or a corsarr upgrade changes the generated formats and profiles: ask waits for you to apply them, auto applies new and changed ones (removals still wait). Changes made here in the config file always apply.", "ask", "auto")})
 	}
 	if k == plugin.KindNotifier {
 		fields = append(fields, Field{Name: "template", Node: obj("Message template of this connection (Go text/template); .Title and .Body hold the built-in text, plus .Event, .Items, .Grab, .Import, .Download, .Payload.",

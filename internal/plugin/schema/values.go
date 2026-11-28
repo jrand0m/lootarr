@@ -3,6 +3,7 @@ package schema
 import (
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -56,25 +57,68 @@ func withHint(f Field, msg string) string {
 	return msg + " (" + f.Hint + ")"
 }
 
+func textValueProblem(f Field, v any) string {
+	return stringProblem(abi.TextRule{MinLength: f.MinLength, MaxLength: f.MaxLength, Pattern: f.Pattern}, v)
+}
+
+func boolProblem(_ Field, v any) string {
+	if _, ok := v.(bool); !ok {
+		return "must be true or false"
+	}
+	return ""
+}
+
+// valueChecks check a value per field type.
+var valueChecks = map[string]func(Field, any) string{
+	abi.TypeString: textValueProblem, abi.TypeSecret: textValueProblem, abi.TypeBool: boolProblem,
+	abi.TypeInt: numberProblem, abi.TypeNumber: numberProblem, abi.TypeEnum: enumProblem, abi.TypeDuration: durationProblem,
+	abi.TypeListString: listProblem, abi.TypeListInt: listProblem, abi.TypeMap: mapProblem, abi.TypeListEnum: listEnumProblem,
+}
+
 // valueProblem returns "" when v is valid for f.
 func valueProblem(f Field, v any) string {
-	switch f.Type {
-	case abi.TypeString, abi.TypeSecret:
-		return stringProblem(abi.TextRule{MinLength: f.MinLength, MaxLength: f.MaxLength, Pattern: f.Pattern}, v)
-	case abi.TypeBool:
-		if _, ok := v.(bool); !ok {
-			return "must be true or false"
+	if check, ok := valueChecks[f.Type]; ok {
+		return check(f, v)
+	}
+	return ""
+}
+
+// listEnumProblem checks a multi-select value: listed options only, each
+// once, within the item bounds, and an exclusive option on its own.
+func listEnumProblem(f Field, v any) string {
+	items, ok := asList(v)
+	if !ok {
+		return "must be a list"
+	}
+	if len(items) < f.MinItems {
+		return fmt.Sprintf("choose at least %d", f.MinItems)
+	}
+	if limit := orDefault(f.MaxItems, MaxItems); len(items) > limit {
+		return fmt.Sprintf("must have at most %d entries", limit)
+	}
+	return choiceProblem(f.Options, items)
+}
+
+// choiceProblem checks the chosen values: listed, each once, an exclusive
+// option alone.
+func choiceProblem(options []Option, items []any) string {
+	byValue := make(map[string]Option, len(options))
+	for _, o := range options {
+		byValue[o.Value] = o
+	}
+	seen := map[string]bool{}
+	for _, it := range items {
+		s, _ := it.(string)
+		o, found := byValue[s]
+		switch {
+		case !found:
+			return "must be one of the listed options"
+		case seen[s]:
+			return fmt.Sprintf("%q is listed twice", s)
+		case o.Exclusive && len(items) > 1:
+			return fmt.Sprintf("%s is chosen on its own", o.Label)
 		}
-	case abi.TypeInt, abi.TypeNumber:
-		return numberProblem(f, v)
-	case abi.TypeEnum:
-		return enumProblem(f, v)
-	case abi.TypeDuration:
-		return durationProblem(f, v)
-	case abi.TypeListString, abi.TypeListInt:
-		return listProblem(f, v)
-	case abi.TypeMap:
-		return mapProblem(f, v)
+		seen[s] = true
 	}
 	return ""
 }
@@ -172,10 +216,8 @@ func withinDecimals(n float64, d int) bool {
 
 func enumProblem(f Field, v any) string {
 	s, _ := v.(string)
-	for _, o := range f.Options {
-		if o.Value == s {
-			return ""
-		}
+	if slices.ContainsFunc(f.Options, func(o Option) bool { return o.Value == s }) {
+		return ""
 	}
 	return "must be one of the listed options"
 }

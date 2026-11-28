@@ -40,6 +40,8 @@
     labels?: Record<string, string>;
     /** Uninstall: configured instances that use the module. */
     usedBy?: InstanceRef[];
+    /** Uninstall of a profile provider: the formats and profiles it maintains, which stay as the owner's. */
+    staying?: string[];
     /** Set when the config locks module changes: where the lock is set. */
     lock?: ManagedSource;
     busy?: boolean;
@@ -50,7 +52,7 @@
     modal?: boolean;
   }
   let {
-    open = $bindable(false), change, name, version, installed, permissions, diff, labels = {}, usedBy = [], lock,
+    open = $bindable(false), change, name, version, installed, permissions, diff, labels = {}, usedBy = [], staying = [], lock,
     busy = false, error, onconfirm, oncancel, modal = true,
   }: Props = $props();
 
@@ -95,8 +97,14 @@
             <li><Icon name="plug" size="sm" /><span>{i.name || i.key}</span><span class="ref">{i.section}.{i.key}</span></li>
           {/each}
         </ul>
-      {:else}
+      {:else if !staying.length}
         <p>No configured instance uses {name}.</p>
+      {/if}
+      {#if staying.length}
+        <p>These formats and profiles stay, keep deciding and become yours to edit; reinstalling {name} offers to re-attach them:</p>
+        <ul class="instances" aria-label="Formats and profiles that stay">
+          {#each staying as s (s)}<li><Icon name="check" size="sm" /><span>{s}</span></li>{/each}
+        </ul>
       {/if}
       <p class="note"><Icon name="undo" size="sm" /><span>Install it again from the catalogue at any time; its settings schema is kept.</span></p>
     {:else if change === 'rollback'}
