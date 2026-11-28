@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # check=skip=FromPlatformFlagConstDisallowed
-# Reproducible build of corsarr: the release archives (target "archives") and
+# Reproducible build of lootarr: the release archives (target "archives") and
 # the multi-arch runtime image (default target). Every input is pinned: base
 # images by digest, Node and Go by version, dependencies by lockfile and go.sum.
 # The UI is built once and Go cross-compiles on the build machine, so no
@@ -57,7 +57,7 @@ ARG COMMIT=
 ARG TAG=
 ARG DIRTY=false
 ARG SOURCE_DATE_EPOCH=0
-RUN scripts/gobuild.sh "$TARGETOS" "$TARGETARCH" /corsarr
+RUN scripts/gobuild.sh "$TARGETOS" "$TARGETARCH" /lootarr
 
 # The six release archives, Linux packages (.deb, .rpm, .apk for amd64 and
 # arm64; release versions only), the plugin modules (<id>-<version>.wasm, one
@@ -122,7 +122,7 @@ FROM scratch
 ARG VERSION=dev
 ARG COMMIT=
 COPY --from=rootfs /rootfs/ /
-COPY --from=bin /corsarr /corsarr
+COPY --from=bin /lootarr /lootarr
 LABEL org.opencontainers.image.source="https://github.com/jrand0m/corsarr" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later" \
       org.opencontainers.image.version="${VERSION}" \
@@ -130,8 +130,8 @@ LABEL org.opencontainers.image.source="https://github.com/jrand0m/corsarr" \
 # Defaults: data.dir=/data, server.address=:8090; configure with
 # /etc/corsarr/corsarr.yml, --args or CORSARR_* environment variables.
 ENV GOMEMLIMIT=96MiB GOGC=50
-HEALTHCHECK --interval=30s --timeout=5s CMD ["/corsarr", "healthcheck"]
+HEALTHCHECK --interval=30s --timeout=5s CMD ["/lootarr", "healthcheck"]
 VOLUME ["/data"]
 EXPOSE 8090
 USER 65532:65532
-ENTRYPOINT ["/corsarr"]
+ENTRYPOINT ["/lootarr"]

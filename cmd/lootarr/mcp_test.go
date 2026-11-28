@@ -36,7 +36,7 @@ func checkStdioAnswers(t *testing.T, out string) {
 	}
 }
 
-// With the data dir free, `mcp stdio` runs corsarr in-process.
+// With the data dir free, `mcp stdio` runs lootarr in-process.
 func TestMCPStdioInProcess(t *testing.T) {
 	withStdin(t, stdioScript)
 	code, out, errs := cliRun(t, nil, "mcp", "stdio", "--data.dir="+t.TempDir(), "--mcp.enabled=true")

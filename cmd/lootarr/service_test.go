@@ -19,7 +19,7 @@ func TestServiceCommandOutsideWindows(t *testing.T) {
 			t.Fatalf("%s: %d %q", a, code, errs)
 		}
 	}
-	if code, _, errs := cliRun(t, nil, "service"); code != 2 || !strings.Contains(errs, "usage: corsarr service install|") {
+	if code, _, errs := cliRun(t, nil, "service"); code != 2 || !strings.Contains(errs, "usage: lootarr service install|") {
 		t.Fatalf("%d %q", code, errs)
 	}
 	if code, _, errs := cliRun(t, nil, "service", "install", "--account=LocalService"); code != 2 || strings.Contains(errs, "unknown command") {
@@ -29,7 +29,7 @@ func TestServiceCommandOutsideWindows(t *testing.T) {
 
 func TestPlanService(t *testing.T) {
 	pd := filepath.Join("C", "ProgramData")
-	root := filepath.Join(pd, "corsarr")
+	root := filepath.Join(pd, "lootarr")
 	got := planService(pd, "", nil)
 	want := servicePlan{
 		Args:    []string{"service", "run", "--data.dir=" + filepath.Join(root, "data")},
@@ -38,11 +38,11 @@ func TestPlanService(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("default plan %+v", got)
 	}
-	got = planService(pd, "NT AUTHORITY\\LocalService", []string{"--configFile=" + filepath.Join(root, "corsarr.yml"), "--data.dir=D:\\corsarr"})
-	if got.Account != "NT AUTHORITY\\LocalService" || len(got.Args) != 4 || got.Args[2] != "--configFile="+filepath.Join(root, "corsarr.yml") {
+	got = planService(pd, "NT AUTHORITY\\LocalService", []string{"--configFile=" + filepath.Join(root, "lootarr.yml"), "--data.dir=D:\\lootarr"})
+	if got.Account != "NT AUTHORITY\\LocalService" || len(got.Args) != 4 || got.Args[2] != "--configFile="+filepath.Join(root, "lootarr.yml") {
 		t.Fatalf("explicit args %+v", got)
 	}
-	if !reflect.DeepEqual(got.Dirs, []string{root, "D:\\corsarr"}) {
+	if !reflect.DeepEqual(got.Dirs, []string{root, "D:\\lootarr"}) {
 		t.Fatalf("dirs %v", got.Dirs)
 	}
 	if got := planService(pd, "", []string{"--data.dir=" + root}); len(got.Dirs) != 1 {
@@ -53,8 +53,8 @@ func TestPlanService(t *testing.T) {
 func TestUnderProfile(t *testing.T) {
 	home := filepath.Join("Users", "me")
 	for exe, want := range map[string]bool{
-		filepath.Join("users", "ME", "scoop", "corsarr.exe"): true,
-		filepath.Join("Program Files", "corsarr.exe"):        false,
+		filepath.Join("users", "ME", "scoop", "lootarr.exe"): true,
+		filepath.Join("Program Files", "lootarr.exe"):        false,
 	} {
 		if underProfile(exe, home) != want {
 			t.Fatalf("%s: want %v", exe, want)

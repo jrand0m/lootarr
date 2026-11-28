@@ -13,7 +13,7 @@ func init() { commandFlags["json"] = true }
 func (c cli) printVersion() int {
 	info := buildinfo.Get(version)
 	if !c.has("json") {
-		fmt.Fprintln(c.stdout, "corsarr", info.Version)
+		fmt.Fprintln(c.stdout, "lootarr", info.Version)
 		return 0
 	}
 	b, _ := json.MarshalIndent(info, "", "  ")

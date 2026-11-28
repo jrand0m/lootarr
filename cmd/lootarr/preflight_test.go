@@ -26,7 +26,7 @@ func TestServeRefusesUnwritableDataDir(t *testing.T) {
 	if code := c.serve(context.Background(), nil); code != 1 {
 		t.Fatalf("exit %d, want 1: %s", code, stderr.String())
 	}
-	want := fmt.Sprintf("corsarr: data dir %s is not writable by uid %d gid %d: chown it or mount a writable volume\n",
+	want := fmt.Sprintf("lootarr: data dir %s is not writable by uid %d gid %d: chown it or mount a writable volume\n",
 		dir, os.Geteuid(), os.Getegid())
 	if stderr.String() != want {
 		t.Fatalf("stderr %q\nwant   %q", stderr.String(), want)

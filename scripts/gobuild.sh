@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds one static corsarr binary with the release flags. POSIX sh so it runs
+# Builds one static lootarr binary with the release flags. POSIX sh so it runs
 # inside the Alpine builder as well as on a developer machine.
 #
 #   scripts/gobuild.sh <goos> <goarch> <out>
@@ -19,4 +19,4 @@ bi=github.com/jrand0m/lootarr/internal/buildinfo
 ldflags="-s -w -buildid= -X main.version=${VERSION:-dev} -X $bi.commit=${COMMIT:-} -X $bi.tag=${TAG:-}"
 ldflags="$ldflags -X $bi.epoch=${SOURCE_DATE_EPOCH:-} -X $bi.dirty=${DIRTY:-false}"
 CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch GOARM=$goarm \
-  go build -trimpath -buildvcs=false -ldflags "$ldflags" -o "$out" ./cmd/corsarr
+  go build -trimpath -buildvcs=false -ldflags "$ldflags" -o "$out" ./cmd/lootarr

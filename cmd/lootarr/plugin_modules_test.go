@@ -19,7 +19,7 @@ type fixture struct {
 	settings func(url string) map[string]any
 }
 
-// The official modules pass `corsarr plugin test` against a recorded fake of
+// The official modules pass `lootarr plugin test` against a recorded fake of
 // every server version they support.
 func TestOfficialModulesConformance(t *testing.T) {
 	modules := map[string][]fixture{"./plugins/transmission": nil, "./plugins/rtorrent": nil}

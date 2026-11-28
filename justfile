@@ -1,4 +1,4 @@
-# corsarr — all project interaction goes through just.
+# lootarr — all project interaction goes through just.
 # Convention: just <domain> <subdomain> <targets…> <options>
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
@@ -42,7 +42,7 @@ build target="all" platform="":
         plat="{{platform}}"; [ -z "$plat" ] && plat="$({{x}} go env GOOS)/$({{x}} go env GOARCH)"
         os="${plat%/*}"; arch="${plat#*/}"
         mkdir -p bin
-        out="bin/corsarr-${os}-${arch}"
+        out="bin/lootarr-${os}-${arch}"
         {{x}} scripts/gobuild.sh "$os" "$arch" "$out"
         ls -lh "$out" ;;
       plugins)
@@ -51,7 +51,7 @@ build target="all" platform="":
         just build ui; just build go {{platform}} ;;
       image)
         docker buildx build --platform "${platform:-linux/amd64,linux/arm64}" \
-          --build-arg VERSION --build-arg COMMIT --build-arg TAG --build-arg DIRTY --build-arg SOURCE_DATE_EPOCH -t corsarr:dev . ;;
+          --build-arg VERSION --build-arg COMMIT --build-arg TAG --build-arg DIRTY --build-arg SOURCE_DATE_EPOCH -t lootarr:dev . ;;
       release)
         PLATFORMS="${platform:-linux/amd64,linux/arm64}" scripts/release.sh build dist ;;
       *) echo "unknown target {{target}} (all|ui|go|storybook|image|release|plugins)"; exit 2 ;;
@@ -77,7 +77,7 @@ run target="dev":
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{target}}" in
-      dev)       mkdir -p data && {{x}} go run ./cmd/corsarr --data.dir=./data ;;
+      dev)       mkdir -p data && {{x}} go run ./cmd/lootarr --data.dir=./data ;;
       ui)        cd ui && {{x}} npm run dev ;;
       storybook) cd ui && {{x}} npm run storybook ;;
       *) echo "unknown target {{target}} (dev|ui|storybook)"; exit 2 ;;
@@ -99,8 +99,8 @@ test kind="fast" pkg="./...":
         engine="{{pkg}}"; [ "$engine" = "./..." ] && engine=docker
         set -a; eval "$(scripts/release.sh env)"; set +a
         "$engine" build --build-arg VERSION --build-arg COMMIT --build-arg TAG --build-arg DIRTY --build-arg SOURCE_DATE_EPOCH \
-          -t corsarr:container-test .
-        scripts/container-test.sh corsarr:container-test "$engine" ;;
+          -t lootarr:container-test .
+        scripts/container-test.sh lootarr:container-test "$engine" ;;
       *) echo "unknown kind {{kind}} (fast|full|go|ui|budget|container)"; exit 2 ;;
     esac
 
@@ -130,8 +130,8 @@ docs target="config" out=".":
     case "{{target}}" in
       config)
         mkdir -p "{{out}}/docs" "{{out}}/deploy"
-        {{x}} go run ./cmd/corsarr config defaults --format=markdown > "{{out}}/docs/configuration.md"
-        {{x}} go run ./cmd/corsarr config defaults --format=yaml > "{{out}}/deploy/corsarr.example.yml" ;;
+        {{x}} go run ./cmd/lootarr config defaults --format=markdown > "{{out}}/docs/configuration.md"
+        {{x}} go run ./cmd/lootarr config defaults --format=yaml > "{{out}}/deploy/corsarr.example.yml" ;;
       *) echo "unknown target {{target}} (config)"; exit 2 ;;
     esac
 

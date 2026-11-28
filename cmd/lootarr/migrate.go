@@ -21,11 +21,11 @@ import (
 	"github.com/jrand0m/lootarr/internal/store"
 )
 
-// migrateFlags are the flags of `corsarr migrate plan|run`.
+// migrateFlags are the flags of `lootarr migrate plan|run`.
 var migrateFlags = []string{"from", "url", "api-key-file", "api-key-env", "scope", "path-rewrite", "history-days", "activate",
 	"exclude", "json", "write-config"}
 
-const migrateUsage = `usage: corsarr migrate plan|run --from=sonarr|radarr|lidarr|prowlarr --url=http://host:port
+const migrateUsage = `usage: lootarr migrate plan|run --from=sonarr|radarr|lidarr|prowlarr --url=http://host:port
        (--api-key-file=PATH | --api-key-env=NAME) [--scope=library,downloads,…] [--path-rewrite=/from:/to]
        [--history-days=N] [--activate] [--exclude=id,…] [--json] [--write-config=PATH]`
 
@@ -44,7 +44,7 @@ func (c cli) migrate(ctx context.Context, mode string) int {
 	}
 	st, err := store.Open(ctx, cfg.Data.Dir)
 	if err != nil {
-		fmt.Fprintln(c.stderr, "cannot open the database (stop a running corsarr first):", err)
+		fmt.Fprintln(c.stderr, "cannot open the database (stop a running lootarr first):", err)
 		return 1
 	}
 	defer st.Close()

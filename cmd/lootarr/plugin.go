@@ -27,11 +27,11 @@ import (
 
 // Plugin module commands:
 //
-//	corsarr plugin list                              built-in plugins and installed modules
-//	corsarr plugin test <file.wasm> [--settings=f]   verify a module and run its kind's conformance suite
-//	corsarr plugin load <file.wasm> [--sha256=hex]   install a module into the plugins folder
-//	corsarr plugin unload <id>                       deactivate a module (files are kept)
-//	corsarr plugin rollback <id>                     make the previous version active again
+//	lootarr plugin list                              built-in plugins and installed modules
+//	lootarr plugin test <file.wasm> [--settings=f]   verify a module and run its kind's conformance suite
+//	lootarr plugin load <file.wasm> [--sha256=hex]   install a module into the plugins folder
+//	lootarr plugin unload <id>                       deactivate a module (files are kept)
+//	lootarr plugin rollback <id>                     make the previous version active again
 //
 // A running server picks up load, unload and rollback within seconds.
 
@@ -106,7 +106,7 @@ func (c cli) provision(b config.Bootstrap) {
 	changes, errs := admin.Provision(ctx, b.Plugins.Install)
 	c.mods.provisioned = changes
 	for _, err := range errs {
-		fmt.Fprintln(c.stderr, "corsarr: plugin module not installed:", err)
+		fmt.Fprintln(c.stderr, "lootarr: plugin module not installed:", err)
 	}
 }
 
@@ -206,20 +206,20 @@ func (c cli) plugin(ctx context.Context) int {
 			return h(c, ctx)
 		}
 	}
-	fmt.Fprintln(c.stderr, "usage: corsarr plugin list | test <file.wasm> [--settings=file.json] | load <file.wasm> [--sha256=hex] | unload <id> | rollback <id>")
+	fmt.Fprintln(c.stderr, "usage: lootarr plugin list | test <file.wasm> [--settings=file.json] | load <file.wasm> [--sha256=hex] | unload <id> | rollback <id>")
 	return 2
 }
 
 func (c cli) arg() (string, bool) {
 	if len(c.args) != 1 {
-		fmt.Fprintf(c.stderr, "corsarr plugin %s needs exactly one argument\n", c.cmd[1])
+		fmt.Fprintf(c.stderr, "lootarr plugin %s needs exactly one argument\n", c.cmd[1])
 		return "", false
 	}
 	return c.args[0], true
 }
 
 func (c cli) fail(err error) int {
-	fmt.Fprintln(c.stderr, "corsarr:", err)
+	fmt.Fprintln(c.stderr, "lootarr:", err)
 	return 1
 }
 
@@ -328,9 +328,9 @@ func (c cli) pluginRollback() int {
 // ── plugin test ──────────────────────────────────────────────────────────────
 
 // conformanceAdd is the payload the live downloader checks add (paused).
-var conformanceAdd = plugin.AddRequest{Payload: plugin.Payload{Kind: "magnet", Name: "corsarr-conformance",
-	URL: "magnet:?xt=urn:btih:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0&dn=corsarr-conformance"},
-	Category: "corsarr-conformance", Paused: true}
+var conformanceAdd = plugin.AddRequest{Payload: plugin.Payload{Kind: "magnet", Name: "lootarr-conformance",
+	URL: "magnet:?xt=urn:btih:c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0&dn=lootarr-conformance"},
+	Category: "lootarr-conformance", Paused: true}
 
 func (c cli) pluginTest(ctx context.Context) int {
 	path, ok := c.arg()

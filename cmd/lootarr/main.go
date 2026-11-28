@@ -1,15 +1,15 @@
-// Command corsarr is the single-binary media automation server.
+// Command lootarr is the single-binary media automation server.
 //
-//	corsarr [serve] [--allow-root]          run the server (default); root is refused without --allow-root
-//	corsarr healthcheck                     exit 0 when the running server is ready
-//	corsarr config validate [--plan]        validate the active config source
-//	corsarr config export [--format=yaml|env] [--full]
-//	corsarr config schema                   print the JSON Schema
-//	corsarr config defaults [--format=table|markdown|yaml|env]   every setting, its default and meaning
-//	corsarr migrate plan|run --from=… --url=… --api-key-file=…   import an existing installation
-//	corsarr admin reset-password [--username=…]   new admin password from stdin
-//	corsarr plugin list|test|load|unload|rollback   plugin modules (see docs/plugins.md)
-//	corsarr version
+//	lootarr [serve] [--allow-root]          run the server (default); root is refused without --allow-root
+//	lootarr healthcheck                     exit 0 when the running server is ready
+//	lootarr config validate [--plan]        validate the active config source
+//	lootarr config export [--format=yaml|env] [--full]
+//	lootarr config schema                   print the JSON Schema
+//	lootarr config defaults [--format=table|markdown|yaml|env]   every setting, its default and meaning
+//	lootarr migrate plan|run --from=… --url=… --api-key-file=…   import an existing installation
+//	lootarr admin reset-password [--username=…]   new admin password from stdin
+//	lootarr plugin list|test|load|unload|rollback   plugin modules (see docs/plugins.md)
+//	lootarr version
 //
 // Configuration args (`--server.address=:8090`, `--configFile=…`) may follow
 // any subcommand; exactly one configuration source is used per start.

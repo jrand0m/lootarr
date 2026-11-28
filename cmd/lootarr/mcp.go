@@ -17,7 +17,7 @@ import (
 )
 
 // mcpStdio serves MCP on stdin/stdout for a local agent. With the data dir
-// free it runs corsarr in this process; while a server holds the data dir it
+// free it runs lootarr in this process; while a server holds the data dir it
 // relays every message to that server's /mcp endpoint with the stored API
 // key, so nothing new listens on the network either way.
 func (c cli) mcpStdio(ctx context.Context) int {
@@ -34,7 +34,7 @@ func (c cli) mcpStdio(ctx context.Context) int {
 		return c.relayMCP(ctx, cfg)
 	}
 	if err != nil {
-		fmt.Fprintln(c.stderr, "corsarr:", err)
+		fmt.Fprintln(c.stderr, "lootarr:", err)
 		return 1
 	}
 	defer k.close()
@@ -43,7 +43,7 @@ func (c cli) mcpStdio(ctx context.Context) int {
 
 func (c cli) exit(err error) int {
 	if err != nil {
-		fmt.Fprintln(c.stderr, "corsarr mcp:", err)
+		fmt.Fprintln(c.stderr, "lootarr mcp:", err)
 		return 1
 	}
 	return 0
@@ -102,7 +102,7 @@ func (r *relay) send(ctx context.Context, msg []byte) error {
 	}
 	resp, err := r.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("cannot reach corsarr at %s: %w", r.url, err)
+		return fmt.Errorf("cannot reach lootarr at %s: %w", r.url, err)
 	}
 	defer resp.Body.Close()
 	if id := resp.Header.Get("Mcp-Session-Id"); id != "" {

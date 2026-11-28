@@ -58,14 +58,14 @@ func (c cli) serve(ctx context.Context, ready func(addr string)) int {
 	applyRuntimeDefaults(c.in.Environ)
 	log := newLogger(c, cfg.Log.Level)
 	if err := c.preflight(cfg, log); err != nil {
-		fmt.Fprintln(c.stderr, "corsarr:", err)
+		fmt.Fprintln(c.stderr, "lootarr:", err)
 		return 1
 	}
 	c.prepareModules(log)
 	defer c.closeModules()
 	k, err := startKernel(ctx, cfg, log, c.moduleStore())
 	if err != nil {
-		fmt.Fprintln(c.stderr, "corsarr:", err)
+		fmt.Fprintln(c.stderr, "lootarr:", err)
 		return 1
 	}
 	defer k.close()
@@ -76,7 +76,7 @@ func (c cli) serve(ctx context.Context, ready func(addr string)) int {
 		k.log.Error("cannot start HTTP server", "err", err)
 		return 1
 	}
-	k.log.Info("corsarr listening", "addr", ln.Addr().String(), "version", version,
+	k.log.Info("lootarr listening", "addr", ln.Addr().String(), "version", version,
 		"configSource", cfg.Source.Kind, "configFile", cfg.Source.Path, "dataDir", cfg.Data.Dir)
 	go config.WatchFile(ctx, cfg, c.in, plugin.Default, config.WatchInterval, k.onConfigChange)
 	if ready != nil {
@@ -278,7 +278,7 @@ func (k *kernel) onConfigChange(ch config.Change) {
 		k.health.OK(configRef)
 		k.log.Info("config file changed", "live", ch.Live, "bootstrap", ch.Bootstrap)
 		if len(ch.Bootstrap) > 0 {
-			k.log.Warn("bootstrap keys changed; restart corsarr to apply them", "sections", ch.Bootstrap)
+			k.log.Warn("bootstrap keys changed; restart lootarr to apply them", "sections", ch.Bootstrap)
 		}
 	}
 }

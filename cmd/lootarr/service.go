@@ -13,23 +13,23 @@ import (
 
 // Windows service mode:
 //
-//	corsarr service install [--account=…] [config args]   register corsarr with the Service Control Manager
-//	corsarr service uninstall                              stop and remove the service (data is kept)
-//	corsarr service start|stop|status                      control the installed service
-//	corsarr service run                                    what the Service Control Manager starts
+//	lootarr service install [--account=…] [config args]   register lootarr with the Service Control Manager
+//	lootarr service uninstall                              stop and remove the service (data is kept)
+//	lootarr service start|stop|status                      control the installed service
+//	lootarr service run                                    what the Service Control Manager starts
 //
 // On other systems every action prints that the mode is Windows-only; systemd
 // and launchd units cover them.
 
 const (
-	serviceName        = "corsarr"
-	serviceDisplayName = "corsarr"
-	serviceDescription = "corsarr media automation server"
+	serviceName        = "lootarr"
+	serviceDisplayName = "lootarr"
+	serviceDescription = "lootarr media automation server"
 	// defaultServiceAccount is the per-service virtual account: no password, no
 	// interactive logon, rights only where they are granted.
-	defaultServiceAccount = `NT SERVICE\corsarr`
-	serviceLogFile        = "corsarr.log"
-	serviceLogMax         = 10 << 20 // rotate to corsarr.log.1 above this size at start
+	defaultServiceAccount = `NT SERVICE\lootarr`
+	serviceLogFile        = "lootarr.log"
+	serviceLogMax         = 10 << 20 // rotate to lootarr.log.1 above this size at start
 )
 
 var serviceActions = []string{"install", "uninstall", "start", "stop", "status", "run"}
@@ -42,7 +42,7 @@ func init() {
 }
 
 func serviceUsage(w io.Writer) int {
-	fmt.Fprintf(w, "usage: corsarr service %s\n", strings.Join(serviceActions[:5], "|"))
+	fmt.Fprintf(w, "usage: lootarr service %s\n", strings.Join(serviceActions[:5], "|"))
 	return 2
 }
 
@@ -55,8 +55,8 @@ type servicePlan struct {
 
 // planService builds the registration from the install invocation: config args
 // given at install are kept verbatim for every start; without any, the data dir
-// is <programData>\corsarr\data. The service account may always modify
-// <programData>\corsarr and an explicit data dir.
+// is <programData>\lootarr\data. The service account may always modify
+// <programData>\lootarr and an explicit data dir.
 func planService(programData, account string, cfgArgs []string) servicePlan {
 	root := filepath.Join(programData, serviceName)
 	p := servicePlan{Account: account, Dirs: []string{root}}
@@ -130,8 +130,8 @@ func (w *lineWriter) Flush() {
 	w.buf.Reset()
 }
 
-// openServiceLog opens <dir>\corsarr.log for appending, first moving a log
-// above serviceLogMax to corsarr.log.1.
+// openServiceLog opens <dir>\lootarr.log for appending, first moving a log
+// above serviceLogMax to lootarr.log.1.
 func openServiceLog(dir string) (*os.File, error) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return nil, err

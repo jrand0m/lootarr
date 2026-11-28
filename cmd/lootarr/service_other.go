@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-// service is Windows-only; systemd and launchd units run corsarr elsewhere.
+// service is Windows-only; systemd and launchd units run lootarr elsewhere.
 func (c cli) service(_ context.Context, action string) int {
 	if action == "" {
 		return serviceUsage(c.stderr)

@@ -35,7 +35,7 @@ func cliRun(t *testing.T, environ []string, args ...string) (int, string, string
 }
 
 func TestVersionAndUnknown(t *testing.T) {
-	if code, out, _ := cliRun(t, nil, "version"); code != 0 || out != "corsarr dev\n" {
+	if code, out, _ := cliRun(t, nil, "version"); code != 0 || out != "lootarr dev\n" {
 		t.Fatalf("%d %q", code, out)
 	}
 	if code, _, errs := cliRun(t, nil, "frobnicate"); code != 2 || !strings.Contains(errs, "unknown command") {
@@ -151,7 +151,7 @@ func TestServeHealthcheckAndGracefulShutdown(t *testing.T) {
 	case <-time.After(ShutdownGrace + time.Second):
 		t.Fatal("shutdown took too long")
 	}
-	if !strings.Contains(stderr.String(), `"msg":"corsarr listening"`) || !strings.Contains(stderr.String(), `"configSource":"args"`) {
+	if !strings.Contains(stderr.String(), `"msg":"lootarr listening"`) || !strings.Contains(stderr.String(), `"configSource":"args"`) {
 		t.Fatalf("log: %s", stderr.String())
 	}
 	if st, err := os.Stat(filepath.Join(dir, "corsarr.db-wal")); err == nil && st.Size() > 0 {
@@ -231,7 +231,7 @@ func TestOnConfigChange(t *testing.T) {
 		t.Fatalf("err: %+v", h)
 	}
 	k.onConfigChange(config.Change{Config: cfg, Bootstrap: []string{"log"}, Live: []string{"indexers"}})
-	if h, _ := k.health.Get(configRef); h.Status != domain.HealthOK || !strings.Contains(logs.String(), "restart corsarr") {
+	if h, _ := k.health.Get(configRef); h.Status != domain.HealthOK || !strings.Contains(logs.String(), "restart lootarr") {
 		t.Fatalf("ok: %+v %s", h, logs.String())
 	}
 	if len(k.jobs.List()) != 16 { // 2 kernel housekeeping + 8 movie pipeline + 2 TV + 2 music jobs + artwork cache + plugin auto-update

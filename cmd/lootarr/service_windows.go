@@ -37,7 +37,7 @@ func (c cli) service(ctx context.Context, action string) int {
 		return serviceUsage(c.stderr)
 	}
 	if err != nil {
-		fmt.Fprintln(c.stderr, "corsarr service "+action+":", explainServiceErr(err))
+		fmt.Fprintln(c.stderr, "lootarr service "+action+":", explainServiceErr(err))
 		return 1
 	}
 	return 0
@@ -48,9 +48,9 @@ func explainServiceErr(err error) error {
 	case errors.Is(err, windows.ERROR_ACCESS_DENIED):
 		return fmt.Errorf("%w (run it from an elevated, administrator shell)", err)
 	case errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST):
-		return errors.New("the corsarr service is not installed (corsarr service install)")
+		return errors.New("the lootarr service is not installed (lootarr service install)")
 	case errors.Is(err, windows.ERROR_SERVICE_EXISTS):
-		return errors.New("the corsarr service is already installed (corsarr service uninstall first)")
+		return errors.New("the lootarr service is already installed (lootarr service uninstall first)")
 	}
 	return err
 }
@@ -67,7 +67,7 @@ func (c cli) serviceInstall() error {
 	plan := planService(programData, c.flags["account"], c.cfgArgs)
 	if underProfile(exe, os.Getenv("USERPROFILE")) {
 		fmt.Fprintf(c.stderr, "warning: %s is inside your user profile, which %s usually cannot read; "+
-			"install corsarr machine-wide (scoop install -g, winget install --scope machine)\n", exe, plan.Account)
+			"install lootarr machine-wide (scoop install -g, winget install --scope machine)\n", exe, plan.Account)
 	}
 	m, err := mgr.Connect()
 	if err != nil {
@@ -99,7 +99,7 @@ func (c cli) serviceInstall() error {
 			return rollback(s, fmt.Errorf("granting %s access to %s: %w", plan.Account, d, err))
 		}
 	}
-	fmt.Fprintf(c.stdout, "installed service %s: %s %v as %s\nstart it with: corsarr service start\n",
+	fmt.Fprintf(c.stdout, "installed service %s: %s %v as %s\nstart it with: lootarr service start\n",
 		serviceName, exe, plan.Args, plan.Account)
 	return nil
 }
@@ -149,7 +149,7 @@ func (c cli) serviceUninstall() error {
 			return err
 		}
 		_ = eventlog.Remove(serviceName)
-		fmt.Fprintln(c.stdout, "removed service corsarr; its data directory is kept")
+		fmt.Fprintln(c.stdout, "removed service lootarr; its data directory is kept")
 		return nil
 	})
 }
@@ -175,7 +175,7 @@ func startService(s *mgr.Service, out io.Writer) error {
 	if err := waitState(s, svc.Running); err != nil {
 		return err
 	}
-	fmt.Fprintln(out, "corsarr service running; open http://localhost:8090")
+	fmt.Fprintln(out, "lootarr service running; open http://localhost:8090")
 	return nil
 }
 
@@ -186,7 +186,7 @@ func stopService(s *mgr.Service, out io.Writer) error {
 	if err := waitState(s, svc.Stopped); err != nil {
 		return err
 	}
-	fmt.Fprintln(out, "corsarr service stopped")
+	fmt.Fprintln(out, "lootarr service stopped")
 	return nil
 }
 
@@ -201,7 +201,7 @@ func waitState(s *mgr.Service, want svc.State) error {
 			return nil
 		}
 		if st.State == svc.Stopped && want == svc.Running {
-			return fmt.Errorf("the service stopped during start (exit code %d); see the corsarr event log entries", st.ServiceSpecificExitCode)
+			return fmt.Errorf("the service stopped during start (exit code %d); see the lootarr event log entries", st.ServiceSpecificExitCode)
 		}
 		if time.Now().After(deadline) {
 			return fmt.Errorf("still %s after %s", stateName(st.State), serviceWait)
@@ -234,7 +234,7 @@ func (c cli) serviceStatus() int {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintln(c.stdout, "corsarr service:", stateName(st.State))
+		fmt.Fprintln(c.stdout, "lootarr service:", stateName(st.State))
 		if st.State == svc.Running {
 			code = 0
 		}
@@ -242,20 +242,20 @@ func (c cli) serviceStatus() int {
 	})
 	switch {
 	case errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST):
-		fmt.Fprintln(c.stdout, "corsarr service: not installed")
+		fmt.Fprintln(c.stdout, "lootarr service: not installed")
 		return 4
 	case err != nil:
-		fmt.Fprintln(c.stderr, "corsarr service status:", explainServiceErr(err))
+		fmt.Fprintln(c.stderr, "lootarr service status:", explainServiceErr(err))
 		return 1
 	}
 	return code
 }
 
 // serviceRun is what the Service Control Manager starts: serve, logging to the
-// event log and to corsarr.log in the data dir.
+// event log and to lootarr.log in the data dir.
 func (c cli) serviceRun(ctx context.Context) int {
 	if ok, err := svc.IsWindowsService(); err != nil || !ok {
-		fmt.Fprintln(c.stderr, "corsarr service run is started by the Service Control Manager; run corsarr serve in a console")
+		fmt.Fprintln(c.stderr, "lootarr service run is started by the Service Control Manager; run lootarr serve in a console")
 		return 2
 	}
 	elog, err := eventlog.Open(serviceName)

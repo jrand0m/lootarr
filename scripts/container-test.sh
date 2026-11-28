@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the image the way restricted platforms do and checks that corsarr
+# Runs the image the way restricted platforms do and checks that lootarr
 # starts, answers its health probe, completes first-run setup and sees its
 # library folder as writable. Nothing in the image is chowned or chmodded:
 # volumes are prepared from outside, as a deployer would.
@@ -16,7 +16,7 @@ cases=("$@")
 [ ${#cases[@]} -gt 0 ] || cases=(default anyuid readonly refuse)
 
 helper="docker.io/library/busybox:1.36.1"   # only used to prepare volumes, never part of the image
-tag="corsarr-ct-$$"
+tag="lootarr-ct-$$"
 fail=0
 
 r() { for i in 1 2 3 4 5; do "$@" && return 0; echo "retry $i…" >&2; sleep $((i * 5)); done; return 1; }
@@ -70,7 +70,7 @@ check() {
   local name="$1" url jar
   url="http://127.0.0.1:$(port "$name")"
   wait_healthy "$name" "$url"
-  "$engine" exec "$name" /corsarr healthcheck
+  "$engine" exec "$name" /lootarr healthcheck
   expect '"required":true' curl -fsS "$url/api/v1/firstrun"
   jar="$(mktemp)"
   expect '"authenticated":true' curl -fsS -c "$jar" -H 'Content-Type: application/json' \

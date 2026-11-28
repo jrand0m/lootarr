@@ -62,7 +62,7 @@ func readPasswordLine(r io.Reader) (string, error) {
 	}
 	line = strings.TrimRight(line, "\r\n")
 	if line == "" {
-		return "", errors.New(`no password on stdin: pipe it in, e.g. printf '%s\n' "$NEW_PASSWORD" | corsarr admin reset-password`)
+		return "", errors.New(`no password on stdin: pipe it in, e.g. printf '%s\n' "$NEW_PASSWORD" | lootarr admin reset-password`)
 	}
 	return line, nil
 }
