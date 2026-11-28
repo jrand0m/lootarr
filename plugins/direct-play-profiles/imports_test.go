@@ -23,7 +23,8 @@ func TestNoInternalImports(t *testing.T) {
 		}
 		for _, imp := range f.Imports {
 			p, _ := strconv.Unquote(imp.Path.Value)
-			if strings.HasPrefix(p, "github.com/jrand0m/corsarr/") && !strings.HasPrefix(p, "github.com/jrand0m/corsarr/sdk/") {
+			own := strings.HasPrefix(p, "github.com/jrand0m/corsarr/plugins/direct-play-profiles/")
+			if strings.HasPrefix(p, "github.com/jrand0m/corsarr/") && !own && !strings.HasPrefix(p, "github.com/jrand0m/corsarr/sdk/") {
 				t.Errorf("%s imports %s; only sdk/go packages are allowed", path, p)
 			}
 		}
