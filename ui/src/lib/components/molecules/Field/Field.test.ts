@@ -27,10 +27,10 @@ describe('Field (via TextField)', () => {
 
   it('names the source of a managed value in the lock and the note', () => {
     const { container } = render(TextField, {
-      label: 'Mode', managed: { key: 'mediaKinds.tv.mode', kind: 'env', name: 'CORSARR_MEDIAKINDS_TV_MODE' },
+      label: 'Mode', managed: { key: 'mediaKinds.tv.mode', kind: 'env', name: 'LOOTARR_MEDIAKINDS_TV_MODE' },
     });
-    expect(container.querySelector('.mv')!.getAttribute('title')).toBe('Managed by mediaKinds.tv.mode via environment variable CORSARR_MEDIAKINDS_TV_MODE');
-    expect(container.querySelector('[id$="-lock"]')!.textContent).toContain('via environment variable CORSARR_MEDIAKINDS_TV_MODE.');
+    expect(container.querySelector('.mv')!.getAttribute('title')).toBe('Managed by mediaKinds.tv.mode via environment variable LOOTARR_MEDIAKINDS_TV_MODE');
+    expect(container.querySelector('[id$="-lock"]')!.textContent).toContain('via environment variable LOOTARR_MEDIAKINDS_TV_MODE.');
     expect(container.querySelector('[id$="-lock"]')!.classList.contains('visually-hidden')).toBe(true);
   });
 

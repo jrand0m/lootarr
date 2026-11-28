@@ -49,7 +49,7 @@ describe('App', () => {
       firstrun: { required: false }, 'auth/me': { authenticated: true, method: 'session' },
       'system/status': { version: 'dev', enabledKinds: ['movie'], configSource: { kind: 'args' } },
       qualityprofiles: { items: [] }, 'health/integrations': { items: [] }, queue: { items: null }, movies: { items: [] },
-      history: { items: [] }, 'wanted/missing': { items: [] }, 'config/export': 'CORSARR_MEDIAKINDS_MOVIE_MODE=active\n',
+      history: { items: [] }, 'wanted/missing': { items: [] }, 'config/export': 'LOOTARR_MEDIAKINDS_MOVIE_MODE=active\n',
     }));
     const { findByRole, getByRole } = render(App);
     await waitFor(() => expect(getByRole('navigation', { name: 'Main' })).toBeTruthy());

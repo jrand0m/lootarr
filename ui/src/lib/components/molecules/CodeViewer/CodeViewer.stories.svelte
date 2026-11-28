@@ -19,9 +19,9 @@ rules:
     grace: 90m
 `;
   const env = `# Required variables
-CORSARR_INDEXERS_NZBGEEK_API_KEY=
-export CORSARR_DOWNLOADERS_QBIT_URL=http://10.0.0.20:8080
-CORSARR_RULES_STALLED_MODE=dry-run`;
+LOOTARR_INDEXERS_NZBGEEK_API_KEY=
+export LOOTARR_DOWNLOADERS_QBIT_URL=http://10.0.0.20:8080
+LOOTARR_RULES_STALLED_MODE=dry-run`;
   const json = `{
   "event": "import.completed",
   "item": { "kind": "tv", "title": "The Long Haul", "episode": "S02E03" },

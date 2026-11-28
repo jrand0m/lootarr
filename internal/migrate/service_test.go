@@ -306,7 +306,7 @@ func TestReportNeverCarriesSecrets(t *testing.T) {
 			t.Fatal("API key in a report")
 		}
 	}
-	if !strings.Contains(rep.Config, "${env:CORSARR_SECRET_DOWNLOADCLIENTS_QBITTORRENT_PASSWORD}") || strings.Contains(rep.Config, "****") {
+	if !strings.Contains(rep.Config, "${env:LOOTARR_SECRET_DOWNLOADCLIENTS_QBITTORRENT_PASSWORD}") || strings.Contains(rep.Config, "****") {
 		t.Fatalf("config snippet:\n%s", rep.Config)
 	}
 }

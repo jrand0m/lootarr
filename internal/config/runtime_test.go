@@ -39,8 +39,8 @@ func TestEgressAllow(t *testing.T) {
 	if len(c.Server.EgressAllow) != 0 {
 		t.Fatalf("default allow list %v, want empty", c.Server.EgressAllow)
 	}
-	env := []string{"CORSARR_SERVER_EGRESSALLOW_0=api.example.org", "CORSARR_SERVER_EGRESSALLOW_1=*.example.net",
-		"CORSARR_SERVER_EGRESSALLOW_2=10.0.0.0/8"}
+	env := []string{"LOOTARR_SERVER_EGRESSALLOW_0=api.example.org", "LOOTARR_SERVER_EGRESSALLOW_1=*.example.net",
+		"LOOTARR_SERVER_EGRESSALLOW_2=10.0.0.0/8"}
 	c, err = Load(inputs(nil, env, nil), reg)
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +49,7 @@ func TestEgressAllow(t *testing.T) {
 		t.Fatalf("allow list %v, want %v", c.Server.EgressAllow, want)
 	}
 	for _, bad := range []string{"http://x.org", "a/b", "*"} {
-		if _, err := Load(inputs(nil, []string{"CORSARR_SERVER_EGRESSALLOW_0=" + bad}, nil), reg); err == nil {
+		if _, err := Load(inputs(nil, []string{"LOOTARR_SERVER_EGRESSALLOW_0=" + bad}, nil), reg); err == nil {
 			t.Errorf("egress host %q accepted", bad)
 		}
 	}

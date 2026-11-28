@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/store"
 )
@@ -310,9 +311,9 @@ func (b *builder) managerRef(s Snapshot) (secret string, existing bool) {
 	if r, ok := b.mgrRefs[host]; ok {
 		return r, false
 	}
-	name := "CORSARR_SECRET_PROWLARR_APIKEY"
+	name := config.SecretEnv("prowlarr", "apikey")
 	if len(b.mgrRefs) > 0 {
-		name = "CORSARR_SECRET_PROWLARR_" + strings.ToUpper(b.cfg.key(host)) + "_APIKEY"
+		name = config.SecretEnv("prowlarr", b.cfg.key(host), "apikey")
 	}
 	b.cfg.useEnv(name)
 	b.mgrRefs[host] = ref(name)

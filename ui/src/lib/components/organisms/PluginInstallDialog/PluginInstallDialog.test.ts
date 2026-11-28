@@ -40,10 +40,10 @@ describe('PluginInstallDialog', () => {
   });
 
   it('keeps the change button off when the config locks module changes', () => {
-    const { getByRole, container } = render(PluginInstallDialog, { open: true, modal: false, change: 'install', name: 'Dock', version: '1', lock: { key: 'plugins.uiInstall', kind: 'env', name: 'CORSARR_PLUGINS_UIINSTALL' } });
+    const { getByRole, container } = render(PluginInstallDialog, { open: true, modal: false, change: 'install', name: 'Dock', version: '1', lock: { key: 'plugins.uiInstall', kind: 'env', name: 'LOOTARR_PLUGINS_UIINSTALL' } });
     expect((getByRole('button', { name: 'Install' }) as HTMLButtonElement).disabled).toBe(true);
     expect(container.textContent).toContain('Module changes are off');
-    expect(container.querySelector('[title]')!.getAttribute('title')).toContain('CORSARR_PLUGINS_UIINSTALL');
+    expect(container.querySelector('[title]')!.getAttribute('title')).toContain('LOOTARR_PLUGINS_UIINSTALL');
   });
 
   it('shows busy and the server refusal', () => {

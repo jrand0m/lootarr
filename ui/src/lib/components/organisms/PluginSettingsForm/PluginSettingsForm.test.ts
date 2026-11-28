@@ -16,7 +16,7 @@ describe('PluginSettingsForm', () => {
   });
 
   it('shows a configured instance read-only with the lock and config values', () => {
-    const meta = instanceMeta(harbourSchema.fields, 'downloadClients', 'upstairs', { apikey: 'CORSARR_SECRET_DOWNLOADCLIENTS_UPSTAIRS_APIKEY' });
+    const meta = instanceMeta(harbourSchema.fields, 'downloadClients', 'upstairs', { apikey: 'LOOTARR_SECRET_DOWNLOADCLIENTS_UPSTAIRS_APIKEY' });
     const { getByLabelText, container, queryByRole } = render(PluginSettingsForm, {
       schema: harbourSchema, values: { url: 'http://box:8080', slots: '6' }, meta, label: 'Upstairs', readonly: true,
     });

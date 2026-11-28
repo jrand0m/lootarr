@@ -52,11 +52,11 @@ func TestConfigSchema(t *testing.T) {
 
 func TestConfigDefaultsFormats(t *testing.T) {
 	for format, want := range map[string]string{
-		"":                  "CORSARR_SERVER_ADDRESS",
+		"":                  "LOOTARR_SERVER_ADDRESS",
 		"--format=table":    "KEY",
 		"--format=markdown": "# Configuration reference",
 		"--format=yaml":     "address: :8090",
-		"--format=env":      "CORSARR_LOG_LEVEL=info\n",
+		"--format=env":      "LOOTARR_LOG_LEVEL=info\n",
 	} {
 		args := []string{"config", "defaults"}
 		if format != "" {
@@ -72,13 +72,13 @@ func TestConfigDefaultsFormats(t *testing.T) {
 }
 
 func TestConfigExportFormats(t *testing.T) {
-	env := []string{"CORSARR_LOG_LEVEL=debug", "CORSARR_INDEXERS_A_TYPE=fakeidx", "CORSARR_INDEXERS_A_APIKEY=s3cret"}
+	env := []string{"LOOTARR_LOG_LEVEL=debug", "LOOTARR_INDEXERS_A_TYPE=fakeidx", "LOOTARR_INDEXERS_A_APIKEY=s3cret"}
 	code, out, _ := cliRun(t, env, "config", "export")
-	if code != 0 || !strings.Contains(out, "level: debug") || !strings.Contains(out, "${env:CORSARR_SECRET_INDEXERS_A_APIKEY}") || strings.Contains(out, "s3cret") {
+	if code != 0 || !strings.Contains(out, "level: debug") || !strings.Contains(out, "${env:LOOTARR_SECRET_INDEXERS_A_APIKEY}") || strings.Contains(out, "s3cret") {
 		t.Fatalf("yaml: %d %s", code, out)
 	}
 	_, out, _ = cliRun(t, env, "config", "export", "--format=env")
-	if !strings.Contains(out, "CORSARR_LOG_LEVEL=debug\n") || !strings.Contains(out, "CORSARR_INDEXERS_A_APIKEY=\n") {
+	if !strings.Contains(out, "LOOTARR_LOG_LEVEL=debug\n") || !strings.Contains(out, "LOOTARR_INDEXERS_A_APIKEY=\n") {
 		t.Fatalf("env: %s", out)
 	}
 	_, out, _ = cliRun(t, env, "config", "export", "--full")
@@ -88,7 +88,7 @@ func TestConfigExportFormats(t *testing.T) {
 	if code, _, _ := cliRun(t, env, "config", "export", "--format=xml"); code != 2 {
 		t.Fatal("bad format accepted")
 	}
-	if code, _, _ := cliRun(t, []string{"CORSARR_LOG_LEVEL=loud"}, "config", "export"); code != 1 {
+	if code, _, _ := cliRun(t, []string{"LOOTARR_LOG_LEVEL=loud"}, "config", "export"); code != 1 {
 		t.Fatal("invalid config exported")
 	}
 }
@@ -97,8 +97,8 @@ func TestConfigValidate(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "c.yml")
 	_ = os.WriteFile(file, []byte("indexers:\n  a:\n    type: fakeidx\nrootFolders:\n  - path: /m\n    kind: movie\n"), 0o600)
-	code, out, _ := cliRun(t, []string{"CORSARR_LOG_LEVEL=debug"}, "config", "validate", "--plan", "--configFile="+file)
-	for _, want := range []string{"configuration valid (source: file " + file, "warning: config file in use; ignored keys from other sources: CORSARR_LOG_LEVEL", "indexers.a (fakeidx)", "rootFolders.0 /m (movie)"} {
+	code, out, _ := cliRun(t, []string{"LOOTARR_LOG_LEVEL=debug"}, "config", "validate", "--plan", "--configFile="+file)
+	for _, want := range []string{"configuration valid (source: file " + file, "warning: config file in use; ignored keys from other sources: LOOTARR_LOG_LEVEL", "indexers.a (fakeidx)", "rootFolders.0 /m (movie)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}

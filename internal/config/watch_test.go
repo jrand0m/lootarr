@@ -163,8 +163,8 @@ func TestDiffDetectsSecretValueChanges(t *testing.T) {
 	a := mustLoad(t, inputs(nil, sameEnv, nil))
 	env := append([]string{}, sameEnv...)
 	for i, kv := range env {
-		if strings.HasPrefix(kv, "CORSARR_INDEXERS_KNABEN_APIKEY=") {
-			env[i] = "CORSARR_INDEXERS_KNABEN_APIKEY=rotated"
+		if strings.HasPrefix(kv, "LOOTARR_INDEXERS_KNABEN_APIKEY=") {
+			env[i] = "LOOTARR_INDEXERS_KNABEN_APIKEY=rotated"
 		}
 	}
 	b := mustLoad(t, inputs(nil, env, nil))

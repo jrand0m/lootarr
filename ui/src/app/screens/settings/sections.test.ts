@@ -14,7 +14,7 @@ describe('config source wording', () => {
     expect(changeHow('file', '/config/corsarr.yml')).toBe('Edit /config/corsarr.yml; corsarr picks up the change on its own.');
     expect(changeHow('file')).toBe('Edit the config file; corsarr picks up the change on its own.');
     expect(changeHow('args')).toBe('Change the --section.key=value arguments corsarr starts with, then restart it.');
-    expect(changeHow('env')).toBe('Change the CORSARR_* environment variables, then restart corsarr.');
+    expect(changeHow('env')).toBe('Change the LOOTARR_* environment variables, then restart corsarr.');
     expect(changeHow(undefined)).toBe('Write a config file (download the export below as a start), point --configFile at it, then restart corsarr.');
   });
 

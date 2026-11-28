@@ -14,7 +14,7 @@ export function changeHow(kind: string | undefined, path?: string): string {
   switch (kind) {
     case 'file': return `Edit ${path ?? 'the config file'}; corsarr picks up the change on its own.`;
     case 'args': return 'Change the --section.key=value arguments corsarr starts with, then restart it.';
-    case 'env': return 'Change the CORSARR_* environment variables, then restart corsarr.';
+    case 'env': return 'Change the LOOTARR_* environment variables, then restart corsarr.';
     default: return 'Write a config file (download the export below as a start), point --configFile at it, then restart corsarr.';
   }
 }

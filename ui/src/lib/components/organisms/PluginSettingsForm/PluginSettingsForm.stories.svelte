@@ -7,7 +7,7 @@
   import { instanceMeta } from '../../../forms/plugin-schema';
 
   const saved = { url: 'http://10.0.0.20:8080', username: 'media', slots: '6', timeout: '1m', trackers: ['udp://tracker.example:1337'], paths: { '/downloads': '/data/downloads' } };
-  const locks = instanceMeta(harbourSchema.fields, 'downloadClients', 'upstairs', { apikey: 'CORSARR_SECRET_DOWNLOADCLIENTS_UPSTAIRS_APIKEY' });
+  const locks = instanceMeta(harbourSchema.fields, 'downloadClients', 'upstairs', { apikey: 'LOOTARR_SECRET_DOWNLOADCLIENTS_UPSTAIRS_APIKEY' });
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   async function onaction(id: string): Promise<ActionReply> {
     await wait(700);

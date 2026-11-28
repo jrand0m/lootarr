@@ -348,14 +348,14 @@ func TestRoutedIndexersShareOneManagerSecret(t *testing.T) {
 	snap := managerSnap("http://manager:9696", 1, 2, 3)
 	snap.Indexers = append(snap.Indexers, direct)
 	rep := BuildPlan([]Snapshot{snap}, State{}, Options{})
-	if got := strings.Join(rep.Env, ","); got != "CORSARR_SECRET_INDEXERS_OWNFEED_APIKEY,CORSARR_SECRET_PROWLARR_APIKEY" {
+	if got := strings.Join(rep.Env, ","); got != "LOOTARR_SECRET_INDEXERS_OWNFEED_APIKEY,LOOTARR_SECRET_PROWLARR_APIKEY" {
 		t.Fatalf("env %s\n%s", got, rep.Config)
 	}
-	if n := strings.Count(rep.Config, "${env:CORSARR_SECRET_PROWLARR_APIKEY}"); n != 3 {
+	if n := strings.Count(rep.Config, "${env:LOOTARR_SECRET_PROWLARR_APIKEY}"); n != 3 {
 		t.Fatalf("%d routed indexers use the shared key\n%s", n, rep.Config)
 	}
 	for _, id := range []string{"prowlarr:indexer:1", "prowlarr:indexer:2", "prowlarr:indexer:3"} {
-		if e := entry(t, rep, id); e.Outcome != OutApproximate || !strings.Contains(e.Reason, "set CORSARR_SECRET_PROWLARR_APIKEY") {
+		if e := entry(t, rep, id); e.Outcome != OutApproximate || !strings.Contains(e.Reason, "set LOOTARR_SECRET_PROWLARR_APIKEY") {
 			t.Errorf("%s: %+v", id, e)
 		}
 	}
@@ -377,7 +377,7 @@ func TestRoutedIndexersReuseTheConfigsManagerReference(t *testing.T) {
 
 func TestEachManagerGetsItsOwnSecret(t *testing.T) {
 	rep := BuildPlan([]Snapshot{managerSnap("http://one:9696", 1), managerSnap("http://two:9696", 1)}, State{}, Options{})
-	if got := strings.Join(rep.Env, ","); got != "CORSARR_SECRET_PROWLARR_APIKEY,CORSARR_SECRET_PROWLARR_TWO_APIKEY" {
+	if got := strings.Join(rep.Env, ","); got != "LOOTARR_SECRET_PROWLARR_APIKEY,LOOTARR_SECRET_PROWLARR_TWO_APIKEY" {
 		t.Fatalf("env %s", got)
 	}
 }

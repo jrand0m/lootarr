@@ -144,7 +144,7 @@ describe('configSnippet', () => {
       '    type: harbourdl',
       '    name: "Box: upstairs"',
       '    url: http://box:8080',
-      '    apiKey: ${env:CORSARR_SECRET_DOWNLOADCLIENTS_BOX_APIKEY}',
+      '    apiKey: ${env:LOOTARR_SECRET_DOWNLOADCLIENTS_BOX_APIKEY}',
       '    paused: true',
       '    timeout: 1m',
       '    tags:',
@@ -304,8 +304,8 @@ describe('configSnippet edge cases', () => {
     ], values: { cookie: '', token: 'typed' } });
     expect(yaml).toBe([
       'indexers:', '  one:', '    type: torznab',
-      '    apiKey: ${env:CORSARR_SECRET_INDEXERS_ONE_APIKEY}',
-      '    token: ${env:CORSARR_SECRET_INDEXERS_ONE_TOKEN}', '',
+      '    apiKey: ${env:LOOTARR_SECRET_INDEXERS_ONE_APIKEY}',
+      '    token: ${env:LOOTARR_SECRET_INDEXERS_ONE_TOKEN}', '',
     ].join('\n'));
   });
 

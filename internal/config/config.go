@@ -21,7 +21,7 @@ const maxFileSize = 5 << 20
 type Source struct {
 	Kind    SourceKind `json:"kind"`
 	Path    string     `json:"path,omitempty"`
-	Ignored []string   `json:"ignored,omitempty"` // CORSARR_* / --args ignored because a file won
+	Ignored []string   `json:"ignored,omitempty"` // LOOTARR_* / --args ignored because a file won
 }
 
 // Inputs is everything source selection may look at; cmd fills it from the
@@ -202,7 +202,7 @@ func readSource(src Source, in Inputs) (*raw, error) {
 }
 
 // Select picks the one config source in this order: explicit file → default file locations →
-// named args → CORSARR_* env → defaults.
+// named args → LOOTARR_* env → defaults.
 func Select(in Inputs) (Source, error) {
 	if p := explicitFile(in); p != "" {
 		if !in.Exists(p) {
@@ -255,7 +255,7 @@ func defaultFiles(in Inputs) []string {
 	return append(out, "corsarr.yml", "corsarr.yaml")
 }
 
-// ignoredKeys names CORSARR_* env keys and --args a file source ignores,
+// ignoredKeys names LOOTARR_* env keys and --args a file source ignores,
 // minus variables the file references through ${env:…}.
 func ignoredKeys(in Inputs, r *raw) []string {
 	refs := map[string]bool{}

@@ -1,6 +1,6 @@
 <!--
   ManagedValue: a value the config sets, shown as "<value> <lock>". Hovering shows where it is set
-  ("Managed by mediaKinds.tv.mode via environment variable CORSARR_MEDIAKINDS_TV_MODE") as a
+  ("Managed by mediaKinds.tv.mode via environment variable LOOTARR_MEDIAKINDS_TV_MODE") as a
   native tooltip; the same sentence is read out to assistive technology. Without a value only the
   lock shows (a form field whose control already shows the value).
 -->
@@ -41,7 +41,7 @@
     const kind = source?.kind;
     if (kind === 'file') return { key, kind, file: source?.path };
     if (kind === 'args') return { key, kind, name: `--${key}` };
-    if (kind === 'env') return { key, kind, name: `CORSARR_${key.replace(/\./g, '_').toUpperCase()}` };
+    if (kind === 'env') return { key, kind, name: `LOOTARR_${key.replace(/\./g, '_').toUpperCase()}` };
     return { key };
   }
 </script>

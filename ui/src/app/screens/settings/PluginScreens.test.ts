@@ -22,7 +22,7 @@ describe('plugin module helpers', () => {
   it('reads instance values and secret references from the config export', () => {
     const [v] = instanceViews(harbourModule, parseEnvExport(harbourEnvExport).instances);
     expect(v.values).toMatchObject({ url: 'http://10.0.0.20:8080', username: 'media', slots: '6', timeout: '1m', trackers: ['udp://tracker.example:1337'], paths: { downloads: '/data/downloads' } });
-    expect(v.meta.apiKey).toEqual({ managed: 'downloadClients.upstairs.apiKey', isSet: true, ref: '${env:CORSARR_SECRET_DOWNLOADCLIENTS_UPSTAIRS_APIKEY}' });
+    expect(v.meta.apiKey).toEqual({ managed: 'downloadClients.upstairs.apiKey', isSet: true, ref: '${env:LOOTARR_SECRET_DOWNLOADCLIENTS_UPSTAIRS_APIKEY}' });
   });
 });
 
@@ -72,7 +72,7 @@ describe('PluginModuleView', () => {
     await fireEvent.input(within(draft).getByLabelText(/^API key/), { target: { value: 'sk-secret' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Check and show YAML' }));
     await waitFor(() => expect(onvalidate).toHaveBeenCalledWith(expect.objectContaining({ url: 'http://10.0.0.30:8080', apiKey: 'sk-secret' })));
-    await waitFor(() => expect(container.textContent).toContain('CORSARR_SECRET_DOWNLOADCLIENTS_CELLAR_APIKEY'));
+    await waitFor(() => expect(container.textContent).toContain('LOOTARR_SECRET_DOWNLOADCLIENTS_CELLAR_APIKEY'));
     expect(container.textContent).toContain('downloadClients:');
     expect(container.textContent).not.toContain('sk-secret');
   });

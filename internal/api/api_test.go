@@ -65,7 +65,7 @@ func newEnv(t *testing.T, mutate func(*Deps)) *env {
 	if err := EnsureAPIKey(ctx, st.Auth()); err != nil { // idempotent
 		t.Fatal(err)
 	}
-	cfg, err := config.Load(config.Inputs{Environ: []string{"CORSARR_MEDIAKINDS_BOOK_MODE=shadow"}, Exists: func(string) bool { return false }}, plugin.NewRegistry())
+	cfg, err := config.Load(config.Inputs{Environ: []string{"LOOTARR_MEDIAKINDS_BOOK_MODE=shadow"}, Exists: func(string) bool { return false }}, plugin.NewRegistry())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +299,7 @@ func TestConfigSchemaAndExport(t *testing.T) {
 		t.Fatalf("yaml: %s", body)
 	}
 	_, body = get(t, e, "/api/v1/config/export?format=env")
-	if !strings.Contains(body, "CORSARR_MEDIAKINDS_BOOK_MODE=shadow") {
+	if !strings.Contains(body, "LOOTARR_MEDIAKINDS_BOOK_MODE=shadow") {
 		t.Fatalf("env: %s", body)
 	}
 	_, body = get(t, e, "/api/v1/config/export?full=true")
