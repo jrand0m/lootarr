@@ -8,7 +8,7 @@
   import { Resource } from '../../resource.svelte';
   import { refetchOn } from '../../live.svelte';
   import { ApiError } from '../../api/client';
-  import type { FormatDoc, FormatRow, FormatTestResult, QualityChoices } from '../../api/types';
+  import type { FormatDoc, FormatRow, FormatTestResult, ProviderView, QualityChoices } from '../../api/types';
   import CustomFormatsView from './CustomFormatsView.svelte';
   import { refusal, type Refused } from './quality';
 
@@ -16,13 +16,26 @@
 
   const rows = new Resource((s) => api.list<FormatRow>('customformats', undefined, s));
   const choices = new Resource((s) => api.get<QualityChoices>('quality/choices', undefined, s));
+  const providers = new Resource((s) => api.list<ProviderView>('profile-providers', undefined, s));
 
   onMount(() => {
     void rows.load();
     void choices.load();
-    const off = refetchOn(live, ['quality.changed', 'config.applied'], () => void rows.load(true));
+    void providers.load();
+    const off = refetchOn(live, ['quality.changed', 'config.applied', 'plugin.changed'], () => { void rows.load(true); void providers.load(true); });
     return off;
   });
+
+  async function ondetach(r: FormatRow): Promise<string | void> {
+    try {
+      await api.post(`customformats/${encodeURIComponent(r.key)}/detach`);
+      toasts.push({ tone: 'ok', message: `Detached ${r.name}` });
+      await rows.load(true);
+    } catch (e) {
+      if (e instanceof ApiError) return e.message;
+      throw e;
+    }
+  }
 
   async function onsave(doc: FormatDoc, isNew: boolean): Promise<Refused | void> {
     try {
@@ -61,4 +74,4 @@
 
 <CustomFormatsView rows={rows.data ?? []} kinds={choices.data?.conditionKinds ?? []} loading={rows.loading && !rows.data}
   error={failed ? { message: failed.message, label: failed.label } : undefined} onretry={() => { void rows.load(); void choices.load(); }}
-  {onsave} {ondelete} {ontest} />
+  {onsave} {ondelete} {ontest} {ondetach} providers={providers.data} />

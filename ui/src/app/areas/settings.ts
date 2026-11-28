@@ -6,9 +6,10 @@ import PluginCatalogue from '../screens/settings/PluginCatalogue.svelte';
 import Indexers from '../screens/settings/Indexers.svelte';
 import Profiles from '../screens/settings/Profiles.svelte';
 import CustomFormats from '../screens/settings/CustomFormats.svelte';
+import ProviderOnboarding from '../screens/onboarding/ProviderOnboarding.svelte';
 import type { AreaModule } from '../areas';
 
 export const screens = {
   general: General, plugins: Plugins, modules: PluginModules, module: PluginModule, catalogue: PluginCatalogue, indexers: Indexers,
-  profiles: Profiles, 'custom-formats': CustomFormats,
+  profiles: Profiles, 'custom-formats': CustomFormats, providerSetup: ProviderOnboarding,
 } as unknown as AreaModule['screens'];

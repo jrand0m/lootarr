@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import CustomFormatsView from './CustomFormatsView.svelte';
 import ProfilesView from './ProfilesView.svelte';
-import { formatRows, formatTest, profileRows, qualityChoices } from '../../../lib/storybook/quality-fixtures';
+import { formatRows, formatTest, pluginFormat, pluginProfile, profileRows, qualityChoices } from '../../../lib/storybook/quality-fixtures';
 
 describe('CustomFormatsView', () => {
   const setup = (over: Record<string, unknown> = {}) => {
@@ -71,5 +71,37 @@ describe('ProfilesView', () => {
     expect(screen.queryByRole('button', { name: 'Save profile' })).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
     await waitFor(() => expect(p.onduplicate).toHaveBeenCalled());
+  });
+});
+
+describe('plugin-managed formats and profiles', () => {
+  it('locks a managed profile, names the plugin and detaches it after confirming', async () => {
+    const ondetach = vi.fn(async () => {});
+    render(ProfilesView, { props: { rows: [...profileRows, pluginProfile], formats: formatRows, choices: qualityChoices,
+      onsave: vi.fn(), ondelete: vi.fn(), onduplicate: vi.fn(), ondetach, initialEdit: 'tv:directplayprofilxg1medium' } });
+    expect(screen.getByText('Managed by plugin Direct-play profiles')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save profile' })).toBeNull();
+    expect(document.querySelector('[title="Managed by plugin Direct-play profiles"]')).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Detach' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Detach Medium · My devices?', hidden: true });
+    await fireEvent.click(within(confirm).getByRole('button', { name: 'Detach', hidden: true }));
+    await waitFor(() => expect(ondetach).toHaveBeenCalled());
+  });
+
+  it('locks a managed format', () => {
+    render(CustomFormatsView, { props: { rows: [...formatRows, pluginFormat], kinds: qualityChoices.conditionKinds, onsave: vi.fn(),
+      ondelete: vi.fn(), ontest: vi.fn(), initialEdit: pluginFormat.key } });
+    expect(screen.getByText('Managed by plugin Direct-play profiles')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save format' })).toBeNull();
+  });
+
+  it('shows changes waiting and the setup offer while there is nothing custom', () => {
+    const providers = [{ id: 'directplayprofiles', name: 'Direct-play profiles', version: '1.0.0', active: true, settingsOrigin: 'db' as const,
+      state: 'changesWaiting' as const, waiting: 2, formats: 8, profiles: 2 }];
+    const offer = { show: false, showOnEmpty: true, installed: [], catalogue: [] };
+    render(ProfilesView, { props: { rows: profileRows.filter((r) => r.builtin), formats: [], choices: qualityChoices, onsave: vi.fn(),
+      ondelete: vi.fn(), onduplicate: vi.fn(), providers, offer } });
+    expect(screen.getByText('Direct-play profiles has 2 changes waiting')).toBeTruthy();
+    expect(screen.getByText('Set up quality for the devices you watch on')).toBeTruthy();
   });
 });

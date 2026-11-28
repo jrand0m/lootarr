@@ -25,11 +25,13 @@
   import OrderedListEditor, { type OrderedItem } from '../../../lib/components/organisms/OrderedListEditor/OrderedListEditor.svelte';
   import type { ActionItem } from '../../../lib/components/molecules/ActionMenu/ActionMenu.svelte';
   import type { MediaKind } from '../../../lib/tokens';
-  import type { FormatRow, ProfileDoc, ProfileRow, QualityChoices } from '../../api/types';
+  import type { FormatRow, ProfileDoc, ProfileRow, ProviderOffer, ProviderView, QualityChoices } from '../../api/types';
   import {
     cutoffOptions, groupsFromItems, kindsLabel, ladderItems, originLabel, profileDoc, repairCutoff, type Refused,
   } from './quality';
   import { settingsSections } from './sections';
+  import PluginManaged from './PluginManaged.svelte';
+  import ProviderBanners from './ProviderBanners.svelte';
 
   interface Props {
     rows: ProfileRow[];
@@ -44,8 +46,14 @@
     onduplicate: (row: ProfileRow) => Promise<{ key?: string; message?: string }>;
     /** Story state: the editor open on a row ("kind:key"). */
     initialEdit?: string;
+    /** Profile providers, for "changes waiting". */
+    providers?: ProviderView[];
+    /** The setup offer, shown while there are no custom profiles. */
+    offer?: ProviderOffer;
+    /** Hands a plugin-managed profile to the owner; resolves with a refusal message. */
+    ondetach?: (row: ProfileRow) => Promise<string | void>;
   }
-  let { rows, formats, choices, loading = false, error, onretry, onsave, ondelete, onduplicate, initialEdit }: Props = $props();
+  let { rows, formats, choices, loading = false, error, onretry, onsave, ondelete, onduplicate, initialEdit, providers, offer, ondetach }: Props = $props();
 
   const rowId = (r: ProfileRow) => `${r.kinds[0]}:${r.key}`;
   // svelte-ignore state_referenced_locally
@@ -60,7 +68,8 @@
   let sizeQuality = $state('');
 
   const editRow = $derived(editingId ? rows.find((r) => rowId(r) === editingId) : undefined);
-  const readonly = $derived(!!editRow && (editRow.builtin || editRow.origin === 'config'));
+  const readonly = $derived(!!editRow && (editRow.builtin || editRow.origin === 'config' || editRow.origin === 'plugin'));
+  const noCustom = $derived(!loading && !rows.some((r) => !r.builtin));
   const music = $derived(draft?.kinds.includes('music') ?? false);
   const qualities = $derived(choices?.qualities[music ? 'music' : 'movie'] ?? []);
   const names = $derived(new Map(qualities.map((q) => [q.id, q.name])));
@@ -159,10 +168,11 @@
   const qualityName = (r: ProfileRow) =>
     choices?.qualities[r.kinds.includes('music') ? 'music' : 'movie']?.find((q) => q.id === r.cutoff)?.name ?? r.cutoff;
   function rowActions(r: ProfileRow): ActionItem[] {
-    const locked = r.builtin || r.origin === 'config';
+    const locked = r.builtin || r.origin === 'config' || r.origin === 'plugin';
     return [
       { id: 'edit', label: locked ? 'View' : 'Edit', icon: locked ? 'eye' : 'pencil' },
       { id: 'duplicate', label: 'Duplicate', icon: 'copy' },
+      ...(r.origin === 'plugin' && ondetach ? [{ id: 'detach', label: 'Detach…', icon: 'unlock' as const }] : []),
       { id: 'delete', label: 'Delete…', icon: 'trash', danger: true, disabled: locked, group: 'danger' },
     ];
   }
@@ -170,6 +180,7 @@
     if (id === 'edit') edit(r);
     else if (id === 'duplicate') void duplicate(r);
     else if (id === 'delete') { notice = undefined; deleting = r; }
+    else if (id === 'detach') edit(r);
   }
   const kindOptions = [{ value: 'tv', label: 'TV' }, { value: 'movie', label: 'Movies' }, { value: 'music', label: 'Music (on its own)' }];
 </script>
@@ -177,7 +188,7 @@
 {#snippet cell(r: ProfileRow, c: Column<ProfileRow>)}
   {#if c.id === 'name'}<button type="button" class="name" onclick={() => edit(r)}>{r.name}</button>{#each r.default ?? [] as k (k)}<Chip label="default for {k}" />{/each}
   {:else if c.id === 'items'}{r.builtin ? '—' : r.items}
-  {:else if c.id === 'source'}{#if r.origin === 'config'}<ManagedValue value="Config" managed={r.managed ?? { key: `qualityProfiles.${r.key}` }} />{:else}<span class="muted">{originLabel(r)}</span>{/if}
+  {:else if c.id === 'source'}{#if r.origin === 'config'}<ManagedValue value="Config" managed={r.managed ?? { key: `qualityProfiles.${r.key}` }} />{:else if r.origin === 'plugin' && r.plugin}<ManagedValue value="Plugin" managed={{ kind: 'plugin', name: r.plugin.name }} />{:else}<span class="muted">{originLabel(r)}</span>{/if}
   {:else}{c.value?.(r)}{/if}
 {/snippet}
 
@@ -185,18 +196,21 @@
   description="Which qualities series, movies and artists may get, how long upgrades go on, and how custom formats count.">
   {#snippet actions()}<Button variant="primary" icon="plus" onclick={add}>Add profile</Button>{/snippet}
   {#if notice}<Banner tone="error" title="Not done" ondismiss={() => (notice = undefined)}>{notice}</Banner>{/if}
+  <ProviderBanners {providers} {offer} empty={noCustom} />
   <DataTable {rows} {columns} rowKey={rowId} label="Quality profiles" noun="profile" {cell} height="auto"
     {loading} error={error?.message} errorCode={error?.label} {onretry} onopen={edit} {rowActions} {onaction} />
 </SettingsPage>
 
 <Dialog open={!!draft} title={editingId === 'new' ? 'Add profile' : (draft?.name ?? '')} size="lg"
-  description={editRow?.builtin ? 'Built-in profile' : editRow?.origin === 'config' ? 'From the config file' : 'Custom profile'} onclose={close}>
+  description={editRow?.builtin ? 'Built-in profile' : editRow?.origin === 'config' ? 'From the config file' : editRow?.origin === 'plugin' ? 'From a plugin' : 'Custom profile'} onclose={close}>
   {#if draft}
     <div class="dialog">
       {#if editRow?.builtin}
         <Banner tone="info" title="Built-in profiles stay as shipped">Duplicate it to change a copy.
           {#snippet actions()}<Button size="sm" icon="copy" onclick={() => editRow && void duplicate(editRow)}>Duplicate</Button>{/snippet}
         </Banner>
+      {:else if editRow?.origin === 'plugin' && editRow.plugin}
+        <PluginManaged plugin={editRow.plugin} noun="profile" name={editRow.name} ondetach={ondetach && editRow ? () => ondetach(editRow!) : undefined} />
       {:else if editRow?.origin === 'config'}
         <Banner preset="managed" title="Managed by config">Change <code>qualityProfiles.{draft.key}</code> in the config file.</Banner>
       {/if}

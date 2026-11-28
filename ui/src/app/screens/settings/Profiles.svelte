@@ -8,7 +8,7 @@
   import { Resource } from '../../resource.svelte';
   import { refetchOn } from '../../live.svelte';
   import { ApiError } from '../../api/client';
-  import type { FormatRow, ProfileDoc, ProfileRow, QualityChoices } from '../../api/types';
+  import type { FormatRow, ProfileDoc, ProfileRow, ProviderOffer, ProviderView, QualityChoices } from '../../api/types';
   import ProfilesView from './ProfilesView.svelte';
   import { refusal, type Refused } from './quality';
 
@@ -17,12 +17,18 @@
   const rows = new Resource((s) => api.list<ProfileRow>('qualityprofiles', undefined, s));
   const formats = new Resource((s) => api.list<FormatRow>('customformats', undefined, s));
   const choices = new Resource((s) => api.get<QualityChoices>('quality/choices', undefined, s));
+  const providers = new Resource((s) => api.list<ProviderView>('profile-providers', undefined, s));
+  const offer = new Resource((s) => api.get<ProviderOffer>('onboarding/providers', undefined, s));
 
   onMount(() => {
     void rows.load();
     void formats.load();
     void choices.load();
-    return refetchOn(live, ['quality.changed', 'config.applied'], () => { void rows.load(true); void formats.load(true); });
+    void providers.load();
+    void offer.load();
+    return refetchOn(live, ['quality.changed', 'config.applied', 'plugin.changed'], () => {
+      void rows.load(true); void formats.load(true); void providers.load(true);
+    });
   });
 
   async function onsave(doc: ProfileDoc, isNew: boolean): Promise<Refused | void> {
@@ -58,9 +64,21 @@
     }
   }
 
+  async function ondetach(r: ProfileRow): Promise<string | void> {
+    try {
+      await api.post(`qualityprofiles/${encodeURIComponent(r.key)}/detach`);
+      toasts.push({ tone: 'ok', message: `Detached ${r.name}` });
+      await rows.load(true);
+    } catch (e) {
+      if (e instanceof ApiError) return e.message;
+      throw e;
+    }
+  }
+
   const failed = $derived(rows.error ?? formats.error ?? choices.error);
 </script>
 
 <ProfilesView rows={rows.data ?? []} formats={formats.data ?? []} choices={choices.data} loading={rows.loading && !rows.data}
   error={failed ? { message: failed.message, label: failed.label } : undefined}
-  onretry={() => { void rows.load(); void formats.load(); void choices.load(); }} {onsave} {ondelete} {onduplicate} />
+  onretry={() => { void rows.load(); void formats.load(); void choices.load(); }} {onsave} {ondelete} {onduplicate} {ondetach}
+  providers={providers.data} offer={offer.data} />
