@@ -215,7 +215,7 @@
       else {
         confirmOpen = false;
         toasts.push(x.status === 403
-          ? { message: 'corsarr will not grab this release', detail: reasons[0] ?? x.message, tone: 'error' }
+          ? { message: 'lootarr will not grab this release', detail: reasons[0] ?? x.message, tone: 'error' }
           : { message: 'The grab was not sent', detail: x.status === 404 ? 'The search results expired. Run the search again.' : x.message, tone: 'error' });
       }
     } finally {

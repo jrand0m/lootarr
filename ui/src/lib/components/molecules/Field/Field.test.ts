@@ -9,14 +9,14 @@ describe('Field (via TextField)', () => {
   it('labels the control and describes it with error, lock, drift and help in that order', () => {
     const { getByLabelText, container } = render(TextField, {
       label: 'Category', help: 'Where downloads land.', error: 'Already used', managed: 'downloaders.qbit.category',
-      drift: 'Config says corsarr-tv',
+      drift: 'Config says lootarr-tv',
     });
     const input = getByLabelText('Category') as HTMLInputElement;
     const ids = input.getAttribute('aria-describedby')!.split(' ');
     expect(ids.map((id) => container.querySelector(`[id="${id}"]`)!.textContent!.trim())).toEqual([
       'Already used',
       'Set in the config file at downloaders.qbit.category. Change it there; the form shows what is running.',
-      'Config says corsarr-tv',
+      'Config says lootarr-tv',
       'Where downloads land.',
     ]);
     expect(input.getAttribute('aria-invalid')).toBe('true');

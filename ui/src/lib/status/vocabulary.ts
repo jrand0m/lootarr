@@ -179,8 +179,8 @@ export const vocabulary = {
   },
   kindMode: {
     disabled: { ...e('Disabled', 'minus-circle', 'neutral'), hint: 'Off: this kind is hidden from the library and never searched or downloaded.' },
-    shadow: { ...e('Shadow', 'shadow', 'info'), hint: 'Dry run: corsarr searches and decides, and records what it would grab in History, but sends nothing to the download client and changes no files.' },
-    active: { ...e('Active', 'check-circle', 'ok'), hint: 'Live: corsarr grabs releases, imports and renames files, and notifies.' },
+    shadow: { ...e('Shadow', 'shadow', 'info'), hint: 'Dry run: lootarr searches and decides, and records what it would grab in History, but sends nothing to the download client and changes no files.' },
+    active: { ...e('Active', 'check-circle', 'ok'), hint: 'Live: lootarr grabs releases, imports and renames files, and notifies.' },
   },
   check: {
     pass: e('Passed', 'check-circle', 'ok'),

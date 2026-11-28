@@ -36,7 +36,7 @@
   }
 </script>
 
-<AccessPage title="Sign in to corsarr">
+<AccessPage title="Sign in to lootarr">
   <form class="form" onsubmit={submit}>
     {#if expired}<Banner tone="info" icon="clock" title="Your session ended">Sign in again to pick up where you left off.</Banner>{/if}
     {#if error}<Banner tone="error" icon="alert-octagon" title="Couldn't sign in">{error}</Banner>{/if}

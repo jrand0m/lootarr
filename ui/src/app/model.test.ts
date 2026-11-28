@@ -145,7 +145,7 @@ describe('events', () => {
   it('names who acted', () => {
     expect(actorLabel('user')).toBe('You');
     expect(actorLabel('automation')).toBe('Automation');
-    expect(actorLabel('system')).toBe('corsarr');
+    expect(actorLabel('system')).toBe('lootarr');
     expect(actorLabel('plugin:harbourdl')).toBe('Plugin harbourdl');
     expect(actorLabel('import:radarr')).toBe('Imported from radarr');
     expect(actorLabel('rule:7')).toBe('Rule');
@@ -208,13 +208,13 @@ describe('parseEnvExport', () => {
     const v = parseEnvExport([
       '', '   ', 'LOOTARR_SERVER_PORT', 'OTHER_SERVER_ADDRESS=x', 'LOOTARR_MEDIAKINDS_MOVIE_ENABLED=true', 'LOOTARR_UNKNOWN_A_B=1',
       'LOOTARR_INDEXERS_KNABEN=1', 'LOOTARR_ROOTFOLDERS_1_PATH=/data/tv', 'LOOTARR_ROOTFOLDERS_1_FREE=9', 'LOOTARR_MCP_TOOLS_0=',
-      'LOOTARR_MCP_OTHER=1', '  LOOTARR_DATA_DIR=/var/lib/corsarr  ', 'LOOTARR_LOG_LEVEL=debug', 'LOOTARR_AUTH_MODE=basic',
+      'LOOTARR_MCP_OTHER=1', '  LOOTARR_DATA_DIR=/var/lib/lootarr  ', 'LOOTARR_LOG_LEVEL=debug', 'LOOTARR_AUTH_MODE=basic',
     ].join('\n'));
     expect(v.kinds).toEqual({});
     expect(v.instances).toEqual([]);
     expect(v.rootFolders).toEqual([{ path: '/data/tv', kind: '' }]);
     expect(v.mcp).toEqual({ enabled: false, scope: 'read', tools: [] });
-    expect(v.server).toEqual({ 'data.dir': '/var/lib/corsarr', 'log.level': 'debug', 'auth.mode': 'basic' });
+    expect(v.server).toEqual({ 'data.dir': '/var/lib/lootarr', 'log.level': 'debug', 'auth.mode': 'basic' });
   });
 
   it('keeps instances of each section apart and groups their fields', () => {

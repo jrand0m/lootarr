@@ -66,7 +66,7 @@
   const showRoKey = () => roAction(() => api.get<{ apiKey: string }>('auth/apikey/readonly'));
   const rotateRoKey = () => roAction(() => api.post<{ apiKey: string }>('auth/apikey/readonly/rotate'), 'New assistant key created');
   const revokeRoKey = () => roAction(() => api.del<{ apiKey: string }>('auth/apikey/readonly'), 'Assistant key revoked');
-  const mcpDocs = 'https://github.com/jrand0m/corsarr/blob/master/docs/configuration.md';
+  const mcpDocs = 'https://github.com/jrand0m/lootarr/blob/master/docs/configuration.md';
 
   let confirmOpen = $state(false);
   let rotating = $state(false);
@@ -84,7 +84,7 @@
   }
 </script>
 
-<SettingsPage sections={settingsSections(cfg.data?.instances.length)} current="general" title="General" description="Where media lives, how other tools reach corsarr, and which kinds it manages.">
+<SettingsPage sections={settingsSections(cfg.data?.instances.length)} current="general" title="General" description="Where media lives, how other tools reach lootarr, and which kinds it manages.">
   {#snippet banner()}<ManagedBanner kind={src?.kind} path={src?.path} />{/snippet}
 
   <section class="block" aria-labelledby="sg-roots">
@@ -101,7 +101,7 @@
           <li class="root">
             <div class="root-main">
               <span class="path">{f.path}</span>
-              <span class="meta">{kindList.find((k) => k.kind === f.kind)?.label ?? f.kind} · {f.accessible ? `${formatBytes(f.freeSpace)} free` : 'corsarr cannot reach this folder'}</span>
+              <span class="meta">{kindList.find((k) => k.kind === f.kind)?.label ?? f.kind} · {f.accessible ? `${formatBytes(f.freeSpace)} free` : 'lootarr cannot reach this folder'}</span>
             </div>
             <StatusBadge family="health" value={f.problem ? 'action_needed' : 'ok'} size="sm" label={rootLabel[f.problem ?? ''] ?? 'Writable'} />
           </li>
@@ -163,7 +163,7 @@
 
   <section class="block" aria-labelledby="sg-kinds">
     <h2 id="sg-kinds">Media kinds</h2>
-    {#if shadow.length}<p class="help">{shadow.join(' and ')} {shadow.length === 1 ? 'is' : 'are'} in shadow mode: corsarr logs what it would grab and import, and changes nothing there.</p>{/if}
+    {#if shadow.length}<p class="help">{shadow.join(' and ')} {shadow.length === 1 ? 'is' : 'are'} in shadow mode: lootarr logs what it would grab and import, and changes nothing there.</p>{/if}
     {#if cfg.data}
       <ul class="kinds">
         {#each kindList as k (k.kind)}

@@ -38,14 +38,14 @@
 
 <Shell path="/settings">
   {#if view === 'list'}
-    <SettingsPage sections={settingsSections} current="indexers" title="Indexers & sources" description="Where corsarr looks for releases. Lower priority numbers win ties.">
+    <SettingsPage sections={settingsSections} current="indexers" title="Indexers & sources" description="Where lootarr looks for releases. Lower priority numbers win ties.">
       {#snippet actions()}<Button icon="bolt">Test all</Button><Button variant="primary" icon="plus">Add indexer</Button>{/snippet}
       <DataTable rows={indexerRows} {columns} rowKey={(r) => r.id} label="Indexers" noun="indexer" {cell} height="auto" onopen={() => {}}
         rowActions={(r) => [{ id: 'test', label: 'Test', icon: 'bolt' }, { id: 'edit', label: r.managed ? 'View' : 'Edit', icon: r.managed ? 'eye' : 'pencil' }, { id: 'delete', label: 'Delete…', icon: 'trash', danger: true, disabled: !!r.managed, group: 'd' }]} />
     </SettingsPage>
   {:else if view === 'managed'}
     <SettingsPage sections={settingsSections} current="indexers" title="Dock Feeds" description="Torznab feed · from the config file"
-      managed="indexers.dock_feeds" managedSource="corsarr.yaml, line 42" schema={torznabSchema} values={dockValues} meta={torznabManagedMeta} now={NOW}>
+      managed="indexers.dock_feeds" managedSource="lootarr.yaml, line 42" schema={torznabSchema} values={dockValues} meta={torznabManagedMeta} now={NOW}>
       {#snippet actions()}<Button icon="bolt">Test</Button>{/snippet}
       {#snippet managedActions()}<Button size="sm" icon="copy">Copy as YAML</Button>{/snippet}
     </SettingsPage>

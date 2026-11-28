@@ -217,15 +217,15 @@
   <a class="skip" href="#{id}-main">Skip to content</a>
 
   <aside class="rail" aria-label="Sidebar">
-    <a class="brand" href="#/" aria-label="corsarr, dashboard">
+    <a class="brand" href="#/" aria-label="lootarr, dashboard">
       <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 11h10v6H2zM8 4h10v6H8z" /></svg>
-      <span>corsarr</span>
+      <span>lootarr</span>
     </a>
     <nav aria-label="Main">{@render navList('rail')}</nav>
   </aside>
 
   <header class="top">
-    <a class="brand phone-only" href="#/" aria-label="corsarr, dashboard">
+    <a class="brand phone-only" href="#/" aria-label="lootarr, dashboard">
       <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 11h10v6H2zM8 4h10v6H8z" /></svg>
     </a>
     <button type="button" class="search" onclick={openPalette} aria-keyshortcuts="/ Control+K Meta+K" aria-haspopup="dialog">

@@ -5,7 +5,7 @@ import Wizard, { type WizardStep } from './Wizard.svelte';
 
 const steps: WizardStep[] = [
   { id: 'plugin', label: 'Choose plugin' },
-  { id: 'connect', label: 'Connection', description: 'Where corsarr reaches the indexer.' },
+  { id: 'connect', label: 'Connection', description: 'Where lootarr reaches the indexer.' },
   { id: 'caps', label: 'Categories', optional: true },
   { id: 'review', label: 'Review' },
 ];
@@ -45,7 +45,7 @@ describe('Wizard', () => {
     expect(onstep).toHaveBeenLastCalledWith('connect');
     expect(getByText('Body of connect')).toBeTruthy();
     expect(document.activeElement).toBe(getByRole('heading', { level: 2, name: 'Connection' }));
-    expect(getByText('Where corsarr reaches the indexer.')).toBeTruthy();
+    expect(getByText('Where lootarr reaches the indexer.')).toBeTruthy();
     const nav = getByRole('navigation');
     expect(within(nav).getByRole('button').textContent).toContain('(finished)');
     await fireEvent.click(getByRole('button', { name: 'Back' }));

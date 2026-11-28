@@ -6,7 +6,7 @@
 
   const { Story } = defineMeta({
     title: 'Atoms/ManagedValue', component: ManagedValue, tags: ['autodocs'],
-    args: { value: 'Shadow', managed: { key: 'mediaKinds.tv.mode', kind: 'file', file: '/config/corsarr.yml' } },
+    args: { value: 'Shadow', managed: { key: 'mediaKinds.tv.mode', kind: 'file', file: '/config/lootarr.yml' } },
   });
 </script>
 
@@ -14,11 +14,11 @@
 
 <Story name="Sources" asChild>
   <ThemePair>
-    <Row label="Config file"><ManagedValue value="Shadow" managed={{ key: 'mediaKinds.tv.mode', kind: 'file', file: '/config/corsarr.yml' }} /></Row>
+    <Row label="Config file"><ManagedValue value="Shadow" managed={{ key: 'mediaKinds.tv.mode', kind: 'file', file: '/config/lootarr.yml' }} /></Row>
     <Row label="Command-line arguments"><ManagedValue value="Active" managed={{ key: 'mediaKinds.movie.mode', kind: 'args', name: '--mediaKinds.movie.mode' }} /></Row>
     <Row label="Environment variable"><ManagedValue value="Shadow" managed={{ key: 'mediaKinds.tv.mode', kind: 'env', name: 'LOOTARR_MEDIAKINDS_TV_MODE' }} /></Row>
     <Row label="Source unknown"><ManagedValue value="Config" managed={{ key: 'indexers.nzbgeek' }} /></Row>
     <Row label="Lock only (inside a field)"><ManagedValue managed={{ key: 'indexers.nzbgeek.api_key', kind: 'env', name: 'LOOTARR_INDEXERS_NZBGEEK_API_KEY' }} /></Row>
-    <Row label="Medium"><ManagedValue size="md" value="Shadow" managed={{ key: 'mediaKinds.tv.mode', kind: 'file', file: '/config/corsarr.yml' }} /></Row>
+    <Row label="Medium"><ManagedValue size="md" value="Shadow" managed={{ key: 'mediaKinds.tv.mode', kind: 'file', file: '/config/lootarr.yml' }} /></Row>
   </ThemePair>
 </Story>

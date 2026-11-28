@@ -79,7 +79,7 @@
     const failed = results.length - ok.length;
     toasts.push({
       message: `Searched ${count(ids.length, 'episode')}: ${grabbed} grabbed`,
-      detail: failed ? `${count(failed, 'search', 'searches')} failed; check System › Health.` : grabbed < ids.length ? 'The rest had no release good enough yet; corsarr keeps watching the feeds.' : undefined,
+      detail: failed ? `${count(failed, 'search', 'searches')} failed; check System › Health.` : grabbed < ids.length ? 'The rest had no release good enough yet; lootarr keeps watching the feeds.' : undefined,
       tone: failed ? 'warn' : grabbed ? 'ok' : 'info',
       ...(grabbed ? { actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') } : {}),
     });

@@ -31,7 +31,7 @@
     },
   ];
   const drift: PlanGroup[] = [
-    { type: 'Download clients', ops: [{ id: 'd1', op: 'update', name: 'qBittorrent', fields: [{ path: 'password', secret: true }, { path: 'category', before: 'tv', after: 'tv-corsarr' }] }] },
+    { type: 'Download clients', ops: [{ id: 'd1', op: 'update', name: 'qBittorrent', fields: [{ path: 'password', secret: true }, { path: 'category', before: 'tv', after: 'tv-lootarr' }] }] },
   ];
 
   const { Story } = defineMeta({

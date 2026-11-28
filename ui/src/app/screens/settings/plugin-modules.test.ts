@@ -9,7 +9,7 @@ describe('refused module changes', () => {
     ['plugins_locked', 'Set plugins.uiInstall.', 'Module changes are off in the config. Set plugins.uiInstall.'],
     ['catalogue_changed', 'x', 'The catalogue now offers another version. Check the new entry and confirm again.'],
     ['verify_failed', 'sha256 mismatch', 'The file did not pass the checks: sha256 mismatch'],
-    ['incompatible', 'needs ABI 2', 'This version does not run on this corsarr: needs ABI 2'],
+    ['incompatible', 'needs ABI 2', 'This version does not run on this lootarr: needs ABI 2'],
     ['no_previous', 'x', 'There is no previous version to go back to.'],
     ['modules_unavailable', 'x', 'Plugin modules are switched off on this server.'],
     ['catalogue_unreachable', 'timeout', 'The catalogue is not reachable: timeout'],

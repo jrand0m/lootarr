@@ -1,4 +1,4 @@
-// Deterministic synthetic data for template and page stories (Pages/*). corsarr's voice, fixed
+// Deterministic synthetic data for template and page stories (Pages/*). lootarr's voice, fixed
 // "now" (22 Nov 2026, 14:05 UTC) so visual checks stay stable. Not a design-system component.
 import type { Decision } from '../components/organisms/DecisionPanel/DecisionPanel.svelte';
 import type { Variant } from '../components/organisms/VariantPicker/VariantPicker.svelte';
@@ -186,7 +186,7 @@ export const taskRows: TaskRow[] = [
 // Settings › Indexers: a Torznab instance
 export const torznabSchema: SettingsSchema = {
   groups: [
-    { id: 'connection', label: 'Connection', help: 'Where corsarr reaches the Torznab feed.' },
+    { id: 'connection', label: 'Connection', help: 'Where lootarr reaches the Torznab feed.' },
     { id: 'search', label: 'Search' },
   ],
   fields: [
@@ -280,7 +280,7 @@ export const generalSchema: SettingsSchema = {
   groups: [{ id: 'server', label: 'Network' }, { id: 'upkeep', label: 'Logs and backups' }],
   fields: [
     { key: 'listen', type: 'url', label: 'Listen address', group: 'server', required: true, help: 'Where the web UI and API answer. Changing it needs a restart.' },
-    { key: 'basePath', type: 'text', label: 'Base path', group: 'server', placeholder: '/corsarr', help: 'Set when a reverse proxy serves corsarr under a sub-path.', mono: true },
+    { key: 'basePath', type: 'text', label: 'Base path', group: 'server', placeholder: '/lootarr', help: 'Set when a reverse proxy serves lootarr under a sub-path.', mono: true },
     { key: 'logLevel', type: 'select', label: 'Log level', group: 'upkeep', default: 'info', options: [
       { value: 'error', label: 'Errors only' }, { value: 'warn', label: 'Warnings' }, { value: 'info', label: 'Info' }, { value: 'debug', label: 'Debug' },
     ] },

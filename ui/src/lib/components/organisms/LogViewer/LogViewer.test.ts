@@ -42,7 +42,7 @@ describe('LogViewer', () => {
     await fireEvent.click(getByRole('button', { name: 'Follow' }));
     await fireEvent.click(getByRole('button', { name: 'Download shown lines' }));
     const [text, name] = ondownload.mock.lastCall!;
-    expect(name).toBe('corsarr.log');
+    expect(name).toBe('lootarr.log');
     expect(text.trim().split('\n').every((l: string) => l.includes(' ERROR '))).toBe(true);
   });
 

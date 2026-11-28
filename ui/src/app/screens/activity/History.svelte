@@ -1,4 +1,4 @@
-<!-- Activity › History: what corsarr did and why, newest first, cursor paged, rows expand to details. -->
+<!-- Activity › History: what lootarr did and why, newest first, cursor paged, rows expand to details. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import ListPage from '../../../lib/components/templates/ListPage/ListPage.svelte';
@@ -79,7 +79,7 @@
       { value: 'grabs', label: 'Grabs' }, { value: 'imports', label: 'Imports and files' }, { value: 'downloads', label: 'Downloads' }, { value: 'library', label: 'Library' },
       { value: 'blocklist', label: 'Blocklist' }, { value: 'rules', label: 'Rules' }, { value: 'health', label: 'Health' }, { value: 'config', label: 'Configuration' },
     ] },
-    { id: 'actor', label: 'By', options: [{ value: 'you', label: 'You' }, { value: 'auto', label: 'Automatic' }, { value: 'system', label: 'corsarr' }, { value: 'other', label: 'Plugins and rules' }] },
+    { id: 'actor', label: 'By', options: [{ value: 'you', label: 'You' }, { value: 'auto', label: 'Automatic' }, { value: 'system', label: 'lootarr' }, { value: 'other', label: 'Plugins and rules' }] },
   ];
   const rows = $derived(applyList(rowsAll, filter, undefined, {
     text: (h) => `${eventSubject(h.event)} ${eventDetail(h.event) ?? ''} ${eventView(h.event).label}`,
@@ -114,7 +114,7 @@
   ]} />
 {/snippet}
 
-<ListPage title="History" description="Everything corsarr did and why, newest first" {facets} bind:filter syncUrl searchLabel="Filter history" placeholder="Filter by item or release"
+<ListPage title="History" description="Everything lootarr did and why, newest first" {facets} bind:filter syncUrl searchLabel="Filter history" placeholder="Filter by item or release"
   {rows} {columns} rowKey={(r) => String(r.id)} {cell} expand={detail} bind:expanded noun="event" hasMore={!!cursor} {loadingMore} onloadmore={more}
   loading={first.loading && !first.data} error={first.error?.message} errorCode={first.error?.label} onretry={first.retry}>
   {#snippet empty()}

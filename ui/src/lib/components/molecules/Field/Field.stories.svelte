@@ -9,7 +9,7 @@
     title: 'Molecules/Field',
     component: Field,
     tags: ['autodocs'],
-    args: { label: 'Host', help: 'Address of the qBittorrent Web UI as corsarr reaches it.', required: false },
+    args: { label: 'Host', help: 'Address of the qBittorrent Web UI as lootarr reaches it.', required: false },
   });
 </script>
 
@@ -26,7 +26,7 @@
   <ThemePair>
     <Row label="Default with help">
       <Field label="Category" help="Downloads land in this qBittorrent category.">
-        {#snippet children(c)}<TextInput id={c.id} aria-describedby={c.describedby} value="corsarr-tv" />{/snippet}
+        {#snippet children(c)}<TextInput id={c.id} aria-describedby={c.describedby} value="lootarr-tv" />{/snippet}
       </Field>
     </Row>
     <Row label="Required, empty">

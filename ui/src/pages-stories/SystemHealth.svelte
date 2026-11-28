@@ -100,7 +100,7 @@
   <section class="limits" aria-labelledby="rate-limits">
     <div class="limits-head">
       <h2 id="rate-limits">Rate limits</h2>
-      <p>Where each service starts throttling, how that was found, and the pace corsarr keeps below it.</p>
+      <p>Where each service starts throttling, how that was found, and the pace lootarr keeps below it.</p>
     </div>
     <DataTable rows={limits} columns={limitColumns} rowKey={(r) => r.service} cell={limitCell} label="Rate limits" height="auto" density="compact" noun="service" />
   </section>
@@ -108,7 +108,7 @@
   <section class="limits" aria-labelledby="artwork-cache">
     <div class="limits-head">
       <h2 id="artwork-cache">Artwork cache</h2>
-      <p>Posters and covers corsarr stored so pages load without contacting the provider; near the cap it lowers quality, then size, then removes the least viewed.</p>
+      <p>Posters and covers lootarr stored so pages load without contacting the provider; near the cap it lowers quality, then size, then removes the least viewed.</p>
     </div>
     <div class="cache">
       <Meter label="Artwork cache use" value={cache.usage} max={cache.maxSize} warnAt={cache.maxSize * cache.highWater} valueText={usageText(cache)} showValue />

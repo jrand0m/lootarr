@@ -1,5 +1,5 @@
 <!--
-  LogViewer (lazy chunk): the live tail of corsarr's log. The page appends lines from
+  LogViewer (lazy chunk): the live tail of lootarr's log. The page appends lines from
   the SSE stream; the viewer filters by level, module and text, follows the end while you read
   the newest lines, pauses when you scroll up (and says how many lines arrived since), and
   downloads what the filters show. Virtualised: 50 000 lines keep a viewport of DOM. Click a
@@ -36,7 +36,7 @@
   }
   let {
     lines, label = 'Log', connection, following = $bindable(true), minLevel = $bindable('info'), module = $bindable(''),
-    text = $bindable(''), height = '32rem', filename = 'corsarr.log', ondownload, onfilterchange,
+    text = $bindable(''), height = '32rem', filename = 'lootarr.log', ondownload, onfilterchange,
   }: Props = $props();
 
   const OVERSCAN = 10;

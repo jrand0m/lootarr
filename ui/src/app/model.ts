@@ -159,11 +159,11 @@ const healthLabel: Record<string, string> = {
   ok: 'OK', degraded: 'degraded', backed_off: 'backed off', failing: 'failing', action_needed: 'action needed', disabled: 'disabled',
 };
 
-/** "You", "Automation", "Rule", "corsarr": who did it. */
+/** "You", "Automation", "Rule", "lootarr": who did it. */
 export function actorLabel(actor: string): string {
   if (actor === 'user') return 'You';
   if (actor === 'automation') return 'Automation';
-  if (actor === 'system') return 'corsarr';
+  if (actor === 'system') return 'lootarr';
   if (actor.startsWith('plugin:')) return `Plugin ${actor.slice(7)}`;
   if (actor.startsWith('import:')) return `Imported from ${actor.slice(7)}`;
   if (actor.startsWith('rule')) return 'Rule';

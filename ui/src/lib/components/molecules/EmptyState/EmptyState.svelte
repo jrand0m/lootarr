@@ -1,6 +1,6 @@
 <!--
   EmptyState: why a region is empty and the one thing to do next. The title names the
-  cause in corsarr's words ("Nothing is downloading"), the body adds context (last sweep, an
+  cause in lootarr's words ("Nothing is downloading"), the body adds context (last sweep, an
   active filter), `actions` holds the next step. `size="sm"` fits inside a table body or panel.
 -->
 <script lang="ts">

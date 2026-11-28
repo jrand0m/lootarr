@@ -37,7 +37,7 @@
     definitions: DefinitionEntry[];
     directory: string;
     torznab?: TorznabState;
-    /** Where browsers reach corsarr ("http://box:8989"), for absolute Torznab addresses. */
+    /** Where browsers reach lootarr ("http://box:8989"), for absolute Torznab addresses. */
     origin: string;
     loading?: boolean;
     error?: { message: string; label: string };
@@ -186,7 +186,7 @@
   {:else}<ul class="problems">{#each problemLines(d) as line (line)}<li><code>{line}</code></li>{/each}</ul>{/if}
 {/snippet}
 
-<SettingsPage sections={settingsSections()} current="indexers" title="Indexers" description="Where corsarr searches: Torznab indexers, built-in tracker definitions and your own definition files.">
+<SettingsPage sections={settingsSections()} current="indexers" title="Indexers" description="Where lootarr searches: Torznab indexers, built-in tracker definitions and your own definition files.">
   {#snippet actions()}<Button variant="primary" icon="plus" onclick={() => { adding = true; addTest = undefined; }}>Add indexer</Button>{/snippet}
 
   <section class="block" aria-labelledby="ix-list">
@@ -216,7 +216,7 @@
       <h2 id="ix-torznab">Share with other tools</h2>
       <Switch checked={torznab?.enabled ?? false} label="Torznab endpoint" disabled={!torznab} onchange={(on) => void ontorznab(on)} />
     </div>
-    <p class="help">Other apps can search through corsarr's indexers, with corsarr's limits and health checks, as Torznab feeds. Add <code>apikey=</code> with corsarr's API key.</p>
+    <p class="help">Other apps can search through lootarr's indexers, with lootarr's limits and health checks, as Torznab feeds. Add <code>apikey=</code> with lootarr's API key.</p>
     {#if torznab?.enabled}
       <div class="urls">
         <CopyableValue label="All indexers" value={torznabURL(torznab.all, origin)} />
@@ -230,7 +230,7 @@
       <h2 id="ix-defs">Definitions</h2>
       <Button size="sm" icon="refresh" loading={reloading} onclick={() => void reload()}>Reload definitions</Button>
     </div>
-    <p class="help">Bundled with corsarr, plus YAML or JSON files in <code>{directory}</code>. A file with a bundled id replaces the bundled definition.</p>
+    <p class="help">Bundled with lootarr, plus YAML or JSON files in <code>{directory}</code>. A file with a bundled id replaces the bundled definition.</p>
     {#if invalidDefs}
       <Banner tone="warn" title={invalidDefs === 1 ? 'One definition file has problems' : `${invalidDefs} definition files have problems`}>
         Open a row to see each problem with its line. Fix the file and reload.
@@ -240,7 +240,7 @@
   </section>
 </SettingsPage>
 
-<Dialog open={adding} title="Add indexer" description="Pick the kind of indexer, then fill in its settings. corsarr tests it before saving." size="lg"
+<Dialog open={adding} title="Add indexer" description="Pick the kind of indexer, then fill in its settings. lootarr tests it before saving." size="lg"
   onclose={() => { adding = false; addPlugin = ''; }}>
   <div class="dialog">
     <EnumField label="Indexer" bind:value={addPlugin} options={choices} placeholder="Choose an indexer" required />
@@ -258,7 +258,7 @@
   <div class="dialog">
     {#if editRow && editForm}
       {#if editRow.source === 'config'}
-        <Banner preset="managed" title="Managed by config">Change <code>indexers.{editRow.key}</code> in the config file; corsarr picks up the change.</Banner>
+        <Banner preset="managed" title="Managed by config">Change <code>indexers.{editRow.key}</code> in the config file; lootarr picks up the change.</Banner>
       {/if}
       {#key editRow.key}
         <SchemaForm schema={editForm.schema} values={editForm.values} meta={editForm.meta} label="{editRow.name} settings"
@@ -268,7 +268,7 @@
         <Banner tone="error" title="Last error">{editRow.health.lastErrorMessage}{#if editRow.health.fixHint} {editRow.health.fixHint}{/if}</Banner>
       {/if}
     {:else if editRow}
-      <EmptyState title="The plugin {editRow.plugin} is not in this build" icon="plug" level={3}>corsarr ignores this indexer until a build with that plugin runs.</EmptyState>
+      <EmptyState title="The plugin {editRow.plugin} is not in this build" icon="plug" level={3}>lootarr ignores this indexer until a build with that plugin runs.</EmptyState>
     {/if}
   </div>
 </Dialog>

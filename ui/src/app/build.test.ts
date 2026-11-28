@@ -6,7 +6,7 @@ const byKey = (b: Parameters<typeof buildProperties>[0]) => Object.fromEntries(b
 describe('buildProperties', () => {
   it('shows a release build with a link to its tag', () => {
     const p = byKey({ version: 'v1.2.3', tag: 'v1.2.3', commit: 'abc123', dirty: false, buildDate: '2026-11-26T10:00:00Z', goVersion: 'go1.27.4' });
-    expect(p.tag.href).toBe('https://github.com/jrand0m/corsarr/releases/tag/v1.2.3');
+    expect(p.tag.href).toBe('https://github.com/jrand0m/lootarr/releases/tag/v1.2.3');
     expect(p.commit).toMatchObject({ value: 'abc123', copy: true });
     expect(p.tree.value).toBe('Clean');
     expect(p.goVersion.value).toBe('go1.27.4');

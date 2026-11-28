@@ -22,7 +22,7 @@
 
 {#each waiting as p (p.id)}
   <Banner tone="info" icon="refresh" title="{p.name} has {p.waiting} {p.waiting === 1 ? 'change' : 'changes'} waiting">
-    A plugin or corsarr update changed what it would create. Nothing changes until you apply it.
+    A plugin or lootarr update changed what it would create. Nothing changes until you apply it.
     {#snippet actions()}<Button size="sm" href="#/settings/plugins/modules/{encodeURIComponent(p.id)}">Review and apply</Button>{/snippet}
   </Banner>
 {/each}
@@ -31,7 +31,7 @@
 {/each}
 {#if empty && offer?.showOnEmpty}
   <EmptyState icon="sliders" title="Set up quality for the devices you watch on" size="sm">
-    Pick your devices and how big files should be; corsarr creates profiles that only grab files they play directly.
+    Pick your devices and how big files should be; lootarr creates profiles that only grab files they play directly.
     {#snippet actions()}<Button variant="primary" href="#/settings/profiles/setup">Set up</Button>{/snippet}
   </EmptyState>
 {/if}

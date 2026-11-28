@@ -102,13 +102,13 @@
         {#snippet actions()}<Button href="#/settings/plugins">See all integrations</Button>{/snippet}
       </EmptyState>
     {:else if !view}
-      <EmptyState title="The plugin {current.plugin} is not in this build" icon="plug" level={2}>corsarr ignores this instance until a build with that plugin runs.</EmptyState>
+      <EmptyState title="The plugin {current.plugin} is not in this build" icon="plug" level={2}>lootarr ignores this instance until a build with that plugin runs.</EmptyState>
     {:else}
       <div class="editor"><SchemaForm schema={view.schema} values={view.values} meta={view.meta} label="{current.name ?? current.key} settings" readonly managedBanner={false} /></div>
     {/if}
   </SettingsPage>
 {:else}
-  <SettingsPage sections={settingsSections(instances.length)} current="plugins" title="Plugins & integrations" description="What corsarr talks to: configured instances and the plugins this build ships.">
+  <SettingsPage sections={settingsSections(instances.length)} current="plugins" title="Plugins & integrations" description="What lootarr talks to: configured instances and the plugins this build ships.">
     {#snippet actions()}
       <Button icon="plug" href="#/settings/plugins/modules">Installed modules</Button>
       <Button icon="download" href="#/settings/plugins/catalogue">Catalogue</Button>
@@ -142,7 +142,7 @@
       </div>
       <p class="help">The running configuration with secrets replaced by references. Use it as a config file, or as environment variables for a container.</p>
       {#if exported.data !== undefined}
-        <CodeViewer code={exported.data} language={format} filename={format === 'yaml' ? 'corsarr.yaml' : 'corsarr.env'} label="Config export" download maxHeight="28rem" />
+        <CodeViewer code={exported.data} language={format} filename={format === 'yaml' ? 'lootarr.yaml' : 'lootarr.env'} label="Config export" download maxHeight="28rem" />
       {:else if exported.error}
         <ErrorState size="sm" title="Couldn't export the configuration" code={exported.error.label} onretry={exported.retry} level={3}>{exported.error.message}</ErrorState>
       {:else}

@@ -211,7 +211,7 @@
 {/snippet}
 
 {#if bootError}
-  <main class="boot"><ErrorState title="Couldn't reach corsarr" code={bootError.label} onretry={boot} level={2}>{bootError.message}</ErrorState></main>
+  <main class="boot"><ErrorState title="Couldn't reach lootarr" code={bootError.label} onretry={boot} level={2}>{bootError.message}</ErrorState></main>
 {:else if session === 'unknown'}
   <main class="boot" aria-busy="true" aria-label="Starting"></main>
 {:else if session !== 'in' || isAccess(path)}

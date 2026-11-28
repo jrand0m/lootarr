@@ -107,7 +107,7 @@
 
 {#if !form.ok}
   <Banner tone="warn" icon="alert-triangle" title="This plugin's settings cannot be shown">
-    Its settings use something this version of corsarr does not support. Update corsarr or the plugin; the plugin's own text is not shown here.
+    Its settings use something this version of lootarr does not support. Update lootarr or the plugin; the plugin's own text is not shown here.
   </Banner>
 {:else}
   <div class="psf">

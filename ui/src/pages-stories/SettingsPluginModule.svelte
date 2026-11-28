@@ -14,7 +14,7 @@
 
   async function onaction(action: string): Promise<ActionReply> {
     await wait(700);
-    return action === 'test' ? { outcome: 'ok', text: 'Connected to Harbour 2.4 ✅' } : { outcome: 'warn', text: 'Found 2 categories.\nThe category "corsarr" is missing ⚠️' };
+    return action === 'test' ? { outcome: 'ok', text: 'Connected to Harbour 2.4 ✅' } : { outcome: 'warn', text: 'Found 2 categories.\nThe category "lootarr" is missing ⚠️' };
   }
   async function onvalidate(values: Record<string, unknown>) {
     await wait(400);

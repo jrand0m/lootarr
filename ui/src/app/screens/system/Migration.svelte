@@ -41,7 +41,7 @@
 
   const { api, live, toasts, status } = app();
   const steps = [
-    { id: 'sources', label: 'Sources', description: 'corsarr only reads from them; nothing there changes.' },
+    { id: 'sources', label: 'Sources', description: 'lootarr only reads from them; nothing there changes.' },
     { id: 'scope', label: 'What comes across', description: 'Categories, path mapping and how the imported kinds start.' },
     { id: 'plan', label: 'Review the plan', description: 'Every source object with what would happen to it and why. Nothing is written yet.' },
     { id: 'apply', label: 'Apply', description: 'Writes the reviewed plan. Running it again later only picks up changes.' },
@@ -152,7 +152,7 @@
       plan = s.report;
       result = undefined;
       if (s.planChanged) {
-        runError = 'The sources or corsarr changed since you reviewed the plan. Review it again, then apply.';
+        runError = 'The sources or lootarr changed since you reviewed the plan. Review it again, then apply.';
         current = 'plan';
       }
       return;
@@ -222,7 +222,7 @@
 
 {#snippet pathLine(view: (c: PathCheck) => { value: string; detail: string; items?: string[] })}
   {#if pathView.status === 'checking'}<InlineCheck family="check" value="running" label="Checking…" />
-  {:else if pathView.status === 'error'}<InlineCheck family="check" value="fail" detail="corsarr could not run the check: {pathView.error}" />
+  {:else if pathView.status === 'error'}<InlineCheck family="check" value="fail" detail="lootarr could not run the check: {pathView.error}" />
   {:else if pathResult}{@const l = view(pathResult)}<InlineCheck family="check" value={l.value} detail={l.detail} items={l.items} />{/if}
 {/snippet}
 
@@ -263,7 +263,7 @@
       {#snippet expand(e: PlanEntry)}
         <div class="detail">
           <p>{e.reason}</p>
-          <p class="note">{categoryLabel(e.category)} · {e.source ? sourceName(e.source) : 'corsarr'} · {e.id}{e.target ? ` → ${e.target}` : ''}</p>
+          <p class="note">{categoryLabel(e.category)} · {e.source ? sourceName(e.source) : 'lootarr'} · {e.id}{e.target ? ` → ${e.target}` : ''}</p>
         </div>
       {/snippet}
     </DataTable>
@@ -271,7 +271,7 @@
       <!-- Optional: settings that live in the config file. Closed by default so it doesn't crowd the plan. -->
       <details class="cfg">
         <summary>Settings for the config file <span class="count">(optional)</span></summary>
-        <p class="note">Indexers, download clients and root folders are not imported; add this snippet to the config file only if you want them in corsarr.</p>
+        <p class="note">Indexers, download clients and root folders are not imported; add this snippet to the config file only if you want them in lootarr.</p>
         <CodeViewer code={report.config} language="yaml" filename="migrated.yaml" download maxHeight="18rem" />
         {#if report.env?.length}
           <p class="note">API keys are never copied from the source. Set these environment variables with the keys:</p>
@@ -284,7 +284,7 @@
   {/if}
 {/snippet}
 
-<WizardPage title="Migration" description="Bring an existing Sonarr, Radarr, Lidarr or Prowlarr installation into corsarr without adding everything again."
+<WizardPage title="Migration" description="Bring an existing Sonarr, Radarr, Lidarr or Prowlarr installation into lootarr without adding everything again."
   {steps} bind:current bind:completed {validate} {onstep} busy={!!running} finishLabel={result ? 'Start another run' : 'Apply plan'}
   onfinish={finish}>
   {#snippet children(step)}
@@ -325,23 +325,23 @@
       {/if}
       {@render configBanner()}
       <TextField label="Source path prefix" mono placeholder="/data/media" bind:value={form.fromPrefix}
-        help="Only when the media folder is mounted elsewhere for corsarr. Files are checked on disk before they are linked."
+        help="Only when the media folder is mounted elsewhere for lootarr. Files are checked on disk before they are linked."
         onpaste={() => pathCheck.paste()} onblur={() => pathCheck.blur(pathInput())}>
         {#snippet action()}{@render pathTest('the source path prefix')}{/snippet}
         {#snippet result()}{@render pathLine((c) => fromPrefixView(c, form.fromPrefix))}{/snippet}
       </TextField>
-      <TextField label="corsarr path prefix" mono placeholder="/media" bind:value={form.toPrefix}
+      <TextField label="lootarr path prefix" mono placeholder="/media" bind:value={form.toPrefix}
         onpaste={() => pathCheck.paste()} onblur={() => pathCheck.blur(pathInput())}>
-        {#snippet action()}{@render pathTest('the corsarr path prefix')}{/snippet}
+        {#snippet action()}{@render pathTest('the lootarr path prefix')}{/snippet}
         {#snippet result()}{@render pathLine((c) => toPrefixView(c, form.toPrefix))}{/snippet}
       </TextField>
       <div class="sample" aria-live="polite">
-        <p class="note">{form.fromPrefix.trim() || form.toPrefix.trim() ? 'Source root folders as corsarr will see them:' : 'No rewrite. Source root folders as they are on corsarr\'s side:'}</p>
+        <p class="note">{form.fromPrefix.trim() || form.toPrefix.trim() ? 'Source root folders as lootarr will see them:' : 'No rewrite. Source root folders as they are on lootarr\'s side:'}</p>
         {#if pathCheckReady(pathInput())}{@render pathLine(sampleView)}
         {:else}<p class="note">Enter a reachable Sonarr, Radarr or Lidarr with its key to check paths.</p>{/if}
       </div>
       <BoolField label="Start imported kinds active" bind:checked={form.activate}
-        help="Off: they start in shadow mode, so you can compare both side by side before corsarr grabs, imports or deletes anything." />
+        help="Off: they start in shadow mode, so you can compare both side by side before lootarr grabs, imports or deletes anything." />
     {:else if step.id === 'plan'}
       {@render configBanner()}
       <SourceProgressStrip sources={progressOf(chosen, lines)} label="Sources read" unit="objects" />
@@ -353,7 +353,7 @@
       {#if result}
         <Banner preset="shadow" live>
           Imported kinds run in shadow mode unless you chose active, and every automation rule records what it would do without acting.
-          Switch a kind to active beside these steps once corsarr agrees with your old setup.
+          Switch a kind to active beside these steps once lootarr agrees with your old setup.
         </Banner>
         {#if result.runId}<div class="row"><Button variant="secondary" icon="download" href="api/v1/migration/runs/{result.runId}/report">Download the report</Button></div>{/if}
         {@render table()}

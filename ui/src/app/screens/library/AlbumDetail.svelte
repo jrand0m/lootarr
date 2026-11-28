@@ -111,7 +111,7 @@
       const f = grabFailure(e);
       if (f.confirm) { confirmGrab = { d, reasons: f.reasons }; confirmOpen = true; return; }
       confirmOpen = false;
-      toasts.push({ message: f.refused ? 'corsarr will not grab this release' : 'The grab was not sent', detail: (f.refused && f.reasons[0]) || f.message, tone: 'error' });
+      toasts.push({ message: f.refused ? 'lootarr will not grab this release' : 'The grab was not sent', detail: (f.refused && f.reasons[0]) || f.message, tone: 'error' });
     } finally {
       grabbing = false;
     }

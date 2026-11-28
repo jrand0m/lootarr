@@ -32,8 +32,8 @@
   <ThemePair>
     <Row label="Partly matched"><InlineCheck family="check" value="warn" detail="Matches 1 of 2 root folders." items={['Matches /data/media/tv', 'Unmapped /other/tv']} /></Row>
     <Row label="Read-only target"><InlineCheck family="check" value="pass" detail="Exists and readable. Read-only, which is fine for shadow mode." /></Row>
-    <Row label="Missing target"><InlineCheck family="check" value="fail" detail="/srv/media does not exist for corsarr." /></Row>
-    <Row label="Long sample"><InlineCheck family="check" value="warn" detail="1 of 8 root folders are missing for corsarr." maxItems={3}
+    <Row label="Missing target"><InlineCheck family="check" value="fail" detail="/srv/media does not exist for lootarr." /></Row>
+    <Row label="Long sample"><InlineCheck family="check" value="warn" detail="1 of 8 root folders are missing for lootarr." maxItems={3}
       items={['/data/a → /media/a: found', '/data/b → /media/b: found', '/data/c → /media/c: missing', '/data/d', '/data/e', '/data/f', '/data/g', '/data/h']} /></Row>
     <Row label="Idle (renders nothing)"><InlineCheck family="check" /></Row>
   </ThemePair>

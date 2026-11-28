@@ -50,7 +50,7 @@
 {/snippet}
 
 <Shell path="/activity/history">
-  <ListPage title="History" description="Everything corsarr did and why, newest first" {facets} searchLabel="Filter history" placeholder="Filter by item or release"
+  <ListPage title="History" description="Everything lootarr did and why, newest first" {facets} searchLabel="Filter history" placeholder="Filter by item or release"
     rows={current === 'events' ? historyRows : []} {columns} rowKey={(r) => r.id} {cell} expand={detail} bind:expanded={open} noun="event" total={2840} hasMore={current === 'events'}>
     {#snippet actions()}
       <SegmentedControl label="Stream" bind:value={current} options={[

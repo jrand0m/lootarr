@@ -21,5 +21,5 @@
 </script>
 
 <Shell path="/settings">
-  <PluginCatalogueView catalogue={data} source={{ kind: 'file', path: '/config/corsarr.yml' }} loading={view === 'loading'} {now} onretry={() => {}} onrefresh={() => {}} {oninstall} />
+  <PluginCatalogueView catalogue={data} source={{ kind: 'file', path: '/config/lootarr.yml' }} loading={view === 'loading'} {now} onretry={() => {}} onrefresh={() => {}} {oninstall} />
 </Shell>

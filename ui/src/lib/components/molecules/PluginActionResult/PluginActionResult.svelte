@@ -9,7 +9,7 @@
 
   export type ActionState = 'running' | ActionOutcome | 'refused';
   /** The fixed text shown when the server refused the plugin's answer. */
-  export const REFUSED_TEXT = 'The plugin answered with text corsarr cannot show.';
+  export const REFUSED_TEXT = 'The plugin answered with text lootarr cannot show.';
 </script>
 
 <script lang="ts">

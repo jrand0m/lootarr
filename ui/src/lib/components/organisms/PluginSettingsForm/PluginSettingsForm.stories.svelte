@@ -11,7 +11,7 @@
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   async function onaction(id: string): Promise<ActionReply> {
     await wait(700);
-    return id === 'test' ? { outcome: 'ok', text: 'Connected to Harbour 2.4 ✅' } : { outcome: 'warn', text: 'Found 2 categories.\nThe category "corsarr" is missing ⚠️' };
+    return id === 'test' ? { outcome: 'ok', text: 'Connected to Harbour 2.4 ✅' } : { outcome: 'warn', text: 'Found 2 categories.\nThe category "lootarr" is missing ⚠️' };
   }
   async function onsubmit(values: Record<string, unknown>) {
     await wait(400);

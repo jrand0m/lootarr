@@ -12,7 +12,7 @@
   let { state = 'idle', proxy = false, expired = false }: Props = $props();
 </script>
 
-<AccessPage title="Sign in to corsarr">
+<AccessPage title="Sign in to lootarr">
   <form class="form" onsubmit={(e) => e.preventDefault()}>
     {#if expired}<Banner tone="info" icon="clock" title="Your session ended">Sign in again to pick up where you left off.</Banner>{/if}
     <Field label="Password" error={state === 'wrong' ? 'That password is not right. Check caps lock and try again.' : undefined} disabled={state === 'wait' || state === 'busy'}>
@@ -29,7 +29,7 @@
     {#if proxy}
       <p>Your reverse proxy at <code>10.0.0.2</code> is trusted to sign people in. This form is for direct visits on the LAN.</p>
     {:else}
-      <p>Forgot the password? Set a new one with <code>corsarr admin reset-password</code> on the server.</p>
+      <p>Forgot the password? Set a new one with <code>lootarr admin reset-password</code> on the server.</p>
     {/if}
   {/snippet}
 </AccessPage>

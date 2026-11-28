@@ -167,7 +167,7 @@
     <div class="dialog">
       {#if editRow?.origin === 'plugin' && editRow.plugin}
         <PluginManaged plugin={editRow.plugin} noun="format" name={editRow.name} ondetach={ondetach && editRow ? () => ondetach(editRow!) : undefined} />
-      {:else if readonly}<Banner preset="managed" title="Managed by config">Change <code>customFormats.{draft.key}</code> in the config file; corsarr picks up the change.</Banner>{/if}
+      {:else if readonly}<Banner preset="managed" title="Managed by config">Change <code>customFormats.{draft.key}</code> in the config file; lootarr picks up the change.</Banner>{/if}
       {#if refused?.message && !Object.keys(refused.fields).length && !refused.conditions.length}<Banner tone="error" title="Not saved">{refused.message}</Banner>{/if}
       <TextField label="Name" bind:value={draft.name} required disabled={readonly} error={refused?.fields.name ?? refused?.fields.key}
         help="Shown in profiles and in decision reasons." />

@@ -34,7 +34,7 @@ export interface SourceInfo {
   readMs?: number;
 }
 
-/** How one source naming token maps onto corsarr's templates. */
+/** How one source naming token maps onto lootarr's templates. */
 export interface TokenMapping { source: SourceApp; field: string; token: string; target?: string; status: 'exact' | 'approximate' | 'none'; note?: string }
 
 export interface MigrationReport {
@@ -169,7 +169,7 @@ export function planFacets(entries: PlanEntry[]): FilterFacet[] {
   return [
     facet('outcome', 'Outcome', (e) => e.outcome, (v) => outcomeView(v as Outcome).label),
     facet('category', 'Category', (e) => e.category, categoryLabel),
-    facet('source', 'Source', (e) => e.source || 'corsarr', appLabel),
+    facet('source', 'Source', (e) => e.source || 'lootarr', appLabel),
   ];
 }
 
@@ -177,7 +177,7 @@ export function planFacets(entries: PlanEntry[]): FilterFacet[] {
 export function filterEntries(entries: PlanEntry[], f: FilterState): PlanEntry[] {
   const q = f.q.trim().toLowerCase();
   const keep = (id: string, v: string) => !f.facets[id]?.length || f.facets[id].includes(v);
-  return entries.filter((e) => keep('outcome', e.outcome) && keep('category', e.category) && keep('source', e.source || 'corsarr')
+  return entries.filter((e) => keep('outcome', e.outcome) && keep('category', e.category) && keep('source', e.source || 'lootarr')
     && (!q || `${e.name} ${e.reason} ${e.id}`.toLowerCase().includes(q)));
 }
 
@@ -338,7 +338,7 @@ export class InstantCheck<I, R> {
   }
 }
 
-/** A source address corsarr can try: http(s) with a host. */
+/** A source address lootarr can try: http(s) with a host. */
 export const addressReady = (url: string): boolean => {
   try {
     const u = new URL(url.trim());
@@ -378,7 +378,7 @@ export const sourceCheckBody = (i: SourceCheckInput): Record<string, string> =>
 export function sourceCheckView(v: CheckView<SourceCheck>): { value: string; detail?: string } | undefined {
   if (v.status === 'idle') return undefined;
   if (v.status === 'checking') return { value: 'checking' };
-  if (v.status === 'error' || !v.result) return { value: 'unreachable', detail: `corsarr could not run the check: ${v.error ?? 'no answer'}` };
+  if (v.status === 'error' || !v.result) return { value: 'unreachable', detail: `lootarr could not run the check: ${v.error ?? 'no answer'}` };
   const r = v.result;
   const value = ({ keyNeeded: 'key-needed', wrongApp: 'wrong-app' } as Record<string, string>)[r.state] ?? r.state;
   return { value, detail: r.state === 'reachable' ? reachableDetail(r) : r.reason };
@@ -421,7 +421,7 @@ export interface CheckLine { value: 'pass' | 'warn' | 'fail'; detail: string; it
 
 /** What the source prefix field shows: which roots it matches and which stay unmapped. */
 export function fromPrefixView(c: PathCheck, fromPrefix: string): CheckLine {
-  if (!fromPrefix.trim()) return { value: 'pass', detail: 'No rewrite: corsarr uses the paths exactly as the sources report them.' };
+  if (!fromPrefix.trim()) return { value: 'pass', detail: 'No rewrite: lootarr uses the paths exactly as the sources report them.' };
   const matched = c.roots.filter((r) => r.matched);
   const unmapped = c.roots.filter((r) => !r.matched);
   if (!c.roots.length) return { value: 'warn', detail: 'The sources report no root folders to compare with.' };
@@ -434,16 +434,16 @@ export function fromPrefixView(c: PathCheck, fromPrefix: string): CheckLine {
   };
 }
 
-/** What the corsarr prefix field shows: exists and readable decide; writable is information. */
+/** What the lootarr prefix field shows: exists and readable decide; writable is information. */
 export function toPrefixView(c: PathCheck, toPrefix: string): CheckLine {
   if (!toPrefix.trim() || !c.target) return { value: 'pass', detail: 'No rewrite.' };
   const t = c.target;
-  if (!t.exists) return { value: 'fail', detail: `${t.path} does not exist for corsarr.` };
-  if (!t.readable) return { value: 'fail', detail: `corsarr cannot read ${t.path}.` };
+  if (!t.exists) return { value: 'fail', detail: `${t.path} does not exist for lootarr.` };
+  if (!t.readable) return { value: 'fail', detail: `lootarr cannot read ${t.path}.` };
   return { value: 'pass', detail: t.writable ? 'Exists, readable and writable.' : 'Exists and readable. Read-only, which is fine for shadow mode.' };
 }
 
-/** The sample: each source root, the path it becomes and whether that exists for corsarr. */
+/** The sample: each source root, the path it becomes and whether that exists for lootarr. */
 export function sampleView(c: PathCheck): CheckLine {
   const items = [...c.roots.map(rootLine), ...c.sources.map((s) => `${appLabel(s.app)}: ${s.reason}`)];
   if (!c.roots.length) return { value: 'warn', detail: 'No source root folders to check.', items };
@@ -453,12 +453,12 @@ export function sampleView(c: PathCheck): CheckLine {
   else if (missing === 0 && !c.sources.length) value = 'pass';
   return {
     value,
-    detail: missing ? `${missing} of ${c.roots.length} root folders are missing for corsarr.` : `All ${c.roots.length} root folders exist for corsarr.`,
+    detail: missing ? `${missing} of ${c.roots.length} root folders are missing for lootarr.` : `All ${c.roots.length} root folders exist for lootarr.`,
     items,
   };
 }
 
-/** "/data/tv → /media/tv: found": a root, the path it becomes when rewritten, and whether corsarr finds and reads it. */
+/** "/data/tv → /media/tv: found": a root, the path it becomes when rewritten, and whether lootarr finds and reads it. */
 const rootLine = (r: RootCheck): string =>
   `${r.path}${r.rewritten !== r.path ? ` → ${r.rewritten}` : ''}: ${!r.exists ? 'missing' : r.readable ? 'found' : 'found, not readable'}`;
 

@@ -1,4 +1,4 @@
-// Authored icon set for corsarr (24 px grid, 1.75 stroke, round joins).
+// Authored icon set for lootarr (24 px grid, 1.75 stroke, round joins).
 // Hand-drawn for this project; add an icon only when a UI pattern needs it.
 // Keep this file small: the whole map ships in the first-load bundle.
 export const icons = {

@@ -146,7 +146,7 @@
     </EmptyState>
   </SettingsPage>
 {:else if model.phase === 'offer' || model.phase === 'install'}
-  <SettingsPage sections={settingsSections()} current="profiles" title="Set up quality for the devices you watch on?" description="Pick your devices and how big files should be; corsarr creates profiles that only grab files they play directly.">
+  <SettingsPage sections={settingsSections()} current="profiles" title="Set up quality for the devices you watch on?" description="Pick your devices and how big files should be; lootarr creates profiles that only grab files they play directly.">
     <div class="offer">
       {#each offer.installed as p (p.id)}
         <div class="choice">

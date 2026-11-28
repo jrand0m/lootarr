@@ -30,7 +30,7 @@ describe('SettingsPage', () => {
   it('locks the form and names the source when managed by config', () => {
     const { getByText, getAllByText, getByRole } = render(SettingsPage, {
       sections, current: 'indexers', title: 'Dock Feeds', schema: torznabSchema, values: torznabValues, meta: torznabManagedMeta,
-      managed: 'indexers.dock_feeds', managedSource: 'corsarr.yaml, line 42',
+      managed: 'indexers.dock_feeds', managedSource: 'lootarr.yaml, line 42',
     });
     expect(getAllByText('Managed by config').length).toBeGreaterThan(0);
     expect(() => getByText(/Every setting here comes from the config file/)).toThrow();

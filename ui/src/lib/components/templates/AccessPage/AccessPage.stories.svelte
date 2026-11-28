@@ -21,7 +21,7 @@
 </Story>
 
 <Story name="Wide column with footer, phone" asChild globals={{ ...phone, theme: 'dark' }}>
-  <AccessPage title="Set up corsarr" description="Choose the admin password. You can change it later in Settings." width="wide" children={form}>
-    {#snippet footer()}<p>Configuration comes from <code>/config/corsarr.yaml</code>.</p>{/snippet}
+  <AccessPage title="Set up lootarr" description="Choose the admin password. You can change it later in Settings." width="wide" children={form}>
+    {#snippet footer()}<p>Configuration comes from <code>/config/lootarr.yaml</code>.</p>{/snippet}
   </AccessPage>
 </Story>

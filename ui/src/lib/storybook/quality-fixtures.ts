@@ -30,7 +30,7 @@ export const formatRows: FormatRow[] = [
     conditions: [{ kind: 'audio', values: ['aac', 'ac3', 'eac3'] }] },
   { key: 'ps5noaudio', name: 'Audio - PS5 Incompatible (DTS/TrueHD)', origin: 'database', usedBy: ['highps5'],
     conditions: [{ kind: 'audio', values: ['dts', 'truehd'] }] },
-  { key: 'nodirectplay', name: 'Reject - Not Direct Play', origin: 'config', managed: { key: 'customFormats.nodirectplay', kind: 'file', file: '/config/corsarr.yml' }, usedBy: [],
+  { key: 'nodirectplay', name: 'Reject - Not Direct Play', origin: 'config', managed: { key: 'customFormats.nodirectplay', kind: 'file', file: '/config/lootarr.yml' }, usedBy: [],
     conditions: [{ kind: 'dvfallback', values: ['none'] }, { kind: 'title', pattern: '\\b(Hi10P|10bit)\\b.*\\bx264\\b' }] },
 ];
 
@@ -46,7 +46,7 @@ export const profileRows: ProfileRow[] = [
     formats: [{ format: 'ps5audio', score: 100 }, { format: 'ps5noaudio', score: -10000 }, { format: 'nodirectplay', score: 0, reject: true }],
     sizes: [{ quality: 'bluray-1080p', min: 40, preferred: 100, max: 140 }] },
   { ...base, key: 'universallow', name: 'Universal - Low', kinds: ['tv', 'movie'], builtin: false, origin: 'config', items: 3, cutoff: 'webdl-720p',
-    managed: { key: 'qualityProfiles.universallow', kind: 'file', file: '/config/corsarr.yml' }, groups: [{ qualities: ['webdl-720p'] }] },
+    managed: { key: 'qualityProfiles.universallow', kind: 'file', file: '/config/lootarr.yml' }, groups: [{ qualities: ['webdl-720p'] }] },
   { ...base, key: 'lossless', name: 'Lossless', kinds: ['music'], builtin: true, origin: 'builtin', items: 0, cutoff: 'flac',
     groups: [{ qualities: ['flac'] }, { qualities: ['flac-24'] }] },
 ];

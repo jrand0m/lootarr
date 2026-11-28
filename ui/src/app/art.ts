@@ -1,5 +1,5 @@
 // Artwork addresses come from the API as cached image paths (api/v1/images/…). Asking for
-// the width a screen draws at (twice, for sharp high-density screens) lets corsarr serve a
+// the width a screen draws at (twice, for sharp high-density screens) lets lootarr serve a
 // smaller copy; any other address is returned unchanged.
 const cached = /^api\/v1\/images\/[^?]+$/;
 

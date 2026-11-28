@@ -142,7 +142,7 @@ export function rowStatus(row: IndexerRow): string | undefined {
   return row.health?.status;
 }
 
-/** Absolute Torznab address for a path served by this corsarr. */
+/** Absolute Torznab address for a path served by this lootarr. */
 export function torznabURL(path: string, origin: string): string {
   return `${origin.replace(/\/$/, '')}${path}`;
 }
