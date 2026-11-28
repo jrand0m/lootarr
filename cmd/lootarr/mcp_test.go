@@ -141,7 +141,7 @@ func TestRelayForwardsNotifications(t *testing.T) {
 			w.WriteHeader(http.StatusBadGateway)
 		case 2:
 			w.Header().Set("Content-Type", "text/event-stream")
-			_, _ = io.WriteString(w, ": keep-alive\n\nevent: message\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/resources/updated\",\"params\":{\"uri\":\"corsarr://queue\"}}\n\n")
+			_, _ = io.WriteString(w, ": keep-alive\n\nevent: message\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/resources/updated\",\"params\":{\"uri\":\"lootarr://queue\"}}\n\n")
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -157,7 +157,7 @@ func TestRelayForwardsNotifications(t *testing.T) {
 	_ = r.send(ctx, []byte(`{"jsonrpc":"2.0","id":2,"method":"ping"}`)) // one stream per session
 	r.wait()
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-	if len(lines) != 3 || !strings.Contains(out.String(), `"uri":"corsarr://queue"`) || gets.Load() != 3 {
+	if len(lines) != 3 || !strings.Contains(out.String(), `"uri":"lootarr://queue"`) || gets.Load() != 3 {
 		t.Fatalf("%d gets: %q", gets.Load(), out.String())
 	}
 }
