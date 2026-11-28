@@ -3,17 +3,17 @@
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately through GitHub:
-**Security › Report a vulnerability** on https://github.com/jrand0m/corsarr
+**Security › Report a vulnerability** on https://github.com/jrand0m/lootarr
 (private vulnerability reporting). Do not open a public issue for a security problem.
 
-Include what you found, the version (`corsarr version --json`), how to reproduce it and the
+Include what you found, the version (`lootarr version --json`), how to reproduce it and the
 impact you expect. You will get an acknowledgement within 7 days and a fix or a plan within
 30 days for confirmed issues. Fixes ship as a new release with a GitHub security advisory
 that credits you, unless you prefer otherwise.
 
 ## Supported versions
 
-corsarr is before 1.0. Security fixes go into the latest release only; upgrade to it.
+lootarr is before 1.0. Security fixes go into the latest release only; upgrade to it.
 Pre-releases (`-rc.N`) are not supported once the release they lead to is out.
 
 | Version | Supported |
