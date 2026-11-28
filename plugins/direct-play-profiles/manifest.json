@@ -1,0 +1,14 @@
+{
+  "id": "directplayprofiles",
+  "name": "Direct-play profiles",
+  "version": "0.1.0",
+  "kind": "profiles",
+  "abiVersion": 1,
+  "description": "Creates and maintains quality profiles that only grab files your devices play directly.",
+  "author": "corsarr",
+  "license": "AGPL-3.0-or-later",
+  "homepage": "https://github.com/jrand0m/corsarr",
+  "permissions": {"http": {}},
+  "limits": {},
+  "settings": {"fields": []}
+}
