@@ -386,6 +386,20 @@ mcp:
 #     # wait). Changes made here in the config file always apply. One of: ask, auto.
 #     applyUpdates: ask
 
+# Existing installations the migration reads from, so the web flow and lootarr migrate
+# --source=<name> never ask for an API key.
+# migration:
+#   # One entry per installation, keyed by a name you choose (lower-case letters and digits).
+#   sources:
+#     <name>:
+#       # Which app this installation is. One of: sonarr, radarr, lidarr, prowlarr.
+#       type:
+#       # Base address of the installation as lootarr reaches it, for example http://sonarr:8989.
+#       url:
+#       # The installation's API key, shown in its own settings; a reference keeps it out of the file.
+#       # lootarr only reads with it and never shows it. Give the value, ${env:NAME} or ${file:/path}.
+#       apiKey:
+
 # Your indexer connections, one entry per name you choose (lower-case letters and digits).
 # indexers:
 #   <name>:
