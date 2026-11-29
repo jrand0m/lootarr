@@ -79,6 +79,7 @@ func (c cli) openModules(b config.Bootstrap) error {
 	c.mods.eng, c.mods.dir = eng, dir
 	c.mods.mgr = modules.New(modules.Options{Dir: dir, Engine: eng, Registry: plugin.Default, DisabledBuiltins: b.Plugins.DisabledBuiltins})
 	c.mods.mgr.Register()
+	c.mods.mgr.InstallDropIns(context.Background())
 	c.provision(b)
 	return nil
 }
