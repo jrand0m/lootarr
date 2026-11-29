@@ -7,23 +7,23 @@ class Lootarr < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/jrand0m/lootarr/releases/download/v0.4.0/lootarr-darwin-arm64.tar.gz"
-      sha256 "29c84c51d9347f35c9a46529adf8870125431c43e734d62f53588af23e5d1df0"
+      url "https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-darwin-arm64.tar.gz"
+      sha256 "db451ad7e3e9dfab34ee03942bca219f1d11d1ff74bf0ed13fada420957b0020"
     end
     on_intel do
-      url "https://github.com/jrand0m/lootarr/releases/download/v0.4.0/lootarr-darwin-amd64.tar.gz"
-      sha256 "7e7ba9c15bea1645bdff4f598b1ba5280905a3388347d5774acc945bc8ca49c8"
+      url "https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-darwin-amd64.tar.gz"
+      sha256 "040ee3ee2a5dcf583f758cb769f1caf6f0d783d87666ad4b9b3e1889b8a84fc0"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/jrand0m/lootarr/releases/download/v0.4.0/lootarr-linux-arm64.tar.gz"
-      sha256 "83a5bd2545a401408293a7e4865f7f4a114911c2329ab6f38b8e0ede3fafb5c1"
+      url "https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-linux-arm64.tar.gz"
+      sha256 "718d10078aaa00e26790a62fce7b622844c81cee56cb2c25695eff83279d1258"
     end
     on_intel do
-      url "https://github.com/jrand0m/lootarr/releases/download/v0.4.0/lootarr-linux-amd64.tar.gz"
-      sha256 "e8063b0ed93fcec330a220ff5bb0e60963a4af419a3be0098d262b3c4b14169a"
+      url "https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-linux-amd64.tar.gz"
+      sha256 "ebcf430eb3b212989195afe7bd45e99a734c50779e15736c5f46b37fdf398b20"
     end
   end
 

@@ -3,13 +3,13 @@
 The `lootarr` chart runs one pod under the `restricted` Pod Security Standard: uid/gid
 65532, read-only root filesystem, in-memory `/tmp`, all capabilities dropped,
 `RuntimeDefault` seccomp, no service-account token. The chart version follows the app
-version (chart `0.4.0` runs `v0.4.0`).
+version (chart `0.7.0` runs `v0.7.0`).
 
 **Prerequisites**: Kubernetes 1.25+, Helm 3.8+, a default StorageClass (or an existing
 claim for `/data`).
 
 ```sh
-helm install lootarr oci://ghcr.io/jrand0m/charts/lootarr --version 0.4.0 \
+helm install lootarr oci://ghcr.io/jrand0m/charts/lootarr --version 0.7.0 \
   --namespace lootarr --create-namespace -f my-values.yaml
 # from a checkout:
 helm install lootarr deploy/helm/lootarr --namespace lootarr --create-namespace

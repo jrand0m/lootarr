@@ -9,7 +9,7 @@
 # without one lootarr runs on its defaults and is configured from the web UI.
 set -eu
 
-IMAGE="${IMAGE:-ghcr.io/jrand0m/lootarr:v0.4.0}"
+IMAGE="${IMAGE:-ghcr.io/jrand0m/lootarr:v0.7.0}"
 NAME="${NAME:-lootarr}"
 VOLUME="${VOLUME:-lootarr-data}"   # named volume for /data
 PORT="${PORT:-8090}"

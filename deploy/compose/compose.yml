@@ -10,7 +10,7 @@
 name: lootarr
 services:
   lootarr:
-    image: ghcr.io/jrand0m/lootarr:v0.4.0   # pin a release; :latest follows releases
+    image: ghcr.io/jrand0m/lootarr:v0.7.0   # pin a release; :latest follows releases
     restart: unless-stopped
     user: "65532:65532"                      # /data and the media dir must be writable by it
     read_only: true                          # only /data and /tmp are written

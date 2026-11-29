@@ -29,7 +29,7 @@ Open `http://<host>:8090`.
 | Variable | Default | |
 |---|---|---|
 | `lootarr_install_mode` | `binary` | or `container` |
-| `lootarr_version` | `0.4.0` | with `lootarr_archive_sha256` for the binary |
+| `lootarr_version` | `0.7.0` | with `lootarr_archive_sha256` for the binary |
 | `lootarr_port` | `8090` | |
 | `lootarr_media_dir` | `/srv/media` | downloads and library, one filesystem; `/media` in the container |
 | `lootarr_media_readonly` | `false` | shadow mode |

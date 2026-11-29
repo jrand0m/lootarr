@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 PackageIdentifier: jrand0m.lootarr
-PackageVersion: 0.4.0
+PackageVersion: 0.7.0
 PackageLocale: en-US
 Publisher: lootarr
 PublisherUrl: https://github.com/jrand0m/lootarr
@@ -21,6 +21,6 @@ InstallationNotes: >-
   Run it as a Windows service from an administrator shell: lootarr service install, then
   lootarr service start, and open http://localhost:8090. Install with --scope machine so the
   service account can read the binary.
-ReleaseNotesUrl: https://github.com/jrand0m/lootarr/releases/tag/v0.4.0
+ReleaseNotesUrl: https://github.com/jrand0m/lootarr/releases/tag/v0.7.0
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

@@ -1,6 +1,6 @@
 # lootarr-bin: the release binary with the hardened systemd unit and system user.
 pkgname=lootarr-bin
-pkgver=0.4.0
+pkgver=0.7.0
 pkgrel=1
 pkgdesc='Media automation server in one static binary'
 arch=('x86_64' 'aarch64')
@@ -18,8 +18,8 @@ source_aarch64=("lootarr-${pkgver}-aarch64.tar.gz::${url}/releases/download/v${p
 sha256sums=('59e25cac0d1d1b574cd505b8f61183c7924701034ec2a23bf610dc1635f10202'
             'fc44efa67cb72afc9fc7ee3101efa70c507db6d75ef1d9cbcf7ff1e576210a6f'
             'b823a3de3988dae6949047aad2c2ae4a3876124d0e007812a156088c04f4ac86')
-sha256sums_x86_64=('e8063b0ed93fcec330a220ff5bb0e60963a4af419a3be0098d262b3c4b14169a')
-sha256sums_aarch64=('83a5bd2545a401408293a7e4865f7f4a114911c2329ab6f38b8e0ede3fafb5c1')
+sha256sums_x86_64=('ebcf430eb3b212989195afe7bd45e99a734c50779e15736c5f46b37fdf398b20')
+sha256sums_aarch64=('718d10078aaa00e26790a62fce7b622844c81cee56cb2c25695eff83279d1258')
 
 package() {
   local dir=lootarr-linux-amd64

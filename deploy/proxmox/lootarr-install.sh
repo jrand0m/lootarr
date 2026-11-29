@@ -7,7 +7,7 @@
 #   LOOTARR_VERSION=0.5.0 bash lootarr-install.sh # another release (also: upgrade)
 set -euo pipefail
 
-VERSION="${LOOTARR_VERSION:-0.4.0}"
+VERSION="${LOOTARR_VERSION:-0.7.0}"
 REPO="${LOOTARR_REPO:-jrand0m/lootarr}"
 BASE="${LOOTARR_BASE:-https://github.com/${REPO}/releases/download/v${VERSION#v}}"   # or a mirror
 

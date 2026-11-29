@@ -6,7 +6,7 @@ The Go counterpart of `cargo install`: builds lootarr from source into `$(go env
 (the version in [`.tool-versions`](../../.tool-versions)).
 
 ```sh
-CGO_ENABLED=0 go install -trimpath github.com/jrand0m/lootarr/cmd/lootarr@v0.4.0
+CGO_ENABLED=0 go install -trimpath github.com/jrand0m/lootarr/cmd/lootarr@v0.7.0
 lootarr --data.dir="$HOME/.local/share/lootarr"
 ```
 
@@ -16,7 +16,7 @@ binary, build from a checkout:
 
 ```sh
 git clone https://github.com/jrand0m/lootarr && cd lootarr
-git checkout v0.4.0
+git checkout v0.7.0
 just setup all && just build all       # bin/lootarr-<os>-<arch>, UI embedded
 ```
 

@@ -7,7 +7,7 @@
 # (Portainer's app template does).
 services:
   lootarr:
-    image: ghcr.io/jrand0m/lootarr:v0.4.0
+    image: ghcr.io/jrand0m/lootarr:v0.7.0
     container_name: lootarr
     restart: unless-stopped
     # The NAS user that owns the media share (Synology: `id` over SSH, often 1026:100;

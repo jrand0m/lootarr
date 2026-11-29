@@ -1,7 +1,7 @@
 # Linux packages (.deb, .rpm, .apk) built with nfpm from a release binary.
 # Run from the repository root with the linux binary for ARCH at dist/package/lootarr:
 #   install -D bin/lootarr-linux-amd64 dist/package/lootarr
-#   VERSION=0.4.0 ARCH=amd64 nfpm package --config deploy/packages/nfpm.yaml --packager deb --target dist/
+#   VERSION=0.7.0 ARCH=amd64 nfpm package --config deploy/packages/nfpm.yaml --packager deb --target dist/
 # ARCH uses Go names (amd64, arm64); nfpm maps them per packager.
 name: lootarr
 arch: ${ARCH}

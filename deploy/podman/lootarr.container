@@ -10,7 +10,7 @@ After=network-online.target
 
 [Container]
 ContainerName=lootarr
-Image=ghcr.io/jrand0m/lootarr:v0.4.0
+Image=ghcr.io/jrand0m/lootarr:v0.7.0
 Exec=--configFile=/etc/lootarr/lootarr.yml
 PublishPort=8090:8090
 

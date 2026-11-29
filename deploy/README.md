@@ -20,7 +20,7 @@ systemd credentials.
 | Homebrew (macOS, Linux) | [`homebrew/`](homebrew) | `brew install jrand0m/tap/lootarr` |
 | Windows (Scoop, winget, service) | [`windows/`](windows) | `scoop install -g …/lootarr.json; lootarr service install` |
 | macOS, launchd | [`launchd/`](launchd) | `launchctl bootstrap gui/$(id -u) …plist` |
-| From source (`go install`) | [`go-install/`](go-install) | `go install github.com/jrand0m/lootarr/cmd/lootarr@v0.4.0` |
+| From source (`go install`) | [`go-install/`](go-install) | `go install github.com/jrand0m/lootarr/cmd/lootarr@v0.7.0` |
 | Unraid | [`unraid/`](unraid) | Docker → Add Container → lootarr |
 | Synology, TrueNAS SCALE, QNAP, UGREEN | [`nas/`](nas) | paste `nas/compose.yml` as a project |
 | Docker Swarm | [`swarm/`](swarm) | `docker stack deploy -c stack.yml lootarr` |

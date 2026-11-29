@@ -18,9 +18,9 @@ install; upgrades restart it when it was running. Removal stops it and keeps
 **Prerequisites**: Debian/Ubuntu, Fedora/RHEL/openSUSE or Alpine on amd64 or arm64.
 
 ```sh
-sudo apt install ./lootarr_0.4.0_amd64.deb          # Debian, Ubuntu
-sudo dnf install ./lootarr-0.4.0-1.x86_64.rpm       # Fedora, RHEL
-sudo apk add --allow-untrusted ./lootarr_0.4.0_x86_64.apk   # Alpine
+sudo apt install ./lootarr_0.7.0_amd64.deb          # Debian, Ubuntu
+sudo dnf install ./lootarr-0.7.0-1.x86_64.rpm       # Fedora, RHEL
+sudo apk add --allow-untrusted ./lootarr_0.7.0_x86_64.apk   # Alpine
 sudo systemctl enable --now lootarr                 # Alpine: rc-update add lootarr && rc-service lootarr start
 ```
 
@@ -38,7 +38,7 @@ Open http://localhost:8090. Media paths, groups and secrets: see
 ```sh
 just build go linux/amd64
 install -D bin/lootarr-linux-amd64 dist/package/lootarr
-VERSION=0.4.0 ARCH=amd64 nfpm package --config deploy/packages/nfpm.yaml --packager deb --target dist/
+VERSION=0.7.0 ARCH=amd64 nfpm package --config deploy/packages/nfpm.yaml --packager deb --target dist/
 ```
 
 Releases build the packages in the same pinned builder as the archives (`just build release`), so they are reproducible and listed in `SHA256SUMS` with provenance and SBOM attestations.

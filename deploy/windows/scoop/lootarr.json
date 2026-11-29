@@ -1,17 +1,17 @@
 {
-    "version": "0.4.0",
+    "version": "0.7.0",
     "description": "Media automation server in one static binary.",
     "homepage": "https://github.com/jrand0m/lootarr",
     "license": "AGPL-3.0-or-later",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/jrand0m/lootarr/releases/download/v0.4.0/lootarr-windows-amd64.zip",
-            "hash": "96e9570210041c7db5d36fbc5d0cd24fc7e7d32d8ada78d1771ba3139c55d4a5",
+            "url": "https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-windows-amd64.zip",
+            "hash": "dffd740f72ce7439b1622cb25f2334f5f696f5bdd0a8462d054043428cceafa6",
             "extract_dir": "lootarr-windows-amd64"
         },
         "arm64": {
-            "url": "https://github.com/jrand0m/lootarr/releases/download/v0.4.0/lootarr-windows-arm64.zip",
-            "hash": "44d3f7dfd0a2f0f28e1a8fcf3b52253bca2ab982ae524d53fe1c0c33e69c888f",
+            "url": "https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-windows-arm64.zip",
+            "hash": "8b3c682411cf1b595c23956d6045284615b549e4fe337a55d6ef28016def0d3c",
             "extract_dir": "lootarr-windows-arm64"
         }
     },

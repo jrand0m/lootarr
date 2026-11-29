@@ -9,11 +9,11 @@
 #   var_ctid (next free id)  var_hostname=lootarr  var_cpu=1  var_ram=512  var_disk=4
 #   var_storage=local-lvm  var_tmpl_storage=local  var_bridge=vmbr0  var_net=dhcp
 #   var_media=/srv/media  (host path bind-mounted at /media; empty for none)
-#   LOOTARR_VERSION=0.4.0
+#   LOOTARR_VERSION=0.7.0
 set -euo pipefail
 
 APP="lootarr"
-VERSION="${LOOTARR_VERSION:-0.4.0}"
+VERSION="${LOOTARR_VERSION:-0.7.0}"
 var_hostname="${var_hostname:-lootarr}"
 var_cpu="${var_cpu:-1}"
 var_ram="${var_ram:-512}"
