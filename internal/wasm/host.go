@@ -10,6 +10,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/tetratelabs/wazero"
@@ -27,8 +28,12 @@ type callState struct {
 
 	mu      sync.Mutex
 	pending []byte
-	logs    int
-	out     [3]bytes.Buffer // partial stdout/stderr lines
+	// cutInHost is set when the call's deadline passed during an HTTP
+	// request the host made for the module: the module was waiting for the
+	// network, not misbehaving.
+	cutInHost atomic.Bool
+	logs      int
+	out       [3]bytes.Buffer // partial stdout/stderr lines
 }
 
 type stateKey struct{}
@@ -59,6 +64,13 @@ const (
 	maxLogMessage = 2048
 	maxEventBytes = 16 << 10
 )
+
+func (st *callState) redact(s string) string {
+	if st.pool == nil {
+		return s
+	}
+	return st.pool.redact(s)
+}
 
 func (st *callState) logger() *slog.Logger {
 	if st.pool == nil {
@@ -94,9 +106,13 @@ func (st *callState) logLine(level slog.Level, msg string, attrs map[string]any,
 	st.logs++
 	args := append([]any{}, extra...)
 	for _, k := range slices.Sorted(maps.Keys(attrs)) {
-		args = append(args, CleanText(k, 64), attrs[k])
+		v := attrs[k]
+		if s, ok := v.(string); ok {
+			v = st.redact(s)
+		}
+		args = append(args, CleanText(k, 64), v)
 	}
-	st.logger().Log(context.Background(), level, CleanText(msg, maxLogMessage), args...)
+	st.logger().Log(context.Background(), level, CleanText(st.redact(msg), maxLogMessage), args...)
 }
 
 // ── host functions ───────────────────────────────────────────────────────────

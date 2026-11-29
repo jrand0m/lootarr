@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"time"
 )
 
 // FailureClass is an IntegrationHealth failure class.
@@ -36,6 +37,8 @@ type Error struct {
 	Class FailureClass
 	Msg   string
 	Err   error
+	// RetryAfter is how long the remote service asked to wait (rate limited).
+	RetryAfter time.Duration
 }
 
 func (e *Error) Error() string {
@@ -57,14 +60,20 @@ func Wrap(class FailureClass, msg string, err error) *Error {
 	return &Error{Class: class, Msg: msg, Err: err}
 }
 
-// ClassOf returns the failure class of err, or "" when it is not a plugin error.
-func ClassOf(err error) FailureClass {
+// asError finds the plugin error in err's chain; the zero Error when none.
+func asError(err error) Error {
 	var pe *Error
 	if errors.As(err, &pe) {
-		return pe.Class
+		return *pe
 	}
-	return ""
+	return Error{}
 }
+
+// RetryAfterOf is the wait a rate-limited plugin error asked for (0 = none).
+func RetryAfterOf(err error) time.Duration { return asError(err).RetryAfter }
+
+// ClassOf returns the failure class of err, or "" when it is not a plugin error.
+func ClassOf(err error) FailureClass { return asError(err).Class }
 
 // ClassifyTransport maps a transport-level error to timeout or unreachable.
 func ClassifyTransport(err error) FailureClass {

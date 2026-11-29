@@ -2,6 +2,7 @@ package schema
 
 import (
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -96,8 +97,27 @@ func wireValue(f Field, v any) any {
 		if m, ok := AsMap(v); ok {
 			return m
 		}
+	case abi.TypeListInt:
+		if list, ok := v.([]any); ok {
+			return integers(list)
+		}
 	}
 	return v
+}
+
+// integers turns the decimal text a config file holds into numbers; other
+// entries pass as they are, for the module to refuse.
+func integers(list []any) []any {
+	out := make([]any, len(list))
+	for i, x := range list {
+		out[i] = x
+		if s, ok := x.(string); ok {
+			if n, err := strconv.ParseInt(s, 10, 64); err == nil {
+				out[i] = n
+			}
+		}
+	}
+	return out
 }
 
 // SecretFields lists the keys of secret fields.

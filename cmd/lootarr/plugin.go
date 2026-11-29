@@ -79,6 +79,7 @@ func (c cli) openModules(b config.Bootstrap) error {
 	c.mods.eng, c.mods.dir = eng, dir
 	c.mods.mgr = modules.New(modules.Options{Dir: dir, Engine: eng, Registry: plugin.Default, DisabledBuiltins: b.Plugins.DisabledBuiltins})
 	c.mods.mgr.Register()
+	c.mods.mgr.InstallDropIns(context.Background())
 	c.provision(b)
 	return nil
 }
@@ -395,6 +396,9 @@ func (c cli) liveChecks(ctx context.Context, mod *wasm.Module) []conformance.Che
 	if mod.Kind() == abi.KindProfiles {
 		return c.profileChecks(ctx, mod)
 	}
+	if mod.Kind() == abi.KindChatbot {
+		return c.chatbotChecks(ctx, mod, file)
+	}
 	if file == "" {
 		fmt.Fprintln(c.stdout, "live checks skipped: pass --settings=<file.json> with the settings of a test instance")
 		return nil
@@ -427,6 +431,32 @@ func (c cli) profileChecks(ctx context.Context, mod *wasm.Module) []conformance.
 	prov := spec.Adapter(wasm.NewHandle(p)).(plugin.ProfileProvider)
 	return []conformance.Check{conformance.Run("profiles conformance", func(t conformance.T) {
 		conformance.Profiles(t, prov, mod.Manifest.ID, mod.Manifest.Settings)
+	})}
+}
+
+// chatbotChecks runs the chat-bot suite: its setup offline always, and with
+// --settings a self-test and one poll that does not wait (nothing is sent).
+func (c cli) chatbotChecks(ctx context.Context, mod *wasm.Module, file string) []conformance.Check {
+	var settings map[string]any
+	if file != "" {
+		s, err := readSettings(file)
+		if err != nil {
+			return []conformance.Check{check("settings", 0, err)}
+		}
+		settings = s
+	} else {
+		fmt.Fprintln(c.stdout, "live checks skipped: pass --settings=<file.json> with a test bot's settings")
+	}
+	p, err := mod.NewPool(wasm.Binding{Key: "conformance", Settings: settings, HTTP: http.DefaultClient,
+		Log: slog.New(slog.NewTextHandler(c.stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))})
+	if err != nil {
+		return []conformance.Check{check("instance", 0, err)}
+	}
+	defer p.Drain(ctx)
+	spec, _ := wasm.Spec(mod.Kind())
+	bot := spec.Adapter(wasm.NewHandle(p)).(plugin.Chatbot)
+	return []conformance.Check{conformance.Run("chatbot conformance", func(t conformance.T) {
+		conformance.Chatbot(t, bot, settings != nil)
 	})}
 }
 

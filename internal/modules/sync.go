@@ -12,6 +12,14 @@ const SyncInterval = 10 * time.Second
 // (lootarr plugin load|unload on the same folder): a new active version is
 // loaded and swapped in, a cleared active pointer unloads the module.
 func (m *Manager) Sync(ctx context.Context) {
+	m.InstallDropIns(ctx)
+	m.followStore()
+}
+
+// InstallDropIns installs the module files waiting in the plugins folder.
+// It runs once before the configuration is read at start, so instances of a
+// module copied in before the first start validate in that start.
+func (m *Manager) InstallDropIns(ctx context.Context) {
 	for _, d := range m.store.DropIns() {
 		if info, err := m.Install(ctx, d.Module, d.Sidecar, ""); err != nil {
 			m.logger().Warn("plugin module drop-in refused", "file", d.Path, "err", err)
@@ -21,7 +29,6 @@ func (m *Manager) Sync(ctx context.Context) {
 			m.store.Consumed(d)
 		}
 	}
-	m.followStore()
 }
 
 func (m *Manager) followStore() {

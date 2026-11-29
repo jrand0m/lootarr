@@ -29,6 +29,11 @@ var kinds = map[string]KindSpec{
 		Events:   map[string]bool{"download.progress": true, "download.state_changed": true},
 		New:      func(h *Handle) any { return &Downloader{h: h} },
 	},
+	abi.KindChatbot: {
+		Kind:     plugin.KindChatbot,
+		Required: abi.ChatbotRequired,
+		New:      func(h *Handle) any { return &Chatbot{h: h} },
+	},
 	abi.KindProfiles: {
 		Kind:     plugin.KindProfiles,
 		Required: abi.ProfilesRequired,
@@ -124,6 +129,13 @@ func (h *Handle) Close() error {
 	defer cancel()
 	h.pool.Load().Drain(ctx)
 	return nil
+}
+
+// callFor runs op on h and decodes its result as T.
+func callFor[T any](ctx context.Context, h *Handle, op string, req any) (T, error) {
+	var out T
+	err := h.Call(ctx, op, req, &out)
+	return out, err
 }
 
 // Test runs the module's self-test.

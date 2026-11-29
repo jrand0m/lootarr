@@ -14,6 +14,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/api"
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/catalogue"
+	"github.com/jrand0m/lootarr/internal/chat"
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -105,6 +106,8 @@ type App struct {
 	Profiles *profiles.Service
 	// Providers runs profile-provider plugins.
 	Providers *providers.Service
+	// Chat runs the chat bots.
+	Chat *chat.Service
 	// Images is the artwork cache.
 	Images *imagecache.Cache
 	// Plugins installs and manages plugin modules from the catalogue.
@@ -169,6 +172,8 @@ func (a *App) build() {
 	a.Legacy = a.newLegacy()
 	a.Plugins = a.newPluginAdmin()
 	a.MCP = a.newMCP()
+	a.Chat = a.newChat()
+	a.syncChat()
 	a.Notify = notify.New(notify.Deps{Outbox: st.Outbox(), Refreshes: st.Refreshes(), Connections: a.connections, Health: d.Health, Pub: d.Bus,
 		MediaServers: a.mediaServers, MergeWindow: d.Options.MergeWindow, Modes: modes, Log: d.Log})
 }
@@ -259,6 +264,7 @@ func (a *App) Start(ctx context.Context) error {
 	a.goRun(func() { _ = a.Instances.TestAll(ctx) })
 	a.goRun(func() { a.autoUpdateSoon(ctx) })
 	a.goRun(func() { a.Providers.Start(ctx) })
+	a.Chat.Start(ctx)
 	a.Queue.Adjust(ctx)
 	return a.d.Jobs.RunNow(queue.SweepJob) // reconciliation at start
 }
@@ -277,6 +283,7 @@ func (a *App) Close() {
 	a.TV.Stop()
 	a.Music.Stop()
 	a.wg.Wait()
+	a.Chat.Wait()
 	a.Importer.Wait()
 	a.Automation.Wait()
 }
@@ -301,6 +308,7 @@ func (a *App) recheckRoots(string) {
 // mediakind.mode_changed for each kind whose mode changed.
 func (a *App) OnConfig(cfg *config.Config) {
 	a.applyInstances(cfg)
+	a.syncChat()
 	a.applyRuleModes(cfg)
 	a.Profiles.OnConfig()
 	a.providersOnConfig()
@@ -363,6 +371,7 @@ func (a *App) subscribe(ctx context.Context) {
 		domain.EvPayloadRejected, domain.EvDownloadRemoved), a.automationEvent)
 	a.listen(ctx, notifyFilter, a.Notify.OnEvent)
 	a.listen(ctx, typeIn(domain.EvPluginChanged), a.providerEvent)
+	a.listen(ctx, chat.NotifyTypes, a.Chat.OnEvent)
 }
 
 func (a *App) importerEvent(ctx context.Context, ev domain.Event) {

@@ -190,7 +190,7 @@ func (d *decoder) manifestFor(k plugin.Kind, r *raw, path string) (plugin.Manife
 	}
 	reg, found := d.s.Plugins.Get(typ.val)
 	if !found || reg.Manifest.Kind != k {
-		d.fail(join(path, "type"), typ.loc, "unknown %s plugin %q (available: %s)", k, typ.val, pluginIDs(d.s.Plugins, k))
+		d.fail(join(path, "type"), typ.loc, "unknown %s plugin %q (available: %s); for a plugin module, install the plugin module first: copy it into the plugins folder or run lootarr plugin load", k, typ.val, pluginIDs(d.s.Plugins, k))
 		return plugin.Manifest{}, false
 	}
 	return reg.Manifest, true

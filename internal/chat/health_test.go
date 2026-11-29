@@ -1,0 +1,176 @@
+package chat
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+)
+
+func TestHealthListsWhatNeedsALook(t *testing.T) {
+	tools := &fakeTools{results: map[string]any{"get_health": map[string]any{
+		"integrations": []map[string]any{
+			{"ref": map[string]string{"type": "indexer", "key": "x"}, "status": "failing", "lastErrorMessage": "timeout"},
+			{"ref": map[string]string{"type": "downloader", "key": "qb"}, "status": "degraded"},
+			{"ref": map[string]string{"type": "chatbot", "key": "phone"}, "status": "ok"},
+			{"ref": map[string]string{"type": "metadata", "key": "m"}, "status": "disabled"},
+		},
+		"rootFolders": []map[string]any{{"path": "/media/tv", "accessible": false}, {"path": "/media/m", "accessible": true, "problem": "disk_full"},
+			{"path": "/ok", "accessible": true}},
+		"modes": map[string]string{"tv": "active", "movie": "shadow", "book": "disabled"},
+	}}}
+	c, _, _ := newConv(t, tools, 1)
+	got := one(c.handle(context.Background(), msgFrom(1, "/health")))
+	want := "5 things need a look\n🔴 indexer x: failing · timeout\n🟡 downloader qb: degraded\n📁 /media/tv: not accessible\n📁 /media/m: disk_full\nℹ️ movies runs in shadow mode"
+	if got != want {
+		t.Fatalf("got\n%s", got)
+	}
+	tools.results["get_health"] = map[string]any{"integrations": []map[string]any{{"ref": map[string]string{"type": "indexer", "key": "x"}, "status": "ok"}}}
+	if got := one(c.handle(context.Background(), msgFrom(1, "/health"))); got != "✅ All good" {
+		t.Fatal(got)
+	}
+	tools.errs = map[string]error{"get_health": errors.New("busy")}
+	if got := one(c.handle(context.Background(), msgFrom(1, "/health"))); got != "Cannot read lootarr's health right now: busy." {
+		t.Fatal(got)
+	}
+}
+
+func TestLimiterAllowsABurstWarnsOnceAndRefills(t *testing.T) {
+	l, now := newLimiter(6), t0 // one a 10 s, a burst of 6
+	for i := 0; i < 6; i++ {
+		if ok, _ := l.allow(1, now); !ok {
+			t.Fatalf("burst %d refused", i)
+		}
+	}
+	if ok, warn := l.allow(1, now); ok || !warn {
+		t.Fatal("first refusal warns")
+	}
+	if ok, warn := l.allow(1, now.Add(time.Second)); ok || warn {
+		t.Fatal("later refusals are silent")
+	}
+	if ok, _ := l.allow(2, now); !ok {
+		t.Fatal("users are limited apart")
+	}
+	if ok, _ := l.allow(1, now.Add(11*time.Second)); !ok {
+		t.Fatal("not refilled after 10 s")
+	}
+	if ok, warn := l.allow(1, now.Add(11*time.Second)); ok || !warn {
+		t.Fatal("warns again after an accepted command")
+	}
+	if one := newLimiter(0); one.burst != 1 || one.perMinute != 1 {
+		t.Fatalf("%+v", one)
+	}
+	if many := newLimiter(60); many.burst != maxBurst {
+		t.Fatalf("%+v", many)
+	}
+}
+
+func TestRateLimitedCommandsAndPresses(t *testing.T) {
+	ctx := context.Background()
+	c, _, _ := newConv(t, &fakeTools{}, 1)
+	c.limit = newLimiter(1)
+	if got := one(c.handle(ctx, msgFrom(1, "/help"))); !strings.HasPrefix(got, "lootarr") {
+		t.Fatal(got)
+	}
+	if got := one(c.handle(ctx, msgFrom(1, "/help"))); !strings.HasPrefix(got, "Slow down") {
+		t.Fatal(got)
+	}
+	if o, _ := c.handle(ctx, msgFrom(1, "/help")); len(o.replies) != 0 {
+		t.Fatal("a second refusal answered")
+	}
+	o, _ := c.handle(ctx, abi.ChatUpdate{Type: abi.UpdateButton, ChatID: 1, UserID: 1, ButtonID: "b", Data: "t:x"})
+	if len(o.replies) != 0 || o.ack == nil || o.ack.Text != "" {
+		t.Fatalf("a silent refusal still acknowledges: %+v", o)
+	}
+	c.limit = newLimiter(1)
+	_, _ = c.handle(ctx, msgFrom(1, "/help"))
+	o, _ = c.handle(ctx, abi.ChatUpdate{Type: abi.UpdateButton, ChatID: 1, UserID: 1, ButtonID: "b", Data: "t:x"})
+	if o.ack.Text != "Slow down a little: too many presses." {
+		t.Fatalf("%+v", o.ack)
+	}
+}
+
+func TestNotificationsFollowTheToggles(t *testing.T) {
+	grab := domain.Event{Type: domain.EvGrabSent, Items: []domain.EventItem{{Title: "Dune"}},
+		Data: domain.GrabEventData{Downloader: "qb"}}
+	if _, _, ok := notification(grab, []string{abi.NotifyImport}); ok {
+		t.Fatal("grab sent while off")
+	}
+	m, key, ok := notification(grab, []string{abi.NotifyGrab})
+	if !ok || key != "" || texts(m)[0] != "Grabbed: Dune" || m.Lines[0][0].Style != abi.StyleBold {
+		t.Fatal(texts(m), key, ok)
+	}
+	bad := domain.Event{Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "indexer", Key: "x"},
+		"from": domain.HealthDegraded, "to": domain.HealthFailing, "message": "timeout"}}
+	m, key, ok = notification(bad, []string{abi.NotifyHealth})
+	if !ok || key != "health:indexer/x" || strings.Join(texts(m), "\n") != "🔴 indexer x stopped working (failing)\ntimeout" {
+		t.Fatal(texts(m), key, ok)
+	}
+	for name, ev := range map[string]domain.Event{
+		"recovered":       {Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "indexer"}, "from": "failing", "to": "ok"}},
+		"still bad":       {Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "indexer"}, "from": "failing", "to": "action_needed"}},
+		"the bot itself":  {Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "chatbot"}, "from": "ok", "to": "failing"}},
+		"unreadable data": {Type: domain.EvHealthChanged, Data: make(chan int)},
+		"not a group":     {Type: domain.EvFileRenamed},
+	} {
+		if _, _, ok := notification(ev, []string{abi.NotifyHealth, abi.NotifyGrab, abi.NotifyImport}); ok {
+			t.Errorf("%s notified", name)
+		}
+	}
+	if _, _, ok := notification(bad, []string{abi.NotifyGrab}); ok {
+		t.Fatal("health sent while off")
+	}
+	if !NotifyTypes(domain.EvHealthChanged) || !NotifyTypes(domain.EvImportCompleted) || NotifyTypes(domain.EvItemUpdated) {
+		t.Fatal("NotifyTypes")
+	}
+}
+
+func TestRunnerQueuesNotificationsForEveryUserAndCoalescesHealth(t *testing.T) {
+	ctx := context.Background()
+	f := newRunner(t, 1)
+	f.r.conv.setup.Notify = []string{abi.NotifyHealth}
+	_ = f.repo.AddUser(ctx, "phone", 2, t0)
+	_ = f.repo.AddUser(ctx, "phone", 1, t0)
+	bad := func(msg string) domain.Event {
+		return domain.Event{Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "indexer", Key: "x"},
+			"from": "ok", "to": "failing", "message": msg}}
+	}
+	_ = f.r.notify(ctx, bad("one"))
+	_ = f.r.notify(ctx, bad("two"))
+	_ = f.r.notify(ctx, domain.Event{Type: domain.EvGrabSent})
+	p, _ := f.repo.Pending(ctx, "phone")
+	if len(p) != 2 || p[0].ChatID != 1 || p[1].ChatID != 2 || texts(p[0].Message)[1] != "two" || !p[0].ExpiresAt.Equal(t0.Add(notifyTTL)) {
+		t.Fatalf("%+v", p)
+	}
+	select {
+	case <-f.r.wake:
+	default:
+		t.Fatal("sender not woken")
+	}
+	f.r.conv.setup.AllowedUsers = nil
+	_ = f.repo.ClearUsers(ctx, "phone")
+	if err := f.r.notify(ctx, bad("three")); err != nil {
+		t.Fatal("nobody to tell is not an error")
+	}
+}
+
+func TestServiceFansEventsOutToRunningBots(t *testing.T) {
+	st := openRepo(t)
+	s := New(Deps{Repo: st.Chat(), Tools: &fakeTools{}, Health: &lockedReports{}})
+	ctx := context.Background()
+	f := newRunner(t, 7)
+	f.r.repo, f.r.conv.repo = st.Chat(), st.Chat()
+	f.r.conv.setup.Notify = []string{abi.NotifyGrab}
+	l := &live{cancel: func() {}}
+	s.running["phone"] = l
+	s.OnEvent(ctx, domain.Event{Type: domain.EvGrabSent}) // no runner yet: nothing
+	l.runner.Store(f.r)
+	s.OnEvent(ctx, domain.Event{Type: domain.EvGrabSent, Items: []domain.EventItem{{Title: "Dune"}}})
+	if p, _ := st.Chat().Pending(ctx, "phone"); len(p) != 1 || p[0].ChatID != 7 {
+		t.Fatalf("%+v", p)
+	}
+}

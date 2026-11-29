@@ -14,6 +14,7 @@ import (
 	"math/rand/v2"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,6 +23,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/wake"
 )
 
 // Reporter receives per-integration results (health.Registry implements it).
@@ -99,19 +101,10 @@ func pick[T comparable](v, def T) T {
 	return v
 }
 
+func sleepCtx(ctx context.Context, d time.Duration) error { return wake.Sleep(ctx, d) }
+
 func withDefaults(l, def Limits) Limits {
 	return Limits{Timeout: pick(l.Timeout, def.Timeout), Rate: pick(l.Rate, def.Rate), Burst: pick(l.Burst, def.Burst)}
-}
-
-func sleepCtx(ctx context.Context, d time.Duration) error {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-t.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
 }
 
 // SetLimits overrides one host's limits (e.g. an indexer's documented rate).
@@ -335,7 +328,7 @@ func peek(resp *http.Response, n int64) []byte {
 // inspected for an anti-bot page (and left readable).
 func Classify(resp *http.Response, err error, now time.Time) health.Observation {
 	if err != nil {
-		o := health.Observation{Class: errClass(err), Message: err.Error()}
+		o := health.Observation{Class: errClass(err), Message: ErrorText(err)}
 		if held := (ErrHeld{}); errors.As(err, &held) {
 			o.NextRetry = &held.Until
 		}
@@ -357,6 +350,21 @@ func Classify(resp *http.Response, err error, now time.Time) health.Observation 
 		return health.Observation{Class: health.ClassServerError, Message: resp.Status}
 	}
 	return health.Observation{OK: true}
+}
+
+// ErrorText describes a transport error without its URL: a request URL may
+// carry credentials (an API key in the query, a bot token in the path), so
+// only the method, the host and the cause are kept.
+func ErrorText(err error) string {
+	var ue *url.Error
+	if !errors.As(err, &ue) {
+		return err.Error()
+	}
+	host := ""
+	if u, perr := url.Parse(ue.URL); perr == nil {
+		host = u.Host
+	}
+	return ue.Op + " " + host + ": " + ue.Err.Error()
 }
 
 func errClass(err error) string {

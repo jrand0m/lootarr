@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/wake"
 )
 
 // ID is the plugin id used as `type:` in config.
@@ -184,19 +185,7 @@ func (c *Client) pace(ctx context.Context) error {
 	return sleep(ctx, wait)
 }
 
-func sleep(ctx context.Context, d time.Duration) error {
-	if d <= 0 {
-		return ctx.Err()
-	}
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-t.C:
-		return nil
-	}
-}
+func sleep(ctx context.Context, d time.Duration) error { return wake.Sleep(ctx, d) }
 
 func retryAfter(h http.Header) time.Duration {
 	secs, err := strconv.Atoi(h.Get("Retry-After"))

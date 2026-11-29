@@ -52,7 +52,7 @@ func TestProfilesKindAdapter(t *testing.T) {
 
 func TestProfilesKindIsListed(t *testing.T) {
 	names := KindNames()
-	if len(names) != 2 || names[0] != abi.KindDownloader || names[1] != abi.KindProfiles {
+	if len(names) != 3 || names[0] != abi.KindChatbot || names[1] != abi.KindDownloader || names[2] != abi.KindProfiles {
 		t.Fatalf("%v", names)
 	}
 }

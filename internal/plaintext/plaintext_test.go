@@ -116,3 +116,19 @@ func FuzzCheck(f *testing.F) {
 		}
 	})
 }
+
+func TestCleanReplacesWhatCanChangeHowTextReads(t *testing.T) {
+	in := "Dune‮<b>\x00​ x\n\xffend"
+	if got := Clean(in, 100, false); got != "Dune <b>    x ?end" {
+		t.Fatalf("%q", got)
+	}
+	if got := Clean("a\nb", 100, true); got != "a\nb" {
+		t.Fatalf("%q", got)
+	}
+	if got := Clean("abcdef", 3, false); got != "abc…" {
+		t.Fatalf("%q", got)
+	}
+	if got := Clean("abc", 3, false); got != "abc" {
+		t.Fatalf("%q", got)
+	}
+}

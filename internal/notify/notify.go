@@ -16,6 +16,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/wake"
 )
 
 // Delivery defaults for notifications and media-server refreshes.
@@ -109,12 +110,7 @@ func New(d Deps) *Service {
 	return &Service{d: d, wake: make(chan struct{}, 1)}
 }
 
-func (s *Service) poke() {
-	select {
-	case s.wake <- struct{}{}:
-	default:
-	}
-}
+func (s *Service) poke() { wake.Signal(s.wake).Poke() }
 
 func (s *Service) warn(msg string, err error, args ...any) {
 	if err != nil {

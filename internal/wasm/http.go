@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/httpx"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
@@ -156,6 +157,39 @@ func hostHTTP(ctx context.Context, st *callState, req []byte) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	hreq, err := outbound(ctx, r, u, guard)
+	if err != nil {
+		return nil, err
+	}
+	defer st.markCut(ctx)
+	resp, err := st.pool.b.HTTP.Do(hreq)
+	if err != nil {
+		return nil, transportError{text: st.redact(httpx.ErrorText(err)), err: err}
+	}
+	defer resp.Body.Close()
+	return readResponse(resp, st.pool.m.Limits.MaxMessageBytes)
+}
+
+// markCut records that the call's time ran out while a request was in
+// flight (connecting or reading).
+func (st *callState) markCut(ctx context.Context) {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		st.cutInHost.Store(true)
+	}
+}
+
+// transportError is a failed request described without its URL (which may
+// carry credentials); the cause stays reachable for classification.
+type transportError struct {
+	text string
+	err  error
+}
+
+func (e transportError) Error() string { return e.text }
+func (e transportError) Unwrap() error { return e.err }
+
+// outbound is the checked request with its headers and the dial guard.
+func outbound(ctx context.Context, r abi.HTTPRequest, u *url.URL, guard dialGuard) (*http.Request, error) {
 	hreq, err := http.NewRequestWithContext(context.WithValue(ctx, guardKey{}, guard), r.Method, u.String(), bytes.NewReader(r.Body))
 	if err != nil {
 		return nil, deny("bad request: %v", err)
@@ -165,12 +199,7 @@ func hostHTTP(ctx context.Context, st *callState, req []byte) (any, error) {
 			hreq.Header.Add(k, v)
 		}
 	}
-	resp, err := st.pool.b.HTTP.Do(hreq)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	return readResponse(resp, st.pool.m.Limits.MaxMessageBytes)
+	return hreq, nil
 }
 
 var methods = map[string]bool{"GET": true, "HEAD": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "OPTIONS": true}

@@ -40,6 +40,25 @@ func ptrMS(v sql.NullInt64) *time.Time {
 	return &t
 }
 
+// column runs a query that selects one column and returns its values in
+// order.
+func column[T any](ctx context.Context, db *sql.DB, q string, args ...any) ([]T, error) {
+	rows, err := db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []T
+	for rows.Next() {
+		var v T
+		if err := rows.Scan(&v); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
 // found turns sql.ErrNoRows into (false, nil).
 func found(err error) (bool, error) {
 	if errors.Is(err, sql.ErrNoRows) {

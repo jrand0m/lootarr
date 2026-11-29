@@ -508,3 +508,42 @@ func TestLocationString(t *testing.T) {
 		t.Fatal("defaults")
 	}
 }
+
+func TestInstanceTypesAreCheckedBeforeTheirSettings(t *testing.T) {
+	file := `downloadClients:
+  nokind:
+    url: http://q
+  section:
+    type:
+      a: 1
+    url: http://q
+  blank:
+    type: ""
+    url: http://q
+  nosuch:
+    type: nosuch
+    url: http://q
+  otherkind:
+    type: torznab
+    url: http://q
+`
+	_, err := Load(inputs([]string{"--configFile=/c.yml"}, nil, map[string]string{"/c.yml": file}), testRegistry(t))
+	if err == nil {
+		t.Fatal("accepted")
+	}
+	msg := err.Error()
+	for _, want := range []string{"downloadClients.nokind.type", "downloadClients.section.type", "downloadClients.blank.type",
+		`unknown downloader plugin "nosuch"`, `unknown downloader plugin "torznab"`, "install the plugin module first"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("missing %q in\n%s", want, msg)
+		}
+	}
+	if strings.Contains(msg, "unknown key") {
+		t.Errorf("settings of an instance without a usable type were checked:\n%s", msg)
+	}
+	for _, line := range strings.Split(msg, "\n") {
+		if strings.Contains(line, "blank.type") && !strings.Contains(line, "is required") {
+			t.Errorf("an empty type is a missing type: %s", line)
+		}
+	}
+}

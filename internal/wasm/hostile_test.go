@@ -61,8 +61,8 @@ func TestHostileCalls(t *testing.T) {
 		{"host", nil, plugin.ClassConfig, "not declared in permissions.http.hosts"},
 		{"declared", []string{"target", "http://private.example.org/"}, "", ""}, // the setting names it: allowed to resolve privately
 		{"alloc", nil, plugin.ClassServerError, "failed inside the module"},
-		{"loop", nil, plugin.ClassTimeout, "exceeded the 1.5s call limit"},
-		{"sleep", nil, plugin.ClassTimeout, "exceeded the 1.5s call limit"},
+		{"loop", nil, plugin.ClassTimeout, "exceeded its 1.5s time budget"},
+		{"sleep", nil, plugin.ClassTimeout, "exceeded its 1.5s time budget"},
 		{"panic", nil, plugin.ClassServerError, "panic in test: handler bug"},
 		{"crash", nil, plugin.ClassServerError, "failed inside the module"},
 		{"secret", nil, plugin.ClassConfig, "not declared in permissions.secrets"},

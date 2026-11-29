@@ -249,3 +249,23 @@ func FuzzDecode(f *testing.F) {
 		_ = Validate(s, map[string]any{"a": "x"})
 	})
 }
+
+// Config files write lists as text; a module asking for list<int> gets
+// numbers, whatever the source.
+func TestIntegerListsReachModulesAsNumbers(t *testing.T) {
+	s := Schema{Fields: []Field{{Key: "ids", Type: abi.TypeListInt, Label: "Ids"}, {Key: "names", Type: abi.TypeListString, Label: "Names"}}}
+	vals := ModuleValues(s, map[string]any{"ids": []any{"777", 5.0, "123456789012"}, "names": []any{"777"}})
+	ids, ok := vals["ids"].([]any)
+	if !ok || len(ids) != 3 || ids[0] != int64(777) || ids[1] != 5.0 || ids[2] != int64(123456789012) {
+		t.Fatalf("%#v", vals["ids"])
+	}
+	if names := vals["names"].([]any); names[0] != "777" {
+		t.Fatalf("a text list stays text: %#v", names)
+	}
+	if odd := ModuleValues(s, map[string]any{"ids": []any{"x"}})["ids"].([]any); odd[0] != "x" {
+		t.Fatalf("text that is not a number is passed on for the module to refuse: %#v", odd)
+	}
+	if notList := ModuleValues(s, map[string]any{"ids": "7"})["ids"]; notList != "7" {
+		t.Fatalf("%#v", notList)
+	}
+}

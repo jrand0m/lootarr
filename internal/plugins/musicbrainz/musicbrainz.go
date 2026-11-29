@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/wake"
 )
 
 // ID is the plugin id used as `type:` in config.
@@ -148,19 +149,7 @@ func later(a, b time.Time) time.Time {
 	return b
 }
 
-func sleep(ctx context.Context, d time.Duration) error {
-	if d <= 0 {
-		return ctx.Err()
-	}
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-t.C:
-		return nil
-	}
-}
+func sleep(ctx context.Context, d time.Duration) error { return wake.Sleep(ctx, d) }
 
 // Test runs a one-result artist search.
 func (c *Client) Test(ctx context.Context) error {

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/wake"
 )
 
 // Func is the work of one run. It must be idempotent: running it twice, or
@@ -156,12 +157,7 @@ func interrupted(p domain.JobState) bool {
 	return p.LastStart != nil && (p.LastFinish == nil || p.LastFinish.Before(*p.LastStart))
 }
 
-func (s *Scheduler) poke() {
-	select {
-	case s.wake <- struct{}{}:
-	default:
-	}
-}
+func (s *Scheduler) poke() { wake.Signal(s.wake).Poke() }
 
 // Start runs the loop until Stop.
 func (s *Scheduler) Start(ctx context.Context) {

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -151,6 +152,8 @@ func TestClassify(t *testing.T) {
 		{mk(403, "Cf-Mitigated", "challenge"), nil, health.ClassChallenge},
 		{mk(403), nil, health.ClassAuth},
 		{mk(503), nil, health.ClassServerError},
+		{mk(500), nil, health.ClassServerError},
+		{mk(499), nil, ""},
 		{mk(429, "Retry-After", now.Add(time.Minute).UTC().Format(http.TimeFormat)), nil, health.ClassRateLimited},
 		{nil, context.DeadlineExceeded, health.ClassTimeout},
 		{nil, errors.New("connection refused"), health.ClassUnreachable},
@@ -270,11 +273,7 @@ func TestRateLimitWaitsThroughSleep(t *testing.T) {
 	if len(sl.d) != 1 || sl.d[0] != time.Second {
 		t.Fatalf("waits: %v", sl.d)
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if sleepCtx(ctx, time.Hour) == nil || sleepCtx(context.Background(), time.Millisecond) != nil {
-		t.Fatal("sleepCtx")
-	}
+
 }
 
 func mustReq(t *testing.T, method, url, body string) *http.Request {
@@ -288,4 +287,14 @@ func mustReq(t *testing.T, method, url, body string) *http.Request {
 		t.Fatal(err)
 	}
 	return req
+}
+
+func TestErrorTextKeepsOnlyMethodHostAndCause(t *testing.T) {
+	err := &url.Error{Op: "Post", URL: "https://api.example.org/bot1:TOKEN/send?key=k", Err: errors.New("timeout")}
+	if got := ErrorText(err); got != "Post api.example.org: timeout" {
+		t.Fatalf("%q", got)
+	}
+	if got := ErrorText(errors.New("plain")); got != "plain" {
+		t.Fatalf("%q", got)
+	}
 }

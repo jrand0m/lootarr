@@ -43,20 +43,7 @@ func (r LegacyIDs) Key(ctx context.Context, space string, id int64) (string, boo
 
 // Keys lists a space's keys in id order.
 func (r LegacyIDs) Keys(ctx context.Context, space string) ([]string, error) {
-	rows, err := r.s.R().QueryContext(ctx, "SELECT key FROM legacy_ids WHERE space = ? ORDER BY id", space)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var k string
-		if err := rows.Scan(&k); err != nil {
-			return nil, err
-		}
-		out = append(out, k)
-	}
-	return out, rows.Err()
+	return column[string](ctx, r.s.R(), "SELECT key FROM legacy_ids WHERE space = ? ORDER BY id", space)
 }
 
 // IndexerGrabs counts the grabs of one indexer's releases.
