@@ -182,14 +182,21 @@ func (s *Service) setup(ctx context.Context, in Instance) (abi.ChatSetup, error)
 }
 
 // offerPairing creates a code and logs it when the instance has neither
-// configured nor paired users, so a fresh bot can be paired from the log as
-// well as from its settings page.
+// configured nor paired users and no valid code, so a fresh bot can be
+// paired from the log as well as from its settings page.
 func (s *Service) offerPairing(ctx context.Context, key string, setup abi.ChatSetup) {
 	if len(setup.AllowedUsers) > 0 {
 		return
 	}
 	users, err := s.d.Repo.Users(ctx, key)
 	if err != nil || len(users) > 0 {
+		return
+	}
+	// A code that is still valid survives the restart. Only its hash is
+	// stored, so it cannot be shown again; the log says until when it works.
+	if p, ok, err := s.d.Repo.Pairing(ctx, key); err == nil && ok && s.d.Now().Before(p.ExpiresAt) {
+		s.d.Log.Warn("chat bot has no users yet: a pairing code is active until "+p.ExpiresAt.Local().Format("15:04")+
+			" (press Pair a phone on its settings page for a new one)", "instance", key)
 		return
 	}
 	code, expires, err := s.Pair(ctx, key)

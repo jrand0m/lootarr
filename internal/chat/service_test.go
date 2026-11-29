@@ -126,3 +126,28 @@ func TestNoCodeIsOfferedWhenSomeoneMayAlreadyUseTheBot(t *testing.T) {
 		t.Fatal(logs.String())
 	}
 }
+
+func TestARestartKeepsAnUnexpiredPairingCode(t *testing.T) {
+	st := openRepo(t)
+	logs := &syncBuf{}
+	now := time.Date(2026, 11, 29, 14, 0, 0, 0, time.Local)
+	s := New(Deps{Repo: st.Chat(), Tools: &fakeTools{}, Health: &lockedReports{}, Log: slog.New(slog.NewTextHandler(logs, nil)),
+		Now: func() time.Time { return now }})
+	ctx := context.Background()
+	s.running["phone"] = &live{cancel: func() {}} // as if started
+	_ = st.Chat().SetPairing(ctx, "phone", codeHash("ABCD-EFGH"), now.Add(7*time.Minute))
+
+	s.offerPairing(ctx, "phone", abi.ChatSetup{})
+	if p, _, _ := st.Chat().Pairing(ctx, "phone"); !sameHash(p.Hash, codeHash("ABCD-EFGH")) {
+		t.Fatal("a restart replaced a live code")
+	}
+	if out := logs.String(); strings.Contains(out, "/pair ") || !strings.Contains(out, "a pairing code is active until 14:07") {
+		t.Fatalf("%s", out)
+	}
+
+	now = now.Add(8 * time.Minute) // expired: a fresh one is made and logged
+	s.offerPairing(ctx, "phone", abi.ChatSetup{})
+	if p, _, _ := st.Chat().Pairing(ctx, "phone"); sameHash(p.Hash, codeHash("ABCD-EFGH")) || !strings.Contains(logs.String(), "/pair ") {
+		t.Fatal("no new code after expiry")
+	}
+}

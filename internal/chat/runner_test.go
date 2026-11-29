@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log/slog"
@@ -284,3 +285,29 @@ func TestFlushStopsTakingEntriesOnShutdown(t *testing.T) {
 		t.Fatal("sent during shutdown")
 	}
 }
+
+func TestGoingOfflineIsLoggedOnceAndRecoveryOnce(t *testing.T) {
+	f := newRunner(t)
+	var logs bytes.Buffer
+	f.r.log = slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	down := plugin.Wrap(plugin.ClassTimeout, "chat_poll waited 35s for the network without an answer", nil)
+	for i := 0; i < 6; i++ {
+		f.bot.answers = append(f.bot.answers, pollAnswer{err: down})
+	}
+	f.bot.answers = append(f.bot.answers, pollAnswer{})
+	for i := 0; i < 7; i++ {
+		_, _ = f.r.pollOnce(context.Background())
+	}
+	out := logs.String()
+	if strings.Count(out, "level=WARN") != 1 || !strings.Contains(out, "chat bot offline") {
+		t.Fatalf("offline should be one warning:\n%s", out)
+	}
+	if strings.Count(out, "level=INFO") != 1 || !strings.Contains(out, "chat bot back online") {
+		t.Fatalf("recovery should be one info line:\n%s", out)
+	}
+	if strings.Contains(out, token) {
+		t.Fatal("token")
+	}
+}
+
+const token = "never-in-logs"

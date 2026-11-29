@@ -12,7 +12,8 @@ func TestDelayDoublesToTheCapWithJitterInTheUpperHalf(t *testing.T) {
 		failures int
 		low, hi  time.Duration
 	}{{0, 500 * time.Millisecond, time.Second}, {1, 500 * time.Millisecond, time.Second}, {2, time.Second, 2 * time.Second},
-		{4, 4 * time.Second, 8 * time.Second}, {9, 128 * time.Second, 256 * time.Second}, {10, 150 * time.Second, 5 * time.Minute}, {40, 150 * time.Second, 5 * time.Minute}}
+		{4, 4 * time.Second, 8 * time.Second}, {6, 16 * time.Second, 32 * time.Second},
+		{7, 30 * time.Second, time.Minute}, {40, 30 * time.Second, time.Minute}}
 	for _, c := range cases {
 		if got := Delay(c.failures, 0, none); got != c.low {
 			t.Errorf("failures %d low: %s", c.failures, got)

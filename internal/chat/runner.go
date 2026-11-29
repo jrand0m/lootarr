@@ -92,6 +92,9 @@ func (r *runner) pollOnce(ctx context.Context) (time.Duration, error) {
 		return r.failed(ctx, err)
 	}
 	if r.failures > 0 {
+		if r.failures >= offlineAfter {
+			r.log.Info("chat bot back online", "instance", r.conv.inst, "failures", r.failures)
+		}
 		r.failures = 0
 		r.rep.Report(r.ref, health.Observation{OK: true})
 	}
@@ -126,6 +129,10 @@ func (r *runner) failed(ctx context.Context, err error) (time.Duration, error) {
 	}
 	if r.failures >= offlineAfter || class == plugin.ClassRateLimited || class == plugin.ClassConfig {
 		r.rep.Report(r.ref, health.Observation{Class: string(class), Message: "offline: " + err.Error(), NextRetry: &next})
+	}
+	if r.failures == offlineAfter {
+		r.log.Warn("chat bot offline: cannot reach the chat platform; retrying with growing pauses up to a minute",
+			"instance", r.conv.inst, "err", err)
 	}
 	r.log.Debug("chat bot poll failed", "instance", r.conv.inst, "failures", r.failures, "retry_in", wait, "err", err)
 	return wait, err
