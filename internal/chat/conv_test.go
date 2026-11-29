@@ -17,10 +17,17 @@ type fakeTools struct {
 	results map[string]any
 	errs    map[string]error
 	calls   []string
+	args    map[string][]map[string]any
 }
 
-func (f *fakeTools) Call(_ context.Context, client, tool string, _, out any) error {
+func (f *fakeTools) Call(_ context.Context, client, tool string, args, out any) error {
 	f.calls = append(f.calls, client+" "+tool)
+	if f.args == nil {
+		f.args = map[string][]map[string]any{}
+	}
+	var a map[string]any
+	_ = decode(args, &a)
+	f.args[tool] = append(f.args[tool], a)
 	if err := f.errs[tool]; err != nil {
 		return err
 	}
@@ -50,11 +57,11 @@ func msgFrom(user int64, text string) abi.ChatUpdate {
 }
 
 // one is the text of the only reply, or a description of what went wrong.
-func one(rs []reply, err error) string {
-	if err != nil || len(rs) != 1 {
-		return fmt.Sprintf("ERROR: %d replies, %v", len(rs), err)
+func one(o outcome, err error) string {
+	if err != nil || len(o.replies) != 1 {
+		return fmt.Sprintf("ERROR: %d replies, %v", len(o.replies), err)
 	}
-	return strings.Join(texts(rs[0].msg), "\n")
+	return strings.Join(texts(o.replies[0].msg), "\n")
 }
 
 func TestStrangersGetOnlyThePrivateNotice(t *testing.T) {
@@ -70,7 +77,7 @@ func TestStrangersGetOnlyThePrivateNotice(t *testing.T) {
 	}
 	edited := msgFrom(9, "/status")
 	edited.Type = abi.UpdateEdited
-	if rs, err := c.handle(context.Background(), edited); len(rs) != 0 || err != nil {
+	if o, err := c.handle(context.Background(), edited); len(o.replies) != 0 || err != nil {
 		t.Fatal("an edit is never run")
 	}
 }
@@ -154,8 +161,8 @@ func TestStatusListsTheClientsTorrents(t *testing.T) {
 
 func TestOutboxEntriesExpire(t *testing.T) {
 	c, _, _ := newConv(t, &fakeTools{})
-	out := c.outbox([]reply{{7, say("hi")}})
-	if len(out) != 1 || out[0].ChatID != 7 || out[0].Instance != "phone" || !out[0].ExpiresAt.Equal(t0.Add(replyTTL)) || !out[0].NextAt.Equal(t0) {
+	out := c.outbox([]reply{{chat: 7, msg: say("hi"), editID: 3}})
+	if len(out) != 1 || out[0].ChatID != 7 || out[0].EditID != 3 || out[0].Instance != "phone" || !out[0].ExpiresAt.Equal(t0.Add(replyTTL)) || !out[0].NextAt.Equal(t0) {
 		t.Fatalf("%+v", out)
 	}
 }

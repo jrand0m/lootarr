@@ -372,6 +372,7 @@ func (a *App) subscribe(ctx context.Context) {
 		domain.EvPayloadRejected, domain.EvDownloadRemoved), a.automationEvent)
 	a.listen(ctx, notifyFilter, a.Notify.OnEvent)
 	a.listen(ctx, typeIn(domain.EvPluginChanged), a.providerEvent)
+	a.listen(ctx, chat.NotifyTypes, a.Chat.OnEvent)
 }
 
 func (a *App) importerEvent(ctx context.Context, ev domain.Event) {

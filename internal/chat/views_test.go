@@ -66,7 +66,7 @@ func TestUnits(t *testing.T) {
 }
 
 func TestFixedMessages(t *testing.T) {
-	if h := texts(helloMessage()); h[0] != "Hello from lootarr 👍" || h[2] != "/status what the download clients are doing" {
+	if h := texts(helloMessage()); h[0] != "Hello from lootarr 👍" || h[2] != "/search TEXT find movies, series and music to add" {
 		t.Fatal(h)
 	}
 	if h := texts(helpMessage()); h[0] != "lootarr" || len(h) != 2+len(commandHelp) {

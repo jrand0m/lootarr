@@ -24,6 +24,14 @@ type fakeBot struct {
 	answers []pollAnswer
 	sendErr []error
 	sent    []abi.ChatSendRequest
+	acks    []abi.ChatAnswerRequest
+}
+
+func (b *fakeBot) Answer(_ context.Context, r abi.ChatAnswerRequest) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.acks = append(b.acks, r)
+	return nil
 }
 
 type pollAnswer struct {
@@ -311,3 +319,17 @@ func TestGoingOfflineIsLoggedOnceAndRecoveryOnce(t *testing.T) {
 }
 
 const token = "never-in-logs"
+
+func TestButtonPressesAreAcknowledged(t *testing.T) {
+	f := newRunner(t, 1)
+	f.bot.answers = []pollAnswer{{updates: []abi.ChatUpdate{{ID: 3, Type: abi.UpdateButton, ChatID: 1, UserID: 1, ButtonID: "cb7", Data: "t:gone"}}}}
+	_, _ = f.r.pollOnce(context.Background())
+	if len(f.bot.acks) != 1 || f.bot.acks[0].ButtonID != "cb7" || !strings.Contains(f.bot.acks[0].Text, "not available") {
+		t.Fatalf("%+v", f.bot.acks)
+	}
+	f.r.acknowledge(context.Background(), nil)
+	f.r.acknowledge(context.Background(), &abi.ChatAnswerRequest{})
+	if len(f.bot.acks) != 1 {
+		t.Fatal("empty acknowledgements sent")
+	}
+}

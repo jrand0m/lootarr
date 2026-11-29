@@ -270,3 +270,86 @@ func (r Chat) Prune(ctx context.Context, before time.Time) error {
 		return err
 	})
 }
+
+// ── button tokens ────────────────────────────────────────────────────────────
+
+// ChatToken is what an inline button does, behind the opaque token it
+// carries. A one-shot token works once; one-shot tokens of a group are used
+// up together (the buttons of one confirmation).
+type ChatToken struct {
+	Instance  string
+	Token     string
+	ChatID    int64
+	UserID    int64
+	Action    json.RawMessage
+	Once      bool
+	Group     string
+	ExpiresAt time.Time
+}
+
+// TokenStatus is the outcome of pressing a button.
+type TokenStatus int
+
+// Token outcomes.
+const (
+	TokenOK TokenStatus = iota
+	TokenUnknown
+	TokenExpired
+	TokenUsed
+)
+
+// PutTokens stores tokens.
+func (r Chat) PutTokens(ctx context.Context, tokens ...ChatToken) error {
+	return r.s.Write(ctx, func(tx *sql.Tx) error {
+		for _, t := range tokens {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO chat_tokens (instance, token, chat_id, user_id, action, once, grp, expires_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, t.Instance, t.Token, t.ChatID, t.UserID, string(t.Action), t.Once, t.Group, ms(t.ExpiresAt)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// UseToken presses a button in chat by user: it returns the token and
+// whether it may act. A token made for another chat or user is unknown to
+// them and stays untouched. A one-shot token (and its group) is marked used
+// in the same transaction, so two presses never both act.
+func (r Chat) UseToken(ctx context.Context, instance, token string, chat, user int64, now time.Time) (ChatToken, TokenStatus, error) {
+	var t ChatToken
+	status := TokenUnknown
+	err := r.s.Write(ctx, func(tx *sql.Tx) error {
+		var action string
+		var exp int64
+		var used sql.NullInt64
+		err := tx.QueryRowContext(ctx, `SELECT chat_id, user_id, action, once, grp, expires_at, used_at FROM chat_tokens
+			WHERE instance = ? AND token = ?`, instance, token).Scan(&t.ChatID, &t.UserID, &action, &t.Once, &t.Group, &exp, &used)
+		if ok, err := found(err); err != nil || !ok || t.ChatID != chat || t.UserID != user {
+			return err
+		}
+		t.Instance, t.Token, t.Action, t.ExpiresAt = instance, token, json.RawMessage(action), fromMS(exp)
+		switch {
+		case used.Valid:
+			status = TokenUsed
+		case !now.Before(t.ExpiresAt):
+			status = TokenExpired
+		default:
+			status = TokenOK
+			return markUsed(ctx, tx, t, now)
+		}
+		return nil
+	})
+	return t, status, err
+}
+
+func markUsed(ctx context.Context, tx *sql.Tx, t ChatToken, now time.Time) error {
+	switch {
+	case !t.Once:
+		return nil
+	case t.Group != "":
+		_, err := tx.ExecContext(ctx, "UPDATE chat_tokens SET used_at = ? WHERE instance = ? AND grp = ?", ms(now), t.Instance, t.Group)
+		return err
+	}
+	_, err := tx.ExecContext(ctx, "UPDATE chat_tokens SET used_at = ? WHERE instance = ? AND token = ?", ms(now), t.Instance, t.Token)
+	return err
+}

@@ -20,18 +20,25 @@ import (
 )
 
 // quietBot is an in-process chat bot that never receives anything.
-type quietBot struct{ polls atomic.Int32 }
+type quietBot struct {
+	polls atomic.Int32
+	sent  atomic.Int32
+}
 
 func (b *quietBot) Test(context.Context) error { return nil }
 func (b *quietBot) Setup(context.Context) (abi.ChatSetup, error) {
-	return abi.ChatSetup{PollSeconds: 1, AllowedUsers: []int64{1}}, nil
+	return abi.ChatSetup{PollSeconds: 1, AllowedUsers: []int64{1}, Notify: []string{abi.NotifyGrab}}, nil
 }
 func (b *quietBot) Poll(ctx context.Context, _ abi.ChatPollRequest) ([]abi.ChatUpdate, error) {
 	b.polls.Add(1)
 	<-ctx.Done()
 	return nil, ctx.Err()
 }
-func (b *quietBot) Send(context.Context, abi.ChatSendRequest) (int64, error) { return 1, nil }
+func (b *quietBot) Send(context.Context, abi.ChatSendRequest) (int64, error) {
+	b.sent.Add(1)
+	return 1, nil
+}
+func (b *quietBot) Answer(context.Context, abi.ChatAnswerRequest) error { return nil }
 
 func TestChatBotInstancesRunAndPairFromTheSettingsAction(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -52,13 +59,23 @@ func TestChatBotInstancesRunAndPairFromTheSettingsAction(t *testing.T) {
 	if res, ok, _ := a.chatAction(ctx, "xbot", ChatActionPair, "chatbots.phone"); !ok || res.Outcome != abi.OutcomeFail {
 		t.Fatalf("pairing before start: %+v", res)
 	}
-	a.Chat.Start(ctx)
+	if err := a.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
 	deadline := time.Now().Add(5 * time.Second)
 	for bot.polls.Load() == 0 && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	if bot.polls.Load() == 0 {
 		t.Fatal("instance not polling")
+	}
+	// a grab is sent to the bot's users through the bus
+	_, _ = bus.Publish(domain.Event{Type: domain.EvGrabSent, Items: []domain.EventItem{{Title: "Dune"}}})
+	for bot.sent.Load() == 0 && time.Now().Before(deadline.Add(5*time.Second)) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if bot.sent.Load() == 0 {
+		t.Fatal("grab notification not sent")
 	}
 	res, ok, err := a.chatAction(ctx, "xbot", ChatActionPair, "chatbots.phone")
 	if !ok || err != nil || res.Outcome != abi.OutcomeOK || !strings.Contains(res.Text, "/pair ") || !strings.Contains(res.Text, "10 minutes") {

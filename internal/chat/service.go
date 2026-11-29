@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -53,6 +54,7 @@ type Service struct {
 type live struct {
 	bot    plugin.Chatbot
 	cancel context.CancelFunc
+	runner atomic.Pointer[runner] // set once the setup was read
 }
 
 // New builds the service; nothing runs until Start.
@@ -151,9 +153,14 @@ func (s *Service) run(ctx context.Context, in Instance) {
 	if err != nil {
 		return
 	}
-	c := &conv{inst: in.Key, repo: s.d.Repo, tools: s.d.Tools, setup: setup, now: s.d.Now}
+	c := &conv{inst: in.Key, repo: s.d.Repo, tools: s.d.Tools, setup: setup, now: s.d.Now, limit: newLimiter(setup.CommandsPerMinute)}
 	r := &runner{conv: c, bot: in.Bot, repo: s.d.Repo, rep: s.d.Health, ref: s.ref(in.Key),
 		clk: clock{now: s.d.Now, sleep: s.d.Sleep, jitter: s.d.Jitter}, log: s.d.Log, wake: make(chan struct{}, 1)}
+	s.mu.Lock()
+	if l := s.running[in.Key]; l != nil && l.bot == in.Bot {
+		l.runner.Store(r)
+	}
+	s.mu.Unlock()
 	s.offerPairing(ctx, in.Key, setup)
 	done := make(chan struct{})
 	go func() { defer close(done); r.send(ctx) }()
@@ -206,6 +213,24 @@ func (s *Service) offerPairing(ctx context.Context, key string, setup abi.ChatSe
 	}
 	s.d.Log.Warn("chat bot has no users yet: send this to the bot to pair your account (or press Pair a phone on its settings page)",
 		"instance", key, "message", "/pair "+code, "expires", expires.Format(time.RFC3339))
+}
+
+// OnEvent queues an event's notification on every running instance that
+// sends its group.
+func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
+	s.mu.Lock()
+	var runners []*runner
+	for _, l := range s.running {
+		if r := l.runner.Load(); r != nil {
+			runners = append(runners, r)
+		}
+	}
+	s.mu.Unlock()
+	for _, r := range runners {
+		if err := r.notify(ctx, ev); err != nil {
+			s.d.Log.Warn("chat bot notification", "instance", r.conv.inst, "event", ev.Type, "err", err)
+		}
+	}
 }
 
 // ErrNotRunning is a pairing request for an instance that is not running.

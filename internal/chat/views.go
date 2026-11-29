@@ -28,7 +28,13 @@ func line(spans ...abi.ChatSpan) []abi.ChatSpan { return spans }
 func say(text string) abi.ChatMessage { return message(line(plain(text))) }
 
 var commandHelp = [][2]string{
+	{"/search TEXT", "find movies, series and music to add"},
+	{"/movie TEXT", "find a movie"},
+	{"/tv TEXT", "find a series"},
+	{"/music TEXT", "find an artist or album"},
+	{"/remove TEXT", "remove something from lootarr"},
 	{"/status", "what the download clients are doing"},
+	{"/health", "what needs a look"},
 	{"/pair CODE", "pair this account with a code from lootarr"},
 	{"/unpair", "stop using the bot from this account"},
 	{"/help", "this list"},

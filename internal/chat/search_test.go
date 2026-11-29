@@ -1,0 +1,226 @@
+package chat
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/jrand0m/lootarr/sdk/go/abi"
+)
+
+func movies(n int) []map[string]any {
+	var out []map[string]any
+	for i := 1; i <= n; i++ {
+		out = append(out, map[string]any{"kind": "movie", "title": fmt.Sprintf("Dune %d", i), "year": 2020 + i,
+			"ids": map[string]string{"tmdb": fmt.Sprint(100 + i)}})
+	}
+	return out
+}
+
+// press returns the update for pressing the button with label on m.
+func press(t *testing.T, m abi.ChatMessage, label string, user int64) abi.ChatUpdate {
+	t.Helper()
+	for _, row := range m.Buttons {
+		for _, b := range row {
+			if b.Label == label {
+				return abi.ChatUpdate{ID: 9, Type: abi.UpdateButton, ChatID: user, UserID: user, MessageID: 77, ButtonID: "cb", Data: b.Data}
+			}
+		}
+	}
+	t.Fatalf("no button %q in %v", label, m.Buttons)
+	return abi.ChatUpdate{}
+}
+
+func labels(m abi.ChatMessage) []string {
+	var out []string
+	for _, row := range m.Buttons {
+		for _, b := range row {
+			out = append(out, b.Label)
+		}
+	}
+	return out
+}
+
+// only returns a check of an outcome with exactly one reply.
+func only(t *testing.T) func(outcome, error) reply {
+	return func(o outcome, err error) reply {
+		t.Helper()
+		if err != nil || len(o.replies) != 1 {
+			t.Fatalf("%d replies, %v", len(o.replies), err)
+		}
+		return o.replies[0]
+	}
+}
+
+func TestSearchPagesResultsAsButtonsAndEditsInPlace(t *testing.T) {
+	ctx := context.Background()
+	tools := &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": movies(7), "notes": []string{"music: provider down"}}}}
+	c, _, _ := newConv(t, tools, 1)
+	first := only(t)(c.handle(ctx, msgFrom(1, "/movie dune")))
+	if got := texts(first.msg); got[0] != "🔍 dune · 7 found · page 1 of 2" || got[1] != "⚠️ music: provider down" {
+		t.Fatal(got)
+	}
+	if l := labels(first.msg); len(l) != 6 || l[0] != "🎬 Dune 1 (2021)" || l[5] != "Next ▶" {
+		t.Fatal(l)
+	}
+	if a := tools.args["find_media"][0]; a["query"] != "dune" || a["kind"] != "movie" {
+		t.Fatal(a)
+	}
+	o, err := c.handle(ctx, press(t, first.msg, "Next ▶", 1))
+	second := only(t)(o, err)
+	if second.editID != 77 || o.ack == nil || o.ack.ButtonID != "cb" || o.ack.Text != "" {
+		t.Fatalf("paging edits the message and acknowledges: %+v %+v", second, o.ack)
+	}
+	if l := labels(second.msg); len(l) != 3 || l[0] != "🎬 Dune 6 (2026)" || l[2] != "◀ Previous" {
+		t.Fatal(l)
+	}
+	if len(tools.args["find_media"]) != 1 {
+		t.Fatal("paging searched again")
+	}
+	back := only(t)(c.handle(ctx, press(t, second.msg, "◀ Previous", 1)))
+	if texts(back.msg)[0] != "🔍 dune · 7 found · page 1 of 2" {
+		t.Fatal(texts(back.msg))
+	}
+}
+
+func TestSearchAnswersWhenNothingCanBeFound(t *testing.T) {
+	ctx := context.Background()
+	tools := &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": []any{}}}}
+	c, _, _ := newConv(t, tools, 1)
+	cases := map[string]string{
+		"/search":      "What should I look for? For example: /search dune",
+		"/tv":          "What should I look for? For example: /tv dune",
+		"/music zzz":   "No music found for “zzz”.",
+		"/search zzz":  "No movies, series and music found for “zzz”.",
+		"/series dune": "No series found for “dune”.",
+	}
+	for in, want := range cases {
+		if got := one(c.handle(ctx, msgFrom(1, in))); got != want {
+			t.Errorf("%s → %q", in, got)
+		}
+	}
+	tools.results["find_media"] = map[string]any{"candidates": []any{}, "notes": []string{"movie: metadata unreachable"}}
+	if got := one(c.handle(ctx, msgFrom(1, "/movie dune"))); got != "Searching is unavailable right now; try again later.\n⚠️ movie: metadata unreachable" {
+		t.Fatal(got)
+	}
+	tools.errs = map[string]error{"find_media": errors.New("timeout")}
+	if got := one(c.handle(ctx, msgFrom(1, "/movie dune"))); got != "Searching is unavailable right now: timeout. Try again later." {
+		t.Fatal(got)
+	}
+}
+
+func TestPickingAResultAsksForAProfileThenAdds(t *testing.T) {
+	ctx := context.Background()
+	tools := &fakeTools{results: map[string]any{
+		"find_media":    map[string]any{"candidates": movies(1)},
+		"list_profiles": map[string]any{"profiles": []map[string]string{{"key": "hd", "name": "HD"}, {"key": "uhd", "name": "4K <best>"}}},
+		"request_movie": map[string]any{"title": "Dune 1", "created": true},
+		"get_health":    map[string]any{"integrations": []map[string]any{{"ref": map[string]string{"type": "indexer", "key": "a"}, "status": "ok"}}},
+	}}
+	c, _, _ := newConv(t, tools, 1)
+	results := only(t)(c.handle(ctx, msgFrom(1, "/movie dune")))
+	picker := only(t)(c.handle(ctx, press(t, results.msg, "🎬 Dune 1 (2021)", 1)))
+	if texts(picker.msg)[0] != "Which quality profile for Dune 1 (2021)?" || strings.Join(labels(picker.msg), "|") != "HD|4K <best>" {
+		t.Fatal(texts(picker.msg), labels(picker.msg))
+	}
+	if a := tools.args["list_profiles"][0]; a["kind"] != "movie" {
+		t.Fatal(a)
+	}
+	added := only(t)(c.handle(ctx, press(t, picker.msg, "4K <best>", 1)))
+	if got := strings.Join(texts(added.msg), "\n"); got != "✅ Added Dune 1 (2021)\n🔍 Searching for it now." || added.editID != 77 {
+		t.Fatal(got)
+	}
+	if a := tools.args["request_movie"][0]; a["tmdbId"] != 101.0 || a["profileKey"] != "uhd" {
+		t.Fatal(a)
+	}
+}
+
+func TestAddingWithOneProfileQueuedSearchAndFailures(t *testing.T) {
+	ctx := context.Background()
+	tools := &fakeTools{results: map[string]any{
+		"find_media":    map[string]any{"candidates": movies(1)},
+		"list_profiles": map[string]any{"profiles": []map[string]string{{"key": "hd", "name": "HD"}}},
+		"request_movie": map[string]any{"title": "Dune 1", "created": false},
+		"get_health": map[string]any{"integrations": []map[string]any{
+			{"ref": map[string]string{"type": "indexer", "key": "a"}, "status": "failing"},
+			{"ref": map[string]string{"type": "indexer", "key": "b"}, "status": "backed_off"}}},
+	}}
+	c, _, _ := newConv(t, tools, 1)
+	results := only(t)(c.handle(ctx, msgFrom(1, "/movie dune")))
+	added := only(t)(c.handle(ctx, press(t, results.msg, "🎬 Dune 1 (2021)", 1)))
+	want := "Dune 1 (2021) was already in lootarr\n⏳ The indexers cannot be reached right now, so the search is queued and runs when they are back."
+	if got := strings.Join(texts(added.msg), "\n"); got != want {
+		t.Fatal(got)
+	}
+	if _, ok := tools.args["request_movie"][0]["profileKey"]; ok {
+		t.Fatal("a single profile is not sent")
+	}
+	tools.errs = map[string]error{"request_movie": errors.New("refused: movie is disabled in lootarr"), "list_profiles": errors.New("x")}
+	again := only(t)(c.handle(ctx, press(t, results.msg, "🎬 Dune 1 (2021)", 1)))
+	if got := texts(again.msg)[0]; got != "Could not add Dune 1 (2021): refused: movie is disabled in lootarr." {
+		t.Fatal(got)
+	}
+}
+
+func TestPickingSomethingAlreadyInTheLibraryShowsItsStatus(t *testing.T) {
+	ctx := context.Background()
+	tools := &fakeTools{results: map[string]any{
+		"find_media":     map[string]any{"candidates": []map[string]any{{"kind": "tv", "title": "Show", "inLibrary": true, "libraryId": 4}}},
+		"request_status": map[string]any{"title": "Show", "state": "searching", "reason": "no releases yet"},
+	}}
+	c, _, _ := newConv(t, tools, 1)
+	results := only(t)(c.handle(ctx, msgFrom(1, "/tv show")))
+	got := only(t)(c.handle(ctx, press(t, results.msg, "📺 Show ✅", 1)))
+	if strings.Join(texts(got.msg), "\n") != "Show is already in lootarr\nsearching: no releases yet" {
+		t.Fatal(texts(got.msg))
+	}
+	if a := tools.args["request_status"][0]; a["kind"] != "tv" || a["id"] != 4.0 {
+		t.Fatal(a)
+	}
+	tools.errs = map[string]error{"request_status": errors.New("x")}
+	if got := only(t)(c.handle(ctx, press(t, results.msg, "📺 Show ✅", 1))); texts(got.msg)[0] != "Show is already in lootarr." {
+		t.Fatal(texts(got.msg))
+	}
+}
+
+func TestRequestArgs(t *testing.T) {
+	cases := []struct {
+		c    candidate
+		tool string
+		args string
+	}{
+		{candidate{Kind: "movie", IDs: map[string]string{"tmdb": "5"}}, "request_movie", "map[tmdbId:5]"},
+		{candidate{Kind: "tv", IDs: map[string]string{"tmdb": "6", "tvdb": "7"}}, "request_show", "map[tmdbId:6]"},
+		{candidate{Kind: "tv", IDs: map[string]string{"tvdb": "7"}}, "request_show", "map[tvdbId:7]"},
+		{candidate{Kind: "music", Level: "album", IDs: map[string]string{"mbid": "al"}}, "request_music", "map[albumMbid:al]"},
+		{candidate{Kind: "music", Level: "artist", IDs: map[string]string{"mbid": "ar"}}, "request_music", "map[artistMbid:ar]"},
+	}
+	for _, tc := range cases {
+		tool, args, ok := requestArgs(tc.c)
+		if !ok || tool != tc.tool || fmt.Sprint(args) != tc.args {
+			t.Errorf("%+v → %s %v %v", tc.c, tool, args, ok)
+		}
+	}
+	for _, c := range []candidate{{Kind: "movie"}, {Kind: "book", IDs: map[string]string{"mbid": "x"}}, {Kind: "tv", IDs: map[string]string{"tmdb": "x"}}} {
+		if _, _, ok := requestArgs(c); ok {
+			t.Errorf("%+v accepted", c)
+		}
+	}
+	tools := &fakeTools{}
+	c, _, _ := newConv(t, tools, 1)
+	m, _ := c.add(context.Background(), &candidate{Kind: "book", Title: "B"}, "")
+	if texts(m)[0] != "lootarr cannot add B from here; add it in the web interface." || len(tools.calls) != 0 {
+		t.Fatal(texts(m))
+	}
+}
+
+func TestCandidateNames(t *testing.T) {
+	if n := (candidate{Title: "Teardrop", Artist: "Massive Attack", Year: 1998}).name(); n != "Teardrop – Massive Attack (1998)" {
+		t.Fatal(n)
+	}
+	if n := (candidate{Title: "X"}).name(); n != "X" {
+		t.Fatal(n)
+	}
+}

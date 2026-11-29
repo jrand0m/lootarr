@@ -146,27 +146,43 @@ func (r *runner) handle(ctx context.Context, u abi.ChatUpdate) error {
 	if err != nil {
 		return err
 	}
-	var replies []reply
+	var out outcome
 	switch prev {
 	case store.UpdateDone:
 	case store.UpdateStarted:
-		if u.Type == abi.UpdateMessage && u.ChatID != 0 {
-			replies = []reply{{u.ChatID, say("That command was interrupted by a restart and was not run again. Check /status before trying again.")}}
+		if u.Type == abi.UpdateMessage {
+			out = answer(u.ChatID, say("That command was interrupted by a restart and was not run again. Check /status before trying again."))
 		}
 	default:
-		replies, err = r.conv.handle(ctx, u)
+		out, err = r.conv.handle(ctx, u)
 		if err != nil {
 			return err
 		}
 	}
+	r.acknowledge(ctx, out.ack)
 	// what ran is recorded even when shutdown starts meanwhile, so it never runs twice
-	if err := r.repo.FinishUpdate(context.WithoutCancel(ctx), r.conv.inst, u.ID, now, r.conv.outbox(replies)); err != nil {
+	if err := r.repo.FinishUpdate(context.WithoutCancel(ctx), r.conv.inst, u.ID, now, r.conv.outbox(out.replies)); err != nil {
 		return err
 	}
-	if len(replies) > 0 {
+	if len(out.replies) > 0 {
 		r.poke()
 	}
 	return nil
+}
+
+// ackBudget bounds acknowledging a button press; a lost acknowledgement
+// only leaves the button's spinner turning a little longer.
+const ackBudget = 5 * time.Second
+
+func (r *runner) acknowledge(ctx context.Context, ack *abi.ChatAnswerRequest) {
+	if ack == nil || ack.ButtonID == "" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ackBudget)
+	defer cancel()
+	if err := r.bot.Answer(ctx, *ack); err != nil {
+		r.log.Debug("chat bot button acknowledgement", "instance", r.conv.inst, "err", err)
+	}
 }
 
 func (r *runner) prune(ctx context.Context) {

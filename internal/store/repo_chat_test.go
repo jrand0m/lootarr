@@ -129,3 +129,43 @@ func TestChatUsersAndPairing(t *testing.T) {
 		t.Fatal("deleted code found")
 	}
 }
+
+func TestChatTokensAreScopedExpireAndOneShotGroupsBurnTogether(t *testing.T) {
+	ctx, r, now := context.Background(), open(t, t.TempDir()).Chat(), time.UnixMilli(20_000_000).UTC()
+	keep := ChatToken{Instance: "i", Token: "keep", ChatID: 1, UserID: 1, Action: []byte(`{"k":"confirm"}`), Once: true, Group: "g1", ExpiresAt: now.Add(time.Minute)}
+	del := keep
+	del.Token, del.Action = "del", []byte(`{"k":"confirm","df":true}`)
+	page := ChatToken{Instance: "i", Token: "page", ChatID: 1, UserID: 1, Action: []byte(`{"k":"page"}`), ExpiresAt: now.Add(time.Minute)}
+	if err := r.PutTokens(ctx, keep, del, page); err != nil {
+		t.Fatal(err)
+	}
+	if _, st, _ := r.UseToken(ctx, "i", "del", 1, 2, now); st != TokenUnknown {
+		t.Fatalf("another user's press: %v", st)
+	}
+	if _, st, _ := r.UseToken(ctx, "i", "del", 9, 1, now); st != TokenUnknown {
+		t.Fatalf("a press in another chat: %v", st)
+	}
+	for i := 0; i < 2; i++ {
+		if tok, st, err := r.UseToken(ctx, "i", "page", 1, 1, now); err != nil || st != TokenOK || string(tok.Action) != `{"k":"page"}` || tok.ChatID != 1 {
+			t.Fatalf("reusable token, press %d: %v %v", i, st, err)
+		}
+	}
+	if tok, st, _ := r.UseToken(ctx, "i", "del", 1, 1, now); st != TokenOK || string(tok.Action) != `{"k":"confirm","df":true}` {
+		t.Fatal(st)
+	}
+	if _, st, _ := r.UseToken(ctx, "i", "del", 1, 1, now); st != TokenUsed {
+		t.Fatalf("second press: %v", st)
+	}
+	if _, st, _ := r.UseToken(ctx, "i", "keep", 1, 1, now); st != TokenUsed {
+		t.Fatalf("a sibling of a used confirmation still works: %v", st)
+	}
+	if _, st, _ := r.UseToken(ctx, "i", "page", 1, 1, now.Add(time.Minute)); st != TokenExpired {
+		t.Fatalf("expired: %v", st)
+	}
+	if _, st, _ := r.UseToken(ctx, "j", "page", 1, 1, now); st != TokenUnknown {
+		t.Fatalf("other instance: %v", st)
+	}
+	if _, st, _ := r.UseToken(ctx, "i", "nope", 1, 1, now); st != TokenUnknown {
+		t.Fatalf("unknown: %v", st)
+	}
+}
