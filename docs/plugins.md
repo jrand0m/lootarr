@@ -12,7 +12,8 @@ through a small set of host functions: logging, HTTP through lootarr's shared
 client (only to hosts it declared), its own settings, the secrets it declared,
 the time, sleeping and a few whitelisted events.
 
-Today modules can implement the **downloader** kind (download clients). A
+Today modules can implement the **downloader** kind (download clients), the
+**profile provider** kind and the **chat bot** kind. A
 module downloader is used exactly like a built-in one: the queue, the
 download-client screens and the assistant tools see the same operations and
 the same optional capabilities.
@@ -35,6 +36,20 @@ build it yourself with `just build plugins <id>`.
 | Module | Kind | Notes |
 | --- | --- | --- |
 | [`directplayprofiles`](../plugins/direct-play-profiles/README.md) | profile provider | quality profiles that only grab files your devices play directly; no network access, no secrets |
+| [`telegram`](../plugins/telegram/README.md) | chat bot | talk to lootarr from Telegram; reaches only `api.telegram.org` (or your own Bot API server), reads one secret, the bot token |
+
+### Chat bots
+
+A chat-bot module connects lootarr to one chat platform. lootarr runs the loop
+around it: one long poll at a time (`chat_poll`, the only operation allowed
+to run past the call limit, by the wait it asks for), jittered backoff with
+an offline state in health, the update cursor and the ids of handled updates
+(so nothing runs twice), an outbox with retries and expiry, the allow-list
+and pairing. The module answers `chat_setup` (its settings), `chat_poll` and
+`chat_send` (one message or edit), and renders lootarr's messages, which are
+plain-text spans with a closed set of styles, through
+`sdk/go/plugin/chatbot.HTML`, the one escaping builder. Instances live under
+`chatbots.<key>`.
 
 ## Installing a module
 

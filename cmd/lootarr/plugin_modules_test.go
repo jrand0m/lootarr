@@ -9,6 +9,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/wasm/wasmtest"
 	"github.com/jrand0m/lootarr/plugins/rtorrent/fakexmlrpc"
+	"github.com/jrand0m/lootarr/plugins/telegram/fakebot"
 	"github.com/jrand0m/lootarr/plugins/transmission/fakerpc"
 )
 
@@ -50,5 +51,27 @@ func TestOfficialModulesConformance(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// The Telegram module passes the chat-bot suite offline and, against the
+// fake Bot API, live.
+func TestTelegramModuleConformance(t *testing.T) {
+	mod := writeModule(t, "telegram.wasm", wasmtest.Module(t, "./plugins/telegram"))
+	code, out, errs := cliRun(t, nil, "plugin", "test", mod, "--start-budget=5s")
+	if !strings.Contains(out, "PASS  chatbot conformance") || !strings.Contains(out, "live checks skipped") || !(code == 0 || raceEnabled) {
+		t.Fatalf("offline: %d\n%s\n%s", code, out, errs)
+	}
+	fake := fakebot.New("1:TEST-ONLY")
+	srv := httptest.NewServer(fake.Handler())
+	defer srv.Close()
+	b, _ := json.Marshal(map[string]any{"apiUrl": srv.URL, "token": "1:TEST-ONLY"})
+	settings := writeModule(t, "s.json", b)
+	code, out, errs = cliRun(t, nil, "plugin", "test", mod, "--settings="+settings, "--start-budget=5s")
+	if !strings.Contains(out, "PASS  chatbot conformance") || strings.Contains(out, "skipped") || !(code == 0 || raceEnabled) {
+		t.Fatalf("live: %d\n%s\n%s", code, out, errs)
+	}
+	if strings.Contains(out+errs, "TEST-ONLY") {
+		t.Fatal("the token was printed")
 	}
 }
