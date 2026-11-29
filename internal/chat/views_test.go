@@ -80,3 +80,44 @@ func TestFixedMessages(t *testing.T) {
 		t.Fatalf("span not bounded: %d", n)
 	}
 }
+
+func TestUnitBoundaries(t *testing.T) {
+	for in, want := range map[int64]string{999: "999 B/s", 1000: "1 kB/s", 1_000_000: "1.0 MB/s", 1_000_000_000: "1.0 GB/s"} {
+		if got := rate(in); got != want {
+			t.Errorf("rate(%d) = %s", in, got)
+		}
+	}
+	for in, want := range map[int64]string{59: "59s", 60: "1m", 3600: "1h 0m", 86400: "1d 0h"} {
+		if got := eta(in); got != want {
+			t.Errorf("eta(%d) = %s", in, got)
+		}
+	}
+}
+
+func TestSpansKeepToOneLine(t *testing.T) {
+	for _, s := range []abi.ChatSpan{plain("a\nb"), bold("a\nb"), code("a\nb")} {
+		if s.Text != "a b" {
+			t.Errorf("%q", s.Text)
+		}
+	}
+}
+
+func TestStatusEdges(t *testing.T) {
+	one := torrent{Name: "x", State: "downloading", Progress: 0.5, Speed: 1, ETA: 1}
+	st := torrentStatus{Items: []torrent{one}, Total: 2, Counts: map[string]int{"downloading": 2}, DownSpeed: 1, UpSpeed: 1}
+	got := texts(statusMessage(st))
+	if strings.Join(got, "\n") != "2 downloading · ↓ 1 B/s · ↑ 1 B/s\nx · 50% · 1 B/s · 1s · downloading\n+1 more" {
+		t.Fatalf("%q", got)
+	}
+	idle := torrentStatus{Items: []torrent{{Name: "y", State: "seeding", Progress: 1, ETA: 30}}, Total: 1, Counts: map[string]int{"seeding": 1}}
+	if got := texts(statusMessage(idle)); strings.Join(got, "\n") != "1 seeding\ny · 100% · seeding" {
+		t.Fatalf("a seed without upload shows neither ↑ nor an ETA: %q", got)
+	}
+	up := torrentStatus{Items: []torrent{{Name: "z", State: "stalled", UpSpeed: 9}}, Total: 1, Counts: map[string]int{"stalled": 1}}
+	if got := texts(statusMessage(up)); got[1] != "z · 0% · stalled" {
+		t.Fatalf("upload is shown only for seeds: %q", got)
+	}
+	if got := texts(statusMessage(torrentStatus{Unreachable: []string{"box"}})); strings.Join(got, "\n") != "No torrents listed\n⚠️ Last known state: cannot reach box" {
+		t.Fatalf("%q", got)
+	}
+}

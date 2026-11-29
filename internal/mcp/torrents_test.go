@@ -14,7 +14,7 @@ func (f *fakeDownloaders) ClientTorrents(context.Context) (queue.TorrentList, er
 		{Client: "qbit", ID: "a", Name: "Show.S01", State: "downloading", Speed: 2_000_000, Kind: domain.KindTV},
 		{Client: "qbit", ID: "b", Name: "debian.iso", State: "seeding", UpSpeed: 40_000},
 		{Client: "sab", ID: "c", Name: "Film", State: "downloading", Speed: 1_000_000, Stale: true},
-	}, Unreachable: []domain.ObjectKey{"sab"}}, nil
+	}, Unreachable: []domain.ObjectKey{"sab", "nzb"}}, nil
 }
 
 func TestListClientTorrentsPagesAndSummarisesEveryTorrent(t *testing.T) {
@@ -26,14 +26,15 @@ func TestListClientTorrentsPagesAndSummarisesEveryTorrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(got.Items) != 2 || got.NextCursor != "2" || got.Total != 3 || got.Counts["downloading"] != 2 || got.Counts["seeding"] != 1 ||
-		got.DownSpeed != 3_000_000 || got.UpSpeed != 40_000 || len(got.Unreachable) != 1 || got.Items[0].Kind != domain.KindTV {
+		got.DownSpeed != 3_000_000 || got.UpSpeed != 40_000 || len(got.Unreachable) != 2 || got.Items[0].Kind != domain.KindTV {
 		t.Fatalf("%+v", got)
 	}
 	out = h.ok(t, "list_client_torrents", map[string]any{"downloader": "sab"}, "1 torrents in the download clients")
 	b, _ = json.Marshal(out.Data)
 	got = ClientTorrentsOut{}
 	_ = json.Unmarshal(b, &got)
-	if got.Total != 1 || got.Items[0].Name != "Film" || !got.Items[0].Stale || got.Counts["seeding"] != 0 || got.NextCursor != "" || got.Items[0].Kind != "" {
+	if got.Total != 1 || got.Items[0].Name != "Film" || !got.Items[0].Stale || got.Counts["seeding"] != 0 || got.NextCursor != "" || got.Items[0].Kind != "" ||
+		len(got.Unreachable) != 1 || got.Unreachable[0] != "sab" {
 		t.Fatalf("filtered: %+v", got)
 	}
 	h.fails(t, "list_client_torrents", map[string]any{"cursor": "x"}, "cursor")

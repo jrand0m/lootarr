@@ -12,6 +12,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/wake"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
@@ -69,7 +70,7 @@ func TestServiceRunsInstancesOffersPairingAndStops(t *testing.T) {
 	st := openRepo(t)
 	logs, rep := &syncBuf{}, &lockedReports{}
 	s := New(Deps{Repo: st.Chat(), Tools: &fakeTools{}, Health: rep, Log: slog.New(slog.NewTextHandler(logs, nil)),
-		Sleep: func(ctx context.Context, d time.Duration) error { return sleepCtx(ctx, time.Millisecond) }})
+		Sleep: func(ctx context.Context, d time.Duration) error { return wake.Sleep(ctx, time.Millisecond) }})
 	ctx, cancel := context.WithCancel(context.Background())
 	bot := &setupBot{failSetup: 1}
 	s.Sync([]Instance{{Key: "phone", Bot: bot}}, true)
@@ -149,5 +150,100 @@ func TestARestartKeepsAnUnexpiredPairingCode(t *testing.T) {
 	s.offerPairing(ctx, "phone", abi.ChatSetup{})
 	if p, _, _ := st.Chat().Pairing(ctx, "phone"); sameHash(p.Hash, codeHash("ABCD-EFGH")) || !strings.Contains(logs.String(), "/pair ") {
 		t.Fatal("no new code after expiry")
+	}
+}
+
+func TestNewFillsTheClockAndRandomness(t *testing.T) {
+	s := New(Deps{})
+	if err := s.d.Sleep(context.Background(), 0); err != nil || s.d.Jitter(0) != 0 || s.d.Now().IsZero() || s.d.Log == nil {
+		t.Fatal("defaults")
+	}
+	mine := func(context.Context, time.Duration) error { return errors.New("mine") }
+	if err := New(Deps{Sleep: mine}).d.Sleep(context.Background(), 0); err == nil {
+		t.Fatal("a given sleep was replaced")
+	}
+}
+
+func TestRunnersAreAttachedOnlyToTheirInstance(t *testing.T) {
+	s := New(Deps{Repo: openRepo(t).Chat(), Tools: &fakeTools{}, Health: &lockedReports{}})
+	a, b := &setupBot{}, &setupBot{}
+	s.running["phone"] = &live{bot: b, cancel: func() {}}
+	stale := s.newRunner(Instance{Key: "phone", Bot: a}, abi.ChatSetup{})
+	s.attach(Instance{Key: "phone", Bot: a}, stale)
+	if s.running["phone"].runner.Load() != nil {
+		t.Fatal("a rebuilt instance got the old runner")
+	}
+	s.attach(Instance{Key: "gone", Bot: a}, stale) // no such instance: nothing happens
+	current := s.newRunner(Instance{Key: "phone", Bot: b}, abi.ChatSetup{CommandsPerMinute: 3})
+	s.attach(Instance{Key: "phone", Bot: b}, current)
+	if s.running["phone"].runner.Load() != current || current.conv.limit.perMinute != 3 {
+		t.Fatal("not attached")
+	}
+	current.wake.Poke() // a wake-up while nobody listens is kept
+	select {
+	case <-current.wake:
+	default:
+		t.Fatal("wake-up lost")
+	}
+}
+
+func TestSetupRetriesWithBackoffUntilItAnswers(t *testing.T) {
+	var slept []time.Duration
+	s := New(Deps{Repo: openRepo(t).Chat(), Tools: &fakeTools{}, Health: &lockedReports{}, Jitter: func(int64) int64 { return 0 },
+		Sleep: func(_ context.Context, d time.Duration) error { slept = append(slept, d); return nil }})
+	setup, err := s.setup(context.Background(), Instance{Key: "phone", Bot: &setupBot{failSetup: 2}})
+	if err != nil || setup.PollSeconds != 1 || len(slept) != 2 || slept[0] != 500*time.Millisecond || slept[1] != time.Second {
+		t.Fatalf("%+v %v %v", setup, err, slept)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	s.d.Sleep = func(context.Context, time.Duration) error { cancel(); return context.Canceled }
+	if _, err := s.setup(ctx, Instance{Key: "phone", Bot: &setupBot{failSetup: 5}}); err == nil {
+		t.Fatal("a cancelled wait goes on")
+	}
+}
+
+func TestPairingIsOfferedOnlyWhenNobodyMayUseTheBot(t *testing.T) {
+	ctx := context.Background()
+	for name, tc := range map[string]struct {
+		allowed []int64
+		paired  bool
+		offered bool
+	}{
+		"one configured user": {allowed: []int64{1}},
+		"one paired user":     {paired: true},
+		"nobody":              {offered: true},
+	} {
+		st := openRepo(t)
+		logs := &syncBuf{}
+		s := New(Deps{Repo: st.Chat(), Tools: &fakeTools{}, Health: &lockedReports{}, Log: slog.New(slog.NewTextHandler(logs, nil))})
+		s.running["phone"] = &live{cancel: func() {}}
+		if tc.paired {
+			_ = st.Chat().AddUser(ctx, "phone", 2, time.Now())
+		}
+		s.offerPairing(ctx, "phone", abi.ChatSetup{AllowedUsers: tc.allowed})
+		if got := strings.Contains(logs.String(), "/pair "); got != tc.offered {
+			t.Errorf("%s: offered %v\n%s", name, got, logs)
+		}
+	}
+}
+
+func TestNotificationFailuresAreLogged(t *testing.T) {
+	st := openRepo(t)
+	logs := &syncBuf{}
+	s := New(Deps{Repo: st.Chat(), Tools: &fakeTools{}, Health: &lockedReports{}, Log: slog.New(slog.NewTextHandler(logs, nil))})
+	f := newRunner(t, 7)
+	f.r.conv.setup.Notify = []string{abi.NotifyGrab}
+	l := &live{cancel: func() {}}
+	l.runner.Store(f.r)
+	s.running["phone"] = l
+	s.OnEvent(context.Background(), domain.Event{Type: domain.EvGrabSent})
+	if strings.Contains(logs.String(), "notification") {
+		t.Fatal("a queued notification logged")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	s.OnEvent(ctx, domain.Event{Type: domain.EvGrabSent})
+	if !strings.Contains(logs.String(), "chat bot notification") {
+		t.Fatalf("not logged: %s", logs)
 	}
 }

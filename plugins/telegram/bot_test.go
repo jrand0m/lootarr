@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -157,8 +158,8 @@ func TestFailuresAreClassifiedWithoutTheToken(t *testing.T) {
 	}
 	_, h = start(t, nil)
 	h2 := plugintest.New(plugintest.Host{Settings: map[string]any{keyAPIURL: "http://127.0.0.1:1"}, Secrets: map[string]string{keyToken: "nope"}, Hosts: []string{"127.0.0.1"}})
-	if err := h2.Call(abi.OpTest, struct{}{}, nil); err == nil || strings.Contains(err.Error(), "nope") {
-		t.Fatalf("unreachable: %v", err)
+	if err := h2.Call(abi.OpTest, struct{}{}, nil); plugin.ClassOf(err) != abi.ClassUnreachable {
+		t.Fatalf("unreachable: %v", err) // the host strips request URLs (tested end to end)
 	}
 	_ = h
 }
@@ -201,9 +202,6 @@ func TestDroppedConnectionsAndSlowAnswersAreTransportErrors(t *testing.T) {
 	if c := plugin.ClassOf(err); c != abi.ClassUnreachable && c != abi.ClassServerError {
 		t.Fatalf("%v", err)
 	}
-	if err != nil && strings.Contains(err.Error(), token) {
-		t.Fatal("token in error")
-	}
 }
 
 func jsonInto(data string, out any) error { return json.Unmarshal([]byte(data), out) }
@@ -218,5 +216,93 @@ func TestAnswerAcknowledgesAButtonPress(t *testing.T) {
 	}
 	if err := h.Call(abi.OpChatAnswer, abi.ChatAnswerRequest{}, nil); plugin.ClassOf(err) != abi.ClassParse {
 		t.Fatalf("an answer without an id: %v", err)
+	}
+}
+
+func TestSettingsEdges(t *testing.T) {
+	for in, want := range map[any]int{0.0: 9, -1.0: 9, 1.0: 1, "5": 9, nil: 9} {
+		if got := positive(in, 9); got != want {
+			t.Errorf("positive(%v) = %d", in, got)
+		}
+	}
+	if ids := userIDs([]any{1.0, 0.0, "x", 2.0}); len(ids) != 2 || ids[0] != 1 || ids[1] != 2 {
+		t.Fatal(ids)
+	}
+	if ids := userIDs("not a list"); ids != nil {
+		t.Fatal(ids)
+	}
+	fields := map[string]abi.Field{}
+	for _, f := range manifest.Settings.Fields {
+		fields[f.Key] = f
+	}
+	for _, k := range []string{keyPollSeconds, keyCommandsPerMinute} {
+		if f := fields[k]; f.Min == nil || *f.Min != 1 {
+			t.Errorf("%s: min %v", k, f.Min)
+		}
+	}
+	for _, k := range []string{keyNotifyGrab, keyNotifyImport, keyNotifyFailed, keyNotifyHealth} {
+		if fields[k].Default != false {
+			t.Errorf("%s defaults to %v: notifications are opt-in", k, fields[k].Default)
+		}
+	}
+}
+
+func TestPollSendsALimitOnlyWhenAsked(t *testing.T) {
+	fake, h := start(t, nil)
+	for _, limit := range []int{0, 1} {
+		var r abi.ChatPollResponse
+		if err := h.Call(abi.OpChatPoll, abi.ChatPollRequest{Offset: 3, Limit: limit}, &r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := fake.PollParams()
+	if p[0].Has("limit") || p[1].Get("limit") != "1" || p[0].Get("offset") != "3" || p[0].Get("timeout") != "0" {
+		t.Fatalf("%v", p)
+	}
+}
+
+func TestTheFirstMessageAndItsUnchangedEdit(t *testing.T) {
+	fake, h := start(t, nil)
+	msg := abi.ChatMessage{Lines: [][]abi.ChatSpan{{{Text: "same"}}}}
+	var r abi.ChatSendResponse
+	if err := h.Call(abi.OpChatSend, abi.ChatSendRequest{ChatID: 5, Message: msg}, &r); err != nil || r.MessageID != 1 {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if !fake.Sent()[0].NoPreview {
+		t.Fatal("links would show previews")
+	}
+	if err := h.Call(abi.OpChatSend, abi.ChatSendRequest{ChatID: 5, EditMessageID: 1, Message: msg}, &r); err != nil || r.MessageID != 1 {
+		t.Fatalf("unchanged edit of message 1: %+v %v", r, err)
+	}
+}
+
+func TestAnswersThatAreNotTheAPIsEnvelope(t *testing.T) {
+	cases := []struct {
+		status int
+		body   string
+		class  string
+	}{
+		{502, "<html>bad gateway</html>", abi.ClassServerError},
+		{429, "slow down", abi.ClassRateLimited},
+		{200, "{not json", abi.ClassParse},
+		{200, `{"ok":true,"result":"not a list"}`, abi.ClassParse},
+		{429, `{"ok":false,"error_code":429,"description":"Too Many Requests"}`, abi.ClassRateLimited},
+	}
+	for _, tc := range cases {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(tc.status)
+			_, _ = w.Write([]byte(tc.body))
+		}))
+		h := plugintest.New(plugintest.Host{Settings: map[string]any{keyAPIURL: srv.URL}, Secrets: map[string]string{keyToken: token}, Hosts: []string{"127.0.0.1"}})
+		var r abi.ChatPollResponse
+		err := h.Call(abi.OpChatPoll, abi.ChatPollRequest{}, &r)
+		var ae *abi.Error
+		if !errors.As(err, &ae) || ae.Class != tc.class {
+			t.Errorf("%d %q → %v", tc.status, tc.body, err)
+		}
+		if tc.class == abi.ClassRateLimited && ae.RetryAfterMs != 1000 {
+			t.Errorf("a 429 without retry_after waits a second: %d", ae.RetryAfterMs)
+		}
+		srv.Close()
 	}
 }

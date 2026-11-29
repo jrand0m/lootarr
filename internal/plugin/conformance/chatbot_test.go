@@ -13,11 +13,15 @@ type stubBot struct {
 	setup   abi.ChatSetup
 	updates []abi.ChatUpdate
 	testErr error
+	asked   *abi.ChatPollRequest
 }
 
 func (b stubBot) Test(context.Context) error                   { return b.testErr }
 func (b stubBot) Setup(context.Context) (abi.ChatSetup, error) { return b.setup, nil }
-func (b stubBot) Poll(context.Context, abi.ChatPollRequest) ([]abi.ChatUpdate, error) {
+func (b stubBot) Poll(_ context.Context, r abi.ChatPollRequest) ([]abi.ChatUpdate, error) {
+	if b.asked != nil {
+		*b.asked = r
+	}
 	return b.updates, nil
 }
 func (b stubBot) Send(context.Context, abi.ChatSendRequest) (int64, error) { return 1, nil }
@@ -52,5 +56,24 @@ func TestChatbotSuite(t *testing.T) {
 	big.setup.PollSeconds = 51
 	if c := Run("wait", func(t T) { Chatbot(t, big, false) }); c.Passed {
 		t.Fatal("a 51 s wait passed")
+	}
+}
+
+func TestChatbotSuiteBoundaries(t *testing.T) {
+	var asked abi.ChatPollRequest
+	edge := stubBot{setup: abi.ChatSetup{PollSeconds: 50, MaxText: 1, AllowedUsers: []int64{1}}, asked: &asked}
+	if c := Run("edge", func(t T) { Chatbot(t, edge, true) }); !c.Passed {
+		t.Fatal(c.Problems)
+	}
+	if asked.Offset != 0 || asked.WaitSeconds != 0 {
+		t.Fatalf("the live poll must not wait: %+v", asked)
+	}
+	low := stubBot{setup: abi.ChatSetup{PollSeconds: 1, MaxText: 1, AllowedUsers: []int64{0}}}
+	if c := Run("zero user", func(t T) { Chatbot(t, low, false) }); len(c.Problems) != 1 || !strings.Contains(c.Problems[0], "0 is not a user id") {
+		t.Fatal(c.Problems)
+	}
+	back := stubBot{setup: edge.setup, updates: []abi.ChatUpdate{{ID: 7, Type: abi.UpdateMessage}, {ID: 5, Type: abi.UpdateMessage}}}
+	if c := Run("order", func(t T) { Chatbot(t, back, true) }); len(c.Problems) != 1 || c.Problems[0] != "update ids must increase: 5 after 7" {
+		t.Fatal(c.Problems)
 	}
 }

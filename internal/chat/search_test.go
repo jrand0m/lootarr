@@ -224,3 +224,82 @@ func TestCandidateNames(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
+func TestResultPagesAtTheirEdges(t *testing.T) {
+	ctx := context.Background()
+	c, _, _ := newConv(t, &fakeTools{}, 1)
+	u := msgFrom(1, "")
+	five := action{Kind: actPage, Query: "q", Results: candidatesOf(5)}
+	m, err := c.resultsView(ctx, u, five)
+	if err != nil || texts(m)[0] != "🔍 q · 5 found" || len(m.Buttons) != 5 {
+		t.Fatalf("one page has no page count and no navigation: %v %d %v", texts(m), len(m.Buttons), err)
+	}
+	six := action{Kind: actPage, Query: "q", Results: candidatesOf(6)}
+	six.Page = 9 // past the end: the last page
+	if m, _ := c.resultsView(ctx, u, six); texts(m)[0] != "🔍 q · 6 found · page 2 of 2" || len(m.Buttons) != 2 {
+		t.Fatalf("%v %v", texts(m), labels(m))
+	}
+	six.Page = -3
+	if m, _ := c.resultsView(ctx, u, six); texts(m)[0] != "🔍 q · 6 found · page 1 of 2" || labels(m)[5] != "Next ▶" {
+		t.Fatalf("%v %v", texts(m), labels(m))
+	}
+	ten := action{Kind: actPage, Query: "q", Results: candidatesOf(10)}
+	if m, _ := c.resultsView(ctx, u, ten); texts(m)[0] != "🔍 q · 10 found · page 1 of 2" {
+		t.Fatalf("%v", texts(m))
+	}
+}
+
+func candidatesOf(n int) []candidate {
+	var out []candidate
+	for i := 0; i < n; i++ {
+		out = append(out, candidate{Kind: "movie", Title: fmt.Sprint("M", i), IDs: map[string]string{"tmdb": "1"}})
+	}
+	return out
+}
+
+func TestSmallestIDsAndYears(t *testing.T) {
+	for _, c := range []candidate{{Kind: "movie", IDs: map[string]string{"tmdb": "1"}}, {Kind: "tv", IDs: map[string]string{"tvdb": "1"}},
+		{Kind: "tv", IDs: map[string]string{"tmdb": "1"}}} {
+		if _, args, ok := requestArgs(c); !ok || fmt.Sprint(args) == "" {
+			t.Errorf("%+v refused", c)
+		}
+	}
+	for _, c := range []candidate{{Kind: "movie", IDs: map[string]string{"tmdb": "0"}}, {Kind: "movie", IDs: map[string]string{"tmdb": "-4"}}} {
+		if _, _, ok := requestArgs(c); ok {
+			t.Errorf("%+v accepted", c)
+		}
+	}
+	if n := (candidate{Title: "X", Year: 1}).name(); n != "X (1)" {
+		t.Fatal(n)
+	}
+	if n := (libItem{Title: "X", Year: 1}).name(); n != "X (1)" {
+		t.Fatal(n)
+	}
+}
+
+func TestIndexersDown(t *testing.T) {
+	ix := func(statuses ...string) map[string]any {
+		var list []map[string]any
+		for _, s := range statuses {
+			list = append(list, map[string]any{"ref": map[string]string{"type": "indexer", "key": s}, "status": s})
+		}
+		list = append(list, map[string]any{"ref": map[string]string{"type": "downloader", "key": "qb"}, "status": "failing"})
+		return map[string]any{"integrations": list}
+	}
+	cases := []struct {
+		health map[string]any
+		down   bool
+	}{
+		{ix(), false}, {ix("failing"), true}, {ix("ok"), false}, {ix("failing", "ok"), false}, {ix("action_needed", "backed_off"), true},
+	}
+	for _, tc := range cases {
+		c, _, _ := newConv(t, &fakeTools{results: map[string]any{"get_health": tc.health}}, 1)
+		if got := c.indexersDown(context.Background()); got != tc.down {
+			t.Errorf("%v → %v", tc.health, got)
+		}
+	}
+	c, _, _ := newConv(t, &fakeTools{errs: map[string]error{"get_health": errors.New("x")}}, 1)
+	if c.indexersDown(context.Background()) {
+		t.Fatal("unknown health is not down")
+	}
+}

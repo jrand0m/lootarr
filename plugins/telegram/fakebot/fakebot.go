@@ -7,6 +7,7 @@ package fakebot
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -30,6 +31,7 @@ type Sent struct {
 	ParseMode string
 	Edited    bool
 	Buttons   [][]Button
+	NoPreview bool
 }
 
 // Button is one inline button of a sent message.
@@ -58,13 +60,14 @@ type Server struct {
 	sent    []Sent
 	nextMsg int64
 	polls   []int64 // offsets asked for
+	params  []url.Values
 	answers []Answer
 	arrived chan struct{}
 }
 
 // New returns a fake accepting token.
 func New(token string) *Server {
-	return &Server{Token: token, MaxWait: 2 * time.Second, nextID: 100, nextMsg: 1000, arrived: make(chan struct{})}
+	return &Server{Token: token, MaxWait: 2 * time.Second, nextID: 100, arrived: make(chan struct{})}
 }
 
 // Fail queues faults, used in order.
@@ -137,6 +140,13 @@ func (s *Server) Polls() []int64 {
 	return append([]int64{}, s.polls...)
 }
 
+// PollParams lists the query of every getUpdates request.
+func (s *Server) PollParams() []url.Values {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]url.Values{}, s.params...)
+}
+
 // Handler serves the Bot API under /bot<token>/<method>.
 func (s *Server) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -196,6 +206,9 @@ func (s *Server) fault(w http.ResponseWriter, method string) bool {
 }
 
 func (s *Server) getUpdates(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	s.params = append(s.params, r.URL.Query())
+	s.mu.Unlock()
 	offset, _ := strconv.ParseInt(r.FormValue("offset"), 10, 64)
 	wait, _ := strconv.Atoi(r.FormValue("timeout"))
 	deadline := time.After(min(time.Duration(wait)*time.Second, s.MaxWait))
@@ -261,6 +274,9 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, edit bool) {
 		Markup    struct {
 			Inline [][]Button `json:"inline_keyboard"`
 		} `json:"reply_markup"`
+		Preview struct {
+			Disabled bool `json:"is_disabled"`
+		} `json:"link_preview_options"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Text == "" {
 		writeErr(w, http.StatusBadRequest, "Bad Request: message text is empty", 0)
@@ -276,7 +292,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, edit bool) {
 					return
 				}
 				s.sent = append(s.sent, Sent{ChatID: req.ChatID, MessageID: req.MessageID, Text: req.Text, ParseMode: req.ParseMode, Edited: true,
-					Buttons: req.Markup.Inline})
+					Buttons: req.Markup.Inline, NoPreview: req.Preview.Disabled})
 				writeOK(w, map[string]any{"message_id": req.MessageID})
 				return
 			}
@@ -285,7 +301,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, edit bool) {
 		return
 	}
 	s.nextMsg++
-	s.sent = append(s.sent, Sent{ChatID: req.ChatID, MessageID: s.nextMsg, Text: req.Text, ParseMode: req.ParseMode, Buttons: req.Markup.Inline})
+	s.sent = append(s.sent, Sent{ChatID: req.ChatID, MessageID: s.nextMsg, Text: req.Text, ParseMode: req.ParseMode, Buttons: req.Markup.Inline, NoPreview: req.Preview.Disabled})
 	writeOK(w, map[string]any{"message_id": s.nextMsg, "chat": map[string]any{"id": req.ChatID}})
 }
 

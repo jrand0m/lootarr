@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -51,7 +52,9 @@ func TestChatBotInstancesRunAndPairFromTheSettingsAction(t *testing.T) {
 	bus := events.New()
 	defer bus.Close()
 	jobs := scheduler.New(scheduler.Options{})
-	a, err := New(ctx, Deps{Config: func() *config.Config { return cfg }, Store: testkit.Store(t), Bus: bus, Health: health.New(bus, nil, nil),
+	var cfgMu sync.Mutex
+	current := func() *config.Config { cfgMu.Lock(); defer cfgMu.Unlock(); return cfg }
+	a, err := New(ctx, Deps{Config: current, Store: testkit.Store(t), Bus: bus, Health: health.New(bus, nil, nil),
 		Jobs: jobs, HTTP: httpFor{}, Plugins: reg, UIClients: func() int { return 0 }, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err != nil {
 		t.Fatal(err)
@@ -84,11 +87,36 @@ func TestChatBotInstancesRunAndPairFromTheSettingsAction(t *testing.T) {
 	if res, ok, err := a.chatAction(ctx, "xbot", ChatActionForget, "chatbots.phone"); !ok || err != nil || res.Outcome != abi.OutcomeOK {
 		t.Fatalf("%+v %v", res, err)
 	}
-	for _, c := range [][2]string{{"test", "chatbots.phone"}, {ChatActionPair, "downloadClients.a"}, {ChatActionPair, ""}} {
+	// the bot reads lootarr through the assistant tools
+	var h struct {
+		Integrations []any `json:"integrations"`
+	}
+	if err := (chatTools{a}).Call(ctx, "chatbot:phone", "get_health", map[string]any{}, &h); err != nil || h.Integrations == nil {
+		t.Fatalf("%+v %v", h, err)
+	}
+	if err := (chatTools{a}).Call(ctx, "chatbot:phone", "no_such_tool", map[string]any{}, &h); err == nil {
+		t.Fatal("unknown tool")
+	}
+	if err := (chatTools{a}).Call(ctx, "chatbot:phone", "get_health", make(chan int), &h); err == nil {
+		t.Fatal("arguments that cannot be sent")
+	}
+	for _, c := range [][2]string{{"test", "chatbots.phone"}, {ChatActionPair, "downloadClients.a"}, {ChatActionPair, ""}, {ChatActionPair, "chatbots."}} {
 		if _, ok, _ := a.chatAction(ctx, "xbot", c[0], c[1]); ok {
 			t.Errorf("%v answered by the host", c)
 		}
 	}
+	// a config without the instance stops it
+	next := testConfig(t.TempDir())
+	cfgMu.Lock()
+	cfg = next
+	cfgMu.Unlock()
+	a.OnConfig(next)
+	if _, _, err := a.Chat.Pair(ctx, "phone"); err == nil {
+		t.Fatal("removed instance still runs")
+	}
 	cancel()
 	a.Close()
+	if _, ok, _ := (&App{}).chatAction(ctx, "xbot", ChatActionPair, "chatbots.phone"); ok {
+		t.Fatal("answered without a chat service")
+	}
 }

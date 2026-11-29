@@ -14,6 +14,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/wake"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
@@ -25,13 +26,15 @@ type fakeBot struct {
 	sendErr []error
 	sent    []abi.ChatSendRequest
 	acks    []abi.ChatAnswerRequest
+	onPoll  func()
+	ackErr  error
 }
 
 func (b *fakeBot) Answer(_ context.Context, r abi.ChatAnswerRequest) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.acks = append(b.acks, r)
-	return nil
+	return b.ackErr
 }
 
 type pollAnswer struct {
@@ -47,6 +50,9 @@ func (b *fakeBot) Poll(_ context.Context, r abi.ChatPollRequest) ([]abi.ChatUpda
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.polls = append(b.polls, r)
+	if b.onPoll != nil {
+		b.onPoll()
+	}
 	if len(b.answers) == 0 {
 		return nil, nil
 	}
@@ -94,7 +100,7 @@ func newRunner(t *testing.T, allowed ...int64) fixture {
 	r := &runner{conv: c, bot: bot, repo: st.Chat(), rep: rep, ref: domain.IntegrationRef{Type: "chatbot", Key: "phone"},
 		clk: clock{now: func() time.Time { return now }, sleep: func(context.Context, time.Duration) error { return nil },
 			jitter: func(int64) int64 { return 0 }},
-		log: slog.New(slog.NewTextHandler(io.Discard, nil)), wake: make(chan struct{}, 1)}
+		log: slog.New(slog.NewTextHandler(io.Discard, nil)), wake: wake.New()}
 	return fixture{r: r, bot: bot, rep: rep, repo: st.Chat(), now: &now}
 }
 
@@ -267,7 +273,7 @@ func TestSendWakesOnNewEntries(t *testing.T) {
 	f := newRunner(t)
 	go f.r.send(ctx)
 	_ = f.repo.Enqueue(ctx, store.ChatOutbox{Instance: "phone", ChatID: 1, Message: say("hi"), NextAt: t0, ExpiresAt: t0.Add(time.Hour), CreatedAt: t0})
-	f.r.poke()
+	f.r.wake.Poke()
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		f.bot.mu.Lock()

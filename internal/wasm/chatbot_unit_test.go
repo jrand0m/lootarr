@@ -1,11 +1,15 @@
 package wasm
 
 import (
+	"context"
 	"errors"
+	"log/slog"
 	"net/url"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/tetratelabs/wazero/sys"
 
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
@@ -32,5 +36,55 @@ func TestTransportErrorsDropTheURL(t *testing.T) {
 	var ue *url.Error
 	if !errors.As(e, &ue) || e.Error() != "Get api.example.org: connection reset" {
 		t.Fatal(e)
+	}
+}
+
+func TestFourCharacterSecretsAreMasked(t *testing.T) {
+	p := &Pool{m: &Module{Manifest: abi.Manifest{Permissions: abi.Permissions{Secrets: []string{"pin"}}}},
+		b: Binding{Settings: map[string]any{"pin": "abcd"}}}
+	if got := p.redact("x abcd y"); got != "x [secret] y" {
+		t.Fatal(got)
+	}
+}
+
+func TestRepeatedFailuresRestOnceThenCountAfresh(t *testing.T) {
+	now := time.Unix(1000, 0)
+	p := &Pool{m: &Module{eng: &Engine{o: Options{Now: func() time.Time { return now }}}, Limits: DefaultLimits()},
+		b: Binding{Log: slog.New(slog.DiscardHandler)}}
+	trap := errors.New("trap")
+	for i := 0; i < degradeAfter; i++ {
+		_ = p.fail(context.Background(), "op", trap, time.Second)
+	}
+	rest := p.coolUntil
+	if !rest.Equal(now.Add(degradeCooldown)) {
+		t.Fatal(rest)
+	}
+	now = now.Add(time.Minute)
+	for i := 0; i < degradeAfter-1; i++ {
+		_ = p.fail(context.Background(), "op", trap, time.Second)
+	}
+	if !p.coolUntil.Equal(rest) {
+		t.Fatal("rested again before three new failures")
+	}
+}
+
+func TestRunFailuresAreClassifiedByExitCode(t *testing.T) {
+	l := DefaultLimits()
+	if err := classifyRun(context.Background(), "op", sys.NewExitError(sys.ExitCodeDeadlineExceeded), l, 3*time.Second); plugin.ClassOf(err) != plugin.ClassTimeout ||
+		!strings.Contains(err.Error(), "3s time budget") {
+		t.Fatal(err)
+	}
+	if err := classifyRun(context.Background(), "op", sys.NewExitError(7), l, time.Second); plugin.ClassOf(err) != plugin.ClassServerError {
+		t.Fatal(err)
+	}
+}
+
+func TestTheSmallestRetryAfterAndModuleTextOnOneLine(t *testing.T) {
+	err := moduleError(&abi.Error{Class: abi.ClassRateLimited, Message: "a\\nb", RetryAfterMs: 1})
+	if plugin.RetryAfterOf(err) != time.Millisecond {
+		t.Fatal(plugin.RetryAfterOf(err))
+	}
+	if got := CleanText("a\nb", 10); got != "a b" {
+		t.Fatalf("%q", got)
 	}
 }

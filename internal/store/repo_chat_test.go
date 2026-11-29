@@ -18,8 +18,8 @@ func TestChatCursorAndUpdatesAreIdempotent(t *testing.T) {
 	if prev, err := r.BeginUpdate(ctx, "phone", 7, now); err != nil || prev != "" {
 		t.Fatal(prev, err)
 	}
-	if prev, _ := r.BeginUpdate(ctx, "phone", 7, now); prev != UpdateStarted {
-		t.Fatalf("second begin sees %q", prev)
+	if prev, err := r.BeginUpdate(ctx, "phone", 7, now); prev != UpdateStarted || err != nil {
+		t.Fatalf("second begin sees %q %v", prev, err)
 	}
 	reply := ChatOutbox{Instance: "phone", ChatID: 5, Message: text("hi"), NextAt: now, ExpiresAt: now.Add(time.Minute), CreatedAt: now}
 	if err := r.FinishUpdate(ctx, "phone", 7, now, []ChatOutbox{reply}); err != nil {
@@ -167,5 +167,14 @@ func TestChatTokensAreScopedExpireAndOneShotGroupsBurnTogether(t *testing.T) {
 	}
 	if _, st, _ := r.UseToken(ctx, "i", "nope", 1, 1, now); st != TokenUnknown {
 		t.Fatalf("unknown: %v", st)
+	}
+	if _, st, _ := r.UseToken(ctx, "i", "nope", 0, 0, now); st != TokenUnknown {
+		t.Fatalf("unknown with zero ids: %v", st)
+	}
+	if err := r.Prune(ctx, now.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, st, _ := r.UseToken(ctx, "i", "page", 1, 1, now); st != TokenUnknown {
+		t.Fatalf("expired tokens are pruned: %v", st)
 	}
 }

@@ -82,3 +82,25 @@ func TestTorrentState(t *testing.T) {
 		}
 	}
 }
+
+func TestSortTorrentsByActivity(t *testing.T) {
+	recent, old := time.Unix(2000, 0), time.Unix(1000, 0)
+	list := []ClientTorrent{
+		{Name: "idle-new", State: "completed", LastActivityAt: &recent},
+		{Name: "seed", State: "completed", UpSpeed: 1, LastActivityAt: &old},
+		{Name: "stalled-moving", State: "stalled", Speed: 5},
+		{Name: "dl-still", State: "downloading", LastActivityAt: &old},
+		{Name: "idle-old", State: "queued", LastActivityAt: &old},
+		{Name: "idle-b", State: "queued"},
+		{Name: "idle-a", State: "queued"},
+	}
+	SortTorrents(list)
+	var got []string
+	for _, x := range list {
+		got = append(got, x.Name)
+	}
+	want := "dl-still stalled-moving seed idle-new idle-old idle-a idle-b"
+	if strings.Join(got, " ") != want {
+		t.Fatalf("%v", got)
+	}
+}
