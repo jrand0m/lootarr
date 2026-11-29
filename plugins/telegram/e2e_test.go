@@ -31,6 +31,12 @@ type queueTools struct{}
 
 func (queueTools) Call(_ context.Context, _, tool string, _, out any) error {
 	data := map[string]string{
+		"find_media":     `{"candidates":[{"kind":"movie","title":"Dune","year":2021,"ids":{"tmdb":"438631"}}]}`,
+		"list_profiles":  `{"profiles":[{"key":"hd","name":"HD"},{"key":"uhd","name":"4K"}]}`,
+		"request_movie":  `{"title":"Dune","created":true}`,
+		"search_library": `{"items":[{"kind":"movie","id":3,"title":"Dune","year":2021}]}`,
+		"cancel_request": `{"removedDownloads":0}`,
+		"get_health":     `{"integrations":[]}`,
 		"list_client_torrents": `{"items":[{"name":"Dune <2021>","state":"downloading","progress":0.5,"speed":2000000,"eta":90,"kind":"movie"},` +
 			`{"name":"debian.iso","state":"seeding","progress":1,"upSpeed":30000}],"total":2,"counts":{"downloading":1,"seeding":1},` +
 			`"downSpeed":2000000,"upSpeed":30000}`,
@@ -339,6 +345,74 @@ func TestAFlakyNetworkLosesNothingAndRecoversQuickly(t *testing.T) {
 	sent := sentTexts(w.fake)
 	if len(sent) != 4 || !strings.Contains(sent[3], "Hello") {
 		t.Fatalf("each command answered once: %q", sent)
+	}
+	cancel()
+	s.Wait()
+}
+
+// buttonOf finds a button's data on the last message the fake holds.
+func buttonOf(t *testing.T, f *fakebot.Server, label string) (msgID int64, data string) {
+	t.Helper()
+	sent := f.Sent()
+	last := sent[len(sent)-1]
+	for _, row := range last.Buttons {
+		for _, b := range row {
+			if b.Text == label {
+				return last.MessageID, b.Data
+			}
+		}
+	}
+	t.Fatalf("no button %q on %+v", label, last)
+	return 0, ""
+}
+
+// Search, pick a profile and add, then remove with a confirmation, through
+// the built module and the fake Bot API: buttons arrive as callback queries,
+// are acknowledged and edit their message in place.
+func TestSearchAddAndRemoveWithButtons(t *testing.T) {
+	w := newWorld(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	_ = w.st.Chat().AddUser(ctx, "phone", 5, time.Now())
+	s := w.service()
+	s.Sync([]chat.Instance{{Key: "phone", Bot: w.bot}}, true)
+	s.Start(ctx)
+	count := func(n int) func() bool { return func() bool { return len(w.fake.Sent()) >= n } }
+
+	w.fake.Message(5, "/movie dune")
+	waitFor(t, "no results", count(1))
+	msg, data := buttonOf(t, w.fake, "🎬 Dune (2021)")
+	if len(data) > 64 {
+		t.Fatalf("button data is %d bytes", len(data))
+	}
+	w.fake.Button(5, msg, data)
+	waitFor(t, "no profile picker", count(2))
+	_, data = buttonOf(t, w.fake, "4K")
+	w.fake.Button(5, msg, data)
+	waitFor(t, "not added", count(3))
+	added := w.fake.Sent()[2]
+	if !added.Edited || added.MessageID != msg || !strings.HasPrefix(added.Text, "<b>✅ Added Dune (2021)</b>") {
+		t.Fatalf("%+v", added)
+	}
+	waitFor(t, "buttons not acknowledged", func() bool { return len(w.fake.Answers()) >= 2 })
+
+	w.fake.Message(5, "/remove dune")
+	waitFor(t, "no library matches", count(4))
+	msg, data = buttonOf(t, w.fake, "🎬 Dune (2021)")
+	w.fake.Button(5, msg, data)
+	waitFor(t, "no confirmation", count(5))
+	_, data = buttonOf(t, w.fake, "Remove, keep files")
+	w.fake.Button(5, msg, data)
+	w.fake.Button(5, msg, data) // pressed twice
+	waitFor(t, "not removed", count(6))
+	waitFor(t, "second press not acknowledged", func() bool { return len(w.fake.Answers()) >= 5 })
+	time.Sleep(200 * time.Millisecond)
+	sent := w.fake.Sent()
+	if len(sent) != 6 || !strings.HasPrefix(sent[5].Text, "<b>🗑 Removed Dune (2021)</b>") {
+		t.Fatalf("%d messages, last %+v", len(sent), sent[len(sent)-1])
+	}
+	if a := w.fake.Answers(); a[len(a)-1].Text != "Already done." {
+		t.Fatalf("%+v", a)
 	}
 	cancel()
 	s.Wait()

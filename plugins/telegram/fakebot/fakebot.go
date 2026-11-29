@@ -29,6 +29,19 @@ type Sent struct {
 	Text      string
 	ParseMode string
 	Edited    bool
+	Buttons   [][]Button
+}
+
+// Button is one inline button of a sent message.
+type Button struct {
+	Text string `json:"text"`
+	Data string `json:"callback_data"`
+}
+
+// Answer is an acknowledged button press.
+type Answer struct {
+	ID   string
+	Text string
 }
 
 // Server is the fake. Token is the only token it accepts.
@@ -45,6 +58,7 @@ type Server struct {
 	sent    []Sent
 	nextMsg int64
 	polls   []int64 // offsets asked for
+	answers []Answer
 	arrived chan struct{}
 }
 
@@ -140,6 +154,8 @@ func (s *Server) Handler() http.Handler {
 			writeOK(w, map[string]any{"id": 1, "is_bot": true, "username": "fake_bot", "first_name": "Fake"})
 		case "getUpdates":
 			s.getUpdates(w, r)
+		case "answerCallbackQuery":
+			s.answer(w, r)
 		case "sendMessage", "editMessageText":
 			s.send(w, r, method == "editMessageText")
 		default:
@@ -214,12 +230,37 @@ func (s *Server) getUpdates(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Answers lists the acknowledged button presses.
+func (s *Server) Answers() []Answer {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]Answer{}, s.answers...)
+}
+
+func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ID   string `json:"callback_query_id"`
+		Text string `json:"text"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ID == "" {
+		writeErr(w, http.StatusBadRequest, "Bad Request: query is too old or query ID is invalid", 0)
+		return
+	}
+	s.mu.Lock()
+	s.answers = append(s.answers, Answer{ID: req.ID, Text: req.Text})
+	s.mu.Unlock()
+	writeOK(w, true)
+}
+
 func (s *Server) send(w http.ResponseWriter, r *http.Request, edit bool) {
 	var req struct {
 		ChatID    int64  `json:"chat_id"`
 		MessageID int64  `json:"message_id"`
 		Text      string `json:"text"`
 		ParseMode string `json:"parse_mode"`
+		Markup    struct {
+			Inline [][]Button `json:"inline_keyboard"`
+		} `json:"reply_markup"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Text == "" {
 		writeErr(w, http.StatusBadRequest, "Bad Request: message text is empty", 0)
@@ -234,7 +275,8 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, edit bool) {
 					writeErr(w, http.StatusBadRequest, "Bad Request: message is not modified", 0)
 					return
 				}
-				s.sent = append(s.sent, Sent{ChatID: req.ChatID, MessageID: req.MessageID, Text: req.Text, ParseMode: req.ParseMode, Edited: true})
+				s.sent = append(s.sent, Sent{ChatID: req.ChatID, MessageID: req.MessageID, Text: req.Text, ParseMode: req.ParseMode, Edited: true,
+					Buttons: req.Markup.Inline})
 				writeOK(w, map[string]any{"message_id": req.MessageID})
 				return
 			}
@@ -243,7 +285,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, edit bool) {
 		return
 	}
 	s.nextMsg++
-	s.sent = append(s.sent, Sent{ChatID: req.ChatID, MessageID: s.nextMsg, Text: req.Text, ParseMode: req.ParseMode})
+	s.sent = append(s.sent, Sent{ChatID: req.ChatID, MessageID: s.nextMsg, Text: req.Text, ParseMode: req.ParseMode, Buttons: req.Markup.Inline})
 	writeOK(w, map[string]any{"message_id": s.nextMsg, "chat": map[string]any{"id": req.ChatID}})
 }
 

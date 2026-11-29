@@ -12,9 +12,19 @@ until they can be sent.
 | Command | What it does |
 | --- | --- |
 | `/start`, `/help` | the command list |
+| `/search TEXT` | find movies, series and music; results come as buttons, five a page |
+| `/movie TEXT`, `/tv TEXT` (`/series`), `/music TEXT` | the same for one kind |
+| `/remove TEXT` | pick a library item, then confirm: keep files, delete files or cancel (the buttons work once, for two minutes) |
+| `/status` | what the download clients hold, in every category: a summary line, then up to ten torrents (active first) with progress, speed, ETA and state; lootarr's own are marked with their media kind; Refresh updates the message |
+| `/health` | integrations that are not OK, root folder problems and media kinds not active |
 | `/pair CODE` | pair your account with a one-time code from lootarr |
 | `/unpair` | stop using the bot from this account |
-| `/status` | what the download clients hold, in every category: a summary line, then up to ten torrents (active first) with progress, speed, ETA and state; lootarr's own are marked with their media kind |
+
+Picking a search result adds it; when the kind has more than one quality
+profile, the bot asks which one first. A result already in lootarr shows its
+status instead. When lootarr cannot reach what a command needs (metadata
+providers for a search, indexers for the search after adding, a download
+client), the answer says so and what happens next.
 
 ## Set it up
 
@@ -52,6 +62,8 @@ until they can be sent.
 | `apiUrl` | URL | `https://api.telegram.org` | for a self-hosted Bot API server |
 | `allowedUsers` | list of ids | — | allowed without pairing |
 | `pollSeconds` | 1–25 | 25 | how long one request waits for messages |
+| `commandsPerMinute` | 1–120 | 20 | commands and button presses per account and minute (bursts of up to ten) |
+| `notifyGrab`, `notifyImport`, `notifyFailed`, `notifyHealth` | bool | false | send a message to every allowed account when a release is grabbed, something is imported, a download fails, or an integration stops working |
 
 Buttons: **Check the bot** (asks Telegram who the bot is), **Pair a phone**,
 **Forget paired users** (accounts in `allowedUsers` stay allowed).

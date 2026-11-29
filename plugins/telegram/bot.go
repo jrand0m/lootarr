@@ -32,9 +32,17 @@ func (bot) Setup() (abi.ChatSetup, error) {
 	if err != nil {
 		return abi.ChatSetup{}, err
 	}
-	s := abi.ChatSetup{PollSeconds: 25, MaxText: maxText}
+	s := abi.ChatSetup{PollSeconds: 25, MaxText: maxText, CommandsPerMinute: 20}
 	if n, ok := values[keyPollSeconds].(float64); ok && n > 0 {
 		s.PollSeconds = int(n)
+	}
+	if n, ok := values[keyCommandsPerMinute].(float64); ok && n > 0 {
+		s.CommandsPerMinute = int(n)
+	}
+	for _, n := range notifyKeys {
+		if on, _ := values[n.key].(bool); on {
+			s.Notify = append(s.Notify, n.group)
+		}
 	}
 	list, _ := values[keyAllowedUsers].([]any)
 	for _, v := range list {
@@ -177,6 +185,14 @@ func (bot) Send(r abi.ChatSendRequest) (int64, error) {
 		sent.MessageID = r.EditMessageID
 	}
 	return sent.MessageID, err
+}
+
+func (bot) Answer(r abi.ChatAnswerRequest) error {
+	body := map[string]any{"callback_query_id": r.ButtonID}
+	if r.Text != "" {
+		body["text"] = r.Text
+	}
+	return call("POST", "answerCallbackQuery", nil, body, nil)
 }
 
 // buttons maps rows of buttons; nil when there are none.

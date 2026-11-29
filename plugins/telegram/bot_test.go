@@ -57,14 +57,16 @@ func TestManifestPassesHostRules(t *testing.T) {
 }
 
 func TestSetupReadsTheSettings(t *testing.T) {
-	_, h := start(t, map[string]any{keyAllowedUsers: []any{42.0, 7.0}, keyPollSeconds: 10.0})
+	_, h := start(t, map[string]any{keyAllowedUsers: []any{42.0, 7.0}, keyPollSeconds: 10.0, keyCommandsPerMinute: 5.0,
+		keyNotifyGrab: true, keyNotifyHealth: true, keyNotifyImport: false})
 	var s abi.ChatSetup
-	if err := h.Call(abi.OpChatSetup, struct{}{}, &s); err != nil || s.PollSeconds != 10 || len(s.AllowedUsers) != 2 || s.AllowedUsers[0] != 42 || s.MaxText != maxText {
+	if err := h.Call(abi.OpChatSetup, struct{}{}, &s); err != nil || s.PollSeconds != 10 || len(s.AllowedUsers) != 2 || s.AllowedUsers[0] != 42 ||
+		s.MaxText != maxText || s.CommandsPerMinute != 5 || strings.Join(s.Notify, ",") != "grab,health" {
 		t.Fatalf("%+v %v", s, err)
 	}
 	_, h = start(t, nil)
 	s = abi.ChatSetup{}
-	if err := h.Call(abi.OpChatSetup, struct{}{}, &s); err != nil || s.PollSeconds != 25 || len(s.AllowedUsers) != 0 {
+	if err := h.Call(abi.OpChatSetup, struct{}{}, &s); err != nil || s.PollSeconds != 25 || len(s.AllowedUsers) != 0 || s.CommandsPerMinute != 20 || len(s.Notify) != 0 {
 		t.Fatalf("defaults: %+v", s)
 	}
 }
@@ -205,3 +207,16 @@ func TestDroppedConnectionsAndSlowAnswersAreTransportErrors(t *testing.T) {
 }
 
 func jsonInto(data string, out any) error { return json.Unmarshal([]byte(data), out) }
+
+func TestAnswerAcknowledgesAButtonPress(t *testing.T) {
+	fake, h := start(t, nil)
+	if err := h.Call(abi.OpChatAnswer, abi.ChatAnswerRequest{ButtonID: "cb1", Text: "Expired"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if a := fake.Answers(); len(a) != 1 || a[0].ID != "cb1" || a[0].Text != "Expired" {
+		t.Fatalf("%+v", a)
+	}
+	if err := h.Call(abi.OpChatAnswer, abi.ChatAnswerRequest{}, nil); plugin.ClassOf(err) != abi.ClassParse {
+		t.Fatalf("an answer without an id: %v", err)
+	}
+}
