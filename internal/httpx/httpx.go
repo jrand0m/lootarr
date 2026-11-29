@@ -14,6 +14,7 @@ import (
 	"math/rand/v2"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -335,7 +336,7 @@ func peek(resp *http.Response, n int64) []byte {
 // inspected for an anti-bot page (and left readable).
 func Classify(resp *http.Response, err error, now time.Time) health.Observation {
 	if err != nil {
-		o := health.Observation{Class: errClass(err), Message: err.Error()}
+		o := health.Observation{Class: errClass(err), Message: ErrorText(err)}
 		if held := (ErrHeld{}); errors.As(err, &held) {
 			o.NextRetry = &held.Until
 		}
@@ -357,6 +358,21 @@ func Classify(resp *http.Response, err error, now time.Time) health.Observation 
 		return health.Observation{Class: health.ClassServerError, Message: resp.Status}
 	}
 	return health.Observation{OK: true}
+}
+
+// ErrorText describes a transport error without its URL: a request URL may
+// carry credentials (an API key in the query, a bot token in the path), so
+// only the method, the host and the cause are kept.
+func ErrorText(err error) string {
+	var ue *url.Error
+	if !errors.As(err, &ue) {
+		return err.Error()
+	}
+	host := ""
+	if u, perr := url.Parse(ue.URL); perr == nil {
+		host = u.Host
+	}
+	return ue.Op + " " + host + ": " + ue.Err.Error()
 }
 
 func errClass(err error) string {

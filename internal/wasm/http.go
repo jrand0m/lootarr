@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/httpx"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
@@ -167,11 +168,21 @@ func hostHTTP(ctx context.Context, st *callState, req []byte) (any, error) {
 	}
 	resp, err := st.pool.b.HTTP.Do(hreq)
 	if err != nil {
-		return nil, err
+		return nil, transportError{text: st.redact(httpx.ErrorText(err)), err: err}
 	}
 	defer resp.Body.Close()
 	return readResponse(resp, st.pool.m.Limits.MaxMessageBytes)
 }
+
+// transportError is a failed request described without its URL (which may
+// carry credentials); the cause stays reachable for classification.
+type transportError struct {
+	text string
+	err  error
+}
+
+func (e transportError) Error() string { return e.text }
+func (e transportError) Unwrap() error { return e.err }
 
 var methods = map[string]bool{"GET": true, "HEAD": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "OPTIONS": true}
 

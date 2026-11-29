@@ -342,3 +342,15 @@ type ProfileProvider interface {
 	Describe(ctx context.Context) (abi.Describe, error)
 	Generate(ctx context.Context, req abi.GenerateRequest) (json.RawMessage, error)
 }
+
+// ── chatbot ──────────────────────────────────────────────────────────────────
+
+// Chatbot connects lootarr to one chat platform. The host runs the loop and
+// the conversation; the plugin fetches updates (one bounded long poll per
+// call), sends or edits messages and reports its settings.
+type Chatbot interface {
+	Tester
+	Setup(ctx context.Context) (abi.ChatSetup, error)
+	Poll(ctx context.Context, req abi.ChatPollRequest) ([]abi.ChatUpdate, error)
+	Send(ctx context.Context, req abi.ChatSendRequest) (int64, error)
+}

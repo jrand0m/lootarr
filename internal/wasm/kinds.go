@@ -29,6 +29,11 @@ var kinds = map[string]KindSpec{
 		Events:   map[string]bool{"download.progress": true, "download.state_changed": true},
 		New:      func(h *Handle) any { return &Downloader{h: h} },
 	},
+	abi.KindChatbot: {
+		Kind:     plugin.KindChatbot,
+		Required: abi.ChatbotRequired,
+		New:      func(h *Handle) any { return &Chatbot{h: h} },
+	},
 	abi.KindProfiles: {
 		Kind:     plugin.KindProfiles,
 		Required: abi.ProfilesRequired,

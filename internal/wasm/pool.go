@@ -9,11 +9,11 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode"
 
 	"github.com/tetratelabs/wazero/api"
 	"github.com/tetratelabs/wazero/sys"
 
+	"github.com/jrand0m/lootarr/internal/plaintext"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
@@ -67,6 +67,17 @@ var errUnloaded = plugin.Errorf(plugin.ClassConfig, "plugin module is unloaded")
 // Call runs op with req (marshalled to JSON) and decodes the result into resp
 // (nil discards it). Module errors come back as classified plugin errors.
 func (p *Pool) Call(ctx context.Context, op string, req, resp any) error {
+	return p.CallWithin(ctx, op, p.m.Limits.CallTimeout, req, resp)
+}
+
+// maxLongCall bounds the budget a host-driven long call may get.
+const maxLongCall = 60 * time.Second
+
+// CallWithin is Call with a longer time budget for operations the host knows
+// to wait by design (a chat bot's long poll); the budget is never below the
+// call limit nor above one minute.
+func (p *Pool) CallWithin(ctx context.Context, op string, budget time.Duration, req, resp any) error {
+	budget = min(max(budget, p.m.Limits.CallTimeout), maxLongCall)
 	if err := p.enter(); err != nil {
 		return err
 	}
@@ -81,12 +92,27 @@ func (p *Pool) Call(ctx context.Context, op string, req, resp any) error {
 	if err != nil {
 		return fmt.Errorf("encode %s request: %w", op, err)
 	}
-	out, err := p.run(ctx, op, body)
+	out, err := p.run(ctx, op, body, budget)
 	if err != nil {
 		return err
 	}
-	return decodeEnvelope(out, resp)
+	return decodeEnvelope(out, resp, p.redact)
 }
+
+// redact masks the instance's secret values (the settings the manifest
+// declares as secrets) in text the host shows or logs.
+func (p *Pool) redact(s string) string {
+	for _, name := range p.m.Manifest.Permissions.Secrets {
+		if v, _ := p.b.Settings[name].(string); len(v) >= minSecretLen {
+			s = strings.ReplaceAll(s, v, "[secret]")
+		}
+	}
+	return s
+}
+
+// minSecretLen keeps very short values (which would mask ordinary words)
+// from being treated as secrets.
+const minSecretLen = 4
 
 func (p *Pool) enter() error {
 	p.mu.Lock()
@@ -103,8 +129,8 @@ func (p *Pool) enter() error {
 }
 
 // run executes one call on a borrowed instance under the call deadline.
-func (p *Pool) run(ctx context.Context, op string, body []byte) ([]byte, error) {
-	cctx, cancel := context.WithTimeout(ctx, p.m.Limits.CallTimeout)
+func (p *Pool) run(ctx context.Context, op string, body []byte, budget time.Duration) ([]byte, error) {
+	cctx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
 	st := &callState{pool: p}
 	g, err := p.borrow(cctx, st)
@@ -214,12 +240,13 @@ func (p *Pool) Instances() int {
 
 // ── module errors ────────────────────────────────────────────────────────────
 
-func decodeEnvelope(out []byte, resp any) error {
+func decodeEnvelope(out []byte, resp any, redact func(string) string) error {
 	var env abi.Envelope
 	if err := json.Unmarshal(out, &env); err != nil {
 		return plugin.Wrap(plugin.ClassParse, "module answered malformed JSON", err)
 	}
 	if env.Error != nil {
+		env.Error.Message = redact(env.Error.Message)
 		return moduleError(env.Error)
 	}
 	if resp == nil || len(env.Result) == 0 {
@@ -251,26 +278,15 @@ func moduleError(e *abi.Error) error {
 	if !ok {
 		class = plugin.ClassServerError
 	}
-	return plugin.Errorf(class, "%s", msg)
+	pe := plugin.Errorf(class, "%s", msg)
+	if e.RetryAfterMs > 0 {
+		pe.RetryAfter = time.Duration(e.RetryAfterMs) * time.Millisecond
+	}
+	return pe
 }
 
 // CleanText bounds module text and replaces control and format characters.
-func CleanText(s string, max int) string {
-	var b strings.Builder
-	n := 0
-	for _, r := range strings.ToValidUTF8(s, "?") {
-		if n == max {
-			b.WriteString("…")
-			break
-		}
-		if unicode.In(r, unicode.Cc, unicode.Cf, unicode.Co, unicode.Zl, unicode.Zp) {
-			r = ' '
-		}
-		b.WriteRune(r)
-		n++
-	}
-	return b.String()
-}
+func CleanText(s string, max int) string { return plaintext.Clean(s, max, false) }
 
 // ── one module instance ──────────────────────────────────────────────────────
 

@@ -12,6 +12,7 @@ package plaintext
 
 import (
 	"fmt"
+	"strings"
 	"unicode"
 	"unicode/utf8"
 
@@ -163,4 +164,27 @@ func isBidi(r rune) bool {
 // isZeroWidth reports zero-width spaces, joiners and the BOM.
 func isZeroWidth(r rune) bool {
 	return (r >= '\u200B' && r <= '\u200D') || r == '\u2060' || r == '\uFEFF' || r == '\u180E'
+}
+
+// Clean is the forgiving form of these rules for text lootarr must show
+// whatever it holds (titles from indexers and metadata, module messages,
+// user input): invalid UTF-8 becomes "?", control, format, private-use and
+// line or paragraph separator characters (bidi controls and zero-width
+// characters among them) become spaces, and text longer than max runes is
+// cut with "…". Newlines are kept only when keepNewlines is set.
+func Clean(s string, max int, keepNewlines bool) string {
+	var b strings.Builder
+	n := 0
+	for _, r := range strings.ToValidUTF8(s, "?") {
+		if n == max {
+			b.WriteString("…")
+			break
+		}
+		if !(keepNewlines && r == '\n') && unicode.In(r, unicode.Cc, unicode.Cf, unicode.Co, unicode.Zl, unicode.Zp) {
+			r = ' '
+		}
+		b.WriteRune(r)
+		n++
+	}
+	return b.String()
 }

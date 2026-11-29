@@ -72,6 +72,8 @@ const (
 type Error struct {
 	Class   string `json:"class"`
 	Message string `json:"message"`
+	// RetryAfterMs is how long the remote service asked to wait (rate_limited).
+	RetryAfterMs int64 `json:"retryAfterMs,omitempty"`
 }
 
 func (e *Error) Error() string { return e.Class + ": " + e.Message }

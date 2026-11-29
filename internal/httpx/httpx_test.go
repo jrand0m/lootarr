@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -288,4 +289,14 @@ func mustReq(t *testing.T, method, url, body string) *http.Request {
 		t.Fatal(err)
 	}
 	return req
+}
+
+func TestErrorTextKeepsOnlyMethodHostAndCause(t *testing.T) {
+	err := &url.Error{Op: "Post", URL: "https://api.example.org/bot1:TOKEN/send?key=k", Err: errors.New("timeout")}
+	if got := ErrorText(err); got != "Post api.example.org: timeout" {
+		t.Fatalf("%q", got)
+	}
+	if got := ErrorText(errors.New("plain")); got != "plain" {
+		t.Fatalf("%q", got)
+	}
 }

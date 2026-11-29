@@ -60,6 +60,13 @@ const (
 	maxEventBytes = 16 << 10
 )
 
+func (st *callState) redact(s string) string {
+	if st.pool == nil {
+		return s
+	}
+	return st.pool.redact(s)
+}
+
 func (st *callState) logger() *slog.Logger {
 	if st.pool == nil {
 		return slog.New(slog.DiscardHandler)
@@ -94,9 +101,13 @@ func (st *callState) logLine(level slog.Level, msg string, attrs map[string]any,
 	st.logs++
 	args := append([]any{}, extra...)
 	for _, k := range slices.Sorted(maps.Keys(attrs)) {
-		args = append(args, CleanText(k, 64), attrs[k])
+		v := attrs[k]
+		if s, ok := v.(string); ok {
+			v = st.redact(s)
+		}
+		args = append(args, CleanText(k, 64), v)
 	}
-	st.logger().Log(context.Background(), level, CleanText(msg, maxLogMessage), args...)
+	st.logger().Log(context.Background(), level, CleanText(st.redact(msg), maxLogMessage), args...)
 }
 
 // ── host functions ───────────────────────────────────────────────────────────

@@ -78,7 +78,7 @@ func TestManifestChecks(t *testing.T) {
 	if strings.Contains(got, "hosts[3]") {
 		t.Errorf("valid host flagged: %s", got)
 	}
-	if !strings.Contains(CheckManifest(abi.Manifest{Kind: "chatbot"}).Error(), `"chatbot" is not a kind`) {
+	if !strings.Contains(CheckManifest(abi.Manifest{Kind: "mediaserver"}).Error(), `"mediaserver" is not a kind`) {
 		t.Error("unknown kind")
 	}
 	if ManifestKind(abi.Manifest{Kinds: []string{"downloader"}}) != "downloader" || ManifestKind(abi.Manifest{}) != "" {
@@ -180,14 +180,14 @@ func TestErrorsAndText(t *testing.T) {
 	if got := CleanText("a\u202Eb\x00c"+strings.Repeat("x", 10), 5); got != "a b c…" {
 		t.Errorf("%q", got)
 	}
-	if err := decodeEnvelope([]byte("nope"), nil); plugin.ClassOf(err) != plugin.ClassParse {
+	if err := decodeEnvelope([]byte("nope"), nil, same); plugin.ClassOf(err) != plugin.ClassParse {
 		t.Error(err)
 	}
 	var out struct{ A int }
-	if err := decodeEnvelope([]byte(`{"result":"str"}`), &out); plugin.ClassOf(err) != plugin.ClassParse {
+	if err := decodeEnvelope([]byte(`{"result":"str"}`), &out, same); plugin.ClassOf(err) != plugin.ClassParse {
 		t.Error(err)
 	}
-	if decodeEnvelope([]byte(`{}`), &out) != nil {
+	if decodeEnvelope([]byte(`{}`), &out, same) != nil {
 		t.Error("empty result")
 	}
 	var env abi.Envelope
@@ -214,7 +214,7 @@ func TestLimits(t *testing.T) {
 	if (Limits{}).withDefaults() != l {
 		t.Error("defaults")
 	}
-	if KindNames()[0] != abi.KindDownloader {
+	if KindNames()[1] != abi.KindDownloader {
 		t.Error(KindNames())
 	}
 	if _, ok := Spec("nope"); ok {
@@ -278,3 +278,5 @@ func TestCheckHostPatternAndIdentity(t *testing.T) {
 		t.Errorf("bad identity: %v", ps)
 	}
 }
+
+func same(s string) string { return s }

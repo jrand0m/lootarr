@@ -1,0 +1,107 @@
+package abi
+
+// KindChatbot is the chat-bot extension point: a module that connects
+// lootarr to one chat platform. The module only translates: it fetches
+// updates (one bounded long-poll request per call), sends or edits messages
+// and renders lootarr's platform-neutral messages into the platform's
+// format. lootarr runs the loop, keeps the cursor, the outbox and the
+// conversation, and decides who may talk to it.
+const KindChatbot = "chatbot"
+
+// Chat-bot operations.
+const (
+	// OpChatSetup returns the instance's settings as ChatSetup.
+	OpChatSetup = "chat_setup"
+	// OpChatPoll fetches updates (ChatPollRequest → ChatPollResponse). It is
+	// the one operation the host lets run past the call limit: by the wait it
+	// asks for.
+	OpChatPoll = "chat_poll"
+	// OpChatSend sends or edits one message (ChatSendRequest → ChatSendResponse).
+	OpChatSend = "chat_send"
+)
+
+// ChatbotRequired are the operations every chat-bot module answers.
+var ChatbotRequired = []string{OpTest, OpChatSetup, OpChatPoll, OpChatSend}
+
+// ChatSetup is what the host reads from the instance's settings.
+type ChatSetup struct {
+	// AllowedUsers may use the bot without pairing (config-as-code).
+	AllowedUsers []int64 `json:"allowedUsers,omitempty"`
+	// PollSeconds is how long one poll waits for updates.
+	PollSeconds int `json:"pollSeconds"`
+	// MaxText is the platform's limit of characters in one message.
+	MaxText int `json:"maxText"`
+}
+
+// ChatPollRequest asks for updates with ids from Offset on, waiting up to
+// WaitSeconds for the first one.
+type ChatPollRequest struct {
+	Offset      int64 `json:"offset"`
+	WaitSeconds int   `json:"waitSeconds"`
+	Limit       int   `json:"limit,omitempty"`
+}
+
+// ChatPollResponse holds the updates, oldest first.
+type ChatPollResponse struct {
+	Updates []ChatUpdate `json:"updates"`
+}
+
+// Update types.
+const (
+	UpdateMessage = "message" // a new text message
+	UpdateEdited  = "edited"  // an edited message (never run as a command)
+	UpdateButton  = "button"  // a button press
+	UpdateOther   = "other"   // anything else; only its id matters
+)
+
+// ChatUpdate is one incoming event. IDs increase; the host asks for the
+// next id after the last one it handled.
+type ChatUpdate struct {
+	ID        int64  `json:"id"`
+	Type      string `json:"type"`
+	ChatID    int64  `json:"chatId,omitempty"`
+	UserID    int64  `json:"userId,omitempty"`
+	Text      string `json:"text,omitempty"`
+	MessageID int64  `json:"messageId,omitempty"`
+	ButtonID  string `json:"buttonId,omitempty"`
+	Data      string `json:"data,omitempty"`
+}
+
+// Span styles: a closed set.
+const (
+	StylePlain  = ""
+	StyleBold   = "bold"
+	StyleItalic = "italic"
+	StyleCode   = "code"
+)
+
+// ChatSpan is plain text with one style; the module escapes the text.
+type ChatSpan struct {
+	Text  string `json:"text"`
+	Style string `json:"style,omitempty"`
+}
+
+// ChatButton is one inline button; Data comes back in a button update.
+type ChatButton struct {
+	Label string `json:"label"`
+	Data  string `json:"data"`
+}
+
+// ChatMessage is a platform-neutral message: lines of spans and rows of
+// buttons. It holds no markup.
+type ChatMessage struct {
+	Lines   [][]ChatSpan   `json:"lines"`
+	Buttons [][]ChatButton `json:"buttons,omitempty"`
+}
+
+// ChatSendRequest sends Message to ChatID, or edits EditMessageID there.
+type ChatSendRequest struct {
+	ChatID        int64       `json:"chatId"`
+	EditMessageID int64       `json:"editMessageId,omitempty"`
+	Message       ChatMessage `json:"message"`
+}
+
+// ChatSendResponse names the sent (or edited) message.
+type ChatSendResponse struct {
+	MessageID int64 `json:"messageId"`
+}
