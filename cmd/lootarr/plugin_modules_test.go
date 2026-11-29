@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -73,5 +75,30 @@ func TestTelegramModuleConformance(t *testing.T) {
 	}
 	if strings.Contains(out+errs, "TEST-ONLY") {
 		t.Fatal("the token was printed")
+	}
+}
+
+// A module copied into the plugins folder is installed before the
+// configuration is checked, so an instance of it validates on the first start.
+func TestADroppedInModuleValidatesItsInstancesOnTheFirstStart(t *testing.T) {
+	data := t.TempDir()
+	plugins := filepath.Join(data, "plugins")
+	if err := os.MkdirAll(plugins, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	env := []string{"LOOTARR_DATA_DIR=" + data, "LOOTARR_PLUGINS_DIR=" + plugins,
+		"LOOTARR_CHATBOTS_PHONE_TYPE=telegram", "LOOTARR_CHATBOTS_PHONE_TOKEN=1:TEST-ONLY"}
+	code, out, errs := cliRun(t, env, "config", "validate")
+	if code == 0 || !strings.Contains(errs, "install the plugin module first") {
+		t.Fatalf("without the module: %d\n%s\n%s", code, out, errs)
+	}
+	if err := os.WriteFile(filepath.Join(plugins, "telegram.wasm"), wasmtest.Module(t, "./plugins/telegram"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, errs := cliRun(t, env, "config", "validate"); code != 0 {
+		t.Fatalf("with the module dropped in: %d\n%s\n%s", code, out, errs)
+	}
+	if _, err := os.Stat(filepath.Join(plugins, "telegram", "active")); err != nil {
+		t.Fatal("the drop-in was not installed:", err)
 	}
 }

@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"net"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -53,11 +56,18 @@ type world struct {
 // Bot API through lootarr's shared outbound client.
 func newWorld(t *testing.T) world {
 	t.Helper()
-	ctx := context.Background()
 	fake := fakebot.New(token)
 	fake.MaxWait = 3 * time.Second
 	srv := httptest.NewServer(fake.Handler())
 	t.Cleanup(srv.Close)
+	return buildWorld(t, fake, srv.URL, nil, nil)
+}
+
+// buildWorld loads the module bound to apiURL through lootarr's shared
+// client over transport (nil = the default) with extra settings.
+func buildWorld(t *testing.T, fake *fakebot.Server, apiURL string, transport http.RoundTripper, extra map[string]any) world {
+	t.Helper()
+	ctx := context.Background()
 	logs := &logBuf{}
 	log := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	limits := wasm.DefaultLimits()
@@ -73,9 +83,12 @@ func newWorld(t *testing.T) world {
 	}
 	reg := health.New(nil, nil, nil)
 	ref := domain.IntegrationRef{Type: "chatbot", Key: "phone"}
-	client := httpx.New(httpx.Options{Reporter: reg, MaxRetries: -1})
-	pool, err := mod.NewPool(wasm.Binding{Key: "phone", Settings: map[string]any{keyToken: token, keyAPIURL: srv.URL, keyPollSeconds: 2.0},
-		HTTP: client.For(ref), Log: log})
+	client := httpx.New(httpx.Options{Reporter: reg, MaxRetries: -1, Transport: transport})
+	settings := map[string]any{keyToken: token, keyAPIURL: apiURL, keyPollSeconds: 2.0}
+	for k, v := range extra {
+		settings[k] = v
+	}
+	pool, err := mod.NewPool(wasm.Binding{Key: "phone", Settings: settings, HTTP: client.For(ref), Log: log})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,10 +102,17 @@ func newWorld(t *testing.T) world {
 	return world{fake: fake, bot: spec.Adapter(wasm.NewHandle(pool)).(plugin.Chatbot), st: st, reg: reg, logs: logs}
 }
 
-func (w world) service() *chat.Service {
+func (w world) service() *chat.Service { return w.serviceScaled(0) }
+
+// serviceScaled divides every backoff by scale (0 caps them at 50 ms).
+func (w world) serviceScaled(scale time.Duration) *chat.Service {
 	return chat.New(chat.Deps{Repo: w.st.Chat(), Tools: queueTools{}, Health: w.reg, Log: slog.New(slog.NewTextHandler(w.logs, nil)),
 		Sleep: func(ctx context.Context, d time.Duration) error { // keep backoffs short in tests
-			t := time.NewTimer(min(d, 50*time.Millisecond))
+			wait := min(d, 50*time.Millisecond)
+			if scale > 0 {
+				wait = d / scale
+			}
+			t := time.NewTimer(wait)
 			defer t.Stop()
 			select {
 			case <-ctx.Done():
@@ -214,6 +234,108 @@ func TestARejectedTokenStopsPollingAndAsksTheOwner(t *testing.T) {
 	time.Sleep(300 * time.Millisecond)
 	if len(w.fake.Polls()) != n {
 		t.Fatal("still polling with a rejected token")
+	}
+	cancel()
+	s.Wait()
+}
+
+// A poll cut off by its budget while waiting for the network says which
+// budget it had, counts as a network timeout (no warning, no cool-down of
+// the module), and the next poll works.
+func TestAPollCutOffWaitingForTheNetworkIsANetworkTimeout(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	if _, err := w.bot.Setup(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 3; i++ {
+		w.fake.Fail(fakebot.Fault{Method: "getUpdates", Delay: 5 * time.Second})
+		_, err := w.bot.Poll(ctx, abi.ChatPollRequest{WaitSeconds: 1})
+		if plugin.ClassOf(err) != plugin.ClassTimeout || !strings.Contains(err.Error(), "3s") || !strings.Contains(err.Error(), "network") {
+			t.Fatalf("poll %d: %v", i, err)
+		}
+	}
+	if _, err := w.bot.Poll(ctx, abi.ChatPollRequest{WaitSeconds: 0}); err != nil {
+		t.Fatalf("the module was put in a cool-down by network timeouts: %v", err)
+	}
+	if strings.Contains(w.logs.String(), "level=WARN") {
+		t.Fatalf("network timeouts logged as warnings:\n%s", w.logs.String())
+	}
+}
+
+// flakyListener drops or stalls new connections: while flaky, two of three
+// are closed at once or held silent past the client's TLS handshake
+// timeout; while down, all are.
+type flakyListener struct {
+	net.Listener
+	flaky, down atomic.Bool
+	n           atomic.Int64
+}
+
+func (l *flakyListener) Accept() (net.Conn, error) {
+	for {
+		c, err := l.Listener.Accept()
+		if err != nil {
+			return nil, err
+		}
+		i := l.n.Add(1)
+		switch {
+		case l.down.Load() || (l.flaky.Load() && i%3 == 1):
+			_ = c.Close() // a dropped connect
+		case l.flaky.Load() && i%3 == 2:
+			go func() { time.Sleep(1500 * time.Millisecond); _ = c.Close() }() // a TLS handshake that never finishes
+		default:
+			return c, nil
+		}
+	}
+}
+
+func TestAFlakyNetworkLosesNothingAndRecoversQuickly(t *testing.T) {
+	fake := fakebot.New(token)
+	fake.MaxWait = time.Second
+	srv := httptest.NewUnstartedServer(fake.Handler())
+	ln := &flakyListener{Listener: srv.Listener}
+	srv.Listener = ln
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+	tr := srv.Client().Transport.(*http.Transport).Clone()
+	tr.DisableKeepAlives = true // every request makes a new connection, as after a network change
+	tr.TLSHandshakeTimeout = time.Second
+	w := buildWorld(t, fake, srv.URL, tr, map[string]any{keyAllowedUsers: []any{5.0}, keyPollSeconds: 1.0})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := w.serviceScaled(40) // a minute of backoff passes in 1.5 s
+	s.Sync([]chat.Instance{{Key: "phone", Bot: w.bot}}, true)
+	s.Start(ctx)
+
+	ln.flaky.Store(true)
+	for i := 0; i < 3; i++ {
+		w.fake.Message(5, "/status")
+	}
+	waitFor(t, "commands lost on a flaky network", func() bool { return len(w.fake.Sent()) >= 3 })
+
+	ln.down.Store(true) // a full outage: the bot goes offline
+	ref := domain.IntegrationRef{Type: "chatbot", Key: "phone"}
+	waitFor(t, "not offline in health", func() bool {
+		for _, h := range w.reg.List() {
+			if h.Ref == ref && h.Status == domain.HealthFailing {
+				return true
+			}
+		}
+		return false
+	})
+	time.Sleep(6 * time.Second) // four scaled minutes: the backoff has long reached its cap
+	w.fake.Message(5, "/start")
+	ln.down.Store(false)
+	ln.flaky.Store(false)
+	back := time.Now()
+	waitFor(t, "no answer after the network came back", func() bool { return len(w.fake.Sent()) >= 4 })
+	if took := time.Since(back); took > 3*time.Second {
+		t.Fatalf("recovered after %s; the scaled cap is 1.5 s", took)
+	}
+	sent := sentTexts(w.fake)
+	if len(sent) != 4 || !strings.Contains(sent[3], "Hello") {
+		t.Fatalf("each command answered once: %q", sent)
 	}
 	cancel()
 	s.Wait()
