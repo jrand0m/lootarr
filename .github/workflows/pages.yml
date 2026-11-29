@@ -25,7 +25,9 @@ jobs:
         with:
           node-version-file: .tool-versions
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: |
+            site/package-lock.json
+            ui/package-lock.json
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Install, check, test, build
@@ -33,6 +35,8 @@ jobs:
         env:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}/
         run: |
+          # the site builds on the app's UI components, which resolve from ui/node_modules
+          npm ci --no-audit --no-fund --prefix ../ui
           npm ci --no-audit --no-fund
           npm run check
           npm run test
