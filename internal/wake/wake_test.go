@@ -34,3 +34,16 @@ func TestSleepEndsWithItsContext(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestAZeroSleepOnlyReportsTheContext(t *testing.T) {
+	if Sleep(context.Background(), 0) != nil || Sleep(context.Background(), -time.Second) != nil {
+		t.Fatal("a live context")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	for i := 0; i < 64; i++ { // a zero timer racing the context would answer nil sometimes
+		if !errors.Is(Sleep(ctx, 0), context.Canceled) {
+			t.Fatal("an ended context")
+		}
+	}
+}

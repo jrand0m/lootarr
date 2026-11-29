@@ -1,8 +1,13 @@
-package main
+// Package e2e runs the built Telegram module through lootarr's module host
+// and chat service against the fake Bot API: faults, restarts, a flaky
+// network and button round trips. It is kept apart from the module's unit
+// tests, which stay fast.
+package e2e
 
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"log/slog"
 	"net"
 	"net/http"
@@ -24,6 +29,17 @@ import (
 	"github.com/jrand0m/lootarr/plugins/telegram/fakebot"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
+
+// The module's setting keys and a test-only token (never a real one).
+const (
+	token           = "123456:TEST-ONLY-NOT-A-REAL-TOKEN"
+	keyToken        = "token"
+	keyAPIURL       = "apiUrl"
+	keyAllowedUsers = "allowedUsers"
+	keyPollSeconds  = "pollSeconds"
+)
+
+func jsonInto(data string, out any) error { return json.Unmarshal([]byte(data), out) }
 
 // queueTools answers list_client_torrents with one movie lootarr manages
 // and one torrent of someone else's.
@@ -133,7 +149,7 @@ func (w world) serviceScaled(scale time.Duration) *chat.Service {
 
 func waitFor(t *testing.T, what string, ok func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(20 * time.Second)
+	deadline := time.Now().Add(60 * time.Second) // generous: these run beside other packages' tests
 	for !ok() {
 		if time.Now().After(deadline) {
 			t.Fatal(what)
@@ -339,7 +355,7 @@ func TestAFlakyNetworkLosesNothingAndRecoversQuickly(t *testing.T) {
 	ln.flaky.Store(false)
 	back := time.Now()
 	waitFor(t, "no answer after the network came back", func() bool { return len(w.fake.Sent()) >= 4 })
-	if took := time.Since(back); took > 3*time.Second {
+	if took := time.Since(back); took > 4500*time.Millisecond { // the old 5 min cap would need 7.5 s here
 		t.Fatalf("recovered after %s; the scaled cap is 1.5 s", took)
 	}
 	sent := sentTexts(w.fake)

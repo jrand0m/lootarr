@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -203,8 +202,6 @@ func TestDroppedConnectionsAndSlowAnswersAreTransportErrors(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
-
-func jsonInto(data string, out any) error { return json.Unmarshal([]byte(data), out) }
 
 func TestAnswerAcknowledgesAButtonPress(t *testing.T) {
 	fake, h := start(t, nil)

@@ -266,9 +266,6 @@ func TestPacingHonoursContext(t *testing.T) {
 	if err := c.Test(ctx); plugin.ClassOf(err) != plugin.ClassTimeout {
 		t.Errorf("%v", err)
 	}
-	if err := sleep(t.Context(), 0); err != nil {
-		t.Error(err)
-	}
 }
 
 func TestSettingsValidation(t *testing.T) {

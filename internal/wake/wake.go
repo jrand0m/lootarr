@@ -24,8 +24,12 @@ func (s Signal) Poke() {
 }
 
 // Sleep waits for d or until ctx ends, whichever is first; it returns the
-// context's error when it ended early.
+// context's error when it ended early. A wait of zero or less only reports
+// whether ctx has ended.
 func Sleep(ctx context.Context, d time.Duration) error {
+	if d <= 0 {
+		return ctx.Err()
+	}
 	t := time.NewTimer(d)
 	defer t.Stop()
 	select {

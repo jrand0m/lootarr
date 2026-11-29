@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/jrand0m/lootarr/sdk/go/abi"
+	"github.com/jrand0m/lootarr/sdk/go/plugintest"
 )
 
 func msg(lines ...[]abi.ChatSpan) abi.ChatMessage { return abi.ChatMessage{Lines: lines} }
@@ -85,5 +86,45 @@ func TestHTMLCutsInsideAndBetweenSpans(t *testing.T) {
 	room := msg([]abi.ChatSpan{{Text: "abc", Style: abi.StyleBold}, {Text: "zzz", Style: abi.StyleBold}})
 	if got, _ := HTML(room, 5); got != "<b>abc</b><b>z</b>…" {
 		t.Fatalf("one character of room is used: %q", got)
+	}
+}
+
+// serveBot is a minimal bot for checking what Serve registers.
+type serveBot struct{}
+
+func (serveBot) Setup() (abi.ChatSetup, error)                      { return abi.ChatSetup{PollSeconds: 3}, nil }
+func (serveBot) Poll(abi.ChatPollRequest) ([]abi.ChatUpdate, error) { return nil, nil }
+func (serveBot) Send(abi.ChatSendRequest) (int64, error)            { return 9, nil }
+func (serveBot) Answer(abi.ChatAnswerRequest) error                 { return nil }
+func (serveBot) Test() error                                        { return nil }
+
+type actingBot struct{ serveBot }
+
+func (actingBot) Action(id string, _ map[string]any) (string, string) {
+	return abi.OutcomeOK, "did " + id
+}
+
+func TestServeRegistersTheKindAndOptionalActions(t *testing.T) {
+	h := plugintest.New(plugintest.Host{})
+	Serve(serveBot{})
+	caps, _ := h.Capabilities()
+	if caps.Kind != abi.KindChatbot || strings.Join(caps.Ops, ",") != "chat_answer,chat_poll,chat_send,chat_setup,test" {
+		t.Fatalf("%+v", caps)
+	}
+	var polled abi.ChatPollResponse
+	if err := h.Call(abi.OpChatPoll, abi.ChatPollRequest{}, &polled); err != nil || polled.Updates == nil {
+		t.Fatalf("no updates are an empty list: %+v %v", polled, err)
+	}
+	var sent abi.ChatSendResponse
+	if err := h.Call(abi.OpChatSend, abi.ChatSendRequest{}, &sent); err != nil || sent.MessageID != 9 {
+		t.Fatal(sent, err)
+	}
+	Serve(actingBot{})
+	var res abi.ActionResult
+	if err := h.Call(abi.OpAction, abi.ActionRequest{ID: "x"}, &res); err != nil || res.Text != "did x" {
+		t.Fatal(res, err)
+	}
+	if e := RetryLater(1500, "wait"); e.(*abi.Error).RetryAfterMs != 1500 || e.(*abi.Error).Class != abi.ClassRateLimited {
+		t.Fatal(e)
 	}
 }

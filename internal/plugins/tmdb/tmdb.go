@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/wake"
 )
 
 // ID is the plugin id used as `type:` in config.
@@ -125,7 +126,7 @@ func (c *Client) imageBase(ctx context.Context) (string, error) {
 func (c *Client) getJSON(ctx context.Context, path string, q url.Values, out any) error {
 	resp, err := c.do(ctx, path, q)
 	if err == nil && resp.Status == http.StatusTooManyRequests {
-		if sleep(ctx, retryAfter(resp.Header)) != nil {
+		if wake.Sleep(ctx, retryAfter(resp.Header)) != nil {
 			return plugin.Errorf(plugin.ClassRateLimited, "tmdb rate limit not lifted in time")
 		}
 		resp, err = c.do(ctx, path, q)
@@ -181,21 +182,7 @@ func (c *Client) pace(ctx context.Context) error {
 	}
 	c.last = time.Now().Add(wait)
 	c.mu.Unlock()
-	return sleep(ctx, wait)
-}
-
-func sleep(ctx context.Context, d time.Duration) error {
-	if d <= 0 {
-		return ctx.Err()
-	}
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-t.C:
-		return nil
-	}
+	return wake.Sleep(ctx, wait)
 }
 
 func retryAfter(h http.Header) time.Duration {
