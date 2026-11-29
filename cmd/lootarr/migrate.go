@@ -22,11 +22,11 @@ import (
 )
 
 // migrateFlags are the flags of `lootarr migrate plan|run`.
-var migrateFlags = []string{"from", "url", "api-key-file", "api-key-env", "scope", "path-rewrite", "history-days", "activate",
+var migrateFlags = []string{"source", "from", "url", "api-key-file", "api-key-env", "scope", "path-rewrite", "history-days", "activate",
 	"exclude", "json", "write-config"}
 
-const migrateUsage = `usage: lootarr migrate plan|run --from=sonarr|radarr|lidarr|prowlarr --url=http://host:port
-       (--api-key-file=PATH | --api-key-env=NAME) [--scope=library,downloads,…] [--path-rewrite=/from:/to]
+const migrateUsage = `usage: lootarr migrate plan|run (--source=NAME | --from=sonarr|radarr|lidarr|prowlarr --url=http://host:port
+       (--api-key-file=PATH | --api-key-env=NAME)) [--scope=library,downloads,…] [--path-rewrite=/from:/to]
        [--history-days=N] [--activate] [--exclude=id,…] [--json] [--write-config=PATH]`
 
 // migrate plans or runs a migration from one source against the database
@@ -36,7 +36,7 @@ func (c cli) migrate(ctx context.Context, mode string) int {
 	if !ok {
 		return 2
 	}
-	req, err := c.migrateRequest()
+	req, err := c.migrateRequest(cfg)
 	if err != nil {
 		fmt.Fprintln(c.stderr, err)
 		fmt.Fprintln(c.stderr, migrateUsage)
@@ -78,20 +78,36 @@ func offlineDeps(st *store.Store, cfg *config.Config) migrate.Deps {
 		}}
 }
 
-// migrateRequest parses the flags once, at the boundary.
-func (c cli) migrateRequest() (migrate.Request, error) {
+// migrateRequest parses the flags once, at the boundary; --source names a
+// source from the loaded config.
+func (c cli) migrateRequest(cfg *config.Config) (migrate.Request, error) {
 	var req migrate.Request
-	key, err := c.apiKey()
-	if err != nil {
-		return req, err
-	}
-	ep, err := migrate.ParseEndpoint(c.flags["from"], c.flags["url"], key)
+	ep, err := c.migrateSource(cfg)
 	if err != nil {
 		return req, err
 	}
 	req.Sources = []migrate.Endpoint{ep}
 	req.Options, err = c.migrateOptions()
 	return req, err
+}
+
+// typedSourceFlags give a source in full, the alternative to --source.
+var typedSourceFlags = []string{"from", "url", "api-key-file", "api-key-env"}
+
+func (c cli) migrateSource(cfg *config.Config) (migrate.Endpoint, error) {
+	if name := c.flags["source"]; name != "" {
+		for _, f := range typedSourceFlags {
+			if c.flags[f] != "" {
+				return migrate.Endpoint{}, fmt.Errorf("give either --source or --%s, not both", f)
+			}
+		}
+		return migrate.ConfiguredEndpoint(cfg, name)
+	}
+	key, err := c.apiKey()
+	if err != nil {
+		return migrate.Endpoint{}, err
+	}
+	return migrate.ParseEndpoint(c.flags["from"], c.flags["url"], key)
 }
 
 func (c cli) migrateOptions() (migrate.Options, error) {

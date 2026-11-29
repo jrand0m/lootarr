@@ -6,7 +6,7 @@
 //	lootarr config export [--format=yaml|env] [--full]
 //	lootarr config schema                   print the JSON Schema
 //	lootarr config defaults [--format=table|markdown|yaml|env]   every setting, its default and meaning
-//	lootarr migrate plan|run --from=… --url=… --api-key-file=…   import an existing installation
+//	lootarr migrate plan|run --source=… | --from=… --url=… --api-key-file=…   import an existing installation
 //	lootarr admin reset-password [--username=…]   new admin password from stdin
 //	lootarr plugin list|test|load|unload|rollback   plugin modules (see docs/plugins.md)
 //	lootarr version

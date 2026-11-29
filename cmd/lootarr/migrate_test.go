@@ -90,3 +90,44 @@ func TestMigrateRefusesBadInput(t *testing.T) {
 		t.Fatalf("%d %s", code, errs)
 	}
 }
+
+func TestMigrateUsesAConfiguredSource(t *testing.T) {
+	srv := fakeRadarr(t)
+	t.Setenv("HOME_RADARR_KEY", "key1")
+	data := "--data.dir=" + filepath.Join(t.TempDir(), "data")
+	source := []string{"--migration.sources.home.type=radarr", "--migration.sources.home.url=" + srv.URL,
+		"--migration.sources.home.apiKey=${env:HOME_RADARR_KEY}"}
+	args := append([]string{"migrate", "plan", data, "--source=home"}, source...)
+	code, out, errs := cliRun(t, nil, args...)
+	if code != 0 || !strings.Contains(out, "radarr:movie:1") || !strings.Contains(out, "source radarr "+srv.URL) {
+		t.Fatalf("%d\n%s\n%s", code, out, errs)
+	}
+	if strings.Contains(out+errs, "key1") {
+		t.Fatal("API key printed")
+	}
+	args[1] = "run"
+	if code, out, errs := cliRun(t, nil, append(args, "--json")...); code != 0 || !strings.Contains(out, `"create"`) || strings.Contains(out+errs, "key1") {
+		t.Fatalf("run: %d\n%s\n%s", code, out, errs)
+	}
+}
+
+func TestMigrateSourceFlagRefusesMixedOrUnknown(t *testing.T) {
+	srv := fakeRadarr(t)
+	t.Setenv("HOME_RADARR_KEY", "key1")
+	base := []string{"migrate", "plan", "--data.dir=" + t.TempDir(), "--migration.sources.home.type=radarr",
+		"--migration.sources.home.url=" + srv.URL, "--migration.sources.home.apiKey=${env:HOME_RADARR_KEY}"}
+	for _, extra := range [][]string{
+		{"--source=home", "--from=radarr"},
+		{"--source=home", "--url=" + srv.URL},
+		{"--source=home", "--api-key-env=HOME_RADARR_KEY"},
+		{"--source=home", "--api-key-file=/k"},
+	} {
+		if code, _, errs := cliRun(t, nil, append(append([]string{}, base...), extra...)...); code != 2 || !strings.Contains(errs, "either --source") {
+			t.Errorf("%v: %d %s", extra, code, errs)
+		}
+	}
+	code, _, errs := cliRun(t, nil, append(append([]string{}, base...), "--source=away")...)
+	if code != 2 || !strings.Contains(errs, `"away"`) || !strings.Contains(errs, "configured: home") || !strings.Contains(errs, "usage") {
+		t.Fatalf("unknown: %d %s", code, errs)
+	}
+}
