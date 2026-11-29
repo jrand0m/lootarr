@@ -57,7 +57,7 @@ type Scheduler struct {
 	mu      sync.Mutex
 	jobs    map[string]*entry
 	heavy   chan struct{}
-	wake    wake.Signal
+	wake    chan struct{}
 	runs    sync.WaitGroup
 	cancel  context.CancelFunc
 	ctx     context.Context
@@ -85,7 +85,7 @@ func New(o Options) *Scheduler {
 	if o.MaxBackoff <= 0 {
 		o.MaxBackoff = 6 * time.Hour
 	}
-	return &Scheduler{o: o, jobs: map[string]*entry{}, heavy: make(chan struct{}, o.HeavyCap), wake: wake.New()}
+	return &Scheduler{o: o, jobs: map[string]*entry{}, heavy: make(chan struct{}, o.HeavyCap), wake: make(chan struct{}, 1)}
 }
 
 // NextDelay is the pure backoff rule: the interval after success, else
@@ -119,7 +119,7 @@ func (s *Scheduler) Register(ctx context.Context, j Job) error {
 		return fmt.Errorf("job %s registered twice", j.Name)
 	}
 	s.jobs[j.Name] = e
-	s.wake.Poke()
+	s.poke()
 	return nil
 }
 
@@ -156,6 +156,8 @@ func restore(e *entry, p domain.JobState, now time.Time) {
 func interrupted(p domain.JobState) bool {
 	return p.LastStart != nil && (p.LastFinish == nil || p.LastFinish.Before(*p.LastStart))
 }
+
+func (s *Scheduler) poke() { wake.Signal(s.wake).Poke() }
 
 // Start runs the loop until Stop.
 func (s *Scheduler) Start(ctx context.Context) {
@@ -254,7 +256,7 @@ func (s *Scheduler) finish(e *entry, now time.Time, err error) {
 		s.o.OnError(e.job.Name, err)
 	}
 	s.publish(snap, true)
-	s.wake.Poke()
+	s.poke()
 }
 
 // wall strips the monotonic reading for persistence and display.
@@ -307,7 +309,7 @@ func (s *Scheduler) update(name string, f func(*entry)) error {
 	snap := e.state
 	s.mu.Unlock()
 	s.publish(snap, true)
-	s.wake.Poke()
+	s.poke()
 	return nil
 }
 

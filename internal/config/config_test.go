@@ -541,4 +541,9 @@ func TestInstanceTypesAreCheckedBeforeTheirSettings(t *testing.T) {
 	if strings.Contains(msg, "unknown key") {
 		t.Errorf("settings of an instance without a usable type were checked:\n%s", msg)
 	}
+	for _, line := range strings.Split(msg, "\n") {
+		if strings.Contains(line, "blank.type") && !strings.Contains(line, "is required") {
+			t.Errorf("an empty type is a missing type: %s", line)
+		}
+	}
 }

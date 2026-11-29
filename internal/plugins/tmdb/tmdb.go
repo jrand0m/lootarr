@@ -126,7 +126,7 @@ func (c *Client) imageBase(ctx context.Context) (string, error) {
 func (c *Client) getJSON(ctx context.Context, path string, q url.Values, out any) error {
 	resp, err := c.do(ctx, path, q)
 	if err == nil && resp.Status == http.StatusTooManyRequests {
-		if wake.Sleep(ctx, retryAfter(resp.Header)) != nil {
+		if sleep(ctx, retryAfter(resp.Header)) != nil {
 			return plugin.Errorf(plugin.ClassRateLimited, "tmdb rate limit not lifted in time")
 		}
 		resp, err = c.do(ctx, path, q)
@@ -182,8 +182,10 @@ func (c *Client) pace(ctx context.Context) error {
 	}
 	c.last = time.Now().Add(wait)
 	c.mu.Unlock()
-	return wake.Sleep(ctx, wait)
+	return sleep(ctx, wait)
 }
+
+func sleep(ctx context.Context, d time.Duration) error { return wake.Sleep(ctx, d) }
 
 func retryAfter(h http.Header) time.Duration {
 	secs, err := strconv.Atoi(h.Get("Retry-After"))

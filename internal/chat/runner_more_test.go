@@ -276,3 +276,26 @@ func TestOutboxBookkeepingFailuresAreLogged(t *testing.T) {
 		t.Fatal("not logged")
 	}
 }
+
+func TestACancelledPollAsksForNoWait(t *testing.T) {
+	f := newRunner(t)
+	f.bot.answers = []pollAnswer{{err: context.Canceled}}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if w, err := f.r.pollOnce(ctx); w != 0 || err == nil {
+		t.Fatal(w, err)
+	}
+}
+
+func TestAnEntryNotDueHoldsBackItsChat(t *testing.T) {
+	ctx := context.Background()
+	f := newRunner(t)
+	later := store.ChatOutbox{Instance: "phone", ChatID: 1, Message: say("first"), NextAt: t0.Add(time.Minute), ExpiresAt: t0.Add(time.Hour), CreatedAt: t0}
+	now := later
+	now.Message, now.NextAt = say("second"), t0
+	_ = f.repo.Enqueue(ctx, later, now)
+	f.r.flush(ctx)
+	if len(f.bot.sent) != 0 {
+		t.Fatal("the second message overtook the first")
+	}
+}

@@ -86,20 +86,22 @@ func TestTorrentState(t *testing.T) {
 func TestSortTorrentsByActivity(t *testing.T) {
 	recent, old := time.Unix(2000, 0), time.Unix(1000, 0)
 	list := []ClientTorrent{
+		{Name: "idle-old", State: "queued", LastActivityAt: &old},
 		{Name: "idle-new", State: "completed", LastActivityAt: &recent},
-		{Name: "seed", State: "completed", UpSpeed: 1, LastActivityAt: &old},
+		{Name: "seed", State: "completed", UpSpeed: 1, LastActivityAt: &recent},
 		{Name: "stalled-moving", State: "stalled", Speed: 5},
 		{Name: "dl-still", State: "downloading", LastActivityAt: &old},
-		{Name: "idle-old", State: "queued", LastActivityAt: &old},
 		{Name: "idle-b", State: "queued"},
 		{Name: "idle-a", State: "queued"},
+		{Name: "twin", Client: "first", State: "queued"},
+		{Name: "twin", Client: "second", State: "queued"},
 	}
 	SortTorrents(list)
 	var got []string
 	for _, x := range list {
-		got = append(got, x.Name)
+		got = append(got, x.Name+string(x.Client))
 	}
-	want := "dl-still stalled-moving seed idle-new idle-old idle-a idle-b"
+	want := "dl-still stalled-moving seed idle-new idle-old idle-a idle-b twinfirst twinsecond"
 	if strings.Join(got, " ") != want {
 		t.Fatalf("%v", got)
 	}

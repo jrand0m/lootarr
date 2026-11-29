@@ -280,6 +280,8 @@ func TestAnswersThatAreNotTheAPIsEnvelope(t *testing.T) {
 		class  string
 	}{
 		{502, "<html>bad gateway</html>", abi.ClassServerError},
+		{500, "oops", abi.ClassServerError},
+		{499, "odd", abi.ClassParse},
 		{429, "slow down", abi.ClassRateLimited},
 		{200, "{not json", abi.ClassParse},
 		{200, `{"ok":true,"result":"not a list"}`, abi.ClassParse},

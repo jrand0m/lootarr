@@ -52,3 +52,9 @@ func TestHealthDataThatCannotBeReadIsNotSent(t *testing.T) {
 		t.Fatal("sent an unreadable change")
 	}
 }
+
+func TestASlowSeedStillShowsItsUpload(t *testing.T) {
+	if got := facts(torrent{State: "seeding", UpSpeed: 1, Progress: 1}); got != "100% · ↑ 1 B/s · seeding" {
+		t.Fatal(got)
+	}
+}

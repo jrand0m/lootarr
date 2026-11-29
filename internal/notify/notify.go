@@ -90,7 +90,7 @@ type Deps struct {
 // Service is the notify module.
 type Service struct {
 	d    Deps
-	wake wake.Signal
+	wake chan struct{}
 }
 
 // New returns the service with defaults.
@@ -107,8 +107,10 @@ func New(d Deps) *Service {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	return &Service{d: d, wake: wake.New()}
+	return &Service{d: d, wake: make(chan struct{}, 1)}
 }
+
+func (s *Service) poke() { wake.Signal(s.wake).Poke() }
 
 func (s *Service) warn(msg string, err error, args ...any) {
 	if err != nil {
@@ -124,7 +126,7 @@ func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
 	}
 	s.enqueue(ctx, ev)
 	s.queueRefresh(ctx, ev)
-	s.wake.Poke()
+	s.poke()
 }
 
 func (s *Service) enqueue(ctx context.Context, ev domain.Event) {

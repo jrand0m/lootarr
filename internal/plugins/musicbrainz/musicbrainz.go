@@ -132,7 +132,7 @@ func (p *pacer) wait(ctx context.Context, interval time.Duration) error {
 	at := later(p.next, now)
 	p.next = at.Add(interval)
 	p.mu.Unlock()
-	return wake.Sleep(ctx, at.Sub(now))
+	return sleep(ctx, at.Sub(now))
 }
 
 // hold pushes the queue back after the service said it is busy.
@@ -148,6 +148,8 @@ func later(a, b time.Time) time.Time {
 	}
 	return b
 }
+
+func sleep(ctx context.Context, d time.Duration) error { return wake.Sleep(ctx, d) }
 
 // Test runs a one-result artist search.
 func (c *Client) Test(ctx context.Context) error {

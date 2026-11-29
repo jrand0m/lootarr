@@ -82,7 +82,7 @@ func New(o Options) *Client {
 			IdleConnTimeout: 90 * time.Second, TLSHandshakeTimeout: 10 * time.Second, ForceAttemptHTTP2: true}
 	}
 	if o.Sleep == nil {
-		o.Sleep = wake.Sleep
+		o.Sleep = sleepCtx
 	}
 	if o.Now == nil {
 		o.Now = time.Now
@@ -100,6 +100,8 @@ func pick[T comparable](v, def T) T {
 	}
 	return v
 }
+
+func sleepCtx(ctx context.Context, d time.Duration) error { return wake.Sleep(ctx, d) }
 
 func withDefaults(l, def Limits) Limits {
 	return Limits{Timeout: pick(l.Timeout, def.Timeout), Rate: pick(l.Rate, def.Rate), Burst: pick(l.Burst, def.Burst)}
