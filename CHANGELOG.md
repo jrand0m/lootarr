@@ -2,7 +2,16 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
-## v0.7.0 — unreleased
+## v0.8.0 — unreleased
+
+- Telegram bot, an optional plugin module: search movies, series and music and add them with a profile choice, remove items with an expiring confirmation (keep or delete files), see a brief download status with a refresh button, and check health, from your phone. Only paired accounts may use it: lootarr shows a one-time code (Settings › Plugins & integrations › Telegram › Pair a phone, or in the log on first start) that you send as `/pair CODE`; codes expire after 10 minutes and survive restarts. Optional alerts for grabbed, imported, failed downloads and integrations that stop working.
+- The bot is built for flaky connections: long polling with backoff and jitter (capped at one minute), a saved update position so no command runs twice after a drop or restart, a saved outbox for replies, status messages edited in place, and clear "queued" or "unavailable" answers when indexers, metadata or download clients cannot be reached. Its health shows under integrations.
+- New plugin kind `chatbot`: lootarr runs the network loop and the module answers one bounded call at a time; module secrets are masked in logs and health, and request URLs are left out of errors.
+- `/status` and the new read-only assistant tool `list_client_torrents` list every torrent in the download clients, not only lootarr's queue, with a summary of downloading, seeding and stalled items and speeds.
+- Module files in the plugins folder are installed before the config is read, so a config entry for a module validates on the very first start.
+- Modules receive integer list settings as numbers.
+
+## v0.7.0 — 2026-11-29
 
 - The project is renamed from corsarr to lootarr, everywhere and without aliases: binary and command `lootarr`, image `ghcr.io/jrand0m/lootarr`, Helm chart `oci://ghcr.io/jrand0m/charts/lootarr`, deb/rpm/apk packages `lootarr`, archives `lootarr-<os>-<arch>`, repository `github.com/jrand0m/lootarr` (the old URL redirects), Go module `github.com/jrand0m/lootarr`. Releases up to v0.6.0 and the `ghcr.io/jrand0m/corsarr` image stay published under the old name.
 - Nothing reads the old names: a lootarr started on an existing install sees an empty data dir and leaves the old files untouched. To carry an install over:
