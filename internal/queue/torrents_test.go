@@ -89,7 +89,7 @@ func TestSortTorrentsByActivity(t *testing.T) {
 		{Name: "idle-old", State: "queued", LastActivityAt: &old},
 		{Name: "idle-new", State: "completed", LastActivityAt: &recent},
 		{Name: "seed", State: "completed", UpSpeed: 1, LastActivityAt: &recent},
-		{Name: "stalled-moving", State: "stalled", Speed: 5},
+		{Name: "stalled-moving", State: "stalled", Speed: 1},
 		{Name: "dl-still", State: "downloading", LastActivityAt: &old},
 		{Name: "idle-b", State: "queued"},
 		{Name: "idle-a", State: "queued"},

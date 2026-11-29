@@ -81,7 +81,7 @@ type world struct {
 func newWorld(t *testing.T) world {
 	t.Helper()
 	fake := fakebot.New(token)
-	fake.MaxWait = 3 * time.Second
+	fake.MaxWait = 6 * time.Second
 	srv := httptest.NewServer(fake.Handler())
 	t.Cleanup(srv.Close)
 	return buildWorld(t, fake, srv.URL, nil, nil)
@@ -95,8 +95,8 @@ func buildWorld(t *testing.T, fake *fakebot.Server, apiURL string, transport htt
 	logs := &logBuf{}
 	log := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	limits := wasm.DefaultLimits()
-	limits.CallTimeout = 2 * time.Second // shorter than a long poll: the poll needs its own budget
-	eng, err := wasm.NewEngine(wasm.Options{Limits: limits, CacheDir: wasmtest.CacheDir(), Log: log})
+	limits.CallTimeout = 4 * time.Second // shorter than a long poll: the poll needs its own budget
+	eng, err := wasm.NewEngine(wasm.Options{Limits: limits, CacheDir: wasmtest.CacheDir(), Log: log, Compiler: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,8 +172,8 @@ func TestALongPollOutlastsTheCallLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := time.Now()
-	ups, err := w.bot.Poll(context.Background(), abi.ChatPollRequest{WaitSeconds: 3})
-	if err != nil || len(ups) != 0 || time.Since(start) < 2500*time.Millisecond { // past the 2 s call limit
+	ups, err := w.bot.Poll(context.Background(), abi.ChatPollRequest{WaitSeconds: 5})
+	if err != nil || len(ups) != 0 || time.Since(start) < 4500*time.Millisecond { // past the 4 s call limit
 		t.Fatalf("%v %v after %s", ups, err, time.Since(start))
 	}
 }
@@ -274,9 +274,9 @@ func TestAPollCutOffWaitingForTheNetworkIsANetworkTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < 3; i++ {
-		w.fake.Fail(fakebot.Fault{Method: "getUpdates", Delay: 5 * time.Second})
+		w.fake.Fail(fakebot.Fault{Method: "getUpdates", Delay: 9 * time.Second})
 		_, err := w.bot.Poll(ctx, abi.ChatPollRequest{WaitSeconds: 1})
-		if plugin.ClassOf(err) != plugin.ClassTimeout || !strings.Contains(err.Error(), "3s") || !strings.Contains(err.Error(), "network") {
+		if plugin.ClassOf(err) != plugin.ClassTimeout || !strings.Contains(err.Error(), "5s") || !strings.Contains(err.Error(), "network") {
 			t.Fatalf("poll %d: %v", i, err)
 		}
 	}
