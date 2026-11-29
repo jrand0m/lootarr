@@ -159,6 +159,10 @@ or `env`). A commented file with every default is in
 | `sources.<name>.name` | — | `LOOTARR_SOURCES_<NAME>_NAME` | `--sources.<name>.name=` | yes | Name shown in the web UI. |
 | `sources.<name>.enabled` | `true` | `LOOTARR_SOURCES_<NAME>_ENABLED` | `--sources.<name>.enabled=` | yes | Set to false to keep the entry but stop using it. true or false. |
 | `sources.<name>.<setting>` | — | `LOOTARR_SOURCES_<NAME>_<SETTING>` | `--sources.<name>.<setting>=` | yes | Settings of the chosen source plugin; each plugin's settings are listed below. |
+| `chatbots.<name>.type` | — | `LOOTARR_CHATBOTS_<NAME>_TYPE` | `--chatbots.<name>.type=` | yes | Which plugin this entry uses; its own settings are listed per plugin. |
+| `chatbots.<name>.name` | — | `LOOTARR_CHATBOTS_<NAME>_NAME` | `--chatbots.<name>.name=` | yes | Name shown in the web UI. |
+| `chatbots.<name>.enabled` | `true` | `LOOTARR_CHATBOTS_<NAME>_ENABLED` | `--chatbots.<name>.enabled=` | yes | Set to false to keep the entry but stop using it. true or false. |
+| `chatbots.<name>.<setting>` | — | `LOOTARR_CHATBOTS_<NAME>_<SETTING>` | `--chatbots.<name>.<setting>=` | yes | Settings of the chosen chat bot plugin; each plugin's settings are listed below. |
 
 ## Plugin settings
 

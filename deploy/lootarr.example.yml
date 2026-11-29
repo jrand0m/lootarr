@@ -623,3 +623,13 @@ mcp:
 #     # Where fetched albums are written before import; on the same file system as the music library
 #     # they are hardlinked.
 #     downloadDir:
+
+# Your chat bot connections, one entry per name you choose (lower-case letters and digits).
+# chatbots:
+#   <name>:
+#     # Which plugin this entry uses; its own settings are listed per plugin.
+#     type:
+#     # Name shown in the web UI.
+#     name:
+#     # Set to false to keep the entry but stop using it. true or false.
+#     enabled: true

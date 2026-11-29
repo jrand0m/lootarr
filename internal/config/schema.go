@@ -70,7 +70,7 @@ var bootstrapSections = map[string]bool{"server": true, "data": true, "cache": t
 // instanceSections are the MVP plugin-instance sections, in export order.
 var instanceSections = []plugin.Kind{
 	plugin.KindIndexer, plugin.KindDownloader, plugin.KindMetadata,
-	plugin.KindMediaServer, plugin.KindNotifier, plugin.KindSource,
+	plugin.KindMediaServer, plugin.KindNotifier, plugin.KindSource, plugin.KindChatbot,
 }
 
 // NewSchema assembles the MVP schema; reg contributes plugin settings.
@@ -227,6 +227,8 @@ func kindLabel(k plugin.Kind) string {
 		return "notification"
 	case plugin.KindProfiles:
 		return "profile provider"
+	case plugin.KindChatbot:
+		return "chat bot"
 	}
 	return string(k)
 }

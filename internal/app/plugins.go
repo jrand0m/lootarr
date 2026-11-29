@@ -113,10 +113,14 @@ type PluginAdminDeps struct {
 	Bus     interface {
 		Publish(domain.Event) (domain.Event, error)
 	}
-	Reload  func(pluginID string) // rebuilds the instances of a plugin
-	Keys    []catalogue.Key
-	Version string
-	Log     *slog.Logger
+	Reload func(pluginID string) // rebuilds the instances of a plugin
+	// HostAction answers settings actions lootarr runs itself for a
+	// configured instance (a chat bot's pairing); ok false passes the action
+	// on to the module.
+	HostAction func(ctx context.Context, id, action, instance string) (res abi.ActionResult, ok bool, err error)
+	Keys       []catalogue.Key
+	Version    string
+	Log        *slog.Logger
 }
 
 // PluginAdmin lists, installs, updates, rolls back and removes plugin
@@ -374,6 +378,11 @@ var ErrUnknownInstance = errors.New("no instance of this plugin with that name i
 func (p *PluginAdmin) Action(ctx context.Context, id, action, instance string, values map[string]any) (abi.ActionResult, error) {
 	if p.d.Modules == nil {
 		return abi.ActionResult{}, ErrModulesUnavailable
+	}
+	if p.d.HostAction != nil {
+		if res, ok, err := p.d.HostAction(ctx, id, action, instance); ok {
+			return res, err
+		}
 	}
 	merged, err := p.actionValues(id, instance, values)
 	if err != nil {
