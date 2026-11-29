@@ -28,7 +28,7 @@ func line(spans ...abi.ChatSpan) []abi.ChatSpan { return spans }
 func say(text string) abi.ChatMessage { return message(line(plain(text))) }
 
 var commandHelp = [][2]string{
-	{"/status", "what is downloading"},
+	{"/status", "what the download clients are doing"},
 	{"/pair CODE", "pair this account with a code from lootarr"},
 	{"/unpair", "stop using the bot from this account"},
 	{"/help", "this list"},
@@ -53,70 +53,90 @@ func privateMessage() abi.ChatMessage {
 		line(code("/pair CODE")))
 }
 
-// download is one queue entry as get_queue answers it.
-type download struct {
-	Title    string  `json:"title"`
+// torrent is one download as list_client_torrents answers it.
+type torrent struct {
+	Name     string  `json:"name"`
 	State    string  `json:"state"`
 	Progress float64 `json:"progress"`
 	Speed    int64   `json:"speed"`
+	UpSpeed  int64   `json:"upSpeed"`
 	ETA      int64   `json:"eta"`
+	Kind     string  `json:"kind"`
 }
 
-// stateOrder is the order states appear in the summary line.
-var stateOrder = []string{"downloading", "queued", "stalled", "completed", "import-pending", "importing", "import-blocked", "failed"}
+// torrentStatus is one page of the clients' torrents with totals over all.
+type torrentStatus struct {
+	Items       []torrent      `json:"items"`
+	Total       int            `json:"total"`
+	Counts      map[string]int `json:"counts"`
+	DownSpeed   int64          `json:"downSpeed"`
+	UpSpeed     int64          `json:"upSpeed"`
+	Unreachable []string       `json:"unreachable"`
+}
 
-// statusMessage is the brief queue view: a summary line, one line per
-// download and, when the queue may be stale, which client is unreachable.
-func statusMessage(items []download, more bool, unreachable []string) abi.ChatMessage {
-	m := message(line(bold(summary(items))))
-	for _, d := range items {
-		m.Lines = append(m.Lines, line(bold(d.Title), plain(" · "+facts(d))))
+// stateOrder is the order states appear in the summary line; others are
+// counted together.
+var stateOrder = []string{"downloading", "seeding", "stalled", "queued", "completed", "failed"}
+
+// kindMarks mark the downloads lootarr manages with their media kind.
+var kindMarks = map[string]string{"movie": "🎬 ", "tv": "📺 ", "music": "🎵 ", "book": "📚 "}
+
+// statusMessage is the brief torrent view: a summary line over everything,
+// one line per listed torrent, how many more there are and, when a client
+// could not be reached, that its part is the last known state.
+func statusMessage(st torrentStatus) abi.ChatMessage {
+	if st.Total == 0 && len(st.Unreachable) == 0 {
+		return say("No torrents in the download clients")
 	}
-	if more {
-		m.Lines = append(m.Lines, line(plain("… more in lootarr")))
+	m := message(line(bold(summary(st))))
+	for _, t := range st.Items {
+		m.Lines = append(m.Lines, line(plain(kindMarks[t.Kind]), bold(t.Name), plain(" · "+facts(t))))
 	}
-	if len(unreachable) > 0 {
-		m.Lines = append(m.Lines, line(plain("⚠️ Last known state: cannot reach "+strings.Join(unreachable, ", "))))
+	if more := st.Total - len(st.Items); more > 0 {
+		m.Lines = append(m.Lines, line(plain(fmt.Sprintf("+%d more", more))))
+	}
+	if len(st.Unreachable) > 0 {
+		m.Lines = append(m.Lines, line(plain("⚠️ Last known state: cannot reach "+strings.Join(st.Unreachable, ", "))))
 	}
 	return m
 }
 
-func summary(items []download) string {
-	if len(items) == 0 {
-		return "Nothing in the queue"
-	}
-	counts := map[string]int{}
-	var speed int64
-	for _, d := range items {
-		counts[d.State]++
-		speed += d.Speed
-	}
+func summary(st torrentStatus) string {
 	var parts []string
 	shown := 0
-	for _, st := range stateOrder {
-		if n := counts[st]; n > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", n, st))
+	for _, state := range stateOrder {
+		if n := st.Counts[state]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", n, state))
 			shown += n
 		}
 	}
-	if rest := len(items) - shown; rest > 0 {
+	if rest := st.Total - shown; rest > 0 {
 		parts = append(parts, fmt.Sprintf("%d other", rest))
 	}
-	if speed > 0 {
-		parts = append(parts, "⬇️ "+rate(speed))
+	if st.DownSpeed > 0 {
+		parts = append(parts, "↓ "+rate(st.DownSpeed))
+	}
+	if st.UpSpeed > 0 {
+		parts = append(parts, "↑ "+rate(st.UpSpeed))
+	}
+	if len(parts) == 0 {
+		return "No torrents listed"
 	}
 	return strings.Join(parts, " · ")
 }
 
-func facts(d download) string {
-	parts := []string{fmt.Sprintf("%d%%", int(d.Progress*100+0.5))}
-	if d.Speed > 0 {
-		parts = append(parts, rate(d.Speed))
+func facts(t torrent) string {
+	parts := []string{fmt.Sprintf("%d%%", int(t.Progress*100+0.5))}
+	if t.Speed > 0 {
+		parts = append(parts, rate(t.Speed))
 	}
-	if d.ETA > 0 {
-		parts = append(parts, eta(d.ETA))
+	if t.State == "seeding" && t.UpSpeed > 0 {
+		parts = append(parts, "↑ "+rate(t.UpSpeed))
 	}
-	return strings.Join(append(parts, d.State), " · ")
+	if t.ETA > 0 && t.State != "seeding" {
+		parts = append(parts, eta(t.ETA))
+	}
+	return strings.Join(append(parts, t.State), " · ")
 }
 
 // rate is a speed in decimal units.

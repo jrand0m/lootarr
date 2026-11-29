@@ -132,30 +132,22 @@ func TestConfiguredUsersNeedNoPairing(t *testing.T) {
 	}
 }
 
-func TestStatusReadsTheQueueAndFlagsUnreachableClients(t *testing.T) {
+func TestStatusListsTheClientsTorrents(t *testing.T) {
 	tools := &fakeTools{results: map[string]any{
-		"get_queue": map[string]any{"items": []map[string]any{{"title": "Dune", "state": "downloading", "progress": 0.5, "speed": 2e6, "eta": 120}},
-			"nextCursor": "10"},
-		"get_health": map[string]any{"integrations": []map[string]any{
-			{"ref": map[string]string{"type": "downloader", "key": "box"}, "status": "failing"},
-			{"ref": map[string]string{"type": "downloader", "key": "ok"}, "status": "ok"},
-			{"ref": map[string]string{"type": "indexer", "key": "x"}, "status": "failing"}}},
+		"list_client_torrents": map[string]any{"items": []map[string]any{{"name": "Dune", "state": "downloading", "progress": 0.5, "speed": 2e6, "eta": 120, "kind": "movie"}},
+			"total": 12, "counts": map[string]int{"downloading": 12}, "downSpeed": 2e6, "unreachable": []string{"box"}},
 	}}
 	c, _, _ := newConv(t, tools, 1)
 	got := one(c.handle(context.Background(), msgFrom(1, "/status")))
-	want := "1 downloading · ⬇️ 2.0 MB/s\nDune · 50% · 2.0 MB/s · 2m · downloading\n… more in lootarr\n⚠️ Last known state: cannot reach box"
+	want := "12 downloading · ↓ 2.0 MB/s\n🎬 Dune · 50% · 2.0 MB/s · 2m · downloading\n+11 more\n⚠️ Last known state: cannot reach box"
 	if got != want {
 		t.Fatalf("got\n%s", got)
 	}
-	if tools.calls[0] != "chatbot:phone get_queue" {
+	if len(tools.calls) != 1 || tools.calls[0] != "chatbot:phone list_client_torrents" {
 		t.Fatal(tools.calls)
 	}
-	tools.errs = map[string]error{"get_queue": errors.New("no download clients"), "get_health": errors.New("x")}
-	if got := one(c.handle(context.Background(), msgFrom(1, "/status"))); got != "Cannot read the queue right now: no download clients" {
-		t.Fatal(got)
-	}
-	tools.errs = map[string]error{"get_health": errors.New("x")}
-	if got := one(c.handle(context.Background(), msgFrom(1, "/status"))); strings.Contains(got, "Last known") {
+	tools.errs = map[string]error{"list_client_torrents": errors.New("no download clients")}
+	if got := one(c.handle(context.Background(), msgFrom(1, "/status"))); got != "Cannot read the download clients right now: no download clients" {
 		t.Fatal(got)
 	}
 }

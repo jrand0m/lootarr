@@ -14,7 +14,7 @@ until they can be sent.
 | `/start`, `/help` | the command list |
 | `/pair CODE` | pair your account with a one-time code from lootarr |
 | `/unpair` | stop using the bot from this account |
-| `/status` | what is downloading: a summary line and one line per download |
+| `/status` | what the download clients hold, in every category: a summary line, then up to ten torrents (active first) with progress, speed, ETA and state; lootarr's own are marked with their media kind |
 
 ## Set it up
 

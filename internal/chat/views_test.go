@@ -19,31 +19,36 @@ func texts(m abi.ChatMessage) []string {
 	return out
 }
 
-func TestStatusMessageSummarisesAndListsDownloads(t *testing.T) {
-	items := []download{
-		{Title: "Dune‮ (2021)", State: "downloading", Progress: 0.456, Speed: 2_100_000, ETA: 3720},
-		{Title: "Song", State: "downloading", Progress: 0.1, Speed: 900, ETA: 59},
-		{Title: "Show S01", State: "queued"},
-		{Title: "Odd", State: "seeding"},
+func TestStatusMessageSummarisesTheClientsTorrents(t *testing.T) {
+	st := torrentStatus{
+		Items: []torrent{
+			{Name: "Dune\u202e (2021)", State: "downloading", Progress: 0.456, Speed: 2_100_000, ETA: 3720, Kind: "movie"},
+			{Name: "debian.iso", State: "seeding", Progress: 1, UpSpeed: 40_000},
+			{Name: "Show S01", State: "stalled", Progress: 0.2, Kind: "tv"},
+			{Name: "Odd", State: "checking"},
+		},
+		Total: 14, Counts: map[string]int{"downloading": 4, "seeding": 2, "stalled": 1, "queued": 3, "checking": 1, "completed": 3},
+		DownSpeed: 3_200_000, UpSpeed: 40_000, Unreachable: []string{"box"},
 	}
-	got := texts(statusMessage(items, true, []string{"box"}))
+	got := texts(statusMessage(st))
 	want := []string{
-		"2 downloading · 1 queued · 1 other · ⬇️ 2.1 MB/s",
-		"Dune  (2021) · 46% · 2.1 MB/s · 1h 2m · downloading",
-		"Song · 10% · 900 B/s · 59s · downloading",
-		"Show S01 · 0% · queued",
-		"Odd · 0% · seeding",
-		"… more in lootarr",
+		"4 downloading · 2 seeding · 1 stalled · 3 queued · 3 completed · 1 other · ↓ 3.2 MB/s · ↑ 40 kB/s",
+		"🎬 Dune  (2021) · 46% · 2.1 MB/s · 1h 2m · downloading",
+		"debian.iso · 100% · ↑ 40 kB/s · seeding",
+		"📺 Show S01 · 20% · stalled",
+		"Odd · 0% · checking",
+		"+10 more",
 		"⚠️ Last known state: cannot reach box",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("got\n%s", strings.Join(got, "\n"))
 	}
-	if m := statusMessage(nil, false, nil); len(m.Lines) != 1 || texts(m)[0] != "Nothing in the queue" {
+	if m := statusMessage(torrentStatus{}); len(m.Lines) != 1 || texts(m)[0] != "No torrents in the download clients" {
 		t.Fatal(texts(m))
 	}
-	if m := statusMessage(items[:1], false, nil); m.Lines[0][0].Style != abi.StyleBold || m.Lines[1][0].Style != abi.StyleBold {
-		t.Fatal("titles and summary are bold")
+	m := statusMessage(torrentStatus{Items: st.Items[:1], Total: 1, Counts: map[string]int{"downloading": 1}})
+	if m.Lines[0][0].Style != abi.StyleBold || m.Lines[1][1].Style != abi.StyleBold || len(m.Lines) != 2 {
+		t.Fatalf("summary and titles are bold, nothing more: %v", texts(m))
 	}
 }
 
@@ -61,7 +66,7 @@ func TestUnits(t *testing.T) {
 }
 
 func TestFixedMessages(t *testing.T) {
-	if h := texts(helloMessage()); h[0] != "Hello from lootarr 👍" || h[2] != "/status what is downloading" {
+	if h := texts(helloMessage()); h[0] != "Hello from lootarr 👍" || h[2] != "/status what the download clients are doing" {
 		t.Fatal(h)
 	}
 	if h := texts(helpMessage()); h[0] != "lootarr" || len(h) != 2+len(commandHelp) {

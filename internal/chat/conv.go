@@ -146,46 +146,16 @@ func (c *conv) wrongCode(ctx context.Context, u abi.ChatUpdate, p store.ChatPair
 // client names the bot in lootarr's History.
 func (c *conv) client() string { return "chatbot:" + c.inst }
 
-// statusLimit is how many downloads /status lists.
+// statusLimit is how many torrents /status lists.
 const statusLimit = 10
 
+// status lists what the download clients hold, all categories, active first.
 func (c *conv) status(ctx context.Context) abi.ChatMessage {
-	var page struct {
-		Items      []download `json:"items"`
-		NextCursor string     `json:"nextCursor"`
+	var st torrentStatus
+	if err := c.tools.Call(ctx, c.client(), "list_client_torrents", map[string]any{"limit": statusLimit}, &st); err != nil {
+		return say("Cannot read the download clients right now: " + err.Error())
 	}
-	if err := c.tools.Call(ctx, c.client(), "get_queue", map[string]any{"limit": statusLimit}, &page); err != nil {
-		return say("Cannot read the queue right now: " + err.Error())
-	}
-	return statusMessage(page.Items, page.NextCursor != "", c.unreachableClients(ctx))
-}
-
-// unreachableClients names download clients whose health is not OK, so a
-// queue that may be stale says so.
-func (c *conv) unreachableClients(ctx context.Context) []string {
-	var h struct {
-		Integrations []struct {
-			Ref struct {
-				Type string `json:"type"`
-				Key  string `json:"key"`
-			} `json:"ref"`
-			Status string `json:"status"`
-		} `json:"integrations"`
-	}
-	if c.tools.Call(ctx, c.client(), "get_health", map[string]any{}, &h) != nil {
-		return nil
-	}
-	var out []string
-	for _, i := range h.Integrations {
-		if i.Ref.Type == "downloader" && badHealth(i.Status) {
-			out = append(out, i.Ref.Key)
-		}
-	}
-	return out
-}
-
-func badHealth(status string) bool {
-	return status == "failing" || status == "action_needed" || status == "backed_off"
+	return statusMessage(st)
 }
 
 // outbox turns replies into outbox entries.

@@ -25,13 +25,15 @@ import (
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
-// queueTools answers get_queue with one download and get_health with nothing wrong.
+// queueTools answers list_client_torrents with one movie lootarr manages
+// and one torrent of someone else's.
 type queueTools struct{}
 
 func (queueTools) Call(_ context.Context, _, tool string, _, out any) error {
 	data := map[string]string{
-		"get_queue":  `{"items":[{"title":"Dune <2021>","state":"downloading","progress":0.5,"speed":2000000,"eta":90}]}`,
-		"get_health": `{"integrations":[]}`,
+		"list_client_torrents": `{"items":[{"name":"Dune <2021>","state":"downloading","progress":0.5,"speed":2000000,"eta":90,"kind":"movie"},` +
+			`{"name":"debian.iso","state":"seeding","progress":1,"upSpeed":30000}],"total":2,"counts":{"downloading":1,"seeding":1},` +
+			`"downSpeed":2000000,"upSpeed":30000}`,
 	}[tool]
 	return jsonInto(data, out)
 }
@@ -181,7 +183,8 @@ func TestPairThenStatusThroughFaultsAndARestart(t *testing.T) {
 	statusID := w.fake.Message(5, "/status")
 	waitFor(t, "status not answered", func() bool { return len(w.fake.Sent()) >= 3 })
 	status := sentTexts(w.fake)[2]
-	if status != "<b>1 downloading · ⬇️ 2.0 MB/s</b>\n<b>Dune &lt;2021&gt;</b> · 50% · 2.0 MB/s · 1m · downloading" {
+	if status != "<b>1 downloading · 1 seeding · ↓ 2.0 MB/s · ↑ 30 kB/s</b>\n🎬 <b>Dune &lt;2021&gt;</b> · 50% · 2.0 MB/s · 1m · downloading\n"+
+		"<b>debian.iso</b> · 100% · ↑ 30 kB/s · seeding" {
 		t.Fatalf("%q", status)
 	}
 	cancel()
