@@ -44,3 +44,8 @@ func (c *Chatbot) Send(ctx context.Context, req abi.ChatSendRequest) (int64, err
 	err := c.h.Call(ctx, abi.OpChatSend, req, &r)
 	return r.MessageID, err
 }
+
+// Answer implements plugin.Chatbot.
+func (c *Chatbot) Answer(ctx context.Context, req abi.ChatAnswerRequest) error {
+	return c.h.Call(ctx, abi.OpChatAnswer, req, nil)
+}

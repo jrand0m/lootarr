@@ -18,10 +18,13 @@ const (
 	OpChatPoll = "chat_poll"
 	// OpChatSend sends or edits one message (ChatSendRequest → ChatSendResponse).
 	OpChatSend = "chat_send"
+	// OpChatAnswer acknowledges a button press (ChatAnswerRequest), with an
+	// optional short notice for the user.
+	OpChatAnswer = "chat_answer"
 )
 
 // ChatbotRequired are the operations every chat-bot module answers.
-var ChatbotRequired = []string{OpTest, OpChatSetup, OpChatPoll, OpChatSend}
+var ChatbotRequired = []string{OpTest, OpChatSetup, OpChatPoll, OpChatSend, OpChatAnswer}
 
 // ChatSetup is what the host reads from the instance's settings.
 type ChatSetup struct {
@@ -31,7 +34,20 @@ type ChatSetup struct {
 	PollSeconds int `json:"pollSeconds"`
 	// MaxText is the platform's limit of characters in one message.
 	MaxText int `json:"maxText"`
+	// CommandsPerMinute limits each user's commands and button presses.
+	CommandsPerMinute int `json:"commandsPerMinute,omitempty"`
+	// Notify names the notification groups to send: grab, import,
+	// downloadFailed, health.
+	Notify []string `json:"notify,omitempty"`
 }
+
+// Notification groups a chat bot can send.
+const (
+	NotifyGrab           = "grab"
+	NotifyImport         = "import"
+	NotifyDownloadFailed = "downloadFailed"
+	NotifyHealth         = "health"
+)
 
 // ChatPollRequest asks for updates with ids from Offset on, waiting up to
 // WaitSeconds for the first one.
@@ -104,4 +120,11 @@ type ChatSendRequest struct {
 // ChatSendResponse names the sent (or edited) message.
 type ChatSendResponse struct {
 	MessageID int64 `json:"messageId"`
+}
+
+// ChatAnswerRequest acknowledges the button press ButtonID; Text, when set,
+// is shown briefly to the user.
+type ChatAnswerRequest struct {
+	ButtonID string `json:"buttonId"`
+	Text     string `json:"text,omitempty"`
 }

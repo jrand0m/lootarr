@@ -19,6 +19,8 @@ type Bot interface {
 	Poll(r abi.ChatPollRequest) ([]abi.ChatUpdate, error)
 	// Send sends or edits one message.
 	Send(r abi.ChatSendRequest) (int64, error)
+	// Answer acknowledges a button press.
+	Answer(r abi.ChatAnswerRequest) error
 	// Test checks the settings against the platform.
 	Test() error
 }
@@ -35,6 +37,7 @@ func Serve(b Bot) {
 		}
 		return abi.ChatPollResponse{Updates: u}, err
 	})
+	plugin.Op(abi.OpChatAnswer, func(r abi.ChatAnswerRequest) (plugin.Empty, error) { return plugin.Empty{}, b.Answer(r) })
 	plugin.Op(abi.OpChatSend, func(r abi.ChatSendRequest) (abi.ChatSendResponse, error) {
 		id, err := b.Send(r)
 		return abi.ChatSendResponse{MessageID: id}, err

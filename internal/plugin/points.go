@@ -353,4 +353,5 @@ type Chatbot interface {
 	Setup(ctx context.Context) (abi.ChatSetup, error)
 	Poll(ctx context.Context, req abi.ChatPollRequest) ([]abi.ChatUpdate, error)
 	Send(ctx context.Context, req abi.ChatSendRequest) (int64, error)
+	Answer(ctx context.Context, req abi.ChatAnswerRequest) error
 }
