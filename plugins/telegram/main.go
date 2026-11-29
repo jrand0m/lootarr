@@ -72,9 +72,6 @@ func settingsSchema() abi.Schema {
 	return s
 }
 
-func init() {
-	chatbot.Serve(bot{})
-	plugin.OnAction(action)
-}
+func init() { chatbot.Serve(bot{}) }
 
 func main() { plugin.Main(manifest) }

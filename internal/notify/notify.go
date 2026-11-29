@@ -16,6 +16,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/wake"
 )
 
 // Delivery defaults for notifications and media-server refreshes.
@@ -89,7 +90,7 @@ type Deps struct {
 // Service is the notify module.
 type Service struct {
 	d    Deps
-	wake chan struct{}
+	wake wake.Signal
 }
 
 // New returns the service with defaults.
@@ -106,14 +107,7 @@ func New(d Deps) *Service {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	return &Service{d: d, wake: make(chan struct{}, 1)}
-}
-
-func (s *Service) poke() {
-	select {
-	case s.wake <- struct{}{}:
-	default:
-	}
+	return &Service{d: d, wake: wake.New()}
 }
 
 func (s *Service) warn(msg string, err error, args ...any) {
@@ -130,7 +124,7 @@ func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
 	}
 	s.enqueue(ctx, ev)
 	s.queueRefresh(ctx, ev)
-	s.poke()
+	s.wake.Poke()
 }
 
 func (s *Service) enqueue(ctx context.Context, ev domain.Event) {

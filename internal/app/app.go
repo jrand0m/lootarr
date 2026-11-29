@@ -283,9 +283,7 @@ func (a *App) Close() {
 	a.TV.Stop()
 	a.Music.Stop()
 	a.wg.Wait()
-	if a.Chat != nil {
-		a.Chat.Wait()
-	}
+	a.Chat.Wait()
 	a.Importer.Wait()
 	a.Automation.Wait()
 }
@@ -310,6 +308,7 @@ func (a *App) recheckRoots(string) {
 // mediakind.mode_changed for each kind whose mode changed.
 func (a *App) OnConfig(cfg *config.Config) {
 	a.applyInstances(cfg)
+	a.syncChat()
 	a.applyRuleModes(cfg)
 	a.Profiles.OnConfig()
 	a.providersOnConfig()

@@ -218,22 +218,42 @@ func (c *conv) add(ctx context.Context, r *candidate, profile string) (abi.ChatM
 	return m, nil
 }
 
+// requestRule says which request tool and argument add a result of a kind
+// (and level) that carries the id; numeric ids must be positive numbers.
+type requestRule struct {
+	kind, level, id, tool, arg string
+	numeric                    bool
+}
+
+// requestRules are tried in order: TMDB before TVDB, an album before an artist.
+var requestRules = []requestRule{
+	{kind: "movie", id: "tmdb", tool: "request_movie", arg: "tmdbId", numeric: true},
+	{kind: "tv", id: "tmdb", tool: "request_show", arg: "tmdbId", numeric: true},
+	{kind: "tv", id: "tvdb", tool: "request_show", arg: "tvdbId", numeric: true},
+	{kind: "music", level: "album", id: "mbid", tool: "request_music", arg: "albumMbid"},
+	{kind: "music", id: "mbid", tool: "request_music", arg: "artistMbid"},
+}
+
 // requestArgs picks the request tool and ids for a result.
 func requestArgs(r candidate) (string, map[string]any, bool) {
-	id := func(key string) int64 { n, _ := strconv.ParseInt(r.IDs[key], 10, 64); return n }
-	switch {
-	case r.Kind == "movie" && id("tmdb") > 0:
-		return "request_movie", map[string]any{"tmdbId": id("tmdb")}, true
-	case r.Kind == "tv" && id("tmdb") > 0:
-		return "request_show", map[string]any{"tmdbId": id("tmdb")}, true
-	case r.Kind == "tv" && id("tvdb") > 0:
-		return "request_show", map[string]any{"tvdbId": id("tvdb")}, true
-	case r.Kind == "music" && r.Level == "album" && r.IDs["mbid"] != "":
-		return "request_music", map[string]any{"albumMbid": r.IDs["mbid"]}, true
-	case r.Kind == "music" && r.IDs["mbid"] != "":
-		return "request_music", map[string]any{"artistMbid": r.IDs["mbid"]}, true
+	for _, rule := range requestRules {
+		if v, ok := rule.value(r); ok {
+			return rule.tool, map[string]any{rule.arg: v}, true
+		}
 	}
 	return "", nil, false
+}
+
+func (u requestRule) value(r candidate) (any, bool) {
+	id := r.IDs[u.id]
+	if r.Kind != u.kind || (u.level != "" && r.Level != u.level) || id == "" {
+		return nil, false
+	}
+	if !u.numeric {
+		return id, true
+	}
+	n, err := strconv.ParseInt(id, 10, 64)
+	return n, err == nil && n > 0
 }
 
 // healthView is the part of get_health the bot reads.

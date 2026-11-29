@@ -80,7 +80,7 @@ func (r *runner) notify(ctx context.Context, ev domain.Event) error {
 	if err := r.repo.Enqueue(ctx, entries...); err != nil {
 		return err
 	}
-	r.poke()
+	r.wake.Poke()
 	return nil
 }
 

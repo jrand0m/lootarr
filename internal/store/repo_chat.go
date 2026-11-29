@@ -191,20 +191,7 @@ func (r Chat) exec(ctx context.Context, q string, args ...any) error {
 
 // Users are the users paired with an instance, by id.
 func (r Chat) Users(ctx context.Context, instance string) ([]int64, error) {
-	rows, err := r.s.R().QueryContext(ctx, "SELECT user_id FROM chat_users WHERE instance = ? ORDER BY user_id", instance)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
+	return column[int64](ctx, r.s.R(), "SELECT user_id FROM chat_users WHERE instance = ? ORDER BY user_id", instance)
 }
 
 // AddUser pairs a user (again pairing changes nothing).

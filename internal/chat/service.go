@@ -20,6 +20,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/wake"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
@@ -63,7 +64,7 @@ func New(d Deps) *Service {
 		d.Now = time.Now
 	}
 	if d.Sleep == nil {
-		d.Sleep = sleepCtx
+		d.Sleep = wake.Sleep
 	}
 	if d.Jitter == nil {
 		d.Jitter = func(n int64) int64 { return rand.Int64N(max(n, 1)) }
@@ -72,17 +73,6 @@ func New(d Deps) *Service {
 		d.Log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
 	return &Service{d: d, running: map[string]*live{}}
-}
-
-func sleepCtx(ctx context.Context, d time.Duration) error {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-t.C:
-		return nil
-	}
 }
 
 // Start runs the instances given so far and later ones until ctx ends.
@@ -138,8 +128,13 @@ func (s *Service) startLocked(in Instance) {
 	}()
 }
 
-// Wait waits for every runner to stop (after the Start context ended).
-func (s *Service) Wait() { s.wg.Wait() }
+// Wait waits for every runner to stop (after the Start context ended); a
+// nil service has none.
+func (s *Service) Wait() {
+	if s != nil {
+		s.wg.Wait()
+	}
+}
 
 func (s *Service) ref(key string) domain.IntegrationRef {
 	return domain.IntegrationRef{Type: string(plugin.KindChatbot), Key: domain.ObjectKey(key)}
@@ -153,21 +148,32 @@ func (s *Service) run(ctx context.Context, in Instance) {
 	if err != nil {
 		return
 	}
-	c := &conv{inst: in.Key, repo: s.d.Repo, tools: s.d.Tools, setup: setup, now: s.d.Now, limit: newLimiter(setup.CommandsPerMinute)}
-	r := &runner{conv: c, bot: in.Bot, repo: s.d.Repo, rep: s.d.Health, ref: s.ref(in.Key),
-		clk: clock{now: s.d.Now, sleep: s.d.Sleep, jitter: s.d.Jitter}, log: s.d.Log, wake: make(chan struct{}, 1)}
-	s.mu.Lock()
-	if l := s.running[in.Key]; l != nil && l.bot == in.Bot {
-		l.runner.Store(r)
-	}
-	s.mu.Unlock()
+	r := s.newRunner(in, setup)
+	s.attach(in, r)
 	s.offerPairing(ctx, in.Key, setup)
 	done := make(chan struct{})
 	go func() { defer close(done); r.send(ctx) }()
-	r.poke()
+	r.wake.Poke()
 	r.poll(ctx)
 	<-ctx.Done() // a parked poller (rejected token) keeps the sender for queued replies until rebuilt
 	<-done
+}
+
+// newRunner builds the runner of an instance with its setup.
+func (s *Service) newRunner(in Instance, setup abi.ChatSetup) *runner {
+	c := &conv{inst: in.Key, repo: s.d.Repo, tools: s.d.Tools, setup: setup, now: s.d.Now, limit: newLimiter(setup.CommandsPerMinute)}
+	return &runner{conv: c, bot: in.Bot, repo: s.d.Repo, rep: s.d.Health, ref: s.ref(in.Key),
+		clk: clock{now: s.d.Now, sleep: s.d.Sleep, jitter: s.d.Jitter}, log: s.d.Log, wake: wake.New()}
+}
+
+// attach makes r the instance's runner for notifications, unless the
+// instance was rebuilt meanwhile (another plugin value now runs it).
+func (s *Service) attach(in Instance, r *runner) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if l := s.running[in.Key]; l != nil && l.bot == in.Bot {
+		l.runner.Store(r)
+	}
 }
 
 func (s *Service) setup(ctx context.Context, in Instance) (abi.ChatSetup, error) {

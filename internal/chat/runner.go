@@ -10,6 +10,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/wake"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
@@ -46,7 +47,7 @@ type runner struct {
 	ref    domain.IntegrationRef
 	clk    clock
 	log    *slog.Logger
-	wake   chan struct{}
+	wake   wake.Signal
 	pruned time.Time
 
 	failures int // poller's consecutive failures (poller goroutine only)
@@ -54,13 +55,6 @@ type runner struct {
 
 // errRejected stops a loop: the platform refused the credentials.
 var errRejected = errors.New("the chat platform rejected the bot's token")
-
-func (r *runner) poke() {
-	select {
-	case r.wake <- struct{}{}:
-	default:
-	}
-}
 
 // poll runs until ctx ends or the token is rejected.
 func (r *runner) poll(ctx context.Context) {
@@ -165,7 +159,7 @@ func (r *runner) handle(ctx context.Context, u abi.ChatUpdate) error {
 		return err
 	}
 	if len(out.replies) > 0 {
-		r.poke()
+		r.wake.Poke()
 	}
 	return nil
 }

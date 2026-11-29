@@ -44,9 +44,6 @@ func (a *App) newChat() *chat.Service {
 
 // syncChat hands the running chat-bot instances to the chat service.
 func (a *App) syncChat() {
-	if a.Chat == nil {
-		return
-	}
 	var list []chat.Instance
 	for _, n := range instances.Of[plugin.Chatbot](a.Instances, plugin.KindChatbot) {
 		list = append(list, chat.Instance{Key: string(n.Key), Bot: n.Impl})

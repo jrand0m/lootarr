@@ -1,9 +1,11 @@
 package chat
 
 import (
+	"cmp"
 	"context"
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
@@ -19,8 +21,16 @@ func (c *conv) health(ctx context.Context, u abi.ChatUpdate, _ string) (outcome,
 // healthMessage lists what is not fine: integrations not OK, root folder
 // problems, media kinds that are not active; one line when all is good.
 func healthMessage(h healthView) abi.ChatMessage {
+	lines := append(append(integrationLines(h.Integrations), folderLines(h)...), modeLines(h.Modes)...)
+	if len(lines) == 0 {
+		return say("✅ All good")
+	}
+	return abi.ChatMessage{Lines: append([][]abi.ChatSpan{line(bold(fmt.Sprintf("%d things need a look", len(lines))))}, lines...)}
+}
+
+func integrationLines(list []integration) [][]abi.ChatSpan {
 	var lines [][]abi.ChatSpan
-	for _, i := range h.Integrations {
+	for _, i := range list {
 		if i.Status == "ok" || i.Status == "disabled" {
 			continue
 		}
@@ -30,25 +40,28 @@ func healthMessage(h healthView) abi.ChatMessage {
 		}
 		lines = append(lines, l)
 	}
+	return lines
+}
+
+func folderLines(h healthView) [][]abi.ChatSpan {
+	var lines [][]abi.ChatSpan
 	for _, r := range h.RootFolders {
 		if !r.Accessible || r.Problem != "" {
-			lines = append(lines, line(plain("📁 "), bold(r.Path), plain(": "+orDefault(r.Problem, "not accessible"))))
+			lines = append(lines, line(plain("📁 "), bold(r.Path), plain(": "+cmp.Or(r.Problem, "not accessible"))))
 		}
 	}
-	kinds := make([]string, 0, len(h.Modes))
-	for k := range h.Modes {
-		kinds = append(kinds, k)
-	}
-	sort.Strings(kinds)
-	for _, k := range kinds {
-		if mode := h.Modes[k]; mode != "active" && mode != "disabled" {
+	return lines
+}
+
+// modeLines name the media kinds in a mode other than active or disabled.
+func modeLines(modes map[string]string) [][]abi.ChatSpan {
+	var lines [][]abi.ChatSpan
+	for _, k := range slices.Sorted(maps.Keys(modes)) {
+		if mode := modes[k]; mode != "active" && mode != "disabled" {
 			lines = append(lines, line(plain(fmt.Sprintf("ℹ️ %s runs in %s mode", kindNames[k], mode))))
 		}
 	}
-	if len(lines) == 0 {
-		return say("✅ All good")
-	}
-	return abi.ChatMessage{Lines: append([][]abi.ChatSpan{line(bold(fmt.Sprintf("%d things need a look", len(lines))))}, lines...)}
+	return lines
 }
 
 func healthMark(status string) string {
@@ -56,11 +69,4 @@ func healthMark(status string) string {
 		return "🟡"
 	}
 	return "🔴"
-}
-
-func orDefault(s, def string) string {
-	if s == "" {
-		return def
-	}
-	return s
 }

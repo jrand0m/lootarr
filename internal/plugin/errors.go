@@ -60,23 +60,20 @@ func Wrap(class FailureClass, msg string, err error) *Error {
 	return &Error{Class: class, Msg: msg, Err: err}
 }
 
-// RetryAfterOf is the wait a rate-limited plugin error asked for (0 = none).
-func RetryAfterOf(err error) time.Duration {
+// asError finds the plugin error in err's chain; the zero Error when none.
+func asError(err error) Error {
 	var pe *Error
 	if errors.As(err, &pe) {
-		return pe.RetryAfter
+		return *pe
 	}
-	return 0
+	return Error{}
 }
 
+// RetryAfterOf is the wait a rate-limited plugin error asked for (0 = none).
+func RetryAfterOf(err error) time.Duration { return asError(err).RetryAfter }
+
 // ClassOf returns the failure class of err, or "" when it is not a plugin error.
-func ClassOf(err error) FailureClass {
-	var pe *Error
-	if errors.As(err, &pe) {
-		return pe.Class
-	}
-	return ""
-}
+func ClassOf(err error) FailureClass { return asError(err).Class }
 
 // ClassifyTransport maps a transport-level error to timeout or unreachable.
 func ClassifyTransport(err error) FailureClass {

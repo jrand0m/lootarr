@@ -157,28 +157,25 @@ func hostHTTP(ctx context.Context, st *callState, req []byte) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	hreq, err := http.NewRequestWithContext(context.WithValue(ctx, guardKey{}, guard), r.Method, u.String(), bytes.NewReader(r.Body))
+	hreq, err := outbound(ctx, r, u, guard)
 	if err != nil {
-		return nil, deny("bad request: %v", err)
+		return nil, err
 	}
-	for k, vs := range r.Headers {
-		for _, v := range vs {
-			hreq.Header.Add(k, v)
-		}
-	}
-	defer func() {
-		if errors.Is(ctx.Err(), context.DeadlineExceeded) { // connecting or reading took the call's time
-			st.mu.Lock()
-			st.cutInHost = true
-			st.mu.Unlock()
-		}
-	}()
+	defer st.markCut(ctx)
 	resp, err := st.pool.b.HTTP.Do(hreq)
 	if err != nil {
 		return nil, transportError{text: st.redact(httpx.ErrorText(err)), err: err}
 	}
 	defer resp.Body.Close()
 	return readResponse(resp, st.pool.m.Limits.MaxMessageBytes)
+}
+
+// markCut records that the call's time ran out while a request was in
+// flight (connecting or reading).
+func (st *callState) markCut(ctx context.Context) {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		st.cutInHost.Store(true)
+	}
 }
 
 // transportError is a failed request described without its URL (which may
@@ -190,6 +187,20 @@ type transportError struct {
 
 func (e transportError) Error() string { return e.text }
 func (e transportError) Unwrap() error { return e.err }
+
+// outbound is the checked request with its headers and the dial guard.
+func outbound(ctx context.Context, r abi.HTTPRequest, u *url.URL, guard dialGuard) (*http.Request, error) {
+	hreq, err := http.NewRequestWithContext(context.WithValue(ctx, guardKey{}, guard), r.Method, u.String(), bytes.NewReader(r.Body))
+	if err != nil {
+		return nil, deny("bad request: %v", err)
+	}
+	for k, vs := range r.Headers {
+		for _, v := range vs {
+			hreq.Header.Add(k, v)
+		}
+	}
+	return hreq, nil
+}
 
 var methods = map[string]bool{"GET": true, "HEAD": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "OPTIONS": true}
 

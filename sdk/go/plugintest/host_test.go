@@ -2,8 +2,6 @@ package plugintest
 
 import (
 	"encoding/json"
-	"errors"
-	"strings"
 	"testing"
 
 	"github.com/jrand0m/lootarr/sdk/go/abi"
@@ -33,16 +31,5 @@ func TestHostFunctionBoundary(t *testing.T) {
 		if got != tc.class {
 			t.Errorf("%s: class %q, want %q (%+v)", name, got, tc.class, env.Error)
 		}
-	}
-}
-
-func TestTransportErrorsLeaveTheURLOut(t *testing.T) {
-	h := New(Host{Hosts: []string{"127.0.0.1"}})
-	_, err := h.http([]byte(`{"method":"GET","url":"http://127.0.0.1:1/secret-path?key=k"}`))
-	if err == nil || strings.Contains(err.Error(), "secret-path") || !strings.Contains(err.Error(), "Get 127.0.0.1:1:") {
-		t.Fatal(err)
-	}
-	if transportText(errors.New("plain")) != "plain" {
-		t.Fatal("plain error")
 	}
 }

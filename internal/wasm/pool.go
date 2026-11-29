@@ -140,7 +140,7 @@ func (p *Pool) run(ctx context.Context, op string, body []byte, budget time.Dura
 	out, err := g.invoke(withState(cctx, st), op, body, p.m.Limits.MaxMessageBytes)
 	if err != nil {
 		_ = g.mod.Close(context.WithoutCancel(ctx))
-		if st.waitedOutside() && errors.Is(cctx.Err(), context.DeadlineExceeded) {
+		if st.cutInHost.Load() && errors.Is(cctx.Err(), context.DeadlineExceeded) {
 			// The time ran out while the host was waiting for the network on
 			// the module's behalf: a slow network, not a faulty module.
 			p.b.Log.Debug("plugin module call ran out of time waiting for the network", "op", op, "budget", budget)

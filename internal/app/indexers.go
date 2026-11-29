@@ -38,7 +38,6 @@ func (a *App) applyInstances(cfg *config.Config) {
 		cfg = a.IndexerAdmin.Merged(cfg)
 	}
 	a.Instances.Apply(cfg)
-	a.syncChat()
 	limiter, ok := a.d.HTTP.(rateShaper)
 	if !ok {
 		return

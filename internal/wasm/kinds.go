@@ -131,6 +131,13 @@ func (h *Handle) Close() error {
 	return nil
 }
 
+// callFor runs op on h and decodes its result as T.
+func callFor[T any](ctx context.Context, h *Handle, op string, req any) (T, error) {
+	var out T
+	err := h.Call(ctx, op, req, &out)
+	return out, err
+}
+
 // Test runs the module's self-test.
 func (h *Handle) Test(ctx context.Context) error { return h.Call(ctx, abi.OpTest, struct{}{}, nil) }
 

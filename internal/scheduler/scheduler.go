@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/wake"
 )
 
 // Func is the work of one run. It must be idempotent: running it twice, or
@@ -56,7 +57,7 @@ type Scheduler struct {
 	mu      sync.Mutex
 	jobs    map[string]*entry
 	heavy   chan struct{}
-	wake    chan struct{}
+	wake    wake.Signal
 	runs    sync.WaitGroup
 	cancel  context.CancelFunc
 	ctx     context.Context
@@ -84,7 +85,7 @@ func New(o Options) *Scheduler {
 	if o.MaxBackoff <= 0 {
 		o.MaxBackoff = 6 * time.Hour
 	}
-	return &Scheduler{o: o, jobs: map[string]*entry{}, heavy: make(chan struct{}, o.HeavyCap), wake: make(chan struct{}, 1)}
+	return &Scheduler{o: o, jobs: map[string]*entry{}, heavy: make(chan struct{}, o.HeavyCap), wake: wake.New()}
 }
 
 // NextDelay is the pure backoff rule: the interval after success, else
@@ -118,7 +119,7 @@ func (s *Scheduler) Register(ctx context.Context, j Job) error {
 		return fmt.Errorf("job %s registered twice", j.Name)
 	}
 	s.jobs[j.Name] = e
-	s.poke()
+	s.wake.Poke()
 	return nil
 }
 
@@ -154,13 +155,6 @@ func restore(e *entry, p domain.JobState, now time.Time) {
 
 func interrupted(p domain.JobState) bool {
 	return p.LastStart != nil && (p.LastFinish == nil || p.LastFinish.Before(*p.LastStart))
-}
-
-func (s *Scheduler) poke() {
-	select {
-	case s.wake <- struct{}{}:
-	default:
-	}
 }
 
 // Start runs the loop until Stop.
@@ -260,7 +254,7 @@ func (s *Scheduler) finish(e *entry, now time.Time, err error) {
 		s.o.OnError(e.job.Name, err)
 	}
 	s.publish(snap, true)
-	s.poke()
+	s.wake.Poke()
 }
 
 // wall strips the monotonic reading for persistence and display.
@@ -313,7 +307,7 @@ func (s *Scheduler) update(name string, f func(*entry)) error {
 	snap := e.state
 	s.mu.Unlock()
 	s.publish(snap, true)
-	s.poke()
+	s.wake.Poke()
 	return nil
 }
 

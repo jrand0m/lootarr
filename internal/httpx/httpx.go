@@ -23,6 +23,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/wake"
 )
 
 // Reporter receives per-integration results (health.Registry implements it).
@@ -81,7 +82,7 @@ func New(o Options) *Client {
 			IdleConnTimeout: 90 * time.Second, TLSHandshakeTimeout: 10 * time.Second, ForceAttemptHTTP2: true}
 	}
 	if o.Sleep == nil {
-		o.Sleep = sleepCtx
+		o.Sleep = wake.Sleep
 	}
 	if o.Now == nil {
 		o.Now = time.Now
@@ -102,17 +103,6 @@ func pick[T comparable](v, def T) T {
 
 func withDefaults(l, def Limits) Limits {
 	return Limits{Timeout: pick(l.Timeout, def.Timeout), Rate: pick(l.Rate, def.Rate), Burst: pick(l.Burst, def.Burst)}
-}
-
-func sleepCtx(ctx context.Context, d time.Duration) error {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-t.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
 }
 
 // SetLimits overrides one host's limits (e.g. an indexer's documented rate).

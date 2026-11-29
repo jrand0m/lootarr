@@ -24,9 +24,7 @@ func (c *Chatbot) Test(ctx context.Context) error { return c.h.Test(ctx) }
 
 // Setup implements plugin.Chatbot.
 func (c *Chatbot) Setup(ctx context.Context) (abi.ChatSetup, error) {
-	var s abi.ChatSetup
-	err := c.h.Call(ctx, abi.OpChatSetup, struct{}{}, &s)
-	return s, err
+	return callFor[abi.ChatSetup](ctx, c.h, abi.OpChatSetup, struct{}{})
 }
 
 // Poll implements plugin.Chatbot: the call may run for the wait it asks for
@@ -40,8 +38,7 @@ func (c *Chatbot) Poll(ctx context.Context, req abi.ChatPollRequest) ([]abi.Chat
 
 // Send implements plugin.Chatbot.
 func (c *Chatbot) Send(ctx context.Context, req abi.ChatSendRequest) (int64, error) {
-	var r abi.ChatSendResponse
-	err := c.h.Call(ctx, abi.OpChatSend, req, &r)
+	r, err := callFor[abi.ChatSendResponse](ctx, c.h, abi.OpChatSend, req)
 	return r.MessageID, err
 }
 

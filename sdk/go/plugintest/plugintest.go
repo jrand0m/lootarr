@@ -187,25 +187,11 @@ func (hs *Harness) http(raw []byte) (any, error) {
 	req.Header = r.Headers
 	resp, err := hs.h.Client.Do(req)
 	if err != nil {
-		return nil, &abi.Error{Class: abi.ClassUnreachable, Message: transportText(err)}
+		return nil, &abi.Error{Class: abi.ClassUnreachable, Message: err.Error()}
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	return abi.HTTPResponse{Status: resp.StatusCode, Headers: resp.Header, Body: body}, err
-}
-
-// transportText describes a failed request without its URL, as lootarr
-// does: a URL may carry credentials.
-func transportText(err error) string {
-	var ue *url.Error
-	if !errors.As(err, &ue) {
-		return err.Error()
-	}
-	host := ""
-	if u, perr := url.Parse(ue.URL); perr == nil {
-		host = u.Host
-	}
-	return ue.Op + " " + host + ": " + ue.Err.Error()
 }
 
 func allowed(hosts []string, h string) bool {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/url"
 	"strconv"
@@ -32,25 +33,40 @@ func (bot) Setup() (abi.ChatSetup, error) {
 	if err != nil {
 		return abi.ChatSetup{}, err
 	}
-	s := abi.ChatSetup{PollSeconds: 25, MaxText: maxText, CommandsPerMinute: 20}
-	if n, ok := values[keyPollSeconds].(float64); ok && n > 0 {
-		s.PollSeconds = int(n)
+	return abi.ChatSetup{PollSeconds: positive(values[keyPollSeconds], 25), MaxText: maxText,
+		CommandsPerMinute: positive(values[keyCommandsPerMinute], 20), AllowedUsers: userIDs(values[keyAllowedUsers]),
+		Notify: notifyGroups(values)}, nil
+}
+
+// positive reads a whole-number setting, def when it is unset or not positive.
+func positive(v any, def int) int {
+	if n, ok := v.(float64); ok && n > 0 {
+		return int(n)
 	}
-	if n, ok := values[keyCommandsPerMinute].(float64); ok && n > 0 {
-		s.CommandsPerMinute = int(n)
+	return def
+}
+
+// userIDs reads the allowed user ids, skipping anything not a positive id.
+func userIDs(v any) []int64 {
+	var out []int64
+	list, _ := v.([]any)
+	for _, x := range list {
+		if n := positive(x, 0); n > 0 {
+			out = append(out, int64(n))
+		}
 	}
+	return out
+}
+
+// notifyGroups are the notification groups switched on, in a fixed order.
+func notifyGroups(values map[string]any) []string {
+	var out []string
 	for _, n := range notifyKeys {
 		if on, _ := values[n.key].(bool); on {
-			s.Notify = append(s.Notify, n.group)
+			out = append(out, n.group)
 		}
 	}
-	list, _ := values[keyAllowedUsers].([]any)
-	for _, v := range list {
-		if n, ok := v.(float64); ok && n > 0 {
-			s.AllowedUsers = append(s.AllowedUsers, int64(n))
-		}
-	}
-	return s, nil
+	return out
 }
 
 func (bot) Test() error {
@@ -60,9 +76,9 @@ func (bot) Test() error {
 	return call("GET", "getMe", nil, nil, &me)
 }
 
-// action answers the settings buttons; pairing is answered by lootarr for a
+// Action answers the settings buttons; pairing is answered by lootarr for a
 // saved instance, so here it only explains that.
-func action(id string, _ map[string]any) (string, string) {
+func (bot) Action(id string, _ map[string]any) (string, string) {
 	if id != "test" {
 		return abi.OutcomeFail, "Save the instance first; pairing works with a running bot."
 	}
@@ -214,38 +230,46 @@ func buttons(rows [][]abi.ChatButton) *keyboard {
 // call runs one Bot API method and decodes its result into out. The token
 // is only ever part of the request URL, never of an error.
 func call(method, name string, query url.Values, body, out any) error {
-	token, err := plugin.Secret(keyToken)
+	req, err := request(method, name, query, body)
 	if err != nil {
 		return err
-	}
-	if token == "" {
-		return plugin.Errorf(abi.ClassConfig, "the bot token is not set")
-	}
-	base := strings.TrimRight(plugin.SettingString(keyAPIURL), "/")
-	if base == "" {
-		base = defaultAPI
-	}
-	req := plugin.Request{Method: method, URL: base + "/bot" + token + "/" + name, Headers: map[string][]string{"Accept": {"application/json"}}}
-	if len(query) > 0 {
-		req.URL += "?" + query.Encode()
-	}
-	if body != nil {
-		req.Body, _ = json.Marshal(body)
-		req.Headers["Content-Type"] = []string{"application/json"}
 	}
 	resp, err := plugin.Do(req)
 	if err != nil {
 		return err
 	}
+	return decodeAnswer(name, resp, out)
+}
+
+// request builds a Bot API request for the instance's token and address.
+func request(method, name string, query url.Values, body any) (plugin.Request, error) {
+	token, err := plugin.Secret(keyToken)
+	if err != nil {
+		return plugin.Request{}, err
+	}
+	if token == "" {
+		return plugin.Request{}, plugin.Errorf(abi.ClassConfig, "the bot token is not set")
+	}
+	base := cmp.Or(strings.TrimRight(plugin.SettingString(keyAPIURL), "/"), defaultAPI)
+	req := plugin.Request{Method: method, URL: base + "/bot" + token + "/" + name, Headers: map[string][]string{"Accept": {"application/json"}}}
+	if q := query.Encode(); q != "" {
+		req.URL += "?" + q
+	}
+	if body != nil {
+		req.Body, _ = json.Marshal(body)
+		req.Headers["Content-Type"] = []string{"application/json"}
+	}
+	return req, nil
+}
+
+// decodeAnswer reads the Bot API's envelope into out or a classified error.
+func decodeAnswer(name string, resp plugin.Response, out any) error {
 	var env apiResponse
-	if jerr := json.Unmarshal(resp.Body, &env); jerr != nil {
-		if resp.Status >= 500 || resp.Status == 429 {
-			return apiError(resp.Status, apiResponse{Description: "HTTP " + strconv.Itoa(resp.Status)})
-		}
-		return plugin.Errorf(abi.ClassParse, "%s: the Bot API answered HTTP %d with no readable body", name, resp.Status)
+	if json.Unmarshal(resp.Body, &env) != nil {
+		return unreadable(name, resp.Status)
 	}
 	if !env.OK {
-		return apiError(cmpStatus(env.ErrorCode, resp.Status), env)
+		return apiError(cmp.Or(env.ErrorCode, resp.Status), env)
 	}
 	if out == nil {
 		return nil
@@ -256,11 +280,13 @@ func call(method, name string, query url.Values, body, out any) error {
 	return nil
 }
 
-func cmpStatus(code, status int) int {
-	if code != 0 {
-		return code
+// unreadable classifies an answer whose body is not the API's envelope (a
+// proxy's error page, say): overload and rate limits stay retryable.
+func unreadable(name string, status int) error {
+	if status >= 500 || status == 429 {
+		return apiError(status, apiResponse{Description: "HTTP " + strconv.Itoa(status)})
 	}
-	return status
+	return plugin.Errorf(abi.ClassParse, "%s: the Bot API answered HTTP %d with no readable body", name, status)
 }
 
 // apiError classifies a Bot API failure.

@@ -10,6 +10,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/tetratelabs/wazero"
@@ -30,7 +31,7 @@ type callState struct {
 	// cutInHost is set when the call's deadline passed during an HTTP
 	// request the host made for the module: the module was waiting for the
 	// network, not misbehaving.
-	cutInHost bool
+	cutInHost atomic.Bool
 	logs      int
 	out       [3]bytes.Buffer // partial stdout/stderr lines
 }
@@ -63,12 +64,6 @@ const (
 	maxLogMessage = 2048
 	maxEventBytes = 16 << 10
 )
-
-func (st *callState) waitedOutside() bool {
-	st.mu.Lock()
-	defer st.mu.Unlock()
-	return st.cutInHost
-}
 
 func (st *callState) redact(s string) string {
 	if st.pool == nil {

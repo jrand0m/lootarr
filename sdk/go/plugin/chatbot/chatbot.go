@@ -25,8 +25,19 @@ type Bot interface {
 	Test() error
 }
 
-// Serve registers b as the module's chat bot.
+// Actioner is implemented by a Bot that answers its settings buttons: id
+// is the action's id, values the form's non-secret values. It returns an
+// outcome (abi.OutcomeOK, Warn or Fail) and a plain-text result.
+type Actioner interface {
+	Action(id string, values map[string]any) (outcome, text string)
+}
+
+// Serve registers b as the module's chat bot (and its settings actions when
+// it is an Actioner).
 func Serve(b Bot) {
+	if a, ok := b.(Actioner); ok {
+		plugin.OnAction(a.Action)
+	}
 	plugin.SetKind(abi.KindChatbot)
 	plugin.OnTest(b.Test)
 	plugin.Op(abi.OpChatSetup, func(plugin.Empty) (abi.ChatSetup, error) { return b.Setup() })
