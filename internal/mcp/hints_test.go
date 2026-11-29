@@ -14,7 +14,7 @@ var wantHints = map[string]string{
 	"search_library": "----", "get_item": "----", "list_wanted": "----", "get_calendar": "----",
 	"get_history": "----", "get_health": "----", "search_releases": "---O", "list_profiles": "----",
 	"list_root_folders": "----", "set_monitored": "W-I-", "start_search": "W---", "rescan_item": "W-IO",
-	"list_downloaders": "----", "get_queue": "----", "get_download": "----",
+	"list_downloaders": "----", "get_queue": "----", "list_client_torrents": "----", "get_download": "----",
 	"set_download_priority": "W-I-", "set_download_category": "W-I-", "remove_download": "WDI-",
 	"set_speed_limits": "W-I-", "toggle_alt_speed": "W---", "test_downloader": "----",
 	"grab_release": "W--O", "add_download_url": "W--O", "pause_download": "W-I-", "resume_download": "W-I-",

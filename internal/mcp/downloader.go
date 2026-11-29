@@ -15,6 +15,7 @@ import (
 // Downloaders is the download-client control surface (queue.Service).
 type Downloaders interface {
 	Clients(ctx context.Context) []queue.ClientView
+	ClientTorrents(ctx context.Context) (queue.TorrentList, error)
 	ListFiltered(ctx context.Context, f queue.Filter, cursor int64, limit int) ([]store.StoredDownload, int64, error)
 	Detail(ctx context.Context, id int64) (queue.Detail, error)
 	Pause(ctx context.Context, id int64) error
@@ -56,6 +57,7 @@ func (s *Service) downloaderTools() []Tool {
 				"kind":   enum("Only this media kind.", "movie", "tv", "music", "book"),
 				"states": array("Only these states, e.g. downloading, stalled, completed, failed.", str("A download state."))})),
 			Run: bind(s.getQueue)},
+		s.clientTorrentsTool(),
 		{Name: "get_download", Title: "Get a download", Description: "One download in detail: files, trackers and its history of state changes.",
 			Input: object(map[string]schema{"id": integer("Download id from get_queue.")}, "id"), Run: bind(s.getDownload)},
 		{Name: "set_download_priority", Title: "Set download priority", Write: true, Idempotent: true,
