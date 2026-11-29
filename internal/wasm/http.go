@@ -166,6 +166,13 @@ func hostHTTP(ctx context.Context, st *callState, req []byte) (any, error) {
 			hreq.Header.Add(k, v)
 		}
 	}
+	defer func() {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) { // connecting or reading took the call's time
+			st.mu.Lock()
+			st.cutInHost = true
+			st.mu.Unlock()
+		}
+	}()
 	resp, err := st.pool.b.HTTP.Do(hreq)
 	if err != nil {
 		return nil, transportError{text: st.redact(httpx.ErrorText(err)), err: err}

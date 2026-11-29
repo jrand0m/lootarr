@@ -27,8 +27,12 @@ type callState struct {
 
 	mu      sync.Mutex
 	pending []byte
-	logs    int
-	out     [3]bytes.Buffer // partial stdout/stderr lines
+	// cutInHost is set when the call's deadline passed during an HTTP
+	// request the host made for the module: the module was waiting for the
+	// network, not misbehaving.
+	cutInHost bool
+	logs      int
+	out       [3]bytes.Buffer // partial stdout/stderr lines
 }
 
 type stateKey struct{}
@@ -59,6 +63,12 @@ const (
 	maxLogMessage = 2048
 	maxEventBytes = 16 << 10
 )
+
+func (st *callState) waitedOutside() bool {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	return st.cutInHost
+}
 
 func (st *callState) redact(s string) string {
 	if st.pool == nil {

@@ -135,12 +135,18 @@ func (p *Pool) run(ctx context.Context, op string, body []byte, budget time.Dura
 	st := &callState{pool: p}
 	g, err := p.borrow(cctx, st)
 	if err != nil {
-		return nil, p.fail(cctx, "start", err)
+		return nil, p.fail(cctx, "start", err, budget)
 	}
 	out, err := g.invoke(withState(cctx, st), op, body, p.m.Limits.MaxMessageBytes)
 	if err != nil {
 		_ = g.mod.Close(context.WithoutCancel(ctx))
-		return nil, p.fail(cctx, op, err)
+		if st.waitedOutside() && errors.Is(cctx.Err(), context.DeadlineExceeded) {
+			// The time ran out while the host was waiting for the network on
+			// the module's behalf: a slow network, not a faulty module.
+			p.b.Log.Debug("plugin module call ran out of time waiting for the network", "op", op, "budget", budget)
+			return nil, plugin.Wrap(plugin.ClassTimeout, fmt.Sprintf("%s waited %s for the network without an answer", op, budget), err)
+		}
+		return nil, p.fail(cctx, op, err, budget)
 	}
 	p.giveBack(ctx, g)
 	return out, nil
@@ -172,8 +178,8 @@ func (p *Pool) giveBack(ctx context.Context, g *guest) {
 }
 
 // fail classifies a trap or limit and counts it toward degradation.
-func (p *Pool) fail(ctx context.Context, op string, err error) error {
-	out := classifyRun(ctx, op, err, p.m.Limits)
+func (p *Pool) fail(ctx context.Context, op string, err error, budget time.Duration) error {
+	out := classifyRun(ctx, op, err, p.m.Limits, budget)
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return out // the caller gave up; not the module's fault
 	}
@@ -188,12 +194,12 @@ func (p *Pool) fail(ctx context.Context, op string, err error) error {
 	return out
 }
 
-func classifyRun(ctx context.Context, op string, err error, l Limits) error {
+func classifyRun(ctx context.Context, op string, err error, l Limits, budget time.Duration) error {
 	var exit *sys.ExitError
 	switch {
 	case errors.As(err, &exit) && exit.ExitCode() == sys.ExitCodeDeadlineExceeded,
 		errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return plugin.Wrap(plugin.ClassTimeout, fmt.Sprintf("%s exceeded the %s call limit", op, l.CallTimeout), err)
+		return plugin.Wrap(plugin.ClassTimeout, fmt.Sprintf("%s exceeded its %s time budget", op, budget), err)
 	case errors.As(err, &exit) && exit.ExitCode() == sys.ExitCodeContextCanceled:
 		return plugin.Wrap(plugin.ClassTimeout, op+" was cancelled", err)
 	case errors.Is(err, errTooLarge):
