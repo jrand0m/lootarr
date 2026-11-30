@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -48,5 +49,37 @@ func TestResetAdminPasswordRefusals(t *testing.T) {
 	open(t, dir)
 	if err := ResetAdminPassword(ctx, dir, "", "h"); !errors.Is(err, ErrNoAdmin) {
 		t.Fatalf("reset before first run: %v", err)
+	}
+}
+
+func TestResetRateLimitsBesideALiveStore(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	st, err := Open(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	for _, k := range []string{"b", "a", "c"} {
+		if err := st.RateLimits().SaveRateLimit(ctx, k, []byte(`{}`)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	removed, unknown, err := ResetRateLimits(ctx, dir, []string{"c", "zz"})
+	if err != nil || len(removed) != 1 || removed[0] != "c" || len(unknown) != 1 || unknown[0] != "zz" {
+		t.Fatalf("named: %v %v %v", removed, unknown, err)
+	}
+	removed, unknown, err = ResetRateLimits(ctx, dir, nil)
+	if err != nil || len(unknown) != 0 || strings.Join(removed, ",") != "a,b" {
+		t.Fatalf("all, sorted: %v %v %v", removed, unknown, err)
+	}
+	if left, _ := st.RateLimits().LoadRateLimits(ctx); len(left) != 0 {
+		t.Fatalf("left %v", left)
+	}
+	if removed, _, err := ResetRateLimits(ctx, dir, nil); err != nil || len(removed) != 0 {
+		t.Fatalf("nothing left: %v %v", removed, err)
+	}
+	if _, _, err := ResetRateLimits(ctx, t.TempDir(), nil); err == nil || !strings.Contains(err.Error(), "no lootarr database") {
+		t.Fatalf("missing database: %v", err)
 	}
 }

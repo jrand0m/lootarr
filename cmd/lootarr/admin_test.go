@@ -110,3 +110,11 @@ func TestAdminResetLimits(t *testing.T) {
 		t.Fatalf("missing database: %d %q", code, errs)
 	}
 }
+
+func TestAdminWithoutASubcommandIsUnknown(t *testing.T) {
+	for _, args := range [][]string{{"admin"}, {"admin", "nope"}} {
+		if code, _, errs := cliRun(t, nil, args...); code != 2 || !strings.Contains(errs, "unknown command") {
+			t.Fatalf("%v: %d %q", args, code, errs)
+		}
+	}
+}
