@@ -2,6 +2,10 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.8.2 — 2026-11-30
+
+- `lootarr admin reset-limits [key…]` forgets learned rate limits (all, or the named services); restart lootarr afterwards. Use it after v0.8.1 to clear paces that v0.8.0 slowed down by mistake.
+
 ## v0.8.1 — 2026-11-30
 
 - Searches always finish: indexers are searched in parallel (20 s each, 45 s in all), a rate-limit wait that would outlast the search shows as "Queued until HH:MM" instead of hanging, and lootarr's own pacing is no longer mistaken for the indexer throttling it.
