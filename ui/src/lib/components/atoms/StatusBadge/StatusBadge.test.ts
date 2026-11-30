@@ -17,6 +17,14 @@ describe('StatusBadge', () => {
     expect(container.textContent).toContain('Failing · timeout');
   });
 
+  it('shows a rate limit as a wait, explained in its tooltip', () => {
+    const { container } = render(StatusBadge, { family: 'health', value: 'backed_off' });
+    const badge = container.querySelector('.badge')!;
+    expect(badge.textContent).toContain('Waiting');
+    expect(badge.classList.contains('info')).toBe(true);
+    expect(badge.getAttribute('title')).toMatch(/rate limit/);
+  });
+
   it('lets explicit props override the vocabulary', () => {
     const { container } = render(StatusBadge, { label: 'Custom', tone: 'managed', icon: 'lock' });
     expect(container.textContent).toContain('Custom');

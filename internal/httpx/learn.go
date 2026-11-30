@@ -40,6 +40,9 @@ func (e ErrHeld) Error() string {
 	return fmt.Sprintf("rate limited: the service asked to wait until %s", e.Until.UTC().Format(time.RFC3339))
 }
 
+// HeldUntil is when the service may be asked again.
+func (e ErrHeld) HeldUntil() time.Time { return e.Until }
+
 // learning is the client's set of learners.
 type learning struct {
 	cfg   learnCfg

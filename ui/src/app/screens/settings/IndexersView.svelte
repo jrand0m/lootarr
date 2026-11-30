@@ -27,6 +27,7 @@
     addSchema, editView, pluginChoices, problemLines, rowStatus, suggestKey, testChecks, toEdit, toInput, torznabURL,
   } from './indexers';
   import { settingsSections } from './sections';
+  import { isWaiting, waitingText } from '../../model';
 
   /** A refused save: field messages, or the failed connection test. */
   export interface Refusal { fields?: Record<string, string>; test?: IndexerTest; message?: string }
@@ -264,7 +265,9 @@
         <SchemaForm schema={editForm.schema} values={editForm.values} meta={editForm.meta} label="{editRow.name} settings"
           readonly={editRow.source === 'config'} managedBanner={false} onsave={saveEdit} />
       {/key}
-      {#if editRow.health?.lastErrorMessage}
+      {#if editRow.health && isWaiting(editRow.health)}
+        <Banner tone="info" icon="timer" title={waitingText(editRow.health)}>The indexer asked lootarr to slow down; lootarr asks again after that time.</Banner>
+      {:else if editRow.health?.lastErrorMessage}
         <Banner tone="error" title="Last error">{editRow.health.lastErrorMessage}{#if editRow.health.fixHint} {editRow.health.fixHint}{/if}</Banner>
       {/if}
     {:else if editRow}

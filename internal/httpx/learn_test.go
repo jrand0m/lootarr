@@ -14,6 +14,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // fakeClock only moves when someone sleeps on it.
@@ -319,6 +320,12 @@ func TestLongRetryAfterFailsFastAsRateLimited(t *testing.T) {
 	}
 	if s := status(t, c, RefKey(ref)); s.HeldUntil == nil || !strings.Contains(err.Error(), "wait until") {
 		t.Fatalf("status %+v", s)
+	}
+	if plugin.ClassifyTransport(err) != plugin.ClassRateLimited {
+		t.Fatalf("a plugin sees a wait, not an unreachable service: %q", plugin.ClassifyTransport(err))
+	}
+	if at := plugin.RetryAt(err, clk.now()); at == nil || !at.Equal(held.Until) {
+		t.Fatalf("retry at %v", at)
 	}
 }
 

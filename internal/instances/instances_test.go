@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -178,5 +179,24 @@ func TestApplyRebuildsOnlyChangedInstances(t *testing.T) {
 	}
 	if !Same(Running{PluginID: "x", Settings: plugin.Settings{}}, config.Instance{Type: "x", Settings: plugin.Settings{}}) {
 		t.Fatal("same config")
+	}
+}
+
+// held is the shared client's "the service asked to wait" error.
+type held struct{ until time.Time }
+
+func (h held) Error() string        { return "rate limited" }
+func (h held) HeldUntil() time.Time { return h.until }
+
+func TestARateLimitedTestIsAWaitWithItsTime(t *testing.T) {
+	until := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
+	slow := &fakeIdx{err: held{until}}
+	rep := health.New(nil, nil, nil)
+	m := New(registry(map[string]any{"s": slow}), &httpFor{}, rep, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	m.Apply(cfg(config.Instance{Section: "indexers", Key: "s", Type: "idx", Enabled: true, Settings: plugin.Settings{}}))
+	_ = m.TestAll(context.Background())
+	h, _ := rep.Get(RefOf(plugin.KindIndexer, "s"))
+	if h.Status != domain.HealthBackedOff || h.LastErrorClass != health.ClassRateLimited || h.NextRetryAt == nil || !h.NextRetryAt.Equal(until) {
+		t.Fatalf("%+v", h)
 	}
 }

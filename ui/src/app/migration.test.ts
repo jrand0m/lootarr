@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { planAsJSON, planAsText,
   addressReady, applyCount, configNotice, countTiles, defaultForm, fromPrefixView, hasConfigNotice, InstantCheck, keyReady, pathCheckBody, pathCheckReady,
   pathCheckSig, sampleView, sourceCheckBody, sourceCheckReady, sourceCheckSig, sourceCheckView, toPrefixView, type CheckView, type KindState, type PathCheck,
-  type SourceCheck, filterEntries, outcomeView, planFacets, progressOf, requestBody, scopeProblems, sourceProblems, toggleExclude,
+  type SourceCheck, filterEntries, outcomeView, ownCount, planFacets, progressOf, requestBody, scopeProblems, sourceProblems, toggleExclude,
   writes, type PlanEntry, type SourceApp, type StreamLine,
   chosenApps, configuredCheckBody, configuredProps, withConfigured, type ConfiguredSource,
 } from './migration';
@@ -84,6 +84,14 @@ describe('migration report', () => {
     const p = progressOf(['sonarr', 'radarr'], done);
     expect(p[0]).toMatchObject({ state: 'ok', count: 2 });
     expect(p[1]).toMatchObject({ state: 'failed', reason: 'unauthorised' });
+  });
+
+  it('counts lootarr\'s own entries, which no source gave, apart from the sources', () => {
+    const done: StreamLine[] = [{ summary: { done: true, report: { mode: 'plan', planHash: 'h', counts: {}, entries, sources: [{ app: 'sonarr', url: 'u', supported: '3.x' }] } } }];
+    expect(progressOf(['sonarr'], done)[0].count).toBe(2);
+    expect(ownCount(done)).toBe(1);
+    expect(ownCount([])).toBe(0);
+    expect(ownCount([{ summary: { done: true, report: { mode: 'plan', planHash: 'h', counts: {}, entries: undefined as unknown as PlanEntry[], sources: [] } } }])).toBe(0);
   });
 
   it('counts no entries for a report without them and names an unknown source by its id', () => {

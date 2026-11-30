@@ -23,6 +23,8 @@ type TestResult struct {
 	Message string       `json:"message"`
 	Caps    *plugin.Caps `json:"caps,omitempty"`
 	Elapsed int64        `json:"elapsedMs"`
+	// retry is when a rate-limited indexer may be asked again.
+	retry *time.Time
 }
 
 // Test checks an existing indexer and records the result in its health.
@@ -65,7 +67,7 @@ func (s *Service) test(ctx context.Context, inst config.Instance, record bool) T
 	if record {
 		o := health.Observation{OK: res.OK}
 		if !res.OK {
-			o = health.Observation{Class: res.Class, Message: res.Message}
+			o = health.Observation{Class: res.Class, Message: res.Message, NextRetry: res.retry}
 		}
 		s.d.Health.Report(ref(inst.Key), o)
 	}
@@ -83,13 +85,20 @@ func (s *Service) run(ctx context.Context, inst config.Instance, record bool) (r
 		err = ix.Test(ctx)
 	}
 	if err != nil {
-		return failed(err)
+		return s.failed(err)
 	}
 	caps, err := ix.Caps(ctx)
 	if err != nil {
-		return failed(err)
+		return s.failed(err)
 	}
 	return TestResult{OK: true, Message: "connected", Caps: &caps}
+}
+
+// failed is a failed test, with when to ask again for a rate-limited indexer.
+func (s *Service) failed(err error) TestResult {
+	res := failed(err)
+	res.retry = plugin.RetryAt(err, s.d.Now())
+	return res
 }
 
 func failed(err error) TestResult {

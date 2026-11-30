@@ -33,12 +33,13 @@
   import { refetchOn } from '../../live.svelte';
   import { toApiError } from '../../api/client';
   import {
-    applyCount, categories, chosenApps, configuredCheckBody, configuredProps, withConfigured, type ConfiguredSource, planAsJSON, planAsText, categoryLabel, configNotice, countTiles, defaultForm, filterEntries, fromPrefixView, hasConfigNotice, InstantCheck, outcomeView,
+    applyCount, categories, chosenApps, configuredCheckBody, configuredProps, withConfigured, type ConfiguredSource, planAsJSON, planAsText, categoryLabel, configNotice, countTiles, defaultForm, filterEntries, fromPrefixView, hasConfigNotice, InstantCheck, outcomeView, ownCount,
     pathCheckBody, pathCheckReady, pathCheckSig, planFacets, progressOf, requestBody, sampleView, scopeProblems, sourceApps, sourceCheckBody,
     sourceCheckReady, sourceCheckSig, sourceCheckView, sourceProblems, toggleExclude, toPrefixView, writes, type CheckView, type KindState,
     type MigrationReport, type MigrationRun, type PathCheck, type PathCheckInput, type PlanEntry, type SourceApp, type SourceCheck, type SourceCheckInput,
     type SourceForm, type StreamLine,
   } from '../../migration';
+  import { formatCount } from '../../../lib/format/quantity';
 
   const { api, live, toasts, status } = app();
   const steps = [
@@ -153,7 +154,7 @@
   async function copyPlan(text: string, how: string) {
     try {
       await navigator.clipboard.writeText(text);
-      toasts.push({ tone: 'ok', message: `Copied ${shown.length} ${shown.length === 1 ? 'object' : 'objects'} ${how}` });
+      toasts.push({ tone: 'ok', message: `Copied ${formatCount(shown.length)} ${shown.length === 1 ? 'object' : 'objects'} ${how}` });
     } catch {
       toasts.push({ tone: 'warn', message: 'The browser blocked the clipboard; use Download JSON instead.' });
     }
@@ -290,7 +291,7 @@
     </div>
     <FilterBar {facets} bind:value={filter} searchLabel="Filter the plan" placeholder="Filter by name or reason" shortcut={false} />
     <div class="copyrow">
-      <Button variant="secondary" size="sm" icon="copy" disabled={!shown.length} onclick={() => copyPlan(planAsText(shown), 'as text')}>Copy {shown.length} as text</Button>
+      <Button variant="secondary" size="sm" icon="copy" disabled={!shown.length} onclick={() => copyPlan(planAsText(shown), 'as text')}>Copy {formatCount(shown.length)} as text</Button>
       <Button variant="secondary" size="sm" icon="copy" disabled={!shown.length} onclick={() => copyPlan(planAsJSON(shown), 'as JSON')}>Copy as JSON</Button>
       <Button variant="ghost" size="sm" icon="download" disabled={!shown.length} onclick={() => downloadPlan(planAsJSON(shown))}>Download JSON</Button>
     </div>
@@ -401,7 +402,7 @@
         help="Off: they start in shadow mode, so you can compare both side by side before lootarr grabs, imports or deletes anything." />
     {:else if step.id === 'plan'}
       {@render configBanner()}
-      <SourceProgressStrip sources={progressOf(chosen, lines)} label="Sources read" unit="objects" />
+      <SourceProgressStrip sources={progressOf(chosen, lines)} label="Sources read" unit="objects" own={ownCount(lines)} />
       {#if running}<p class="note">Reading the sources…</p>{:else}
         <div class="row"><Button variant="secondary" icon="refresh" onclick={() => stream('plan')}>Build the plan again</Button></div>
       {/if}
@@ -415,9 +416,9 @@
         {#if result.runId}<div class="row"><Button variant="secondary" icon="download" href="api/v1/migration/runs/{result.runId}/report">Download the report</Button></div>{/if}
         {@render table()}
       {:else}
-        <p>Applying writes {applyCount(plan?.entries, form.exclude)} objects to the library, queue and history.
+        <p>Applying writes {formatCount(applyCount(plan?.entries, form.exclude))} objects to the library, queue and history.
           Sources are only read again to check nothing moved since your review; downloads stay untouched in the client.</p>
-        {#if running === 'apply'}<SourceProgressStrip sources={progressOf(chosen, lines)} label="Sources read" unit="objects" />{/if}
+        {#if running === 'apply'}<SourceProgressStrip sources={progressOf(chosen, lines)} label="Sources read" unit="objects" own={ownCount(lines)} />{/if}
       {/if}
     {/if}
   {/snippet}

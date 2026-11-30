@@ -9,7 +9,7 @@
   import { refetchOn } from '../../live.svelte';
   import { toApiError } from '../../api/client';
   import type { Download, HistoryEntry, IntegrationHealth, WantedEntry } from '../../api/types';
-  import { actorLabel, eventDetail, eventSubject, eventView, healthRank, integrationName, integrationType, isActiveDownload, settingsFor, toQueueCard } from '../../model';
+  import { actorLabel, eventDetail, eventSubject, eventView, healthRank, integrationName, integrationType, isActiveDownload, needsAttention, settingsFor, toQueueCard } from '../../model';
   import { actionDone, pausedIds, queueAction } from '../../queue.svelte';
 
   const { api, live, movies, toasts, navigate } = app();
@@ -36,7 +36,7 @@
 
   const active = $derived((queue.data ?? []).filter(isActiveDownload));
   const cards = $derived(active.slice(0, 4).map((d) => ({ ...toQueueCard(d, movies.title), paused: pausedIds.has(String(d.id)) })));
-  const problems = $derived((health.data ?? []).filter((h) => healthRank[h.status] < 4).sort((a, b) => healthRank[a.status] - healthRank[b.status]));
+  const problems = $derived((health.data ?? []).filter((h) => needsAttention(h)).sort((a, b) => healthRank[a.status] - healthRank[b.status]));
 
   const attention = $derived<AttentionItem[]>([
     ...active.filter((d) => d.state === 'import-blocked' || d.state === 'failed' || d.state === 'stalled').map((d) => {

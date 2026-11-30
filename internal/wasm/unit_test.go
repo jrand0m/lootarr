@@ -203,6 +203,21 @@ func TestErrorsAndText(t *testing.T) {
 	if env.Error.Class != abi.ClassTimeout {
 		t.Errorf("timeout: %+v", env.Error)
 	}
+	env = abi.Envelope{}
+	_ = json.Unmarshal(envelope(nil, httpx.ErrHeld{Until: time.Now().Add(time.Hour)}), &env)
+	if env.Error.Class != abi.ClassRateLimited || env.Error.RetryAfterMs < int64(59*time.Minute/time.Millisecond) {
+		t.Errorf("a service lootarr is waiting out: %+v", env.Error)
+	}
+	env = abi.Envelope{}
+	_ = json.Unmarshal(envelope(nil, httpx.ErrHeld{Until: time.Now().Add(-time.Minute)}), &env)
+	if env.Error.Class != abi.ClassRateLimited || env.Error.RetryAfterMs != 1 {
+		t.Errorf("a wait just past still says to wait: %+v", env.Error)
+	}
+	env = abi.Envelope{}
+	_ = json.Unmarshal(envelope(nil, &net.DNSError{Err: "no such host", Name: "x.test"}), &env)
+	if env.Error.Class != abi.ClassUnreachable {
+		t.Errorf("a transport error that is not a timeout: %+v", env.Error)
+	}
 }
 
 func TestLimits(t *testing.T) {

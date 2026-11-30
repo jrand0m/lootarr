@@ -236,6 +236,11 @@ export function progressOf(apps: SourceApp[], lines: StreamLine[]): SourceProgre
   return apps.map((app) => sourceProgress(app, seen, report));
 }
 
+/** Entries lootarr adds itself, from no source (the automation rules' mode): counted in the plan, not under any source. */
+export function ownCount(lines: StreamLine[]): number {
+  return (streamState(lines).report?.entries ?? []).filter((e) => !e.source).length;
+}
+
 /** The sources a progress line was seen for, and the report once the summary arrived. */
 function streamState(lines: StreamLine[]): { seen: Set<string>; report?: MigrationReport } {
   const seen = new Set<string>();

@@ -46,7 +46,7 @@ export const vocabulary = {
   health: {
     ok: e('OK', 'check-circle', 'ok'),
     degraded: e('Degraded', 'alert-triangle', 'warn'),
-    backed_off: e('Backed off', 'timer', 'warn'),
+    backed_off: { ...e('Waiting', 'timer', 'info'), hint: 'The service asked lootarr to slow down (rate limit). lootarr waits until the time it named, then asks again; nothing to fix.' },
     failing: e('Failing', 'x-circle', 'error'),
     action_needed: e('Action needed', 'alert-octagon', 'error'),
     disabled: e('Disabled', 'minus-circle', 'neutral'),

@@ -214,12 +214,7 @@ func (s *Service) refreshFailed(ctx context.Context, ms MediaServer, paths []str
 }
 
 // failureClass is the error's failure class, unreachable when it has none.
-func failureClass(err error) string {
-	if c := plugin.ClassOf(err); c != "" {
-		return string(c)
-	}
-	return health.ClassUnreachable
-}
+func failureClass(err error) string { return string(plugin.ClassOr(err, health.ClassUnreachable)) }
 
 // RefreshFolders are the library folders an event changed.
 func RefreshFolders(ev domain.Event) []string {

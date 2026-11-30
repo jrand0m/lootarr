@@ -349,4 +349,13 @@ func TestRefreshRetriesStopAfterTheCap(t *testing.T) {
 	if failureClass(errors.New("plain")) != health.ClassUnreachable {
 		t.Fatal("default class")
 	}
+	if failureClass(heldErr{}) != health.ClassRateLimited {
+		t.Fatal("a service lootarr is waiting out is rate limited")
+	}
 }
+
+// heldErr is the shared client's "the service asked to wait" error.
+type heldErr struct{}
+
+func (heldErr) Error() string        { return "rate limited" }
+func (heldErr) HeldUntil() time.Time { return time.Time{} }

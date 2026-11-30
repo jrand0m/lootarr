@@ -39,6 +39,30 @@ func TestHealthListsWhatNeedsALook(t *testing.T) {
 	}
 }
 
+func TestHealthListsRateLimitsAsWaitsApart(t *testing.T) {
+	until := t0.Add(25 * time.Minute)
+	wait := map[string]any{"ref": map[string]string{"type": "indexer", "key": "slow"}, "status": "backed_off",
+		"lastErrorMessage": "rate limited", "nextRetryAt": until.Format(time.RFC3339)}
+	tools := &fakeTools{results: map[string]any{"get_health": map[string]any{"integrations": []map[string]any{wait}}}}
+	c, _, now := newConv(t, tools, 1)
+	hhmm := until.Local().Format("15:04")
+	got := one(c.handle(context.Background(), msgFrom(1, "/health")))
+	if want := "✅ Nothing needs a look\n⏳ indexer slow: waiting until " + hhmm + " (rate limit)"; got != want {
+		t.Fatalf("got\n%s", got)
+	}
+	tools.results["get_health"] = map[string]any{"integrations": []map[string]any{wait,
+		{"ref": map[string]string{"type": "indexer", "key": "x"}, "status": "failing", "lastErrorMessage": "timeout"}}}
+	got = one(c.handle(context.Background(), msgFrom(1, "/health")))
+	if want := "1 thing needs a look\n🔴 indexer x: failing · timeout\n⏳ indexer slow: waiting until " + hhmm + " (rate limit)"; got != want {
+		t.Fatalf("got\n%s", got)
+	}
+	*now = until.Add(time.Minute)
+	got = one(c.handle(context.Background(), msgFrom(1, "/health")))
+	if !strings.HasPrefix(got, "2 things need a look\n") || !strings.Contains(got, "🔴 indexer slow: backed_off · rate limited") {
+		t.Fatalf("a wait that passed needs a look:\n%s", got)
+	}
+}
+
 func TestLimiterAllowsABurstWarnsOnceAndRefills(t *testing.T) {
 	l, now := newLimiter(6), t0 // one a 10 s, a burst of 6
 	for i := 0; i < 6; i++ {
@@ -116,10 +140,16 @@ func TestNotificationsFollowTheToggles(t *testing.T) {
 		"the bot itself":  {Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "chatbot"}, "from": "ok", "to": "failing"}},
 		"unreadable data": {Type: domain.EvHealthChanged, Data: make(chan int)},
 		"not a group":     {Type: domain.EvFileRenamed},
+		"a rate limit":    {Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "indexer"}, "from": "ok", "to": "backed_off"}},
 	} {
 		if _, _, ok := notification(ev, []string{abi.NotifyHealth, abi.NotifyGrab, abi.NotifyImport}); ok {
 			t.Errorf("%s notified", name)
 		}
+	}
+	waited := domain.Event{Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "indexer", Key: "x"},
+		"from": domain.HealthBackedOff, "to": domain.HealthFailing, "message": "timeout"}}
+	if _, _, ok := notification(waited, []string{abi.NotifyHealth}); !ok {
+		t.Fatal("failing after a rate limit is news")
 	}
 	if _, _, ok := notification(bad, []string{abi.NotifyGrab}); ok {
 		t.Fatal("health sent while off")

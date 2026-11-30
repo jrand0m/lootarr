@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
@@ -272,8 +273,9 @@ type integration struct {
 		Type string `json:"type"`
 		Key  string `json:"key"`
 	} `json:"ref"`
-	Status  string `json:"status"`
-	Message string `json:"lastErrorMessage"`
+	Status      string     `json:"status"`
+	Message     string     `json:"lastErrorMessage"`
+	NextRetryAt *time.Time `json:"nextRetryAt"`
 }
 
 // indexersDown reports that indexers exist and none of them works.

@@ -3,6 +3,8 @@
   A segmented strip shows each source's state at a glance (pattern + tone, never colour
   alone); the list below names each one with its result count, time, skip reason or error.
   Progress counts answered sources; the summary is announced once, when all have answered.
+  `own` counts results added by the caller itself, from no source (a migration's lootarr
+  settings): they join the total, named by `ownLabel`, so it matches the list it summarises.
 -->
 <script lang="ts" module>
   export interface SourceProgress {
@@ -30,12 +32,17 @@
     unitOne?: string;
     /** Show only the strip and summary (collapsed list). */
     compact?: boolean;
+    /** Results from no source, added to the total. */
+    own?: number;
+    /** Who added the `own` results: "lootarr". */
+    ownLabel?: string;
   }
-  let { sources, label = 'Sources', unit = 'results', unitOne, compact = false }: Props = $props();
+  let { sources, label = 'Sources', unit = 'results', unitOne, compact = false, own = 0, ownLabel = 'lootarr' }: Props = $props();
   const noun = (n: number) => (n === 1 ? (unitOne ?? unit.replace(/s$/, '')) : unit);
 
   const finished = $derived(sources.filter((s) => s.state !== 'pending' && s.state !== 'running').length);
-  const total = $derived(sources.reduce((a, s) => a + (s.count ?? 0), 0));
+  const total = $derived(sources.reduce((a, s) => a + (s.count ?? 0), own));
+  const ownNote = $derived(own ? ` (${formatCount(own)} from ${ownLabel})` : '');
   const failed = $derived(sources.filter((s) => s.state === 'failed').length);
   const done = $derived(finished === sources.length);
   const ms = (v: number) => (v < 1000 ? `${Math.round(v)} ms` : `${(v / 1000).toFixed(1)} s`);
@@ -43,8 +50,8 @@
 
 <section class="sps" aria-label={label}>
   <div class="head">
-    <span class="sum num">{formatCount(finished, sources.length)} answered · {formatCount(total)} {noun(total)}{#if failed}{` · ${failed} failed`}{/if}</span>
-    <span class="visually-hidden" role="status">{done ? `All ${sources.length} ${label.toLowerCase()} answered: ${formatCount(total)} ${noun(total)}${failed ? `, ${failed} failed` : ''}` : ''}</span>
+    <span class="sum num">{formatCount(finished, sources.length)} answered · {formatCount(total)} {noun(total)}{ownNote}{#if failed}{` · ${failed} failed`}{/if}</span>
+    <span class="visually-hidden" role="status">{done ? `All ${sources.length} ${label.toLowerCase()} answered: ${formatCount(total)} ${noun(total)}${ownNote}${failed ? `, ${failed} failed` : ''}` : ''}</span>
   </div>
   <div class="strip" aria-hidden="true">
     {#each sources as s (s.id)}<span class={['seg', s.state]}></span>{/each}

@@ -35,6 +35,13 @@
   </ThemePair>
 </Story>
 
+<Story name="Health: waiting out a rate limit" asChild>
+  <ThemePair>
+    <Row label="rate limited, wait honoured"><StatusBadge family="health" value="backed_off" /><StatusBadge family="health" value="backed_off" size="sm" detail="until 14:05" /></Row>
+    <Row label="next to a failure"><StatusBadge family="health" value="failing" detail="unreachable" /></Row>
+  </ThemePair>
+</Story>
+
 <Story name="Sizes, plain, detail" asChild>
   <ThemePair>
     <Row label="sm / md"><StatusBadge family="health" value="failing" size="sm" /><StatusBadge family="health" value="failing" /></Row>
