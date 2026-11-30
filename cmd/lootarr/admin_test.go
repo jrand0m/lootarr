@@ -124,4 +124,3 @@ func TestAdminResetLimitsRefusesABadConfig(t *testing.T) {
 		t.Fatalf("a config that does not load stops the reset: %d", code)
 	}
 }
-
