@@ -86,6 +86,7 @@ func TestMigrationSourceErrorsNameTheKeyNeverTheValue(t *testing.T) {
 		"type":     {"migration:\n  sources:\n    a:\n      type: readarr\n      url: http://a\n      apiKey: " + key + "\n", "migration.sources.a.type"},
 		"no type":  {"migration:\n  sources:\n    a:\n      url: http://a\n      apiKey: " + key + "\n", "migration.sources.a.type"},
 		"scheme":   {"migration:\n  sources:\n    a:\n      type: sonarr\n      url: ftp://" + key + "@a\n      apiKey: " + key + "\n", "migration.sources.a.url"},
+		"no url":   {"migration:\n  sources:\n    a:\n      type: sonarr\n      apiKey: " + key + "\n", "migration.sources.a.url"},
 		"no host":  {"migration:\n  sources:\n    a:\n      type: sonarr\n      url: http://\n      apiKey: " + key + "\n", "migration.sources.a.url"},
 		"no key":   {"migration:\n  sources:\n    a:\n      type: sonarr\n      url: http://a\n", "migration.sources.a.apiKey"},
 		"unset":    {"migration:\n  sources:\n    a:\n      type: sonarr\n      url: http://a\n      apiKey: ${env:NOT_SET_HERE}\n", "NOT_SET_HERE"},

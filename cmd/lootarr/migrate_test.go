@@ -131,3 +131,22 @@ func TestMigrateSourceFlagRefusesMixedOrUnknown(t *testing.T) {
 		t.Fatalf("unknown: %d %s", code, errs)
 	}
 }
+
+func TestMigrateReportsUnusableDataAndSnippetPaths(t *testing.T) {
+	srv := fakeRadarr(t)
+	t.Setenv("HOME_RADARR_KEY", "key1")
+	dir := t.TempDir()
+	notADir := filepath.Join(dir, "file")
+	_ = os.WriteFile(notADir, []byte("x"), 0o600)
+	source := []string{"--source=home", "--migration.sources.home.type=radarr", "--migration.sources.home.url=" + srv.URL,
+		"--migration.sources.home.apiKey=${env:HOME_RADARR_KEY}"}
+	if code, _, errs := cliRun(t, nil, append([]string{"migrate", "plan", "--data.dir=" + notADir}, source...)...); code != 1 ||
+		!strings.Contains(errs, "cannot open the database") {
+		t.Fatalf("data dir: %d %s", code, errs)
+	}
+	snippet := filepath.Join(notADir, "migrated.yml")
+	if code, _, errs := cliRun(t, nil, append([]string{"migrate", "plan", "--data.dir=" + filepath.Join(dir, "data"), "--write-config=" + snippet},
+		source...)...); code != 1 || !strings.Contains(errs, "--write-config") {
+		t.Fatalf("snippet: %d %s", code, errs)
+	}
+}

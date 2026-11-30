@@ -82,6 +82,10 @@ func TestConfiguredEndpointResolvesByName(t *testing.T) {
 	if !errors.Is(err, ErrUnknownSource) || !strings.Contains(err.Error(), `"movies"`) || !strings.Contains(err.Error(), "music, tv") {
 		t.Fatalf("unknown: %v", err)
 	}
+	one := sourcesConfig(t, map[string][2]string{"tv": {"sonarr", "http://sonarr:8989"}})
+	if _, err := ConfiguredEndpoint(one, "movies"); err == nil || !strings.Contains(err.Error(), "(configured: tv)") {
+		t.Fatalf("one configured source: %v", err)
+	}
 	if _, err := ConfiguredEndpoint(nil, "tv"); !errors.Is(err, ErrUnknownSource) || !strings.Contains(err.Error(), "none") {
 		t.Fatalf("no config: %v", err)
 	}
@@ -150,10 +154,14 @@ func TestHTTPConfiguredSourcesEndToEnd(t *testing.T) {
 	if planned.PlanHash != typed.PlanHash {
 		t.Fatal("a configured source plans exactly like the same source typed in")
 	}
-	lines = stream(t, srv.URL+"/api/v1/migration/apply", body[:len(body)-1]+`,"planHash":"`+planned.PlanHash+`"}`)
+	lines = stream(t, srv.URL+"/api/v1/migration/apply", body[:len(body)-1]+`,"planHash":"`+planned.PlanHash+`","exclude":["radarr:movie:2"]}`)
 	seen = append(seen, toJSON(lines))
-	if applied, changed := summary(t, lines); changed || applied.Mode != "apply" || applied.Counts[OutCreate] == 0 {
+	applied, changed := summary(t, lines)
+	if changed || applied.Mode != "apply" || applied.Counts[OutCreate] == 0 {
 		t.Fatalf("apply by name: %+v %v", applied.Counts, changed)
+	}
+	if e := entry(t, applied, "radarr:movie:2"); e.Outcome != OutSkip {
+		t.Fatalf("a left-out entry is skipped: %+v", e)
 	}
 	runs, _ := r.svc.Runs(context.Background())
 	seen = append(seen, toJSON(runs))
@@ -168,6 +176,13 @@ func TestHTTPConfiguredSourcesEndToEnd(t *testing.T) {
 		if code, _ := postJSON(t, srv.URL+"/api/v1/migration/check/paths", `{"sources":[`+bad+`]}`); code != 400 {
 			t.Errorf("paths %s: %d", bad, code)
 		}
+	}
+	typedNoKey := `{"app":"sonarr","url":"` + r.sonarr.srv.URL + `"}`
+	if code, _ := postJSON(t, srv.URL+"/api/v1/migration/plan", `{"sources":[`+typedNoKey+`]}`); code != 400 {
+		t.Errorf("a typed run source needs its key: %d", code)
+	}
+	if code, _ := postJSON(t, srv.URL+"/api/v1/migration/check/paths", `{"sources":[`+typedNoKey+`]}`); code != 400 {
+		t.Errorf("a typed path check source needs its key: %d", code)
 	}
 	if _, m := postJSON(t, srv.URL+"/api/v1/migration/check/source", `{"source":"nope"}`); !strings.Contains(toJSON(m), "nope") {
 		t.Errorf("the refusal names the source: %v", m)

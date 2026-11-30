@@ -462,6 +462,23 @@ describe('configured sources', () => {
     expect(configNotice(f, modes).kinds.map((k) => k.kind)).toEqual(['tv']);
   });
 
+  it('rewrites paths only when both prefixes are given', () => {
+    const f = withConfigured(defaultForm(), listed);
+    f.fromPrefix = '/data';
+    expect(requestBody(f)).not.toHaveProperty('pathRewrite');
+    f.fromPrefix = '';
+    f.toPrefix = '/srv';
+    expect(requestBody(f)).not.toHaveProperty('pathRewrite');
+  });
+
+  it('checks the paths again when a typed key changes', () => {
+    const sources = defaultForm().sources;
+    sources[0] = { app: 'sonarr', include: true, url: 'http://sonarr:8989', apiKey: 'one' };
+    const i = { sources, configured: [], fromPrefix: '', toPrefix: '' };
+    const other = sources.map((s, n) => (n === 0 ? { ...s, apiKey: 'two' } : s));
+    expect(pathCheckSig(i)).not.toBe(pathCheckSig({ ...i, sources: other }));
+  });
+
   it('checks a configured source by name only', () => {
     expect(configuredCheckBody('tv')).toEqual({ source: 'tv' });
   });

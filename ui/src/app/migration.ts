@@ -166,7 +166,7 @@ export const configuredCheckBody = (name: string): { source: string } => ({ sour
 
 /** The rows a configured source shows: its address and "Set from config" for the key, each with where it is set. */
 export function configuredProps(c: ConfiguredSource): Property[] {
-  const at = (field: 'url' | 'apiKey'): ManagedSource => c.managedBy[field] ?? { key: `migration.sources.${c.name}.${field}` };
+  const at = (field: 'url' | 'apiKey'): ManagedSource => ({ key: `migration.sources.${c.name}.${field}`, ...c.managedBy[field] });
   return [
     { key: 'url', label: 'Address', value: c.url, mono: true, managed: at('url') },
     { key: 'apiKey', label: 'API key', value: 'Set from config', managed: at('apiKey') },

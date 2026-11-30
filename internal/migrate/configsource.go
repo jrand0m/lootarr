@@ -3,6 +3,7 @@ package migrate
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -51,12 +52,7 @@ func sourceNames(cfg *config.Config) []string {
 	if cfg == nil {
 		return nil
 	}
-	names := make([]string, 0, len(cfg.MigrationSources))
-	for n := range cfg.MigrationSources {
-		names = append(names, n)
-	}
-	slices.Sort(names)
-	return names
+	return slices.Sorted(maps.Keys(cfg.MigrationSources))
 }
 
 // ConfiguredEndpoint parses the named config source into an endpoint with
