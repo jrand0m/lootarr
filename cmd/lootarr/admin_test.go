@@ -118,3 +118,10 @@ func TestAdminWithoutASubcommandIsUnknown(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminResetLimitsRefusesABadConfig(t *testing.T) {
+	if code, _, _ := cliRun(t, nil, "admin", "reset-limits", "--data.dir="+t.TempDir(), "--mediaKinds.tv.mode=sometimes"); code != 1 {
+		t.Fatalf("a config that does not load stops the reset: %d", code)
+	}
+}
+
