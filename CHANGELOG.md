@@ -10,6 +10,7 @@ Short notes per release. Each release's assets, checksums and how to verify them
 - `/status` and the new read-only assistant tool `list_client_torrents` list every torrent in the download clients, not only lootarr's queue, with a summary of downloading, seeding and stalled items and speeds.
 - Module files in the plugins folder are installed before the config is read, so a config entry for a module validates on the very first start.
 - Modules receive integer list settings as numbers.
+- Migration sources can be named in the config: `migration.sources.<name>` with `type` (sonarr, radarr, lidarr or prowlarr), `url` and `apiKey`, usually as a reference such as `${env:SONARR_API_KEY}` (env form `LOOTARR_MIGRATION_SOURCES_<NAME>_TYPE|URL|APIKEY`). System › Migration lists them first with the address and "Set from config", checks them on the server with the configured key, and sends only their names; sources typed by hand still work beside them. `lootarr migrate plan|run --source=<name>` uses them from the command line. The key never appears in answers, reports, logs, exports or health.
 
 ## v0.7.0 — 2026-11-29
 
