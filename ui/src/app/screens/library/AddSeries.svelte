@@ -4,6 +4,7 @@
   (Enter) or add and search missing episodes (Ctrl/Cmd+Enter).
 -->
 <script lang="ts">
+  import { nothingAdded } from '../../model';
   import { artSrc } from '../../art';
   import { onMount } from 'svelte';
   import Artwork from '../../../lib/components/atoms/Artwork/Artwork.svelte';
@@ -145,7 +146,7 @@
     {:else if lookupError}
       <ErrorState size="sm" title={lookupError.code === 'no_metadata' ? 'No TV metadata source is ready' : 'The lookup failed'} code={lookupError.label}
         healthHref="#/system/health" onretry={() => { const t = term; term = ''; queueMicrotask(() => (term = t)); }} level={3}>
-        {lookupError.code === 'kind_mode' ? 'TV is turned off in the config. Nothing was added.' : `${lookupError.message} Nothing was added.`}
+        {lookupError.code === 'kind_mode' ? 'TV is turned off in the config. Nothing was added.' : nothingAdded(lookupError.message)}
       </ErrorState>
     {:else if term.trim().length >= 2 && !results.length && !searching}
       <EmptyState size="sm" title="No matches for “{term.trim()}”" icon="search" level={3}>Check the spelling, or paste a provider id such as tvdb:121361.</EmptyState>

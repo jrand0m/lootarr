@@ -92,7 +92,7 @@ func New(d Deps) *Service {
 // Errors the API maps to statuses.
 var (
 	ErrNotFound   = errors.New("series or episode not found")
-	ErrNoMetadata = errors.New("no TV metadata plugin is configured")
+	ErrNoMetadata = errors.New("no TV metadata source is configured: add one with metadata.<name>.type: tmdb")
 )
 
 // FieldError is a validation failure on one input field.
