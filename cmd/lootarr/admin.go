@@ -86,4 +86,3 @@ func (c cli) resetLimits(ctx context.Context, keys []string) int {
 	fmt.Fprintf(c.stdout, "forgot %d learned rate limits: %s; restart lootarr to apply\n", len(removed), strings.Join(removed, ", "))
 	return 0
 }
-
