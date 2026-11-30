@@ -326,3 +326,27 @@ func TestSizeDocWidensAndBoundsTheMaximum(t *testing.T) {
 		}
 	}
 }
+
+func TestCustomProfileMergesQualitiesThatShareARung(t *testing.T) {
+	p := SrcProfile{ID: 9, Name: "Low", CutoffID: 2, Cutoff: "DVD", Items: []SrcQualityItem{
+		{ID: 1, Name: "SD", Group: true, Allowed: true, Members: []string{"DVD", "DVD-R"}},
+		{ID: 2, Name: "DVD", Allowed: true, Members: []string{"DVD"}},
+		{ID: 3, Name: "WEBDL-720p", Allowed: true, Members: []string{"WEBDL-720p"}},
+	}}
+	doc, notes := mapCustomProfile(p, domain.KindMovie, nil, nil)
+	seen := map[decide.QualityID]int{}
+	for _, g := range doc.Groups {
+		for _, q := range g.Qualities {
+			seen[q]++
+		}
+	}
+	if seen["dvd"] != 1 || seen["webdl-720p"] != 1 || len(doc.Groups) != 2 {
+		t.Fatalf("each rung appears once and an emptied item is dropped: %+v", doc.Groups)
+	}
+	if doc.Cutoff != "dvd" {
+		t.Fatalf("cutoff still maps onto the merged rung: %q", doc.Cutoff)
+	}
+	if len(notes) != 2 || !strings.Contains(notes[0], "DVD-R shares lootarr's dvd quality") {
+		t.Fatalf("notes %v", notes)
+	}
+}

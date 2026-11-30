@@ -238,20 +238,59 @@ func mapCustomProfile(p SrcProfile, kind domain.MediaKind, formatKeys map[int]st
 		MinFormatScore: p.MinScore, CutoffFormatScore: p.CutoffScore, MinUpgradeFormatScore: max(p.StepScore, 1)}
 	var notes []string
 	cutoff := map[int]decide.QualityID{}
+	placed := map[decide.QualityID]bool{}
 	for _, it := range p.Items {
 		g, n := mapItem(it)
 		notes = append(notes, n...)
+		if len(g.Qualities) == 0 {
+			continue
+		}
+		cutoff[it.ID] = g.Qualities[0]
+		if !it.Allowed {
+			continue
+		}
+		g, n = mergeShared(g, it, placed)
+		notes = append(notes, n...)
 		if len(g.Qualities) > 0 {
-			cutoff[it.ID] = g.Qualities[0]
-			if it.Allowed {
-				doc.Groups = append(doc.Groups, g)
-			}
+			doc.Groups = append(doc.Groups, g)
 		}
 	}
 	doc.Cutoff, notes = profileCutoff(doc, cutoff, p, notes)
 	doc.Formats, notes = profileScores(p.Scores, formatKeys, notes)
 	doc.Sizes, notes = profileSizes(doc.Groups, sizes, notes)
 	return doc, notes
+}
+
+// mergeShared drops qualities an earlier entry already placed: several source
+// qualities can share one lootarr rung (DVD and DVD-R), and a profile lists
+// each rung once.
+func mergeShared(g decide.GroupDoc, it SrcQualityItem, placed map[decide.QualityID]bool) (decide.GroupDoc, []string) {
+	var notes []string
+	var kept []decide.QualityID
+	for i, q := range g.Qualities {
+		if placed[q] {
+			notes = append(notes, fmt.Sprintf("quality %s shares lootarr's %s quality with an earlier entry and was merged into it", memberName(it, i), q))
+			continue
+		}
+		placed[q] = true
+		kept = append(kept, q)
+	}
+	g.Qualities = kept
+	return g, notes
+}
+
+// memberName is the source name of the i-th mapped quality of an item.
+func memberName(it SrcQualityItem, i int) string {
+	n := 0
+	for _, name := range it.Members {
+		if _, why := memberQuality(name); why == "" {
+			if n == i {
+				return name
+			}
+			n++
+		}
+	}
+	return it.Name
 }
 
 func mapItem(it SrcQualityItem) (decide.GroupDoc, []string) {
