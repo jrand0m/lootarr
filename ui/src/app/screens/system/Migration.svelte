@@ -16,6 +16,7 @@
   import CodeViewer from '../../../lib/components/molecules/CodeViewer/CodeViewer.svelte';
   import InlineCheck from '../../../lib/components/molecules/InlineCheck/InlineCheck.svelte';
   import MultiselectField from '../../../lib/components/molecules/MultiselectField/MultiselectField.svelte';
+  import PropertyList from '../../../lib/components/molecules/PropertyList/PropertyList.svelte';
   import NumberField from '../../../lib/components/molecules/NumberField/NumberField.svelte';
   import SecretField from '../../../lib/components/molecules/SecretField/SecretField.svelte';
   import SegmentedControl from '../../../lib/components/molecules/SegmentedControl/SegmentedControl.svelte';
@@ -32,7 +33,7 @@
   import { refetchOn } from '../../live.svelte';
   import { toApiError } from '../../api/client';
   import {
-    applyCount, categories, planAsJSON, planAsText, categoryLabel, configNotice, countTiles, defaultForm, filterEntries, fromPrefixView, hasConfigNotice, InstantCheck, outcomeView,
+    applyCount, categories, chosenApps, configuredCheckBody, configuredProps, withConfigured, type ConfiguredSource, planAsJSON, planAsText, categoryLabel, configNotice, countTiles, defaultForm, filterEntries, fromPrefixView, hasConfigNotice, InstantCheck, outcomeView,
     pathCheckBody, pathCheckReady, pathCheckSig, planFacets, progressOf, requestBody, sampleView, scopeProblems, sourceApps, sourceCheckBody,
     sourceCheckReady, sourceCheckSig, sourceCheckView, sourceProblems, toggleExclude, toPrefixView, writes, type CheckView, type KindState,
     type MigrationReport, type MigrationRun, type PathCheck, type PathCheckInput, type PlanEntry, type SourceApp, type SourceCheck, type SourceCheckInput,
@@ -59,6 +60,28 @@
 
   const modes = new Resource((s) => api.list<KindState>('migration/modes', undefined, s));
   const runs = new Resource((s) => api.list<MigrationRun>('migration/runs', undefined, s));
+  const configured = new Resource((s) => api.list<ConfiguredSource>('migration/sources', undefined, s));
+
+  /** Loads the sources the config names and lists them in the form, keeping the owner's choices. */
+  async function loadConfigured(quiet = false) {
+    await configured.load(quiet);
+    if (configured.data) form = withConfigured(form, configured.data);
+  }
+
+  // Configured sources are checked on the server with the key from the config, by name only.
+  let configuredViews = $state<Record<string, CheckView<SourceCheck>>>({});
+  const configuredChecks = new Map<string, InstantCheck<string, SourceCheck>>();
+  function configuredCheck(name: string): InstantCheck<string, SourceCheck> {
+    let c = configuredChecks.get(name);
+    if (!c) {
+      c = new InstantCheck<string, SourceCheck>({
+        run: (n, signal) => api.request<SourceCheck>('POST', 'migration/check/source', { body: configuredCheckBody(n), signal }),
+        sig: (n) => n, ready: () => true, onview: (v) => (configuredViews[name] = v),
+      });
+      configuredChecks.set(name, c);
+    }
+    return c;
+  }
 
   // Instant checks: each source is tested as its address and key are entered, and the path
   // rewrite as its prefixes are; a change cancels the check in flight.
@@ -73,11 +96,20 @@
     sig: pathCheckSig, ready: pathCheckReady, onview: (v) => (pathView = v),
   });
   const full = (s: SourceForm): SourceCheckInput => ({ app: s.app, url: s.url, apiKey: s.apiKey, withKey: true });
-  const pathInput = (): PathCheckInput => ({ sources: $state.snapshot(form.sources), fromPrefix: form.fromPrefix, toPrefix: form.toPrefix });
+  const pathInput = (): PathCheckInput => ({ sources: $state.snapshot(form.sources), configured: $state.snapshot(form.configured), fromPrefix: form.fromPrefix, toPrefix: form.toPrefix });
 
   // Feed each check only when its own input changed, so editing one source leaves the others alone.
   const seen = new Map<string, string>();
   $effect(() => {
+    // A configured source is checked as soon as it is listed or chosen again.
+    for (const c of form.configured) {
+      const key = `config:${c.name}`;
+      const sig = c.include ? c.url : '';
+      if (seen.get(key) === sig) continue;
+      seen.set(key, sig);
+      if (c.include) configuredCheck(c.name).test(c.name);
+      else { configuredCheck(c.name).cancel(); configuredViews[c.name] = { status: 'idle' }; }
+    }
     for (const s of form.sources) {
       const sig = s.include ? sourceCheckSig(full(s)) : '';
       if (seen.get(s.app) === sig) continue;
@@ -96,10 +128,14 @@
   onMount(() => {
     void modes.load();
     void runs.load();
+    void loadConfigured();
     if (!status.data) void status.load();
     const off = refetchOn(live, ['migration.run_completed', 'mediakind.mode_changed'], () => { void modes.load(true); void runs.load(true); });
+    const offConfig = refetchOn(live, ['config.*'], () => void loadConfigured(true));
     return () => {
       off();
+      offConfig();
+      for (const c of configuredChecks.values()) c.cancel();
       for (const c of Object.values(sourceChecks)) c.cancel();
       pathCheck.cancel();
     };
@@ -108,7 +144,7 @@
   const notice = $derived(configNotice(form, modes.data ?? []));
   const pathResult = $derived(pathView.status === 'done' ? pathView.result : undefined);
 
-  const chosen = $derived(form.sources.filter((s) => s.include).map((s) => s.app));
+  const chosen = $derived(chosenApps(form));
   const shown = $derived(plan ? filterEntries(result?.entries ?? plan.entries ?? [], filter) : []);
   const facets = $derived(planFacets(result?.entries ?? plan?.entries ?? []));
   const report = $derived(result ?? plan);
@@ -175,7 +211,8 @@
 
   function finish() {
     if (result) {
-      form = defaultForm();
+      form = withConfigured(defaultForm(), configured.data ?? []);
+      seen.clear();
       plan = result = undefined;
       completed = [];
       current = 'sources';
@@ -290,6 +327,26 @@
   {#snippet children(step)}
     {#if runError}<Banner tone="error" icon="alert-triangle" title="The run stopped" live>{runError}</Banner>{/if}
     {#if step.id === 'sources'}
+      {#if form.configured.length}
+        <section class="sources" aria-labelledby="cfg-sources">
+          <h2 id="cfg-sources" class="group">From the config</h2>
+          {#each form.configured as c (c.name)}
+            {@const v = sourceCheckView(configuredViews[c.name] ?? { status: 'idle' })}
+            <fieldset>
+              <legend class="visually-hidden">{c.name}</legend>
+              <BoolField label="Read from {c.name} ({sourceName(c.app)})" bind:checked={c.include} />
+              {#if c.include}
+                <PropertyList items={configuredProps(c)} density="compact" label="{c.name} source" />
+                <div class="check">
+                  <Button size="sm" variant="secondary" onclick={() => configuredCheck(c.name).test(c.name)}>Test{' '}<span class="visually-hidden">the {c.name} source</span></Button>
+                  <div aria-live="polite"><InlineCheck family="sourceCheck" value={v?.value} detail={v?.detail} /></div>
+                </div>
+              {/if}
+            </fieldset>
+          {/each}
+        </section>
+        <h2 class="group">Add a source by hand</h2>
+      {/if}
       <div class="sources">
         {#each form.sources as s, i (s.app)}
           {@const meta = sourceApps[i]}
@@ -396,6 +453,8 @@
   .envs { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: var(--space-1); }
   .copyrow { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
   .sources { display: grid; gap: var(--space-5); }
+  .group { font-size: var(--text-md); color: var(--ink); }
+  .check { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   fieldset { display: grid; gap: var(--space-3); border: 0; padding: 0; margin: 0; }
   .tiles { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); margin-block: var(--space-4); }
   .row { display: flex; gap: var(--space-2); margin-block: var(--space-3); }
