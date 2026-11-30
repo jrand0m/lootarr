@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"time"
 )
 
@@ -69,4 +70,50 @@ func ResetAdminPassword(ctx context.Context, dir, username, hash string) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+// ResetRateLimits deletes learned rate limit records from the database in
+// dir: all of them when keys is empty, else the named ones. It returns the
+// keys it removed and the named keys it did not find.
+func ResetRateLimits(ctx context.Context, dir string, keys []string) (removed, unknown []string, err error) {
+	path := filepath.Join(dir, DBFile)
+	if _, err := os.Stat(path); err != nil {
+		return nil, nil, fmt.Errorf("no lootarr database in %s: %w", dir, err)
+	}
+	db, err := openDB(path, false, 1)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer db.Close()
+	have := map[string]bool{}
+	rows, err := db.QueryContext(ctx, "SELECT key FROM rate_limits")
+	if err != nil {
+		return nil, nil, err
+	}
+	for rows.Next() {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		have[k] = true
+	}
+	rows.Close()
+	if len(keys) == 0 {
+		for k := range have {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+	}
+	for _, k := range keys {
+		if !have[k] {
+			unknown = append(unknown, k)
+			continue
+		}
+		if _, err := db.ExecContext(ctx, "DELETE FROM rate_limits WHERE key = ?", k); err != nil {
+			return removed, unknown, err
+		}
+		removed = append(removed, k)
+	}
+	return removed, unknown, nil
 }

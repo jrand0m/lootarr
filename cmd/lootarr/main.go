@@ -8,6 +8,7 @@
 //	lootarr config defaults [--format=table|markdown|yaml|env]   every setting, its default and meaning
 //	lootarr migrate plan|run --source=… | --from=… --url=… --api-key-file=…   import an existing installation
 //	lootarr admin reset-password [--username=…]   new admin password from stdin
+//	lootarr admin reset-limits [key…]              forget learned rate limits (all, or the named ones)
 //	lootarr plugin list|test|load|unload|rollback   plugin modules (see docs/plugins.md)
 //	lootarr version
 //
@@ -104,7 +105,10 @@ func run(ctx context.Context, args, environ []string, stdout, stderr io.Writer) 
 	if len(c.cmd) > 1 && c.cmd[0] == "plugin" { // plugin subcommands take positional arguments
 		return commands["plugin"](c, ctx)
 	}
-	fmt.Fprintf(stderr, "unknown command %q (serve | healthcheck | config validate|export|schema|defaults | migrate plan|run | admin reset-password | plugin list|test|load|unload | version)\n", name)
+	if len(c.cmd) > 1 && c.cmd[0] == "admin" && c.cmd[1] == "reset-limits" {
+		return c.resetLimits(ctx, c.cmd[2:])
+	}
+	fmt.Fprintf(stderr, "unknown command %q (serve | healthcheck | config validate|export|schema|defaults | migrate plan|run | admin reset-password|reset-limits | plugin list|test|load|unload | version)\n", name)
 	return 2
 }
 

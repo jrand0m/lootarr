@@ -66,3 +66,23 @@ func readPasswordLine(r io.Reader) (string, error) {
 	}
 	return line, nil
 }
+
+// resetLimits forgets what the outbound client learned about services' rate
+// limits: every record, or the named ones. A running server keeps what it
+// has in memory, so the change applies after a restart.
+func (c cli) resetLimits(ctx context.Context, keys []string) int {
+	cfg, ok := c.load()
+	if !ok {
+		return 1
+	}
+	removed, unknown, err := store.ResetRateLimits(ctx, cfg.Data.Dir, keys)
+	if err != nil {
+		fmt.Fprintln(c.stderr, "reset failed:", err)
+		return 1
+	}
+	for _, k := range unknown {
+		fmt.Fprintf(c.stderr, "no learned rate limit for %s\n", k)
+	}
+	fmt.Fprintf(c.stdout, "forgot %d learned rate limits: %s; restart lootarr to apply\n", len(removed), strings.Join(removed, ", "))
+	return 0
+}
