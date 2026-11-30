@@ -4,6 +4,7 @@ Short notes per release. Each release's assets, checksums and how to verify them
 
 ## v0.8.0 — unreleased
 
+- Migration: a Radarr or Sonarr profile that lists two qualities sharing one lootarr rung (DVD and DVD-R) comes across with them merged, instead of being refused as "DVD is listed twice"; the plan notes the merge.
 - Telegram bot, an optional plugin module: search movies, series and music and add them with a profile choice, remove items with an expiring confirmation (keep or delete files), see a brief download status with a refresh button, and check health, from your phone. Only paired accounts may use it: lootarr shows a one-time code (Settings › Plugins & integrations › Telegram › Pair a phone, or in the log on first start) that you send as `/pair CODE`; codes expire after 10 minutes and survive restarts. Optional alerts for grabbed, imported, failed downloads and integrations that stop working.
 - The bot is built for flaky connections: long polling with backoff and jitter (capped at one minute), a saved update position so no command runs twice after a drop or restart, a saved outbox for replies, status messages edited in place, and clear "queued" or "unavailable" answers when indexers, metadata or download clients cannot be reached. Its health shows under integrations.
 - New plugin kind `chatbot`: lootarr runs the network loop and the module answers one bounded call at a time; module secrets are masked in logs and health, and request URLs are left out of errors.
