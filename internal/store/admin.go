@@ -5,9 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"time"
 )
 
@@ -83,7 +84,7 @@ func ResetRateLimits(ctx context.Context, dir string, keys []string) (removed, u
 		return nil, nil, err
 	}
 	if len(keys) == 0 {
-		keys = sortedKeys(have)
+		keys = slices.Sorted(maps.Keys(have))
 	}
 	return forgetKeys(ctx, db, have, keys)
 }
@@ -112,15 +113,6 @@ func learnedKeys(ctx context.Context, db *sql.DB) (map[string]bool, error) {
 		have[k] = true
 	}
 	return have, rows.Err()
-}
-
-func sortedKeys(set map[string]bool) []string {
-	keys := make([]string, 0, len(set))
-	for k := range set {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
 }
 
 func forgetKeys(ctx context.Context, db *sql.DB, have map[string]bool, keys []string) (removed, unknown []string, err error) {
