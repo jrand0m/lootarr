@@ -152,3 +152,40 @@ func TestDoesNotResendABodyThatCannotBeRewound(t *testing.T) {
 		t.Fatalf("resent a one-shot body: %v attempts %d", err, len(rt.at))
 	}
 }
+
+// nextSlot is when ref's learner would next send.
+func nextSlot(c *Client, ref domain.IntegrationRef) time.Time {
+	l := c.learn.get(RefKey(ref))
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.next
+}
+
+// Searches that do not send to an indexer (its host's next token is past
+// their deadline) leave the indexer's own slot where it was; a search that
+// is sent takes it.
+func TestUnsentSearchesKeepTheIndexerSlotAndASentOneTakesIt(t *testing.T) {
+	clk := newFakeClock()
+	rt := &scripted{clk: clk}
+	c := New(Options{Transport: rt, Now: clk.now, Sleep: clk.sleep, MaxRetries: -1, Learning: Learning{Enabled: true}})
+	c.SetLimits("svc.example.org", Limits{Rate: 1.0 / 3600, Burst: 1})
+	ref := domain.IntegrationRef{Type: "indexer", Key: "slow"}
+	c.Declare(ref, time.Hour, 1)
+	send(t, c, 1) // another caller takes the host's only token
+	before := nextSlot(c, ref)
+	for range 2 {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		_, err := c.For(ref).Do(mustReq(t, "GET", svc, "").WithContext(ctx))
+		cancel()
+		if !errors.As(err, new(ErrQueued)) {
+			t.Fatalf("err %v", err)
+		}
+	}
+	if got := nextSlot(c, ref); !got.Equal(before) || len(rt.at) != 1 {
+		t.Fatalf("unsent searches moved the slot from %v to %v (attempts %d)", before, got, len(rt.at))
+	}
+	send(t, c.For(ref), 1)
+	if got := nextSlot(c, ref); len(rt.at) != 2 || !got.After(rt.at[1]) {
+		t.Fatalf("a sent search did not take its slot: next %v, sent %v", got, rt.at)
+	}
+}

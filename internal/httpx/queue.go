@@ -26,10 +26,16 @@ func WithQueueNotice(ctx context.Context, fn func(until time.Time)) context.Cont
 	return context.WithValue(ctx, noticeKey{}, fn)
 }
 
+// pastDeadline reports whether a wait outlasts the caller's deadline.
+func pastDeadline(ctx context.Context, wait time.Duration) bool {
+	dl, ok := ctx.Deadline()
+	return ok && wait > time.Until(dl)
+}
+
 // waitSlot waits for a booked slot: past the caller's deadline it fails
 // fast with ErrQueued, otherwise it announces the wait and sleeps.
 func waitSlot(ctx context.Context, sleep func(context.Context, time.Duration) error, until time.Time, wait time.Duration) error {
-	if dl, ok := ctx.Deadline(); ok && wait > time.Until(dl) {
+	if pastDeadline(ctx, wait) {
 		return ErrQueued{Until: until}
 	}
 	if fn, ok := ctx.Value(noticeKey{}).(func(time.Time)); ok {

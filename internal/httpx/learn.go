@@ -177,37 +177,60 @@ func (c *Client) Throttled(ref domain.IntegrationRef, retryAfter time.Duration) 
 	c.learn.save(l)
 }
 
+// booking is a slot taken from a learner; release gives it back while no
+// later request has booked after it.
+type booking struct {
+	l            *learner
+	prev, booked time.Time
+}
+
+func (b booking) release() {
+	if b.l == nil {
+		return
+	}
+	b.l.mu.Lock()
+	defer b.l.mu.Unlock()
+	if b.l.next.Equal(b.booked) {
+		b.l.next = b.prev
+	}
+}
+
 // pace waits for the learner's next slot for this service. A hold longer
 // than the client's longest wait fails fast instead of blocking the caller,
-// and so does a slot the caller's deadline would not reach; neither books
-// the slot. A wait cut short gives its slot back.
-func (c *Client) pace(ctx context.Context, l *learner) error {
+// and so does a slot the caller's deadline would not reach; both are
+// decided before booking, so neither moves the slot. A wait cut short gives
+// its slot back.
+func (c *Client) pace(ctx context.Context, l *learner) (booking, error) {
 	if l == nil {
-		return nil
+		return booking{}, nil
 	}
 	now := c.o.Now()
+	b, wait, err := c.book(ctx, l, now)
+	if err != nil || wait <= 0 {
+		return b, err
+	}
+	if err := waitSlot(ctx, c.o.Sleep, now.Add(wait), wait); err != nil {
+		b.release()
+		return booking{}, err
+	}
+	return b, nil
+}
+
+// book takes the learner's next slot, unless the service holds sending or
+// the slot opens after the caller's deadline: then nothing is booked.
+func (c *Client) book(ctx context.Context, l *learner, now time.Time) (booking, time.Duration, error) {
 	l.mu.Lock()
+	defer l.mu.Unlock()
 	if l.hold.Sub(now) > c.o.MaxBackoff {
-		until := l.hold
-		l.mu.Unlock()
-		return ErrHeld{Until: until}
+		return booking{}, 0, ErrHeld{Until: l.hold}
 	}
-	prev := l.next
+	if start := l.start(now); pastDeadline(ctx, start.Sub(now)) {
+		return booking{}, 0, ErrQueued{Until: start}
+	}
+	b := booking{l: l, prev: l.next}
 	wait := l.reserve(now, c.learn.cfg)
-	booked := l.next
-	l.mu.Unlock()
-	if wait <= 0 {
-		return nil
-	}
-	err := waitSlot(ctx, c.o.Sleep, now.Add(wait), wait)
-	if err != nil {
-		l.mu.Lock()
-		if l.next.Equal(booked) {
-			l.next = prev
-		}
-		l.mu.Unlock()
-	}
-	return err
+	b.booked = l.next
+	return b, wait, nil
 }
 
 // observe feeds one answer to the service's learner.

@@ -181,7 +181,7 @@ func (l *learner) currentPace(cfg learnCfg) float64 {
 // reserve books the next send slot and returns how long to wait for it.
 // A request that has to queue is real demand, the only time a check starts.
 func (l *learner) reserve(now time.Time, cfg learnCfg) time.Duration {
-	start := latest(now, l.hold, l.next)
+	start := l.start(now)
 	if start.After(now) && l.probeDue(now, cfg) {
 		l.beginProbe(now)
 	}
@@ -190,6 +190,9 @@ func (l *learner) reserve(now time.Time, cfg learnCfg) time.Duration {
 	}
 	return start.Sub(now)
 }
+
+// start is when the next slot opens, without booking it.
+func (l *learner) start(now time.Time) time.Time { return latest(now, l.hold, l.next) }
 
 func latest(ts ...time.Time) time.Time {
 	out := ts[0]

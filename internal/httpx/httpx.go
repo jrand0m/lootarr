@@ -204,17 +204,16 @@ func (c *Client) attempts(req *http.Request, h *host, l *learner, retries int) (
 }
 
 // once waits for the learned pace and a token, then sends one attempt
-// bounded by the host timeout.
+// bounded by the host timeout. A request kept back for its host's token
+// gives its learned slot back.
 func (c *Client) once(req *http.Request, h *host, l *learner) (*http.Response, error) {
-	if err := c.pace(req.Context(), l); err != nil {
+	b, err := c.pace(req.Context(), l)
+	if err != nil {
 		return nil, err
 	}
-	now := c.o.Now()
-	if d := h.bucket.reserve(now); d > 0 {
-		if err := waitSlot(req.Context(), c.o.Sleep, now.Add(d), d); err != nil {
-			h.bucket.release()
-			return nil, err
-		}
+	if err := c.token(req.Context(), h); err != nil {
+		b.release()
+		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(req.Context(), h.limits.Timeout)
 	resp, err := c.o.Transport.RoundTrip(req.WithContext(ctx))
@@ -225,6 +224,20 @@ func (c *Client) once(req *http.Request, h *host, l *learner) (*http.Response, e
 	resp.Body = &cancelBody{ReadCloser: resp.Body, cancel: cancel}
 	c.observe(l, resp)
 	return resp, nil
+}
+
+// token waits for the host's next token; a wait that fails gives it back.
+func (c *Client) token(ctx context.Context, h *host) error {
+	now := c.o.Now()
+	d := h.bucket.reserve(now)
+	if d <= 0 {
+		return nil
+	}
+	if err := waitSlot(ctx, c.o.Sleep, now.Add(d), d); err != nil {
+		h.bucket.release()
+		return err
+	}
+	return nil
 }
 
 // cancelBody releases the attempt's timeout when the caller closes the body.
