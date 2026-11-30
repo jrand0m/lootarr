@@ -18,6 +18,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/httpx"
+	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/plugin/schema"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
@@ -194,6 +195,9 @@ func envelope(res any, err error) []byte {
 	var env abi.Envelope
 	if err != nil {
 		env.Error = &abi.Error{Class: errClass(err), Message: err.Error()}
+		if at := plugin.RetryAt(err, time.Now()); at != nil {
+			env.Error.RetryAfterMs = max(time.Until(*at).Milliseconds(), 1) // the module tells its caller how long to wait
+		}
 	} else if res != nil {
 		env.Result, _ = json.Marshal(res)
 	}

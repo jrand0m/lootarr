@@ -156,7 +156,7 @@ function pluginChangeDetail(d: Record<string, unknown>): string | undefined {
 }
 
 const healthLabel: Record<string, string> = {
-  ok: 'OK', degraded: 'degraded', backed_off: 'backed off', failing: 'failing', action_needed: 'action needed', disabled: 'disabled',
+  ok: 'OK', degraded: 'degraded', backed_off: 'waiting (rate limit)', failing: 'failing', action_needed: 'action needed', disabled: 'disabled',
 };
 
 /** "You", "Automation", "Rule", "lootarr": who did it. */
@@ -210,7 +210,20 @@ export const integrationName = (ref: { type: string; key: string }) =>
 
 /** Health problems first (action needed → degraded), then OK, then disabled. */
 export const healthRank: Record<HealthStatus, number> = { action_needed: 0, failing: 1, backed_off: 2, degraded: 3, ok: 4, disabled: 5 };
-export const isProblem = (h: IntegrationHealth) => healthRank[h.status] < 4;
+
+/** A rate-limited integration whose wait is being honoured: lootarr asks again once `nextRetryAt` has passed. */
+export const isWaiting = (h: IntegrationHealth, now = Date.now()) =>
+  h.status === 'backed_off' && (!h.nextRetryAt || Date.parse(h.nextRetryAt) > now);
+
+/** Neither OK nor disabled, and not a rate limit being waited out: what the owner should look at. */
+export const needsAttention = (h: IntegrationHealth, now = Date.now()) => healthRank[h.status] < 4 && !isWaiting(h, now);
+
+/** "Waiting until 14:05 (rate limit)", in the browser's time zone. */
+export function waitingText(h: IntegrationHealth): string {
+  if (!h.nextRetryAt) return 'Waiting (rate limit)';
+  const at = new Date(h.nextRetryAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `Waiting until ${at} (rate limit)`;
+}
 
 /** Settings › section that configures an integration type (for "Open settings"). */
 export const settingsFor = (type: string) => (type === 'rootFolder' || type === 'disk' || type === 'config' ? '#/settings/general' : '#/settings/plugins');

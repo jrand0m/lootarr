@@ -265,7 +265,7 @@ func readResponse(resp *http.Response, limit int) (abi.HTTPResponse, error) {
 
 // classOfHTTP maps transport failures to ABI classes for the module.
 func classOfHTTP(err error) string {
-	if c := plugin.ClassOf(err); c != "" {
+	if c := plugin.ClassOr(err, ""); c != "" {
 		return string(c)
 	}
 	var ne net.Error

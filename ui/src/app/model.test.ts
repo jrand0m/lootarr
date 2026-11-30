@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { actorLabel, availableAt, eventDetail, eventSubject, eventView, isAvailable, movieStatus, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard } from './model';
+import { actorLabel, availableAt, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
 import { applyList, facetCounts } from './list';
-import type { Download, Movie } from './api/types';
+import type { Download, IntegrationHealth, Movie } from './api/types';
 import { instanceView, toSchemaField } from './screens/settings/plugin-form';
 
 const movie = (o: Partial<Movie> = {}): Movie => ({
@@ -111,6 +111,7 @@ describe('events', () => {
   it('falls back for unknown and incomplete events', () => {
     const ev = (type: string, data?: Record<string, unknown>) => ({ eventId: 'u', type, occurredAt: '', actor: 'system', data });
     expect(eventView(ev('health.changed'))).toEqual({ label: 'Health: OK', family: 'health', value: 'ok' });
+    expect(eventView(ev('health.changed', { to: 'backed_off' })).label).toBe('Health: waiting (rate limit)');
     expect(eventView(ev('health.changed', { to: 'sideways' }))).toEqual({ label: 'Health: sideways', family: 'health', value: 'sideways' });
     expect(eventView(ev('mediakind.mode_changed'))).toEqual({ label: 'Kind mode: active', family: 'kindMode', value: 'active' });
     expect(eventView(ev('plugin.changed', { action: 'teleported' }))).toEqual({ label: 'Plugin changed', family: 'check', value: 'pass' });
@@ -264,5 +265,32 @@ describe('applyList', () => {
   });
   it('counts facet values', () => {
     expect(facetCounts(rows, (m) => (m.monitored ? 'yes' : 'no'))).toEqual({ yes: 2, no: 1 });
+  });
+});
+
+describe('health attention', () => {
+  const h = (o: Partial<IntegrationHealth>): IntegrationHealth => ({ ref: { type: 'indexer', key: 'x' }, status: 'ok', since: '2026-11-22T11:00:00Z', consecutiveFailures: 0, ...o });
+  const until = new Date(NOW + 25 * 60_000);
+  const hhmm = until.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+
+  it('treats a rate limit being waited out as a wait, not a problem', () => {
+    const wait = h({ status: 'backed_off', lastErrorClass: 'rate_limited', nextRetryAt: until.toISOString() });
+    expect(isWaiting(wait, NOW)).toBe(true);
+    expect(needsAttention(wait, NOW)).toBe(false);
+    expect(waitingText(wait)).toBe(`Waiting until ${hhmm} (rate limit)`);
+    expect(isWaiting(h({ status: 'backed_off' }), NOW)).toBe(true);
+    expect(waitingText(h({ status: 'backed_off' }))).toBe('Waiting (rate limit)');
+  });
+
+  it('needs attention once the wait has passed', () => {
+    const passed = h({ status: 'backed_off', nextRetryAt: new Date(NOW - 60_000).toISOString() });
+    expect(isWaiting(passed, NOW)).toBe(false);
+    expect(needsAttention(passed, NOW)).toBe(true);
+  });
+
+  it('counts the other problems and nothing healthy', () => {
+    for (const status of ['degraded', 'failing', 'action_needed'] as const) expect(needsAttention(h({ status }), NOW)).toBe(true);
+    for (const status of ['ok', 'disabled'] as const) expect(needsAttention(h({ status }), NOW)).toBe(false);
+    expect(isWaiting(h({ status: 'failing', nextRetryAt: until.toISOString() }), NOW)).toBe(false);
   });
 });

@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
@@ -15,32 +18,55 @@ func (c *conv) health(ctx context.Context, u abi.ChatUpdate, _ string) (outcome,
 	if err := c.call(ctx, "get_health", map[string]any{}, &h); err != nil {
 		return answer(u.ChatID, say("Cannot read lootarr's health right now: "+toolError(err))), nil
 	}
-	return answer(u.ChatID, healthMessage(h)), nil
+	return answer(u.ChatID, healthMessage(h, c.now())), nil
 }
 
 // healthMessage lists what is not fine: integrations not OK, root folder
 // problems, media kinds that are not active; one line when all is good.
-func healthMessage(h healthView) abi.ChatMessage {
-	lines := append(append(integrationLines(h.Integrations), folderLines(h)...), modeLines(h.Modes)...)
-	if len(lines) == 0 {
+// Rate limits being waited out are listed after, apart from the count.
+func healthMessage(h healthView, now time.Time) abi.ChatMessage {
+	look, waits := integrationLines(h.Integrations, now)
+	lines := append(append(look, folderLines(h)...), modeLines(h.Modes)...)
+	switch {
+	case len(lines) == 0 && len(waits) == 0:
 		return say("✅ All good")
+	case len(lines) == 0:
+		return abi.ChatMessage{Lines: append([][]abi.ChatSpan{line(bold("✅ Nothing needs a look"))}, waits...)}
 	}
-	return abi.ChatMessage{Lines: append([][]abi.ChatSpan{line(bold(fmt.Sprintf("%d things need a look", len(lines))))}, lines...)}
+	head := fmt.Sprintf("%d things need a look", len(lines))
+	if len(lines) == 1 {
+		head = "1 thing needs a look"
+	}
+	return abi.ChatMessage{Lines: append(append([][]abi.ChatSpan{line(bold(head))}, lines...), waits...)}
 }
 
-func integrationLines(list []integration) [][]abi.ChatSpan {
-	var lines [][]abi.ChatSpan
+// integrationLines are the integrations that need a look and, apart, the
+// rate-limited ones whose wait is being honoured.
+func integrationLines(list []integration, now time.Time) (look, waits [][]abi.ChatSpan) {
 	for _, i := range list {
-		if i.Status == "ok" || i.Status == "disabled" {
-			continue
+		name := bold(i.Ref.Type + " " + i.Ref.Key)
+		rec := domain.IntegrationHealth{Status: domain.HealthStatus(i.Status), NextRetryAt: i.NextRetryAt}
+		switch {
+		case health.Waiting(rec, now):
+			waits = append(waits, line(plain("⏳ "), name, plain(": "+waitText(i.NextRetryAt))))
+		case health.NeedsAttention(rec, now):
+			l := line(plain(healthMark(i.Status)+" "), name, plain(": "+i.Status))
+			if i.Message != "" {
+				l = append(l, plain(" · "+i.Message))
+			}
+			look = append(look, l)
 		}
-		l := line(plain(healthMark(i.Status)+" "), bold(i.Ref.Type+" "+i.Ref.Key), plain(": "+i.Status))
-		if i.Message != "" {
-			l = append(l, plain(" · "+i.Message))
-		}
-		lines = append(lines, l)
 	}
-	return lines
+	return look, waits
+}
+
+// waitText is "waiting until 14:05 (rate limit)", or without a time when
+// the service named none.
+func waitText(until *time.Time) string {
+	if until == nil {
+		return "waiting (rate limit)"
+	}
+	return "waiting until " + until.Local().Format("15:04") + " (rate limit)"
 }
 
 func folderLines(h healthView) [][]abi.ChatSpan {

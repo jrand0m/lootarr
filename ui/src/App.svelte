@@ -22,7 +22,7 @@
   import { Resource } from './app/resource.svelte';
   import { isAccess, resolve } from './app/router';
   import { areaLoaders } from './app/areas';
-  import { healthRank, isActiveDownload, parseEnvExport } from './app/model';
+  import { healthRank, isActiveDownload, needsAttention, parseEnvExport } from './app/model';
 
   let theme = $state<ThemePreference>(readTheme());
   $effect(() => applyTheme(theme));
@@ -121,7 +121,7 @@
   // ── global status ─────────────────────────────────────────────────
   const kinds = $derived<MediaKind[]>(status.data?.enabledKinds?.length ? status.data.enabledKinds : ['movie']);
   const shellStatus = $derived.by<ShellStatus>(() => {
-    const problems = (health.data ?? []).filter((h) => healthRank[h.status] < 4);
+    const problems = (health.data ?? []).filter((h) => needsAttention(h));
     const downloads = (queue.data ?? []).filter(isActiveDownload);
     const shadow = Object.entries(exportView.data?.kinds ?? {}).filter(([, m]) => m === 'shadow').map(([k]) => k);
     return {

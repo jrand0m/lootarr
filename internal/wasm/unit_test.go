@@ -203,6 +203,11 @@ func TestErrorsAndText(t *testing.T) {
 	if env.Error.Class != abi.ClassTimeout {
 		t.Errorf("timeout: %+v", env.Error)
 	}
+	env = abi.Envelope{}
+	_ = json.Unmarshal(envelope(nil, httpx.ErrHeld{Until: time.Now().Add(time.Hour)}), &env)
+	if env.Error.Class != abi.ClassRateLimited || env.Error.RetryAfterMs < int64(59*time.Minute/time.Millisecond) {
+		t.Errorf("a service lootarr is waiting out: %+v", env.Error)
+	}
 }
 
 func TestLimits(t *testing.T) {

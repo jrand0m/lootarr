@@ -20,7 +20,7 @@
   import type { CacheStatus, IntegrationHealth, RateLimits, RateLimitStatus } from '../../api/types';
   import { cacheProperties, usageText } from '../../cache';
   import { ceilingText, noCheckReason, paceText, serviceName } from '../../ratelimits';
-  import { healthRank, integrationName, integrationType, isProblem, settingsFor } from '../../model';
+  import { healthRank, integrationName, integrationType, isWaiting, needsAttention, settingsFor, waitingText } from '../../model';
 
   const { api, live, toasts } = app();
   const health = new Resource((s) => api.list<IntegrationHealth>('health/integrations', undefined, s));
@@ -35,11 +35,12 @@
 
   const keyOf = (h: IntegrationHealth) => `${h.ref.type}:${h.ref.key}`;
   const rows = $derived((health.data ?? []).slice().sort((a, b) => healthRank[a.status] - healthRank[b.status] || keyOf(a).localeCompare(keyOf(b))));
-  const problems = $derived(rows.filter(isProblem));
+  const problems = $derived(rows.filter((r) => needsAttention(r)));
+  const waiting = $derived(rows.filter((r) => isWaiting(r)));
   let expanded = $state<string[]>([]);
   let seeded = false;
   $effect(() => {
-    if (!seeded && health.data) { expanded = problems.map(keyOf); seeded = true; }
+    if (!seeded && health.data) { expanded = [...problems, ...waiting].map(keyOf); seeded = true; }
   });
 
   let testing = $state(false);
@@ -86,19 +87,26 @@
     }
   }
 
+  /** "2 of 9 integrations need attention · 1 waiting out a rate limit". */
+  function healthSummary(total: number, attention: number, waits: number): string {
+    const head = attention ? `${attention} of ${total} integrations need attention` : waits ? `No integration needs attention` : `All ${total} integrations are OK`;
+    return waits ? `${head} · ${waits} waiting out a rate limit` : head;
+  }
+
   const lastCheck = $derived(Math.max(0, ...rows.map((r) => Date.parse(r.lastOkAt ?? '') || 0)));
 </script>
 
 {#snippet cell(r: IntegrationHealth, c: Column<IntegrationHealth>)}
   {#if c.id === 'status'}<StatusBadge family="health" value={r.status} size="sm" />
   {:else if c.id === 'since'}<Timestamp value={r.since} />
-  {:else if c.id === 'retry'}{#if r.nextRetryAt}<Countdown to={r.nextRetryAt} action="Retries" tone="warn" />{:else}—{/if}
+  {:else if c.id === 'retry'}{#if r.nextRetryAt}<Countdown to={r.nextRetryAt} action="Retries" tone={isWaiting(r) ? 'neutral' : 'warn'} />{:else}—{/if}
   {:else}{c.value?.(r)}{/if}
 {/snippet}
 
 {#snippet detail(r: IntegrationHealth)}
   <div class="detail">
-    {#if r.fixHint}<p class="fix"><Icon name="info" size="sm" /><span><strong>How to fix:</strong> {r.fixHint}</span></p>{/if}
+    {#if isWaiting(r)}<p class="fix"><Icon name="timer" size="sm" /><span>{waitingText(r)}. lootarr asks again after that; nothing to fix.</span></p>
+    {:else if r.fixHint}<p class="fix"><Icon name="info" size="sm" /><span><strong>How to fix:</strong> {r.fixHint}</span></p>{/if}
     <PropertyList density="compact" label="Details for {integrationName(r.ref)}" items={[
       ...(r.lastErrorMessage ? [{ key: 'msg', label: 'Problem', value: r.lastErrorMessage }] : []),
       ...(r.lastErrorClass ? [{ key: 'class', label: 'Error class', value: r.lastErrorClass, mono: true }] : []),
@@ -112,14 +120,14 @@
   </div>
 {/snippet}
 
-<ListPage title="Health" description={rows.length ? (problems.length ? `${problems.length} of ${rows.length} integrations need attention` : `All ${rows.length} integrations are OK`) : undefined}
+<ListPage title="Health" description={rows.length ? healthSummary(rows.length, problems.length, waiting.length) : undefined}
   {rows} {columns} rowKey={keyOf} {cell} expand={detail} bind:expanded noun="integration"
   loading={health.loading && !health.data} error={health.error?.message} errorCode={health.error?.label} onretry={health.retry}
   rowActions={(r) => [{ id: 'test', label: 'Test now', icon: 'bolt' }, { id: 'settings', label: 'Open settings', icon: 'settings' }]}
   onaction={(a, r) => (a === 'test' ? testAll() : (location.hash = settingsFor(r.ref.type)))}>
   {#snippet actions()}<Button icon="bolt" loading={testing} onclick={testAll}>Test all</Button>{/snippet}
   {#snippet banner()}
-    {#if health.data && !problems.length}<p class="calm"><Icon name="check-circle" /><span>Every integration answered on its last check{#if lastCheck}, <Timestamp value={lastCheck} />{/if}.</span></p>{/if}
+    {#if health.data && !problems.length && !waiting.length}<p class="calm"><Icon name="check-circle" /><span>Every integration answered on its last check{#if lastCheck}, <Timestamp value={lastCheck} />{/if}.</span></p>{/if}
   {/snippet}
 </ListPage>
 

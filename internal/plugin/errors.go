@@ -75,8 +75,50 @@ func RetryAfterOf(err error) time.Duration { return asError(err).RetryAfter }
 // ClassOf returns the failure class of err, or "" when it is not a plugin error.
 func ClassOf(err error) FailureClass { return asError(err).Class }
 
-// ClassifyTransport maps a transport-level error to timeout or unreachable.
+// held is a transport error saying the service asked lootarr to wait until a
+// time before asking again; the request was never sent.
+type held interface{ HeldUntil() time.Time }
+
+func heldUntil(err error) (time.Time, bool) {
+	var h held
+	if errors.As(err, &h) {
+		return h.HeldUntil(), true
+	}
+	return time.Time{}, false
+}
+
+// RetryAt is when a rate-limited service may be asked again: the time it
+// asked lootarr to wait until, else now plus the wait a plugin error
+// carries; nil when the error names no wait.
+func RetryAt(err error, now time.Time) *time.Time {
+	if until, ok := heldUntil(err); ok {
+		return &until
+	}
+	if d := RetryAfterOf(err); d > 0 {
+		at := now.Add(d)
+		return &at
+	}
+	return nil
+}
+
+// ClassOr is err's failure class: its plugin class, rate limited for a
+// service lootarr is waiting out, else def.
+func ClassOr(err error, def FailureClass) FailureClass {
+	if c := ClassOf(err); c != "" {
+		return c
+	}
+	if _, ok := heldUntil(err); ok {
+		return ClassRateLimited
+	}
+	return def
+}
+
+// ClassifyTransport maps a transport-level error to rate limited (a wait
+// the service asked for), timeout or unreachable.
 func ClassifyTransport(err error) FailureClass {
+	if _, ok := heldUntil(err); ok {
+		return ClassRateLimited
+	}
 	var ne net.Error
 	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &ne) && ne.Timeout()) {
 		return ClassTimeout

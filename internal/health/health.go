@@ -30,12 +30,12 @@ const (
 // actionNeeded classes stop blind retries until the owner acts.
 var actionNeeded = map[string]bool{ClassAuth: true, ClassChallenge: true, ClassSessionExpired: true, ClassIdentityMismatch: true}
 
+// hints say how to fix a class; a rate limit has none: lootarr waits it out.
 var hints = map[string]string{
 	ClassAuth:             "Check the credentials or API key in the integration settings.",
 	ClassChallenge:        "The site is behind anti-bot protection (such as Cloudflare or DDoS-Guard), not rejecting the credentials; open it in a browser, wait for the protection to relax or configure a solver.",
 	ClassSessionExpired:   "Sign in again from the integration settings.",
 	ClassIdentityMismatch: "The server answering is not the one configured; check the URL.",
-	ClassRateLimited:      "The service is rate limiting; lootarr retries after the indicated time.",
 	ClassUnreachable:      "Check the URL, DNS and that the service is running.",
 	ClassTimeout:          "The service is slow or overloaded; lootarr will retry.",
 	ClassDiskFull:         "Free disk space on the affected path.",
@@ -87,6 +87,18 @@ func failStatus(class string, failures int) domain.HealthStatus {
 		return domain.HealthFailing
 	}
 	return domain.HealthDegraded
+}
+
+// Waiting reports a rate-limited integration whose wait is being honoured:
+// lootarr asks again once the time the service named has passed.
+func Waiting(h domain.IntegrationHealth, now time.Time) bool {
+	return h.Status == domain.HealthBackedOff && (h.NextRetryAt == nil || now.Before(*h.NextRetryAt))
+}
+
+// NeedsAttention reports a record the owner should look at: neither OK nor
+// disabled, and not a rate limit being waited out.
+func NeedsAttention(h domain.IntegrationHealth, now time.Time) bool {
+	return h.Status != domain.HealthOK && h.Status != domain.HealthDisabled && !Waiting(h, now)
 }
 
 // Publisher is the event bus.

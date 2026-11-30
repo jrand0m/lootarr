@@ -163,7 +163,7 @@ export const wantedRows: WantedRow[] = Array.from({ length: 40 }, (_, i) => ({
 export interface HealthRow { id: string; name: string; type: string; status: 'ok' | 'degraded' | 'backed_off' | 'failing' | 'action_needed' | 'disabled'; since: number; lastOk?: number; message?: string; errorClass?: string; failures?: number; nextRetry?: number; fix?: string; fixHref?: string; extra?: string }
 export const healthRows: HealthRow[] = [
   { id: 'nzbgeek', name: 'Usenet Pier', type: 'Indexer', status: 'action_needed', since: NOW - 3 * hour, lastOk: NOW - 3 * hour, errorClass: 'auth', message: 'The API key was refused (401).', failures: 6, fix: 'Paste a new API key in the indexer settings, then test it.', fixHref: '#/settings/indexers/usenet-pier' },
-  { id: 'slug', name: 'Slow Slug', type: 'Indexer', status: 'backed_off', since: NOW - 40 * min, lastOk: NOW - 50 * min, errorClass: 'unavailable', message: '503 Service Unavailable', failures: 3, nextRetry: NOW + 20 * min },
+  { id: 'slug', name: 'Slow Slug', type: 'Indexer', status: 'backed_off', since: NOW - 40 * min, lastOk: NOW - 50 * min, errorClass: 'rate_limited', message: 'rate limited: the service asked to wait 20 minutes', failures: 1, nextRetry: NOW + 20 * min },
   { id: 'box', name: 'Harbour box', type: 'Download client', status: 'degraded', since: NOW - 2 * day, lastOk: NOW - 2 * min, message: 'Free space 41.2 GB is under the 50 GB floor.', fix: 'Free space on /downloads or lower the floor.', extra: 'qBittorrent 5.1.2 · 41.2 GB free' },
   { id: 'harbour', name: 'Harbour Tracker', type: 'Indexer', status: 'ok', since: NOW - 12 * day },
   { id: 'dock', name: 'Dock Feeds', type: 'Indexer', status: 'ok', since: NOW - 4 * day },
@@ -261,10 +261,9 @@ export const dashboardTiles = [
   { label: 'Free on /data/media', value: 1.82e12, kind: 'bytes' as const },
 ];
 export const dashboardHealth = {
-  ok: 5, total: 8,
+  ok: 6, total: 8,
   problems: [
     { id: 'pier', name: 'Usenet Pier', status: 'action_needed', message: 'API key refused (401)', href: '#/system/health' },
-    { id: 'slug', name: 'Slow Slug', status: 'backed_off', message: '503; retrying in 20m', href: '#/system/health' },
     { id: 'box', name: 'Harbour box', status: 'degraded', message: '41.2 GB free, under the 50 GB floor', href: '#/system/health' },
   ],
 };

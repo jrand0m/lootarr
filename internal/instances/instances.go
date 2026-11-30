@@ -207,10 +207,7 @@ func (m *Manager) construct(kind plugin.Kind, inst config.Instance) (any, error)
 }
 
 func classOf(err error, def string) string {
-	if c := plugin.ClassOf(err); c != "" {
-		return string(c)
-	}
-	return def
+	return string(plugin.ClassOr(err, plugin.FailureClass(def)))
 }
 
 // All returns the running instances of a kind, sorted by key.
@@ -266,7 +263,8 @@ func (m *Manager) test(ctx context.Context, r Running) error {
 		return nil
 	}
 	if err := t.Test(ctx); err != nil {
-		m.rep.Report(r.Ref(), health.Observation{Class: classOf(err, health.ClassUnreachable), Message: err.Error()})
+		m.rep.Report(r.Ref(), health.Observation{Class: classOf(err, health.ClassUnreachable), Message: err.Error(),
+			NextRetry: plugin.RetryAt(err, time.Now())})
 		return err
 	}
 	m.rep.Report(r.Ref(), health.Observation{OK: true})

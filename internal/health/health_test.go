@@ -108,3 +108,36 @@ func TestRegistryLoadGetList(t *testing.T) {
 		t.Fatal("disabled")
 	}
 }
+
+func TestARateLimitIsAWaitNotAFailureToFix(t *testing.T) {
+	until := t0.Add(30 * time.Minute)
+	h := Next(domain.IntegrationHealth{}, Observation{Class: ClassUnreachable, Message: "dial"}, t0)
+	h = Next(h, Observation{Class: ClassRateLimited, Message: "429", NextRetry: &until}, t0)
+	if h.Status != domain.HealthBackedOff || h.FixHint != "" || h.NextRetryAt == nil || !h.NextRetryAt.Equal(until) {
+		t.Fatalf("%+v", h)
+	}
+	if !Waiting(h, t0) || NeedsAttention(h, t0) {
+		t.Fatal("a wait being honoured needs no attention")
+	}
+	if Waiting(h, until) || !NeedsAttention(h, until) {
+		t.Fatal("a wait that has passed without an answer needs attention")
+	}
+	h.NextRetryAt = nil
+	if !Waiting(h, t0) || NeedsAttention(h, t0) {
+		t.Fatal("a rate limit without a named time is still a wait")
+	}
+}
+
+func TestNeedsAttention(t *testing.T) {
+	for status, want := range map[domain.HealthStatus]bool{
+		domain.HealthOK: false, domain.HealthDisabled: false, domain.HealthDegraded: true,
+		domain.HealthFailing: true, domain.HealthActionNeeded: true,
+	} {
+		if got := NeedsAttention(domain.IntegrationHealth{Status: status}, t0); got != want {
+			t.Errorf("%s: %v", status, got)
+		}
+		if Waiting(domain.IntegrationHealth{Status: status}, t0) {
+			t.Errorf("%s is not a wait", status)
+		}
+	}
+}

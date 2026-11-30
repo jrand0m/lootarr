@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/xml"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -128,7 +129,11 @@ type fakeIndexer struct {
 
 func (f fakeIndexer) Test(context.Context) error {
 	if f.fail != "" {
-		return plugin.Errorf(plugin.FailureClass(f.fail), "fake failure")
+		e := plugin.Errorf(plugin.FailureClass(f.fail), "fake failure")
+		if e.Class == plugin.ClassRateLimited {
+			e.RetryAfter = 10 * time.Minute
+		}
+		return e
 	}
 	return nil
 }
@@ -366,6 +371,12 @@ func TestValidate(t *testing.T) {
 	}
 }
 
+// heldErr is the shared client's "the service asked to wait" error.
+type heldErr struct{}
+
+func (heldErr) Error() string        { return "rate limited" }
+func (heldErr) HeldUntil() time.Time { return time.Now().Add(time.Hour) }
+
 func TestTests(t *testing.T) {
 	r := newRig(t)
 	ctx := context.Background()
@@ -403,6 +414,16 @@ func TestTests(t *testing.T) {
 	}
 	if f := failed(errors.New("dial")); f.Class != "unreachable" {
 		t.Error(f)
+	}
+	if f := failed(fmt.Errorf("get: %w", heldErr{})); f.Class != "rate_limited" {
+		t.Errorf("a service lootarr is waiting out is rate limited: %+v", f)
+	}
+	slow := config.Instance{Key: "slow", Type: "fake", Settings: plugin.Settings{"baseUrl": "https://s.test/", "fail": "rate_limited"}}
+	if res := r.s.test(ctx, slow, true); res.Class != "rate_limited" {
+		t.Errorf("rate limited: %+v", res)
+	}
+	if h, _ := r.health.Get(ref("slow")); h.Status != domain.HealthBackedOff || h.NextRetryAt == nil || !h.NextRetryAt.Equal(t0.Add(10*time.Minute)) {
+		t.Errorf("a recorded test keeps the wait: %+v", h)
 	}
 	if (&InvalidError{}).Error() == "" {
 		t.Error("empty message")

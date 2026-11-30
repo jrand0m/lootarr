@@ -46,9 +46,15 @@ func notification(ev domain.Event, groups []string) (m abi.ChatMessage, key stri
 	return m, "", false
 }
 
+// alarming is a status worth a message: not working and not a rate limit
+// lootarr is waiting out.
+func alarming(status string) bool {
+	return badHealth(status) && status != string(domain.HealthBackedOff)
+}
+
 func healthNotification(ev domain.Event, wanted bool) (abi.ChatMessage, string, bool) {
 	var h healthChange
-	if !wanted || decode(ev.Data, &h) != nil || !badHealth(h.To) || badHealth(h.From) || h.Ref.Type == "chatbot" {
+	if !wanted || decode(ev.Data, &h) != nil || !alarming(h.To) || alarming(h.From) || h.Ref.Type == "chatbot" {
 		return abi.ChatMessage{}, "", false
 	}
 	m := message(line(plain("🔴 "), bold(h.Ref.Type+" "+string(h.Ref.Key)), plain(" stopped working ("+h.To+")")))
