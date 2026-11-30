@@ -2,6 +2,10 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.8.3
+
+- A search that skips an indexer because its next request slot opens after the search deadline no longer takes that slot, so repeated searches stop pushing a slow indexer further away.
+
 ## v0.8.2 — 2026-11-30
 
 - `lootarr admin reset-limits [key…]` forgets learned rate limits (all, or the named services); restart lootarr afterwards. Use it after v0.8.1 to clear paces that v0.8.0 slowed down by mistake.
