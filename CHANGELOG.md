@@ -2,6 +2,14 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.8.1 — 2026-11-30
+
+- Searches always finish: indexers are searched in parallel (20 s each, 45 s in all), a rate-limit wait that would outlast the search shows as "Queued until HH:MM" instead of hanging, and lootarr's own pacing is no longer mistaken for the indexer throttling it.
+- A rate-limited integration shows as "Waiting until HH:MM" without a URL/DNS hint and no longer counts as needing attention.
+- Title searches read a trailing year (`Night of the Living Dead 1968`, `Dune (2021)`).
+- Profile names stay current everywhere after migrations and profile changes.
+- Add dialogs say which setting adds a missing metadata source; the migration plan summary counts lootarr's own entries.
+
 ## v0.8.0 — 2026-11-30
 
 - Migration: a Radarr or Sonarr profile that lists two qualities sharing one lootarr rung (DVD and DVD-R) comes across with them merged, instead of being refused as "DVD is listed twice"; the plan notes the merge.
