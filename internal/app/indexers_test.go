@@ -29,6 +29,32 @@ func TestReportingPassesRateLimitErrorsToTheClient(t *testing.T) {
 	}
 }
 
+type keptBackIndexer struct {
+	plugin.Indexer
+	err error
+}
+
+func (k keptBackIndexer) Search(context.Context, domain.SearchRequest) ([]domain.Release, error) {
+	return nil, plugin.Wrap(plugin.ClassifyTransport(k.err), "request failed", k.err)
+}
+
+// A request the shared client kept back for a rate limit never reached the
+// service, so it must not teach the client that the service throttled:
+// doing so slows the pace further on every search until nothing is sent.
+func TestReportingDoesNotTeachAThrottleForRequestsNeverSent(t *testing.T) {
+	ref := domain.IntegrationRef{Type: "indexer", Key: "api"}
+	until := time.Now().Add(time.Hour)
+	for _, err := range []error{httpx.ErrHeld{Until: until}, httpx.ErrQueued{Until: until}} {
+		var got []domain.IntegrationRef
+		r := reporting{Indexer: keptBackIndexer{err: err}, ref: ref, health: health.New(nil, nil, nil),
+			throttle: func(ref domain.IntegrationRef, _ time.Duration) { got = append(got, ref) }}
+		_, _ = r.Search(context.Background(), domain.SearchRequest{})
+		if len(got) != 0 {
+			t.Fatalf("%T taught a throttle: %v", err, got)
+		}
+	}
+}
+
 type shaperLog struct {
 	limits  map[string]httpx.Limits
 	probes  map[domain.IntegrationRef]httpx.ProbeMode

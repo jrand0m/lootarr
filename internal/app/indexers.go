@@ -119,7 +119,7 @@ func (r reporting) Feed(ctx context.Context, kind domain.MediaKind, cursor strin
 
 func (r reporting) note(err error) {
 	indexers.ReportUnseen(r.health, r.ref, err)
-	if plugin.ClassOf(err) == plugin.ClassRateLimited && r.throttle != nil {
+	if plugin.ClassOf(err) == plugin.ClassRateLimited && !plugin.KeptBack(err) && r.throttle != nil {
 		r.throttle(r.ref, 0)
 	}
 }
