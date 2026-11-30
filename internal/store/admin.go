@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"os"
@@ -43,11 +44,7 @@ func ReadAPIKey(ctx context.Context, dir string) (string, error) {
 // dir: SQLite serialises this one transaction with the server's own writer,
 // and the server reads credentials from the database on every login.
 func ResetAdminPassword(ctx context.Context, dir, username, hash string) error {
-	path := filepath.Join(dir, DBFile)
-	if _, err := os.Stat(path); err != nil {
-		return fmt.Errorf("no lootarr database in %s: %w", dir, err)
-	}
-	db, err := openDB(path, false, 1)
+	db, err := openLiveDB(dir)
 	if err != nil {
 		return err
 	}
@@ -76,35 +73,57 @@ func ResetAdminPassword(ctx context.Context, dir, username, hash string) error {
 // dir: all of them when keys is empty, else the named ones. It returns the
 // keys it removed and the named keys it did not find.
 func ResetRateLimits(ctx context.Context, dir string, keys []string) (removed, unknown []string, err error) {
-	path := filepath.Join(dir, DBFile)
-	if _, err := os.Stat(path); err != nil {
-		return nil, nil, fmt.Errorf("no lootarr database in %s: %w", dir, err)
-	}
-	db, err := openDB(path, false, 1)
+	db, err := openLiveDB(dir)
 	if err != nil {
 		return nil, nil, err
 	}
 	defer db.Close()
-	have := map[string]bool{}
-	rows, err := db.QueryContext(ctx, "SELECT key FROM rate_limits")
+	have, err := learnedKeys(ctx, db)
 	if err != nil {
 		return nil, nil, err
 	}
+	if len(keys) == 0 {
+		keys = sortedKeys(have)
+	}
+	return forgetKeys(ctx, db, have, keys)
+}
+
+// openLiveDB opens the database file in dir for writing beside a running server.
+func openLiveDB(dir string) (*sql.DB, error) {
+	path := filepath.Join(dir, DBFile)
+	if _, err := os.Stat(path); err != nil {
+		return nil, fmt.Errorf("no lootarr database in %s: %w", dir, err)
+	}
+	return openDB(path, false, 1)
+}
+
+func learnedKeys(ctx context.Context, db *sql.DB) (map[string]bool, error) {
+	rows, err := db.QueryContext(ctx, "SELECT key FROM rate_limits")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	have := map[string]bool{}
 	for rows.Next() {
 		var k string
 		if err := rows.Scan(&k); err != nil {
-			rows.Close()
-			return nil, nil, err
+			return nil, err
 		}
 		have[k] = true
 	}
-	rows.Close()
-	if len(keys) == 0 {
-		for k := range have {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
+	return have, rows.Err()
+}
+
+func sortedKeys(set map[string]bool) []string {
+	keys := make([]string, 0, len(set))
+	for k := range set {
+		keys = append(keys, k)
 	}
+	sort.Strings(keys)
+	return keys
+}
+
+func forgetKeys(ctx context.Context, db *sql.DB, have map[string]bool, keys []string) (removed, unknown []string, err error) {
 	for _, k := range keys {
 		if !have[k] {
 			unknown = append(unknown, k)
