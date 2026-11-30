@@ -3,6 +3,7 @@ package tv
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -14,17 +15,21 @@ import (
 
 // fakeMeta serves one series whose episodes a test may change between refreshes.
 type fakeMeta struct {
-	mu   sync.Mutex
-	rec  plugin.SeriesRecord
-	err  error
-	gets int
+	mu      sync.Mutex
+	rec     plugin.SeriesRecord
+	err     error
+	gets    int
+	results map[string][]plugin.SeriesRecord // search answers by query, when set
 }
 
 func (f *fakeMeta) Test(context.Context) error { return nil }
 
-func (f *fakeMeta) SearchSeries(context.Context, string) ([]plugin.SeriesRecord, error) {
+func (f *fakeMeta) SearchSeries(_ context.Context, q string) ([]plugin.SeriesRecord, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.results != nil {
+		return f.results[q], f.err
+	}
 	r := f.rec
 	r.Episodes = nil
 	return []plugin.SeriesRecord{r, {IDs: map[string]string{"tmdb": "1000"}, Title: "Other"}}, f.err
@@ -177,6 +182,36 @@ func TestAddValidation(t *testing.T) {
 	}
 	if _, err := h.svc.Lookup(ctx, "x"); !errors.Is(err, ErrNoMetadata) {
 		t.Fatal(err)
+	}
+}
+
+// A trailing year boosts the series that started that year; a title that
+// ends in a year-like number still finds itself.
+func TestLookupUsesATrailingYear(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	remake := plugin.SeriesRecord{IDs: map[string]string{"tmdb": "2"}, Title: "Battlestar Galactica", Year: 2004}
+	original := plugin.SeriesRecord{IDs: map[string]string{"tmdb": "1"}, Title: "Battlestar Galactica", Year: 1978}
+	space := plugin.SeriesRecord{IDs: map[string]string{"tmdb": "3"}, Title: "Space 1999", Year: 1975}
+	h.meta.results = map[string][]plugin.SeriesRecord{
+		"Battlestar Galactica": {remake, original},
+		"Space":                {},
+		"Space 1999":           {space},
+	}
+	for term, want := range map[string][]string{
+		"Battlestar Galactica 1978":   {"1", "2"},
+		"Battlestar Galactica (2004)": {"2", "1"},
+		"Battlestar Galactica":        {"2", "1"},
+		"Space 1999":                  {"3"},
+	} {
+		res, err := h.svc.Lookup(ctx, term)
+		var got []string
+		for _, r := range res {
+			got = append(got, r.IDs["tmdb"])
+		}
+		if err != nil || strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Errorf("%s: %v %v", term, got, err)
+		}
 	}
 }
 

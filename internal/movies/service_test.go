@@ -24,10 +24,10 @@ type fakeMeta struct {
 
 func (f *fakeMeta) Test(context.Context) error { return nil }
 
-func (f *fakeMeta) SearchMovies(_ context.Context, q string, _ int) ([]plugin.MovieRecord, error) {
+func (f *fakeMeta) SearchMovies(_ context.Context, q string, year int) ([]plugin.MovieRecord, error) {
 	var out []plugin.MovieRecord
 	for _, r := range f.recs {
-		if strings.Contains(strings.ToLower(r.Title), strings.ToLower(q)) {
+		if strings.Contains(strings.ToLower(r.Title), strings.ToLower(q)) && (year == 0 || r.Year == year) {
 			out = append(out, r)
 		}
 	}
@@ -130,6 +130,29 @@ func TestLookup(t *testing.T) {
 	}
 	if recs, err := e.svc.Lookup(ctx, "tmdb:1"); err != nil || len(recs) != 0 {
 		t.Fatalf("not found is empty: %v %v", recs, err)
+	}
+}
+
+// People type a title with its year; the year narrows the search instead of
+// being searched for as part of the title.
+func TestLookupUsesATrailingYear(t *testing.T) {
+	e := newEnv(t)
+	e.meta.recs["10331"] = plugin.MovieRecord{IDs: map[string]string{"tmdb": "10331"}, Title: "Night of the Living Dead", Year: 1968}
+	e.meta.recs["10334"] = plugin.MovieRecord{IDs: map[string]string{"tmdb": "10334"}, Title: "Night of the Living Dead", Year: 1990}
+	e.meta.recs["335984"] = plugin.MovieRecord{IDs: map[string]string{"tmdb": "335984"}, Title: "Blade Runner 2049", Year: 2017}
+	e.meta.recs["78"] = plugin.MovieRecord{IDs: map[string]string{"tmdb": "78"}, Title: "Blade Runner", Year: 1982}
+	for term, want := range map[string]string{
+		"Night of the Living Dead 1968":   "10331",
+		"Night of the Living Dead (1990)": "10334",
+		"Blade Runner 2049":               "335984", // a year-like title still finds itself
+	} {
+		recs, err := e.svc.Lookup(ctx, term)
+		if err != nil || len(recs) != 1 || recs[0].IDs["tmdb"] != want {
+			t.Errorf("%s: %+v %v", term, recs, err)
+		}
+	}
+	if recs, _ := e.svc.Lookup(ctx, "Night of the Living Dead"); len(recs) != 2 {
+		t.Fatalf("without a year both: %+v", recs)
 	}
 }
 
