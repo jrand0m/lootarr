@@ -23,5 +23,6 @@
     <Row label="All answered, one skipped, one failed"><SourceProgressStrip sources={done} label="Indexers" /></Row>
     <Row label="Compact (strip only)"><SourceProgressStrip sources={live} label="Indexers" compact /></Row>
     <Row label="Migration sources"><SourceProgressStrip label="Sources" unit="objects" sources={[{ id: 's', name: 'Sonarr export', state: 'ok', count: 412, ms: 2300 }, { id: 'r', name: 'Radarr export', state: 'running' }]} /></Row>
+    <Row label="Migration, plus lootarr's own settings"><SourceProgressStrip label="Sources read" unit="objects" own={1} sources={[{ id: 's', name: 'Sonarr', state: 'ok', count: 5240, ms: 2300 }, { id: 'r', name: 'Radarr', state: 'ok', count: 451, ms: 1900 }]} /></Row>
   </ThemePair>
 </Story>
