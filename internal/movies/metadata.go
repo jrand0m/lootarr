@@ -169,6 +169,12 @@ func (s *Service) searchYear(ctx context.Context, term string, year int) ([]plug
 			return recs, nil
 		}
 	}
+	return s.cachedSearch(ctx, term, year, err)
+}
+
+// cachedSearch answers a search from the metadata cache when the provider could
+// not; err is the provider's failure, returned when the cache has nothing.
+func (s *Service) cachedSearch(ctx context.Context, term string, year int, err error) ([]plugin.MovieRecord, error) {
 	if s.d.Cache == nil {
 		return nil, err
 	}

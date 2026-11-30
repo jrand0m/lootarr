@@ -52,7 +52,6 @@ type Gatherer struct {
 	Budget   time.Duration                        // per indexer; 0 = IndexerBudget
 	Deadline time.Duration                        // whole search; 0 = SearchDeadline
 	Log      *slog.Logger                         // nil = slog.Default()
-	Now      func() time.Time                     // nil = time.Now
 	Allow    func(context.Context, Indexer) error // query limit check; nil = none
 }
 
@@ -121,9 +120,6 @@ func (g Gatherer) withDefaults() Gatherer {
 	if g.Log == nil {
 		g.Log = slog.Default()
 	}
-	if g.Now == nil {
-		g.Now = time.Now
-	}
 	return g
 }
 
@@ -168,14 +164,14 @@ func (g Gatherer) search(caller, ctx context.Context, i int, ix Indexer, req dom
 	send(gatherEvent{i: i, done: true, rels: a.rels, err: a.err, ms: time.Since(started).Milliseconds(), late: late})
 }
 
-// outcome is an indexer's final state from its answer (pure apart from the clock).
+// outcome is an indexer's final state from its answer.
 func (g Gatherer) outcome(ev gatherEvent) SourceProgress {
 	p := SourceProgress{Ms: ev.ms, Final: true}
 	switch {
 	case ev.err == nil:
 		p.State, p.Count = SourceOK, len(ev.rels)
 	case plugin.KeptBack(ev.err):
-		p.State, p.Until, p.Message = SourceQueued, plugin.RetryAt(ev.err, g.Now()), ev.err.Error()
+		p.State, p.Until, p.Message = SourceQueued, plugin.RetryAt(ev.err, time.Now()), ev.err.Error()
 	case ev.late:
 		p.State, p.Message = SourceTimeout, "no answer within "+g.Budget.String()
 	default:

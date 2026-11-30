@@ -131,7 +131,7 @@ func (s *Service) collect(ctx context.Context, m domain.Movie, origin domain.Sea
 
 // gatherer searches the indexers within the search budget and their query limits.
 func (s *Service) gatherer() Gatherer {
-	return Gatherer{Budget: s.d.SearchBudget, Log: s.d.Log, Now: s.d.Now, Allow: s.allow}
+	return Gatherer{Budget: s.d.SearchBudget, Log: s.d.Log, Allow: s.allow}
 }
 
 func (s *Service) decided(ctx context.Context, m domain.Movie, rel domain.Release, em Emitter) Decided {

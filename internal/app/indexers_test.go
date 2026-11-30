@@ -21,11 +21,12 @@ func (slowIndexer) Search(context.Context, domain.SearchRequest) ([]domain.Relea
 func TestReportingPassesRateLimitErrorsToTheClient(t *testing.T) {
 	ref := domain.IntegrationRef{Type: "indexer", Key: "api"}
 	var got []domain.IntegrationRef
+	var waits []time.Duration
 	r := reporting{Indexer: slowIndexer{}, ref: ref, health: health.New(nil, nil, nil),
-		throttle: func(ref domain.IntegrationRef, _ time.Duration) { got = append(got, ref) }}
+		throttle: func(ref domain.IntegrationRef, d time.Duration) { got = append(got, ref); waits = append(waits, d) }}
 	_, _ = r.Search(context.Background(), domain.SearchRequest{})
-	if len(got) != 1 || got[0] != ref {
-		t.Fatalf("throttle reports %v", got)
+	if len(got) != 1 || got[0] != ref || waits[0] != 0 {
+		t.Fatalf("throttle reports %v %v (no wait was announced)", got, waits)
 	}
 }
 

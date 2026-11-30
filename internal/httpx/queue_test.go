@@ -117,3 +117,21 @@ func TestHostRateWaitPastTheDeadlineFailsFastAndKeepsTheToken(t *testing.T) {
 		t.Fatalf("sent at %v, slot %v", rt.at, q.Until)
 	}
 }
+
+// A server error on a request without a body is retried; a hold of exactly
+// the longest wait is waited out rather than failed.
+func TestRetriesServerErrorsAndWaitsOutAHoldAtTheLimit(t *testing.T) {
+	clk := newFakeClock()
+	rt := &scripted{clk: clk, codes: []int{500, 200}}
+	c := New(Options{Transport: rt, Now: clk.now, Sleep: clk.sleep, Jitter: func(int64) int64 { return 0 }})
+	if resp, err := c.Do(mustReq(t, "GET", svc, "")); err != nil || resp.StatusCode != 200 || len(rt.at) != 2 {
+		t.Fatalf("500 not retried: %v attempts %d", err, len(rt.at))
+	}
+
+	held := &scripted{clk: clk, codes: []int{503}, hdrs: []map[string]string{{"Retry-After": "30"}}}
+	c = New(Options{Transport: held, Now: clk.now, Sleep: clk.sleep, MaxRetries: -1, Learning: Learning{Enabled: true}})
+	send(t, c, 1)
+	if _, err := c.Do(mustReq(t, "GET", svc, "")); err != nil || len(held.at) != 2 || held.at[1].Sub(held.at[0]) != 30*time.Second {
+		t.Fatalf("a 30 s hold (the longest wait) was not waited out: %v %v", err, held.at)
+	}
+}

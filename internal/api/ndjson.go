@@ -31,10 +31,18 @@ func NewNDJSON(w http.ResponseWriter) *NDJSON {
 
 // Record writes one result line; an error means the client went away.
 func (s *NDJSON) Record(v any) error {
-	if err := s.enc.Encode(map[string]any{"record": v}); err != nil {
+	if err := s.line("record", v); err != nil {
 		return err
 	}
 	s.count++
+	return nil
+}
+
+// line writes and flushes one {key: v} line.
+func (s *NDJSON) line(key string, v any) error {
+	if err := s.enc.Encode(map[string]any{key: v}); err != nil {
+		return err
+	}
 	s.flush()
 	return nil
 }
@@ -52,13 +60,7 @@ func (s *NDJSON) Error(source string, err error) error {
 
 // Source writes one source's progress (an indexer queued, answered, failed
 // or timed out), so a client can show every source's state as it changes.
-func (s *NDJSON) Source(v any) error {
-	if err := s.enc.Encode(map[string]any{"source": v}); err != nil {
-		return err
-	}
-	s.flush()
-	return nil
-}
+func (s *NDJSON) Source(v any) error { return s.line("source", v) }
 
 // Done writes the final summary line: counts, errors, done=true, plus extra.
 func (s *NDJSON) Done(extra map[string]any) error {

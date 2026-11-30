@@ -5,11 +5,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -224,6 +226,15 @@ func (s stuckIndexer) Search(context.Context, domain.SearchRequest) ([]domain.Re
 type progressRows struct {
 	rows
 	sources []SourceProgress
+	errMsgs map[string]string
+}
+
+func (p *progressRows) Error(src string, err error) error {
+	if p.errMsgs == nil {
+		p.errMsgs = map[string]string{}
+	}
+	p.errMsgs[src] = err.Error()
+	return p.rows.Error(src, err)
 }
 
 func (p *progressRows) Source(v any) error {
@@ -270,4 +281,71 @@ func TestGatherEndsEveryIndexerAtTheSearchDeadline(t *testing.T) {
 	if got := out.last("ix0"); got.State != SourceFailed {
 		t.Fatalf("a caller giving up is not the indexer's timeout: %+v", got)
 	}
+}
+
+// Each way an indexer can end has its own final state and error line: a
+// failure keeps its cause, a timeout names the budget, a used-up query limit
+// is skipped.
+func TestGatherFinalStatesAndErrorLines(t *testing.T) {
+	e := newEnv(t)
+	e.svc.d.SearchBudget = 200 * time.Millisecond
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	broken := &fakeIndexer{err: errors.New("indexer down")}
+	e.svc.d.Indexers = func() []Indexer {
+		return []Indexer{{Key: "broken", Impl: broken}, {Key: "stuck", Impl: stuckIndexer{fakeIndexer: &fakeIndexer{}, release: release}},
+			{Key: "limited", Impl: &fakeIndexer{}, Limit: Limit{Queries: 1, Per: time.Hour}}}
+	}
+	_, _ = e.svc.Interactive(ctx, 1, &progressRows{}) // uses the limited indexer's one query
+	var out progressRows
+	sum, _ := e.svc.Interactive(ctx, 1, &out)
+	if sum.Failed != 2 || sum.Skipped != 1 {
+		t.Fatalf("%+v", sum)
+	}
+	want := map[string]string{"broken": SourceFailed, "stuck": SourceTimeout, "limited": SourceSkipped}
+	for k, state := range want {
+		if got := out.last(k); got.State != state || !got.Final {
+			t.Errorf("%s: %+v", k, got)
+		}
+	}
+	if out.errMsgs["broken"] != "indexer down" || out.errMsgs["stuck"] != "no answer within 200ms" ||
+		!strings.Contains(out.errMsgs["limited"], "query limit reached") {
+		t.Errorf("error lines %v", out.errMsgs)
+	}
+}
+
+// Zero bounds take the defaults; any other bound is kept as given.
+func TestGatherKeepsTheBoundsItIsGiven(t *testing.T) {
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	stuck := []Indexer{{Key: "stuck", Impl: stuckIndexer{fakeIndexer: &fakeIndexer{}, release: release}}}
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	for name, g := range map[string]Gatherer{
+		"budget":   {Budget: time.Nanosecond, Log: quiet},
+		"deadline": {Budget: time.Hour, Deadline: time.Nanosecond, Log: quiet},
+	} {
+		started := time.Now()
+		var out progressRows
+		g.Gather(context.Background(), stuck, domain.SearchRequest{}, &out, func(Indexer, []domain.Release) {})
+		if took := time.Since(started); took > 2*time.Second || out.last("stuck").State != SourceTimeout {
+			t.Errorf("%s: took %v, %+v", name, took, out.last("stuck"))
+		}
+	}
+}
+
+// A plugin left behind at the budget does not leave a goroutine waiting to
+// hand over its late answer.
+func TestGatherLeavesNothingBehindWhenALateAnswerArrives(t *testing.T) {
+	release := make(chan struct{})
+	g := Gatherer{Budget: 50 * time.Millisecond, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	g.Gather(context.Background(), []Indexer{{Key: "late", Impl: stuckIndexer{fakeIndexer: &fakeIndexer{}, release: release}}},
+		domain.SearchRequest{}, NopEmitter, func(Indexer, []domain.Release) {})
+	close(release)
+	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		buf := make([]byte, 1<<20)
+		if !strings.Contains(string(buf[:runtime.Stack(buf, true)]), "automation.Gatherer.search") {
+			return
+		}
+	}
+	t.Fatal("a search goroutine is still waiting after its answer arrived")
 }

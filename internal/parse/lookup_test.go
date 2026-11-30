@@ -43,7 +43,7 @@ func TestPreferYearKeepsOrderWithinGroups(t *testing.T) {
 	for _, r := range got {
 		s += r.id
 	}
-	if s != want {
+	if s != want || len(got) != len(in) {
 		t.Fatalf("%s, want %s", s, want)
 	}
 	if !HasYear(in, 2001, func(r rec) int { return r.year }) || HasYear(in, 1999, func(r rec) int { return r.year }) {

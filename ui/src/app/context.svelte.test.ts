@@ -38,13 +38,15 @@ describe('profile names stay current', () => {
     try {
       const live = new LiveEvents('e', () => ({ addEventListener() {}, close() {}, onopen: null, onerror: null }) as never);
       let loads = 0;
-      const profiles = { load: async () => { loads++; } };
+      const quiet: (boolean | undefined)[] = [];
+      const profiles = { load: async (q?: boolean) => { loads++; quiet.push(q); } };
       const off = refreshProfilesOn(live, profiles);
       for (const type of ['quality.changed', 'migration.run_completed', 'config.applied', 'plugin.changed']) {
         live.emit({ type } as LiveEvent);
         await vi.advanceTimersByTimeAsync(500);
       }
       expect(loads).toBe(4);
+      expect(quiet.every((q) => q === true)).toBe(true); // names on screen stay while it reloads
       off();
       live.emit({ type: 'quality.changed' } as LiveEvent);
       await vi.advanceTimersByTimeAsync(500);

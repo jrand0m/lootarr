@@ -197,12 +197,14 @@ func TestLookupUsesATrailingYear(t *testing.T) {
 		"Battlestar Galactica": {remake, original},
 		"Space":                {},
 		"Space 1999":           {space},
+		"Star Trek: Discovery": {{IDs: map[string]string{"tmdb": "4"}, Title: "Star Trek: Discovery", Year: 2017}},
 	}
 	for term, want := range map[string][]string{
 		"Battlestar Galactica 1978":   {"1", "2"},
 		"Battlestar Galactica (2004)": {"2", "1"},
 		"Battlestar Galactica":        {"2", "1"},
 		"Space 1999":                  {"3"},
+		"Star Trek: Discovery":        {"4"}, // a colon that names no id scheme is part of the title
 	} {
 		res, err := h.svc.Lookup(ctx, term)
 		var got []string

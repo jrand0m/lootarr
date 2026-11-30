@@ -17,14 +17,16 @@ import (
 var ctx = context.Background()
 
 type fakeMeta struct {
-	recs  map[string]plugin.MovieRecord
-	err   error
-	calls int // Movie calls
+	recs     map[string]plugin.MovieRecord
+	err      error
+	calls    int // Movie calls
+	searches int // SearchMovies calls
 }
 
 func (f *fakeMeta) Test(context.Context) error { return nil }
 
 func (f *fakeMeta) SearchMovies(_ context.Context, q string, year int) ([]plugin.MovieRecord, error) {
+	f.searches++
 	var out []plugin.MovieRecord
 	for _, r := range f.recs {
 		if strings.Contains(strings.ToLower(r.Title), strings.ToLower(q)) && (year == 0 || r.Year == year) {
@@ -151,8 +153,24 @@ func TestLookupUsesATrailingYear(t *testing.T) {
 			t.Errorf("%s: %+v %v", term, recs, err)
 		}
 	}
-	if recs, _ := e.svc.Lookup(ctx, "Night of the Living Dead"); len(recs) != 2 {
-		t.Fatalf("without a year both: %+v", recs)
+	e.meta.searches = 0
+	if recs, _ := e.svc.Lookup(ctx, "Night of the Living Dead"); len(recs) != 2 || e.meta.searches != 1 {
+		t.Fatalf("without a year both, in one search: %+v (%d searches)", recs, e.meta.searches)
+	}
+	e.meta.searches = 0
+	if recs, _ := e.svc.Lookup(ctx, "Nothing Like It"); len(recs) != 0 || e.meta.searches != 1 {
+		t.Fatalf("a term without a year is searched once: %+v (%d searches)", recs, e.meta.searches)
+	}
+	// the provider is down: the cache answers, narrowed to the year
+	for _, id := range []string{"10331", "10334"} {
+		if _, err := e.svc.Lookup(ctx, "tmdb:"+id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.meta.err = errors.New("provider down")
+	recs, err := e.svc.Lookup(ctx, "Night of the Living Dead (1990)")
+	if err != nil || len(recs) != 1 || recs[0].IDs["tmdb"] != "10334" {
+		t.Fatalf("cached by year: %+v %v", recs, err)
 	}
 }
 

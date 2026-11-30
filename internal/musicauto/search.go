@@ -91,7 +91,7 @@ func (s *Service) decideOne(ctx context.Context, sc scope, rel domain.Release) a
 func (s *Service) collect(ctx context.Context, sc scope, req domain.SearchRequest, em automation.Emitter) ([]automation.Decided, automation.Summary) {
 	var out []automation.Decided
 	seen := map[string]bool{}
-	g := automation.Gatherer{Log: s.d.Log, Now: s.d.Now}
+	g := automation.Gatherer{Log: s.d.Log}
 	sum := g.Gather(ctx, s.d.Indexers(), req, em, func(_ automation.Indexer, rels []domain.Release) {
 		for _, rel := range rels {
 			if key := automation.IdentityKey(rel); !seen[key] {
