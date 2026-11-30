@@ -4,7 +4,7 @@ import { getContext, setContext } from 'svelte';
 import type { MediaKind } from '../lib/tokens';
 import type { Client } from './api/client';
 import type { Movie, QualityProfile, SystemStatus } from './api/types';
-import type { LiveEvents } from './live.svelte';
+import { refetchOn, type LiveEvents } from './live.svelte';
 import { Resource } from './resource.svelte';
 import { ToastQueue } from '../lib/toast/toasts.svelte';
 import { formatHash } from '../lib/route/hash';
@@ -75,6 +75,17 @@ export function navigateTo(path: string, params?: URLSearchParams): void {
 /** Profile key → name ("hd1080p" → "HD-1080p"). */
 export function profileName(profiles: QualityProfile[] | undefined, key: string): string {
   return profiles?.find((p) => p.key === key)?.name ?? key;
+}
+
+/** The events after which profile names may have changed: a profile edited, a migration or config applied, a module changed. */
+export const PROFILE_EVENTS = ['quality.changed', 'migration.run_completed', 'config.applied', 'plugin.changed'];
+
+/**
+ * Keeps the app-wide profile list current, so lists, details and filters show a new or renamed
+ * profile by name without a reload. Returns the cleanup.
+ */
+export function refreshProfilesOn(live: LiveEvents, profiles: { load(quiet?: boolean): Promise<void> }): () => void {
+  return refetchOn(live, PROFILE_EVENTS, () => void profiles.load(true));
 }
 
 /** The profiles items of a kind may use, in list order (built-ins first). */

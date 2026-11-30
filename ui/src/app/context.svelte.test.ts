@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import type { QualityProfile } from './api/types';
-import { defaultProfile, profileName, profilesFor } from './context.svelte';
+import { describe, expect, it, vi } from 'vitest';
+import type { LiveEvent, QualityProfile } from './api/types';
+import { defaultProfile, profileName, profilesFor, refreshProfilesOn } from './context.svelte';
+import { LiveEvents } from './live.svelte';
 
 const profile = (o: Partial<QualityProfile>): QualityProfile => ({ key: 'any', name: 'Any', cutoff: 'hd', upgrades: true, ...o });
 const profiles = [
@@ -28,5 +29,28 @@ describe('quality profiles', () => {
     expect(defaultProfile(profiles, 'tv')?.key).toBe('webdl');
     expect(defaultProfile(profiles, 'music')?.key).toBe('any');
     expect(defaultProfile(undefined, 'movie')).toBeUndefined();
+  });
+});
+
+describe('profile names stay current', () => {
+  it('reloads the profiles when a profile changes, a migration or config lands, or the stream comes back', async () => {
+    vi.useFakeTimers();
+    try {
+      const live = new LiveEvents('e', () => ({ addEventListener() {}, close() {}, onopen: null, onerror: null }) as never);
+      let loads = 0;
+      const profiles = { load: async () => { loads++; } };
+      const off = refreshProfilesOn(live, profiles);
+      for (const type of ['quality.changed', 'migration.run_completed', 'config.applied', 'plugin.changed']) {
+        live.emit({ type } as LiveEvent);
+        await vi.advanceTimersByTimeAsync(500);
+      }
+      expect(loads).toBe(4);
+      off();
+      live.emit({ type: 'quality.changed' } as LiveEvent);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(loads).toBe(4);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

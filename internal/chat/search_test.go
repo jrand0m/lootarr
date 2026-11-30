@@ -129,7 +129,7 @@ func TestPickingAResultAsksForAProfileThenAdds(t *testing.T) {
 		t.Fatal(a)
 	}
 	added := only(t)(c.handle(ctx, press(t, picker.msg, "4K <best>", 1)))
-	if got := strings.Join(texts(added.msg), "\n"); got != "✅ Added Dune 1 (2021)\n🔍 Searching for it now." || added.editID != 77 {
+	if got := strings.Join(texts(added.msg), "\n"); got != "✅ Added Dune 1 (2021)\nQuality profile: 4K <best>\n🔍 Searching for it now." || added.editID != 77 {
 		t.Fatal(got)
 	}
 	if a := tools.args["request_movie"][0]; a["tmdbId"] != 101.0 || a["profileKey"] != "uhd" {
@@ -210,7 +210,7 @@ func TestRequestArgs(t *testing.T) {
 	}
 	tools := &fakeTools{}
 	c, _, _ := newConv(t, tools, 1)
-	m, _ := c.add(context.Background(), &candidate{Kind: "book", Title: "B"}, "")
+	m, _ := c.add(context.Background(), &candidate{Kind: "book", Title: "B"}, profileChoice{})
 	if texts(m)[0] != "lootarr cannot add B from here; add it in the web interface." || len(tools.calls) != 0 {
 		t.Fatal(texts(m))
 	}

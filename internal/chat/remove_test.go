@@ -138,7 +138,7 @@ func TestConfirmViewWithoutAnItem(t *testing.T) {
 		func() (abi.ChatMessage, error) { return c.confirmView(context.Background(), msgFrom(1, ""), action{}) },
 		func() (abi.ChatMessage, error) { return c.removeItem(context.Background(), action{}) },
 		func() (abi.ChatMessage, error) { return c.picked(context.Background(), msgFrom(1, ""), action{}) },
-		func() (abi.ChatMessage, error) { return c.add(context.Background(), nil, "") },
+		func() (abi.ChatMessage, error) { return c.add(context.Background(), nil, profileChoice{}) },
 	} {
 		if m, err := f(); err != nil || !strings.Contains(texts(m)[0], "broken") {
 			t.Errorf("%v %v", texts(m), err)
