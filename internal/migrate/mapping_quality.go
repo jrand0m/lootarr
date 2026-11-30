@@ -266,7 +266,7 @@ func mapCustomProfile(p SrcProfile, kind domain.MediaKind, formatKeys map[int]st
 // each rung once.
 func mergeShared(g decide.GroupDoc, it SrcQualityItem, placed map[decide.QualityID]bool) (decide.GroupDoc, []string) {
 	var notes []string
-	kept := g.Qualities[:0:0]
+	var kept []decide.QualityID
 	for i, q := range g.Qualities {
 		if placed[q] {
 			notes = append(notes, fmt.Sprintf("quality %s shares lootarr's %s quality with an earlier entry and was merged into it", memberName(it, i), q))
