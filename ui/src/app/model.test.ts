@@ -286,6 +286,8 @@ describe('health attention', () => {
     const passed = h({ status: 'backed_off', nextRetryAt: new Date(NOW - 60_000).toISOString() });
     expect(isWaiting(passed, NOW)).toBe(false);
     expect(needsAttention(passed, NOW)).toBe(true);
+    const dueNow = h({ status: 'backed_off', nextRetryAt: new Date(NOW).toISOString() });
+    expect(isWaiting(dueNow, NOW)).toBe(false);
   });
 
   it('counts the other problems and nothing healthy', () => {

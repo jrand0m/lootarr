@@ -1,8 +1,10 @@
 package plugin
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"testing"
 	"time"
@@ -45,11 +47,27 @@ func TestRetryAtFromAnAnnouncedWait(t *testing.T) {
 	if got := RetryAt(e, now); got == nil || !got.Equal(now.Add(5*time.Minute)) {
 		t.Fatalf("%v", got)
 	}
+	e.RetryAfter = time.Nanosecond
+	if got := RetryAt(e, now); got == nil || !got.Equal(now.Add(time.Nanosecond)) {
+		t.Fatalf("the smallest wait counts: %v", got)
+	}
 	if got := RetryAt(Errorf(ClassRateLimited, "no wait given"), now); got != nil {
 		t.Fatalf("no announced wait: %v", got)
 	}
 	if got := RetryAt(errors.New("dial"), now); got != nil {
 		t.Fatalf("plain error: %v", got)
+	}
+}
+
+func TestClassifyTransportTimeouts(t *testing.T) {
+	if got := ClassifyTransport(context.DeadlineExceeded); got != ClassTimeout {
+		t.Errorf("deadline: %q", got)
+	}
+	if got := ClassifyTransport(&net.DNSError{Err: "slow", Name: "x.test", IsTimeout: true}); got != ClassTimeout {
+		t.Errorf("a transport timeout that is not a deadline: %q", got)
+	}
+	if got := ClassifyTransport(&net.DNSError{Err: "no such host", Name: "x.test"}); got != ClassUnreachable {
+		t.Errorf("not found: %q", got)
 	}
 }
 
