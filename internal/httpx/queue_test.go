@@ -3,6 +3,9 @@ package httpx
 import (
 	"context"
 	"errors"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -133,5 +136,19 @@ func TestRetriesServerErrorsAndWaitsOutAHoldAtTheLimit(t *testing.T) {
 	send(t, c, 1)
 	if _, err := c.Do(mustReq(t, "GET", svc, "")); err != nil || len(held.at) != 2 || held.at[1].Sub(held.at[0]) != 30*time.Second {
 		t.Fatalf("a 30 s hold (the longest wait) was not waited out: %v %v", err, held.at)
+	}
+}
+
+// A body that cannot be read again is never resent, even after a 429.
+func TestDoesNotResendABodyThatCannotBeRewound(t *testing.T) {
+	clk := newFakeClock()
+	rt := &scripted{clk: clk, codes: []int{429, 200}}
+	c := New(Options{Transport: rt, Now: clk.now, Sleep: clk.sleep, Jitter: func(int64) int64 { return 0 }})
+	req, err := http.NewRequest("POST", svc, io.NopCloser(strings.NewReader("once")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp, err := c.Do(req); err != nil || resp.StatusCode != 429 || len(rt.at) != 1 {
+		t.Fatalf("resent a one-shot body: %v attempts %d", err, len(rt.at))
 	}
 }
