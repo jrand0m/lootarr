@@ -10,18 +10,23 @@
   export interface SourceProgress {
     id: string;
     name: string;
-    state: 'pending' | 'running' | 'ok' | 'skipped' | 'failed';
+    state: 'pending' | 'running' | 'queued' | 'ok' | 'skipped' | 'failed' | 'timeout';
     count?: number;
     /** Milliseconds to answer. */
     ms?: number;
     /** Skip reason or error message. */
     reason?: string;
+    /** When a queued source's rate-limit slot opens (ISO time). */
+    until?: string;
+    /** The source has ended (a queued one was not asked). */
+    final?: boolean;
   }
 </script>
 
 <script lang="ts">
   import StatusBadge from '../../atoms/StatusBadge/StatusBadge.svelte';
   import { formatCount } from '../../../format/quantity';
+  import { formatTimeOfDay } from '../../../format/time';
 
   interface Props {
     sources: SourceProgress[];
@@ -40,18 +45,21 @@
   let { sources, label = 'Sources', unit = 'results', unitOne, compact = false, own = 0, ownLabel = 'lootarr' }: Props = $props();
   const noun = (n: number) => (n === 1 ? (unitOne ?? unit.replace(/s$/, '')) : unit);
 
-  const finished = $derived(sources.filter((s) => s.state !== 'pending' && s.state !== 'running').length);
+  const open = (s: SourceProgress) => s.state === 'pending' || s.state === 'running' || (s.state === 'queued' && !s.final);
+  const finished = $derived(sources.filter((s) => !open(s)).length);
   const total = $derived(sources.reduce((a, s) => a + (s.count ?? 0), own));
   const ownNote = $derived(own ? ` (${formatCount(own)} from ${ownLabel})` : '');
   const failed = $derived(sources.filter((s) => s.state === 'failed').length);
+  const late = $derived(sources.filter((s) => s.state === 'timeout').length);
+  const tail = $derived(`${failed ? `, ${failed} failed` : ''}${late ? `, ${late} timed out` : ''}`);
   const done = $derived(finished === sources.length);
   const ms = (v: number) => (v < 1000 ? `${Math.round(v)} ms` : `${(v / 1000).toFixed(1)} s`);
 </script>
 
 <section class="sps" aria-label={label}>
   <div class="head">
-    <span class="sum num">{formatCount(finished, sources.length)} answered · {formatCount(total)} {noun(total)}{ownNote}{#if failed}{` · ${failed} failed`}{/if}</span>
-    <span class="visually-hidden" role="status">{done ? `All ${sources.length} ${label.toLowerCase()} answered: ${formatCount(total)} ${noun(total)}${ownNote}${failed ? `, ${failed} failed` : ''}` : ''}</span>
+    <span class="sum num">{formatCount(finished, sources.length)} answered · {formatCount(total)} {noun(total)}{ownNote}{#if failed}{` · ${failed} failed`}{/if}{#if late}{` · ${late} timed out`}{/if}</span>
+    <span class="visually-hidden" role="status">{done ? `All ${sources.length} ${label.toLowerCase()} answered: ${formatCount(total)} ${noun(total)}${ownNote}${tail}` : ''}</span>
   </div>
   <div class="strip" aria-hidden="true">
     {#each sources as s (s.id)}<span class={['seg', s.state]}></span>{/each}
@@ -64,6 +72,7 @@
           <StatusBadge family="source" value={s.state} size="sm" appearance="plain" />
           <span class="facts num">
             {#if s.state === 'ok'}{formatCount(s.count ?? 0)} {noun(s.count ?? 0)}{#if s.ms !== undefined}{` · ${ms(s.ms)}`}{/if}{/if}
+            {#if s.state === 'queued' && s.until}<span>until {formatTimeOfDay(new Date(s.until))}</span>{/if}
             {#if s.reason}<span class="reason">{s.reason}</span>{/if}
           </span>
         </li>
@@ -80,6 +89,8 @@
   .seg.ok { background: var(--tone-ok-solid); border-color: var(--tone-ok-solid); }
   .seg.failed { background: repeating-linear-gradient(135deg, var(--tone-error-solid) 0 2px, transparent 2px 4px); border-color: var(--tone-error-solid); }
   .seg.skipped { border-style: dashed; border-color: var(--tone-neutral-solid); background: none; }
+  .seg.queued { border-style: dotted; border-color: var(--tone-info-solid); background: none; }
+  .seg.timeout { background: repeating-linear-gradient(135deg, var(--tone-warn-solid) 0 2px, transparent 2px 4px); border-color: var(--tone-warn-solid); }
   .seg.running { background: repeating-linear-gradient(45deg, var(--tone-info-solid) 0 2px, transparent 2px 4px); border-color: var(--tone-info-solid); }
   ul { display: grid; padding: 0; list-style: none; }
   li {
@@ -96,6 +107,7 @@
   .name { font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); color: var(--ink-muted); }
   .failed .reason { color: var(--tone-error-ink); }
+  .timeout .reason { color: var(--tone-warn-ink); }
   @media (width < 48rem) {
     li { grid-template-columns: minmax(0, 1fr) auto; }
     .facts { grid-column: 1 / -1; }

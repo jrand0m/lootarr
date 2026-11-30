@@ -34,6 +34,10 @@ const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 export function formatAxisTime(date: Date, spanSeconds: number): string {
   return spanSeconds < 2 * 86400 ? clock.format(date) : day.format(date);
 }
+/** Time of day: "14:05" in the browser's time zone. */
+export function formatTimeOfDay(date: Date): string {
+  return clock.format(date);
+}
 /** Compact stamp for chart tooltips: "22 Nov, 14:00". */
 export function formatShortStamp(date: Date): string {
   return `${day.format(date)}, ${clock.format(date)}`;

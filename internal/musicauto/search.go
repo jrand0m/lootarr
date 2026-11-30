@@ -86,19 +86,13 @@ func (s *Service) decideOne(ctx context.Context, sc scope, rel domain.Release) a
 	return automation.NewDecided(rel, music.Decide(t, p, rel))
 }
 
-// collect queries every indexer, dedupes, decides each release and streams it.
+// collect queries every indexer within the search budget, dedupes, decides
+// each release and streams it.
 func (s *Service) collect(ctx context.Context, sc scope, req domain.SearchRequest, em automation.Emitter) ([]automation.Decided, automation.Summary) {
 	var out []automation.Decided
-	var sum automation.Summary
 	seen := map[string]bool{}
-	for _, ix := range s.d.Indexers() {
-		sum.Indexers++
-		rels, err := ix.Impl.Search(ctx, req)
-		if err != nil {
-			sum.Failed++
-			_ = em.Error(string(ix.Key), err)
-			continue
-		}
+	g := automation.Gatherer{Log: s.d.Log, Now: s.d.Now}
+	sum := g.Gather(ctx, s.d.Indexers(), req, em, func(_ automation.Indexer, rels []domain.Release) {
 		for _, rel := range rels {
 			if key := automation.IdentityKey(rel); !seen[key] {
 				seen[key] = true
@@ -108,7 +102,7 @@ func (s *Service) collect(ctx context.Context, sc scope, req domain.SearchReques
 				out = append(out, d)
 			}
 		}
-	}
+	})
 	sum.Releases = len(out)
 	return out, sum
 }

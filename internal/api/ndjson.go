@@ -50,6 +50,16 @@ func (s *NDJSON) Error(source string, err error) error {
 	return nil
 }
 
+// Source writes one source's progress (an indexer queued, answered, failed
+// or timed out), so a client can show every source's state as it changes.
+func (s *NDJSON) Source(v any) error {
+	if err := s.enc.Encode(map[string]any{"source": v}); err != nil {
+		return err
+	}
+	s.flush()
+	return nil
+}
+
 // Done writes the final summary line: counts, errors, done=true, plus extra.
 func (s *NDJSON) Done(extra map[string]any) error {
 	sum := map[string]any{"done": true, "count": s.count, "errors": len(s.errors)}

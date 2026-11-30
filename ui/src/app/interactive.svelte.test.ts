@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError, type Client } from './api/client';
 import type { AutomationVerdict, Decided, ReleaseLine } from './api/types';
-import { grabFailure, InteractiveSearch, nothingAcceptedNote, outcomeFor, rank, readSort, sortReleases, toPanel, writeSort, type SortKey } from './interactive.svelte';
+import { applySource, grabFailure, InteractiveSearch, nothingAcceptedNote, outcomeFor, rank, readSort, sortReleases, toPanel, writeSort, type SortKey } from './interactive.svelte';
 
 const decided = (id: string, accepted: boolean, rankKey: string, protocol: 'torrent' | 'source' = 'torrent'): Decided => ({
   release: { id, title: id, protocol, size: 1, publishedAt: '2026-01-01T00:00:00Z', indexers: [{ key: 'ix', name: 'Indexer' }], seeders: 9, peers: 0 },
@@ -145,5 +145,22 @@ describe('sorting and automation outcome', () => {
 
   it('explains when automation would grab nothing', () => {
     expect(nothingAcceptedNote(4, [{ message: 'too big', count: 3 }])).toContain('Automatic search would grab nothing: none of the 4 releases passed the profile. Most common reasons: too big (3).');
+  });
+});
+
+describe('applySource', () => {
+  const list = [{ id: 'a', name: 'Indexer A', state: 'running' as const }];
+
+  it('shows a live wait as queued with its time and keeps the name', () => {
+    const next = applySource(list, { source: 'a', state: 'queued', count: 0, ms: 0, until: '2026-11-30T17:05:00Z' });
+    expect(next).toHaveLength(1);
+    expect(next[0]).toMatchObject({ id: 'a', name: 'Indexer A', state: 'queued', until: '2026-11-30T17:05:00Z', final: false });
+  });
+
+  it('ends a source with its count, time and cause', () => {
+    const ok = applySource(list, { source: 'a', state: 'ok', count: 3, ms: 420, final: true });
+    expect(ok[0]).toMatchObject({ state: 'ok', count: 3, ms: 420, final: true });
+    const late = applySource(list, { source: 'b', state: 'timeout', count: 0, ms: 60000, message: 'no answer within 1m0s', final: true });
+    expect(late[1]).toMatchObject({ id: 'b', name: 'b', state: 'timeout', reason: 'no answer within 1m0s', count: undefined });
   });
 });

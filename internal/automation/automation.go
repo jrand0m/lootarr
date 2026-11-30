@@ -80,6 +80,8 @@ type Deps struct {
 	Modes     domain.Modes // media-kind modes; nil = all active
 	Now       func() time.Time
 	Log       *slog.Logger
+	// SearchBudget is how long one indexer may take to answer a search; 0 = IndexerBudget.
+	SearchBudget time.Duration
 }
 
 // Service is the automation module.

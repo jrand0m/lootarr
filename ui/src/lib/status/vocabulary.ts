@@ -193,9 +193,11 @@ export const vocabulary = {
   source: {
     pending: e('Waiting', 'clock', 'neutral'),
     running: e('Searching', 'search', 'info', true),
+    queued: e('Queued', 'clock', 'info'),
     ok: e('Answered', 'check', 'ok'),
     skipped: e('Skipped', 'skip', 'neutral'),
     failed: e('Failed', 'x-circle', 'error'),
+    timeout: e('Timed out', 'clock', 'warn'),
   },
   sourceCheck: {
     checking: e('Checking…', 'refresh', 'info', true),

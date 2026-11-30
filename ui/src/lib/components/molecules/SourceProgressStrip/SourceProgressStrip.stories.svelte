@@ -12,6 +12,13 @@
     { id: 'e', name: 'OldDock', state: 'failed', reason: 'timed out after 15 s' },
   ];
   const live: SourceProgress[] = done.map((s, i) => (i < 2 ? s : { id: s.id, name: s.name, state: i === 2 ? 'running' : 'pending' }));
+  const slot = '2026-11-30T17:05:00Z';
+  const waits: SourceProgress[] = [
+    { id: 'a', name: 'NZBgeek', state: 'ok', count: 38, ms: 840, final: true },
+    { id: 'b', name: 'Harbour Torrents', state: 'queued', until: slot },
+    { id: 'c', name: 'Pier Public', state: 'queued', until: slot, final: true, reason: 'rate limited: next request slot is after the search budget' },
+    { id: 'd', name: 'OldDock', state: 'timeout', reason: 'no answer within 1m0s', final: true },
+  ];
   const { Story } = defineMeta({ title: 'Molecules/SourceProgressStrip', component: SourceProgressStrip, tags: ['autodocs'], args: { sources: done, label: 'Indexers' } });
 </script>
 
@@ -21,6 +28,7 @@
   <ThemePair>
     <Row label="Searching"><SourceProgressStrip sources={live} label="Indexers" /></Row>
     <Row label="All answered, one skipped, one failed"><SourceProgressStrip sources={done} label="Indexers" /></Row>
+    <Row label="Rate-limit waits and a timeout"><SourceProgressStrip sources={waits} label="Indexers" /></Row>
     <Row label="Compact (strip only)"><SourceProgressStrip sources={live} label="Indexers" compact /></Row>
     <Row label="Migration sources"><SourceProgressStrip label="Sources" unit="objects" sources={[{ id: 's', name: 'Sonarr export', state: 'ok', count: 412, ms: 2300 }, { id: 'r', name: 'Radarr export', state: 'running' }]} /></Row>
     <Row label="Migration, plus lootarr's own settings"><SourceProgressStrip label="Sources read" unit="objects" own={1} sources={[{ id: 's', name: 'Sonarr', state: 'ok', count: 5240, ms: 2300 }, { id: 'r', name: 'Radarr', state: 'ok', count: 451, ms: 1900 }]} /></Row>

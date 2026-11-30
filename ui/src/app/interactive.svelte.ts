@@ -5,7 +5,7 @@ import type { SourceProgress } from '../lib/components/molecules/SourceProgressS
 import type { AutomationOutcome, Decision as PanelDecision, DecisionReason } from '../lib/components/organisms/DecisionPanel/DecisionPanel.svelte';
 import { currentRoute, replaceParams } from '../lib/route/hash';
 import { ApiError, toApiError, type Client } from './api/client';
-import type { AutomationVerdict, Decided, ReleaseLine } from './api/types';
+import type { AutomationVerdict, Decided, ReleaseLine, SourceLineBody } from './api/types';
 
 type Summary = Extract<ReleaseLine, { summary: unknown }>['summary'];
 
@@ -130,6 +130,19 @@ export function grabFailure(e: unknown): GrabFailure {
   return { confirm: x.status === 409 && x.code === 'confirm_required', refused: x.status === 403, message, reasons };
 }
 
+/**
+ * One indexer's progress line applied to the list: a live wait shows as queued with its time,
+ * a final line ends the source with its count, time and cause. The name already shown is kept.
+ */
+export function applySource(list: SourceProgress[], s: SourceLineBody): SourceProgress[] {
+  const i = list.findIndex((x) => x.id === s.source);
+  const next: SourceProgress = {
+    id: s.source, name: i < 0 ? s.source : list[i].name, state: s.state, final: s.final ?? false, until: s.until,
+    count: s.state === 'ok' ? s.count : undefined, ms: s.final ? s.ms : undefined, reason: s.message,
+  };
+  return i < 0 ? [...list, next] : list.map((x, j) => (j === i ? next : x));
+}
+
 export class InteractiveSearch {
   decided = $state<Decided[]>([]);
   sources = $state<SourceProgress[]>([]);
@@ -185,6 +198,8 @@ export class InteractiveSearch {
       for (const ix of line.record.release.indexers ?? []) this.#source({ id: ix.key, name: ix.name || ix.key, state: 'ok' }, 1);
     } else if ('error' in line) {
       this.#source({ id: line.error.source, name: line.error.source, state: 'failed', reason: line.error.message }, 0);
+    } else if ('source' in line) {
+      this.sources = applySource(this.sources, line.source);
     } else {
       this.summary = line.summary;
     }
