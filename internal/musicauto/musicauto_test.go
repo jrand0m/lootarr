@@ -277,10 +277,14 @@ func TestInteractiveSearchAndManualGrab(t *testing.T) {
 		t.Fatal("a failed grab is not a grab")
 	}
 	f.q.err = nil
-	sum, err := f.svc.Interactive(ctx, id, automation.NopEmitter)
-	if err != nil || sum.Releases != 2 || sum.Accepted != 1 {
-		t.Fatalf("%+v %v", sum, err)
+	f.svc.d.Indexers = func() []automation.Indexer {
+		return []automation.Indexer{{Key: "ix", Impl: f.ix}, {Key: "mirror", Impl: f.ix}} // the same releases twice
 	}
+	sum, err := f.svc.Interactive(ctx, id, automation.NopEmitter)
+	if err != nil || sum.Indexers != 2 || sum.Releases != 2 || sum.Accepted != 1 {
+		t.Fatalf("releases found on two indexers count once: %+v %v", sum, err)
+	}
+	f.svc.d.Indexers = func() []automation.Indexer { return []automation.Indexer{{Key: "ix", Impl: f.ix}} }
 	if a := sum.Automation; a == nil || a.Pick == "" || len(a.Outcomes) != 2 || a.Outcomes["Example Artist - First Album [MP3 320kbps]"].Status != automation.OutcomeDeclined {
 		t.Fatalf("automation verdict %+v", a)
 	}

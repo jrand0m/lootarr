@@ -439,13 +439,15 @@ func TestNDJSON(t *testing.T) {
 	_ = s.Record(map[string]int{"a": 1})
 	_ = s.Error("knaben", errors.New("timeout"))
 	_ = s.Record(map[string]int{"a": 2})
+	_ = s.Source(map[string]string{"source": "knaben", "state": "timeout"})
 	_ = s.Done(map[string]any{"indexers": 2})
 	lines := strings.Split(strings.TrimSpace(rec.Body.String()), "\n")
-	if rec.Header().Get("Content-Type") != "application/x-ndjson" || len(lines) != 4 || rec.flushes != 4 {
+	if rec.Header().Get("Content-Type") != "application/x-ndjson" || len(lines) != 5 || rec.flushes != 5 ||
+		lines[3] != `{"source":{"source":"knaben","state":"timeout"}}` {
 		t.Fatalf("%v %d", lines, rec.flushes)
 	}
 	var sum map[string]map[string]any
-	_ = json.Unmarshal([]byte(lines[3]), &sum)
+	_ = json.Unmarshal([]byte(lines[4]), &sum)
 	if sum["summary"]["count"] != 2.0 || sum["summary"]["errors"] != 1.0 || sum["summary"]["done"] != true || sum["summary"]["indexers"] != 2.0 {
 		t.Fatalf("summary: %v", sum)
 	}
@@ -454,7 +456,7 @@ func TestNDJSON(t *testing.T) {
 		t.Fatal("record")
 	}
 	broken := NewNDJSON(failWriter{httptest.NewRecorder()})
-	if broken.Record(1) == nil || broken.Error("x", errors.New("y")) == nil {
+	if broken.Record(1) == nil || broken.Error("x", errors.New("y")) == nil || broken.Source(1) == nil {
 		t.Fatal("write errors must surface")
 	}
 }

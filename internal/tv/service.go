@@ -15,6 +15,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/movies"
 	"github.com/jrand0m/lootarr/internal/naming"
+	"github.com/jrand0m/lootarr/internal/parse"
 	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
@@ -91,7 +92,7 @@ func New(d Deps) *Service {
 // Errors the API maps to statuses.
 var (
 	ErrNotFound   = errors.New("series or episode not found")
-	ErrNoMetadata = errors.New("no TV metadata plugin is configured")
+	ErrNoMetadata = errors.New("no TV metadata source is configured: add one with metadata.<name>.type: tmdb")
 )
 
 // FieldError is a validation failure on one input field.
@@ -129,10 +130,23 @@ func (s *Service) Lookup(ctx context.Context, term string) ([]LookupItem, error)
 	return out, nil
 }
 
+// searchTitle finds series by title. A trailing year ("Title 1978",
+// "Title (1978)") puts the series that started that year first; when none
+// did, the whole term is searched, so a title ending in a number still finds itself.
+func searchTitle(ctx context.Context, md plugin.SeriesMetadata, term string) ([]plugin.SeriesRecord, error) {
+	yearOf := func(r plugin.SeriesRecord) int { return r.Year }
+	if title, year := parse.LookupTerm(term); year > 0 {
+		if recs, err := md.SearchSeries(ctx, title); err == nil && parse.HasYear(recs, year, yearOf) {
+			return parse.PreferYear(recs, year, yearOf), nil
+		}
+	}
+	return md.SearchSeries(ctx, term)
+}
+
 func (s *Service) find(ctx context.Context, md plugin.SeriesMetadata, term string) ([]plugin.SeriesRecord, error) {
 	scheme, id, ok := strings.Cut(term, ":")
 	if !ok || !lookupSchemes[scheme] {
-		return md.SearchSeries(ctx, term)
+		return searchTitle(ctx, md, term)
 	}
 	rec, err := md.Series(ctx, map[string]string{scheme: strings.TrimSpace(id)})
 	if errors.Is(err, plugin.ErrNotFound) {

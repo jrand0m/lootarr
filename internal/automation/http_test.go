@@ -20,7 +20,8 @@ func TestHTTPEndpoints(t *testing.T) {
 
 	code, body := testkit.Do(t, srv, "GET", "/api/v1/movies/1/releases", "")
 	lines := strings.Split(strings.TrimSpace(body), "\n")
-	if code != 200 || len(lines) != 4 || !strings.Contains(lines[3], `"summary"`) || !strings.Contains(lines[3], `"automation":{"mode":"active","pick":`) || !strings.Contains(lines[0], `"availability"`) {
+	if code != 200 || len(lines) != 5 || !strings.HasPrefix(lines[3], `{"source":{"source":"ix","state":"ok","count":3,`) ||
+		!strings.Contains(lines[4], `"summary"`) || !strings.Contains(lines[4], `"automation":{"mode":"active","pick":`) || !strings.Contains(lines[0], `"availability"`) {
 		t.Fatalf("ndjson %d:\n%s", code, body)
 	}
 	var row struct {

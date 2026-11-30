@@ -77,7 +77,7 @@ func New(d Deps) *Service {
 // Errors the API maps to statuses.
 var (
 	ErrNotFound   = errors.New("movie not found")
-	ErrNoMetadata = errors.New("no movie metadata plugin is configured")
+	ErrNoMetadata = errors.New("no movie metadata source is configured: add one with metadata.<name>.type: tmdb")
 )
 
 // FieldError is a validation failure on one input field.

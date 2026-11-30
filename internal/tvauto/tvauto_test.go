@@ -468,9 +468,12 @@ func TestSearchWeighsAReleaseAgainstTheEpisodesFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.ix.byEp["Example Show S02E01"] = []string{"Example.Show.S02E01.1080p.WEB-DL.x264-GRP"}
+	e.svc.d.Indexers = func() []automation.Indexer {
+		return []automation.Indexer{{Key: "ix", Impl: e.ix}, {Key: "mirror", Impl: e.ix}} // found twice, counted once
+	}
 	var rec emitter
 	sum, err := e.svc.InteractiveEpisode(ctx, s2e1.ID, &rec)
-	if err != nil || sum.Releases != 1 || sum.Accepted != 0 {
+	if err != nil || sum.Indexers != 2 || sum.Releases != 1 || sum.Accepted != 0 {
 		t.Fatalf("a worse release than the file on disk is no upgrade: %+v %v", sum, err)
 	}
 }

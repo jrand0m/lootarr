@@ -33,7 +33,8 @@ type action struct {
 	Results     []candidate `json:"r,omitempty"`
 	Notes       []string    `json:"n,omitempty"`
 	Pick        *candidate  `json:"c,omitempty"`
-	Profile     string      `json:"pr,omitempty"`
+	Profile     string      `json:"pr,omitempty"` // quality profile key
+	ProfileName string      `json:"pn,omitempty"` // and its name, for the reply
 	Item        *libItem    `json:"i,omitempty"`
 	DeleteFiles bool        `json:"df,omitempty"`
 }
@@ -133,7 +134,7 @@ func (c *conv) act(ctx context.Context, u abi.ChatUpdate, a action) (outcome, er
 	case actPick:
 		m, err = c.picked(ctx, u, a)
 	case actProfile:
-		m, err = c.add(ctx, a.Pick, a.Profile)
+		m, err = c.add(ctx, a.Pick, profileChoice{Key: a.Profile, Name: a.ProfileName})
 	case actRefresh:
 		m, err = c.statusView(ctx, u)
 	case actRemove:

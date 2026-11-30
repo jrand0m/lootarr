@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/parse"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
 )
@@ -145,15 +146,35 @@ func (s *Service) store(ctx context.Context, rec plugin.MovieRecord) {
 
 // search asks the provider; when it fails or none is usable, the cached
 // records whose title matches answer instead.
+// search finds movies by title. A trailing year ("Title 1968", "Title
+// (1968)") narrows the search to that year; when nothing matches it, the
+// whole term is searched, so a title that ends in a number still finds itself.
 func (s *Service) search(ctx context.Context, term string) ([]plugin.MovieRecord, error) {
+	if title, year := parse.LookupTerm(term); year > 0 {
+		if recs, err := s.searchYear(ctx, title, year); err == nil && len(recs) > 0 {
+			return recs, nil
+		}
+	}
+	return s.searchYear(ctx, term, 0)
+}
+
+// searchYear asks the provider, then the cache when the provider fails;
+// year 0 means any year.
+func (s *Service) searchYear(ctx context.Context, term string, year int) ([]plugin.MovieRecord, error) {
 	md, ok := s.d.Metadata()
 	var err error = ErrNoMetadata
 	if ok {
 		var recs []plugin.MovieRecord
-		if recs, err = md.SearchMovies(ctx, term, 0); err == nil {
+		if recs, err = md.SearchMovies(ctx, term, year); err == nil {
 			return recs, nil
 		}
 	}
+	return s.cachedSearch(ctx, term, year, err)
+}
+
+// cachedSearch answers a search from the metadata cache when the provider could
+// not; err is the provider's failure, returned when the cache has nothing.
+func (s *Service) cachedSearch(ctx context.Context, term string, year int, err error) ([]plugin.MovieRecord, error) {
 	if s.d.Cache == nil {
 		return nil, err
 	}
@@ -164,7 +185,7 @@ func (s *Service) search(ctx context.Context, term string) ([]plugin.MovieRecord
 	out := make([]plugin.MovieRecord, 0, len(entries))
 	for _, e := range entries {
 		var rec plugin.MovieRecord
-		if json.Unmarshal([]byte(e.Record), &rec) == nil {
+		if json.Unmarshal([]byte(e.Record), &rec) == nil && (year == 0 || rec.Year == year) {
 			out = append(out, rec)
 		}
 	}

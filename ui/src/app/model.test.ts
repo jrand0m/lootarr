@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actorLabel, availableAt, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
+import { actorLabel, availableAt, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
 import { applyList, facetCounts } from './list';
 import type { Download, IntegrationHealth, Movie } from './api/types';
 import { instanceView, toSchemaField } from './screens/settings/plugin-form';
@@ -294,5 +294,15 @@ describe('health attention', () => {
     for (const status of ['degraded', 'failing', 'action_needed'] as const) expect(needsAttention(h({ status }), NOW)).toBe(true);
     for (const status of ['ok', 'disabled'] as const) expect(needsAttention(h({ status }), NOW)).toBe(false);
     expect(isWaiting(h({ status: 'failing', nextRetryAt: until.toISOString() }), NOW)).toBe(false);
+  });
+});
+
+describe('nothingAdded', () => {
+  it('ends the cause as a sentence before saying nothing was added', () => {
+    expect(nothingAdded('no music metadata source is configured')).toBe('No music metadata source is configured. Nothing was added.');
+    expect(nothingAdded('Lookup failed.')).toBe('Lookup failed. Nothing was added.');
+    expect(nothingAdded('  Are you sure?  ')).toBe('Are you sure? Nothing was added.');
+    expect(nothingAdded('set metadata.<name>.type: musicbrainz')).toBe('Set metadata.<name>.type: musicbrainz. Nothing was added.');
+    expect(nothingAdded('')).toBe('Nothing was added.');
   });
 });

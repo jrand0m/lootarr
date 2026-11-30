@@ -5,6 +5,7 @@
   wanted albums (Ctrl/Cmd+Enter).
 -->
 <script lang="ts">
+  import { nothingAdded } from '../../model';
   import { onMount } from 'svelte';
   import Button from '../../../lib/components/atoms/Button/Button.svelte';
   import Kbd from '../../../lib/components/atoms/Kbd/Kbd.svelte';
@@ -133,7 +134,7 @@
     {:else if lookupError}
       <ErrorState size="sm" title={lookupError.code === 'no_metadata' ? 'No music metadata source is ready' : 'The lookup failed'} code={lookupError.label}
         healthHref="#/system/health" onretry={() => { const t = term; term = ''; queueMicrotask(() => (term = t)); }} level={3}>
-        {lookupError.code === 'kind_mode' ? 'Music is turned off in the config. Nothing was added.' : `${lookupError.message} Nothing was added.`}
+        {lookupError.code === 'kind_mode' ? 'Music is turned off in the config. Nothing was added.' : nothingAdded(lookupError.message)}
       </ErrorState>
     {:else if term.trim().length >= 2 && !results.length && !searching}
       <EmptyState size="sm" title="No matches for “{term.trim()}”" icon="search" level={3}>Check the spelling, or paste a MusicBrainz id as mbid:….</EmptyState>

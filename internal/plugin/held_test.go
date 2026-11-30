@@ -82,3 +82,12 @@ func TestClassOr(t *testing.T) {
 		t.Errorf("default: %q", got)
 	}
 }
+
+func TestKeptBackOnlyForRequestsNeverSent(t *testing.T) {
+	if !KeptBack(Wrap(ClassRateLimited, "request failed", heldErr{time.Now()})) {
+		t.Fatal("a held request was sent")
+	}
+	if KeptBack(Errorf(ClassRateLimited, "429 Too Many Requests")) || KeptBack(nil) {
+		t.Fatal("a throttle the service answered counts as kept back")
+	}
+}

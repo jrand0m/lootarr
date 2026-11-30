@@ -20,3 +20,30 @@ describe('SourceProgressStrip', () => {
     expect(container.querySelector('[role="status"]')!.textContent).toBe('All 2 sources read answered: 5,692 objects (1 from lootarr)');
   });
 });
+
+describe('SourceProgressStrip waits', () => {
+  const at = new Date(2026, 10, 30, 14, 5).toISOString();
+
+  it('shows a source waiting for a rate-limit slot as queued until its time, not yet answered', () => {
+    const { container, getByText } = render(SourceProgressStrip, {
+      sources: [{ id: 'tpb', name: 'The Pirate Bay', state: 'queued' as const, until: at }, ...sources],
+      label: 'Indexers',
+    });
+    expect(getByText('Queued')).toBeTruthy();
+    expect(container.querySelector('li.queued .facts')!.textContent).toContain('until 14:05');
+    expect(container.querySelector('.sum')!.textContent).toBe('2 of 3 answered · 5,691 results');
+  });
+
+  it('counts a source that ended queued or timed out as finished', () => {
+    const { container, getByText } = render(SourceProgressStrip, {
+      sources: [
+        { id: 'tpb', name: 'The Pirate Bay', state: 'queued' as const, until: at, final: true, reason: 'not asked: next slot after the search budget' },
+        { id: 'lt', name: 'LinuxTracker', state: 'timeout' as const, reason: 'no answer within 1m0s' },
+      ],
+      label: 'Indexers',
+    });
+    expect(getByText('Timed out')).toBeTruthy();
+    expect(container.querySelector('.sum')!.textContent).toBe('2 of 2 answered · 0 results · 1 timed out');
+    expect(container.querySelector('[role="status"]')!.textContent).toBe('All 2 indexers answered: 0 results, 1 timed out');
+  });
+});

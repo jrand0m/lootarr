@@ -178,7 +178,9 @@ func (c *Client) Throttled(ref domain.IntegrationRef, retryAfter time.Duration) 
 }
 
 // pace waits for the learner's next slot for this service. A hold longer
-// than the client's longest wait fails fast instead of blocking the caller.
+// than the client's longest wait fails fast instead of blocking the caller,
+// and so does a slot the caller's deadline would not reach; neither books
+// the slot. A wait cut short gives its slot back.
 func (c *Client) pace(ctx context.Context, l *learner) error {
 	if l == nil {
 		return nil
@@ -190,12 +192,22 @@ func (c *Client) pace(ctx context.Context, l *learner) error {
 		l.mu.Unlock()
 		return ErrHeld{Until: until}
 	}
+	prev := l.next
 	wait := l.reserve(now, c.learn.cfg)
+	booked := l.next
 	l.mu.Unlock()
 	if wait <= 0 {
 		return nil
 	}
-	return c.o.Sleep(ctx, wait)
+	err := waitSlot(ctx, c.o.Sleep, now.Add(wait), wait)
+	if err != nil {
+		l.mu.Lock()
+		if l.next.Equal(booked) {
+			l.next = prev
+		}
+		l.mu.Unlock()
+	}
+	return err
 }
 
 // observe feeds one answer to the service's learner.

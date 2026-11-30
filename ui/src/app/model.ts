@@ -361,3 +361,11 @@ function readNested(inst: ConfiguredInstance, field: string, rest: string[], val
     inst.values[field] = map;
   }
 }
+
+/** A failure as the cause, ended as a sentence, then "Nothing was added." (add dialogs). */
+export function nothingAdded(cause: string): string {
+  const s = cause.trim();
+  if (!s) return 'Nothing was added.';
+  const sentence = s[0].toUpperCase() + s.slice(1);
+  return `${sentence}${/[.!?]$/.test(sentence) ? '' : '.'} Nothing was added.`;
+}

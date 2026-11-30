@@ -111,28 +111,15 @@ func rankByName(p decide.QualityProfile, name string) (int, bool) {
 func (s *Service) collect(ctx context.Context, m domain.Movie, origin domain.SearchOrigin, em Emitter) ([]Decided, Summary) {
 	req := movies.SearchRequest(m, origin)
 	var out []Decided
-	var sum Summary
 	seen := map[string]bool{}
-	for _, ix := range s.d.Indexers() {
-		sum.Indexers++
-		if err := s.allow(ctx, ix); err != nil {
-			sum.Skipped++
-			_ = em.Error(string(ix.Key), err)
-			continue
-		}
-		rels, err := ix.Impl.Search(ctx, req)
-		if err != nil {
-			sum.Failed++
-			_ = em.Error(string(ix.Key), err)
-			continue
-		}
+	sum := s.gatherer().Gather(ctx, s.d.Indexers(), req, em, func(_ Indexer, rels []domain.Release) {
 		for _, rel := range rels {
 			if key := identityKey(rel); !seen[key] {
 				seen[key] = true
 				out = append(out, s.decided(ctx, m, rel, em))
 			}
 		}
-	}
+	})
 	sum.Releases = len(out)
 	rels := make([]domain.Release, len(out))
 	for i, d := range out {
@@ -140,6 +127,11 @@ func (s *Service) collect(ctx context.Context, m domain.Movie, origin domain.Sea
 	}
 	s.remember(ctx, rels)
 	return out, sum
+}
+
+// gatherer searches the indexers within the search budget and their query limits.
+func (s *Service) gatherer() Gatherer {
+	return Gatherer{Budget: s.d.SearchBudget, Log: s.d.Log, Allow: s.allow}
 }
 
 func (s *Service) decided(ctx context.Context, m domain.Movie, rel domain.Release, em Emitter) Decided {

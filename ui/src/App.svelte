@@ -18,7 +18,7 @@
   import { ApiError, Client, toApiError } from './app/api/client';
   import type { Download, IntegrationHealth, QualityProfile, SystemStatus } from './app/api/types';
   import { LiveEvents, refetchOn } from './app/live.svelte';
-  import { MovieIndex, navigateTo, setApp } from './app/context.svelte';
+  import { MovieIndex, navigateTo, refreshProfilesOn, setApp } from './app/context.svelte';
   import { Resource } from './app/resource.svelte';
   import { isAccess, resolve } from './app/router';
   import { areaLoaders } from './app/areas';
@@ -114,6 +114,7 @@
       refetchOn(live, ['download.state_changed', 'download.completed', 'download.failed', 'download.removed', 'grab.sent', 'import.*'], () => void queue.load(true), 600),
       refetchOn(live, ['item.added', 'item.updated', 'item.deleted', 'import.completed', 'file.deleted'], () => { if (movies.loaded) void movies.load(true); }, 800),
       refetchOn(live, ['config.applied', 'mediakind.mode_changed'], () => { void status.load(true); void exportView.load(true); }),
+      refreshProfilesOn(live, profiles),
     ];
     return () => offs.forEach((off) => off());
   });

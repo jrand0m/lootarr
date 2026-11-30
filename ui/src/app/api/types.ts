@@ -244,9 +244,21 @@ export interface Decision {
 export interface Decided { release: Release; decision: Decision; swarm?: Swarm; availability?: Availability }
 
 /** One line of GET /movies/{id}/releases (NDJSON). */
+/** One indexer's state in a search: queued for a rate-limit slot (until), or a final answer. */
+export interface SourceLineBody {
+  source: string;
+  state: 'queued' | 'ok' | 'failed' | 'timeout' | 'skipped';
+  count: number;
+  ms: number;
+  until?: string;
+  message?: string;
+  final?: boolean;
+}
+
 export type ReleaseLine =
   | { record: Decided }
   | { error: { source: string; message: string } }
+  | { source: SourceLineBody }
   | { summary: { done: true; count: number; errors: number; indexers: number; failed: number; releases: number; accepted: number;
       automation?: AutomationVerdict | null; rejections?: ReasonCount[] | null } };
 

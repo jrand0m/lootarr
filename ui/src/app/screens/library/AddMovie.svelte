@@ -4,6 +4,7 @@
   (Ctrl/Cmd+Enter).
 -->
 <script lang="ts">
+  import { nothingAdded } from '../../model';
   import { artSrc } from '../../art';
   import { onMount } from 'svelte';
   import Artwork from '../../../lib/components/atoms/Artwork/Artwork.svelte';
@@ -147,7 +148,7 @@
     {:else if lookupError}
       <ErrorState size="sm" title={lookupError.code === 'no_metadata' ? 'No movie metadata source is ready' : 'The lookup failed'} code={lookupError.label}
         healthHref="#/system/health" onretry={() => { const t = term; term = ''; queueMicrotask(() => (term = t)); }} level={3}>
-        {lookupError.code === 'no_metadata' ? 'Configure TMDB with a valid API key, then try again. Nothing was added.' : `${lookupError.message} Nothing was added.`}
+        {lookupError.code === 'no_metadata' ? 'Configure TMDB with a valid API key, then try again. Nothing was added.' : nothingAdded(lookupError.message)}
       </ErrorState>
     {:else if term.trim().length >= 2 && !results.length && !searching}
       <EmptyState size="sm" title="No matches for “{term.trim()}”" icon="search" level={3}>Check the spelling, or paste the TMDB id as tmdb:603.</EmptyState>

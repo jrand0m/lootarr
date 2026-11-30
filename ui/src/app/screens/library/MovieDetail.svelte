@@ -15,7 +15,7 @@
   import ErrorState from '../../../lib/components/molecules/ErrorState/ErrorState.svelte';
   import Drawer from '../../../lib/components/organisms/Drawer/Drawer.svelte';
   import ReleaseResults from '../../../lib/components/organisms/ReleaseResults/ReleaseResults.svelte';
-  import { nothingAcceptedNote, readSort, sortOptions, sortReleases, toPanel, writeSort, type SortKey } from '../../interactive.svelte';
+  import { applySource, nothingAcceptedNote, readSort, sortOptions, sortReleases, toPanel, writeSort, type SortKey } from '../../interactive.svelte';
   import ConfirmDialog from '../../../lib/components/organisms/ConfirmDialog/ConfirmDialog.svelte';
   import type { TimelineEntry } from '../../../lib/components/organisms/Timeline/Timeline.svelte';
   import type { MonitorState } from '../../../lib/components/molecules/MonitorToggle/MonitorToggle.svelte';
@@ -161,6 +161,8 @@
           }
         } else if ('error' in line) {
           sources = upsertSource(sources, { id: line.error.source, name: sources.find((s) => s.id === line.error.source)?.name ?? line.error.source, state: 'failed', reason: line.error.message });
+        } else if ('source' in line) {
+          sources = applySource(sources, line.source);
         } else if ('summary' in line) {
           summary = line.summary;
           sources = sources.map((s) => (s.state === 'running' ? { ...s, state: 'ok', count: counts.get(s.id) ?? 0, ms: Math.round(performance.now() - started) } : s));

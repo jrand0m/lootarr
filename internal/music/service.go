@@ -94,7 +94,7 @@ func New(d Deps) *Service {
 // Errors the API maps to statuses.
 var (
 	ErrNotFound   = errors.New("artist, album or track not found")
-	ErrNoMetadata = errors.New("no music metadata plugin is configured")
+	ErrNoMetadata = errors.New("no music metadata source is configured: add one with metadata.<name>.type: musicbrainz")
 )
 
 // FieldError is a validation failure on one input field.

@@ -173,6 +173,10 @@ func TestAddValidatesInput(t *testing.T) {
 	if _, err := f.svc.Lookup(ctx, "x"); !errors.Is(err, ErrNoMetadata) {
 		t.Fatal(err)
 	}
+	// the message says which setting adds a source
+	if !strings.Contains(ErrNoMetadata.Error(), "metadata.<name>.type: musicbrainz") {
+		t.Fatalf("message: %q", ErrNoMetadata)
+	}
 }
 
 func TestLookupMarksLibraryArtists(t *testing.T) {

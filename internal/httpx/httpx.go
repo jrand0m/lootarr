@@ -209,8 +209,10 @@ func (c *Client) once(req *http.Request, h *host, l *learner) (*http.Response, e
 	if err := c.pace(req.Context(), l); err != nil {
 		return nil, err
 	}
-	if d := h.bucket.reserve(c.o.Now()); d > 0 {
-		if err := c.o.Sleep(req.Context(), d); err != nil {
+	now := c.o.Now()
+	if d := h.bucket.reserve(now); d > 0 {
+		if err := waitSlot(req.Context(), c.o.Sleep, now.Add(d), d); err != nil {
+			h.bucket.release()
 			return nil, err
 		}
 	}
@@ -256,7 +258,7 @@ func retryable(req *http.Request, resp *http.Response, err error) bool {
 		return false
 	}
 	if err != nil {
-		return idempotent[req.Method] && !errors.As(err, new(ErrHeld)) // a held service is not asked again early
+		return idempotent[req.Method] && !notSent(err) // a held or queued request is not asked again early
 	}
 	if resp.StatusCode == http.StatusTooManyRequests {
 		return true // the server refused the request, so even a POST is safe to resend
@@ -367,6 +369,11 @@ func ErrorText(err error) string {
 	return ue.Op + " " + host + ": " + ue.Err.Error()
 }
 
+// notSent reports a request the client kept back for a rate limit.
+func notSent(err error) bool {
+	return errors.As(err, new(ErrHeld)) || errors.As(err, new(ErrQueued))
+}
+
 func errClass(err error) string {
 	var ne net.Error
 	if errors.As(err, new(ErrHeld)) {
@@ -379,8 +386,8 @@ func errClass(err error) string {
 }
 
 func (c *Client) report(ref *domain.IntegrationRef, resp *http.Response, err error) {
-	if ref == nil || c.o.Reporter == nil || errors.Is(err, context.Canceled) {
-		return // a caller cancelling is not the integration's fault
+	if ref == nil || c.o.Reporter == nil || errors.Is(err, context.Canceled) || errors.As(err, new(ErrQueued)) {
+		return // a caller cancelling, or lootarr's own pacing, is not the integration's fault
 	}
 	c.o.Reporter.Report(*ref, Classify(resp, err, c.o.Now()))
 }

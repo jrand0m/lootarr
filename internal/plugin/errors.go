@@ -87,6 +87,13 @@ func heldUntil(err error) (time.Time, bool) {
 	return time.Time{}, false
 }
 
+// KeptBack reports a request lootarr never sent because it was waiting out
+// a rate limit (the service said nothing about it this time).
+func KeptBack(err error) bool {
+	_, ok := heldUntil(err)
+	return ok
+}
+
 // RetryAt is when a rate-limited service may be asked again: the time it
 // asked lootarr to wait until, else now plus the wait a plugin error
 // carries; nil when the error names no wait.

@@ -151,11 +151,11 @@ func (c *conv) picked(ctx context.Context, u abi.ChatUpdate, a action) (abi.Chat
 		} `json:"profiles"`
 	}
 	if err := c.call(ctx, "list_profiles", map[string]any{"kind": r.Kind}, &profiles); err != nil || len(profiles.Profiles) < 2 {
-		return c.add(ctx, r, "")
+		return c.add(ctx, r, profileChoice{})
 	}
 	m := message(line(plain("Which quality profile for "), bold(r.name()), plain("?")))
 	for _, p := range profiles.Profiles {
-		tok, err := c.token(ctx, u, action{Kind: actProfile, Pick: r, Profile: p.Key}, browseTTL, "")
+		tok, err := c.token(ctx, u, action{Kind: actProfile, Pick: r, Profile: p.Key, ProfileName: p.Name}, browseTTL, "")
 		if err != nil {
 			return m, err
 		}
@@ -188,10 +188,13 @@ func statusOf(head string, st requestStatus) abi.ChatMessage {
 	return m
 }
 
+// profileChoice is a quality profile picked for an add; empty takes the default.
+type profileChoice struct{ Key, Name string }
+
 // add requests a result through lootarr's request actions with an optional
-// profile; the answer says whether the search started or waits for the
-// indexers.
-func (c *conv) add(ctx context.Context, r *candidate, profile string) (abi.ChatMessage, error) {
+// profile; the answer names the profile by its name and says whether the
+// search started or waits for the indexers.
+func (c *conv) add(ctx context.Context, r *candidate, profile profileChoice) (abi.ChatMessage, error) {
 	if r == nil {
 		return say("This button is broken; send the command again."), nil
 	}
@@ -199,8 +202,8 @@ func (c *conv) add(ctx context.Context, r *candidate, profile string) (abi.ChatM
 	if !ok {
 		return say("lootarr cannot add " + r.name() + " from here; add it in the web interface."), nil
 	}
-	if profile != "" {
-		args["profileKey"] = profile
+	if profile.Key != "" {
+		args["profileKey"] = profile.Key
 	}
 	var st requestStatus
 	if err := c.call(ctx, tool, args, &st); err != nil {
@@ -211,6 +214,9 @@ func (c *conv) add(ctx context.Context, r *candidate, profile string) (abi.ChatM
 		head = r.name() + " was already in lootarr"
 	}
 	m := message(line(bold(head)))
+	if profile.Name != "" {
+		m.Lines = append(m.Lines, line(plain("Quality profile: "+profile.Name)))
+	}
 	if c.indexersDown(ctx) {
 		m.Lines = append(m.Lines, line(plain("⏳ The indexers cannot be reached right now, so the search is queued and runs when they are back.")))
 	} else {
