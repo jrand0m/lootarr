@@ -3,6 +3,7 @@
 import type { FilterFacet, FilterState } from '../lib/filters/url';
 import type { SourceProgress } from '../lib/components/molecules/SourceProgressStrip/SourceProgressStrip.svelte';
 import type { ManagedSource } from '../lib/components/atoms/ManagedValue/ManagedValue.svelte';
+import type { Property } from '../lib/components/molecules/PropertyList/PropertyList.svelte';
 
 export type SourceApp = 'sonarr' | 'radarr' | 'lidarr' | 'prowlarr';
 export const sourceApps: { app: SourceApp; label: string; note: string }[] = [
@@ -70,7 +71,20 @@ export interface KindState {
 
 export interface SourceForm { app: SourceApp; include: boolean; url: string; apiKey: string }
 
+/** A source named in the config: the server holds its key; the browser only knows its name. */
+export interface ConfiguredSource {
+  name: string;
+  app: SourceApp;
+  url: string;
+  /** Where the address and the key are set. */
+  managedBy: { url?: ManagedSource; apiKey?: ManagedSource };
+}
+
+export interface ConfiguredForm extends ConfiguredSource { include: boolean }
+
 export interface RunForm {
+  /** Sources named in the config, listed first. */
+  configured: ConfiguredForm[];
   sources: SourceForm[];
   scope: string[];
   fromPrefix: string;
@@ -93,6 +107,7 @@ export const categories: { value: string; label: string; description: string }[]
 ];
 
 export const defaultForm = (): RunForm => ({
+  configured: [],
   sources: sourceApps.map((s) => ({ app: s.app, include: false, url: '', apiKey: '' })),
   scope: categories.filter((c) => c.value !== 'history').map((c) => c.value),
   fromPrefix: '', toPrefix: '', historyDays: 90, activate: false, exclude: [],
@@ -103,10 +118,22 @@ export function categoryLabel(c: string): string {
   return categories.find((x) => x.value === c)?.label ?? ({ files: 'Files', modes: 'Modes' } as Record<string, string>)[c] ?? c;
 }
 
-/** The plan/apply request; sources left out or without an address are dropped. */
+/** The configured sources as listed now: a known name keeps its choice, a new one starts included. */
+export function withConfigured(f: RunForm, list: ConfiguredSource[]): RunForm {
+  const was = new Map(f.configured.map((c) => [c.name, c.include]));
+  return { ...f, configured: list.map((c) => ({ ...c, include: was.get(c.name) ?? true })) };
+}
+
+/** A configured source in a request: its name only. */
+const byName = (c: ConfiguredForm): { source: string } => ({ source: c.name });
+
+/** The plan/apply request; configured sources go by name, typed sources left out or without an address are dropped. */
 export function requestBody(f: RunForm, planHash?: string): Record<string, unknown> {
   const body: Record<string, unknown> = {
-    sources: f.sources.filter((s) => s.include && s.url.trim()).map((s) => ({ app: s.app, url: s.url.trim(), apiKey: s.apiKey })),
+    sources: [
+      ...f.configured.filter((c) => c.include).map(byName),
+      ...f.sources.filter((s) => s.include && s.url.trim()).map((s) => ({ app: s.app, url: s.url.trim(), apiKey: s.apiKey })),
+    ],
     scope: f.scope,
     activate: f.activate,
     exclude: f.exclude,
@@ -120,7 +147,7 @@ export function requestBody(f: RunForm, planHash?: string): Record<string, unkno
 /** Problems that keep the sources step from moving on. */
 export function sourceProblems(f: RunForm): string[] {
   const chosen = f.sources.filter((s) => s.include);
-  if (!chosen.length) return ['Choose at least one source.'];
+  if (!chosen.length && !f.configured.some((c) => c.include)) return ['Choose at least one source.'];
   const out: string[] = [];
   for (const s of chosen) {
     const label = appLabel(s.app);
@@ -128,6 +155,22 @@ export function sourceProblems(f: RunForm): string[] {
     if (!s.apiKey.trim()) out.push(`${label}: enter its API key.`);
   }
   return out;
+}
+
+/** Every chosen app once, configured sources first (the progress strip's ids). */
+export const chosenApps = (f: RunForm): SourceApp[] =>
+  [...new Set([...f.configured.filter((c) => c.include).map((c) => c.app), ...f.sources.filter((s) => s.include).map((s) => s.app)])];
+
+/** The check request of a configured source: the server uses the key from the config. */
+export const configuredCheckBody = (name: string): { source: string } => ({ source: name });
+
+/** The rows a configured source shows: its address and "Set from config" for the key, each with where it is set. */
+export function configuredProps(c: ConfiguredSource): Property[] {
+  const at = (field: 'url' | 'apiKey'): ManagedSource => ({ key: `migration.sources.${c.name}.${field}`, ...c.managedBy[field] });
+  return [
+    { key: 'url', label: 'Address', value: c.url, mono: true, managed: at('url') },
+    { key: 'apiKey', label: 'API key', value: 'Set from config', managed: at('apiKey') },
+  ];
 }
 
 /** Problems on the scope step. */
@@ -397,7 +440,7 @@ export interface RootCheck extends Access { source: SourceApp; path: string; mat
 export interface PathCheck { roots: RootCheck[]; target?: Access & { path: string }; sources: { app: SourceApp; reason: string }[] }
 
 /** The path check input: the chosen sources and both prefixes. */
-export interface PathCheckInput { sources: SourceForm[]; fromPrefix: string; toPrefix: string }
+export interface PathCheckInput { sources: SourceForm[]; configured?: ConfiguredForm[]; fromPrefix: string; toPrefix: string }
 
 const prefixOk = (p: string) => !p.trim() || p.trim().startsWith('/');
 
@@ -405,13 +448,21 @@ const prefixOk = (p: string) => !p.trim() || p.trim().startsWith('/');
 export const readableSources = (sources: SourceForm[]): SourceForm[] =>
   sources.filter((s) => s.include && s.app !== 'prowlarr' && addressReady(s.url) && keyReady(s.apiKey));
 
-export const pathCheckReady = (i: PathCheckInput): boolean => prefixOk(i.fromPrefix) && prefixOk(i.toPrefix) && readableSources(i.sources).length > 0;
+/** Chosen configured sources that hold root folders. */
+const readableConfigured = (c: ConfiguredForm[] = []): ConfiguredForm[] => c.filter((s) => s.include && s.app !== 'prowlarr');
+
+export const pathCheckReady = (i: PathCheckInput): boolean => prefixOk(i.fromPrefix) && prefixOk(i.toPrefix)
+  && readableSources(i.sources).length + readableConfigured(i.configured).length > 0;
 
 export const pathCheckSig = (i: PathCheckInput): string =>
-  [i.fromPrefix.trim(), i.toPrefix.trim(), ...readableSources(i.sources).map((s) => sourceCheckSig({ ...s, withKey: true }))].join('\n');
+  [i.fromPrefix.trim(), i.toPrefix.trim(), ...readableConfigured(i.configured).map((c) => `config:${c.name}`),
+    ...readableSources(i.sources).map((s) => sourceCheckSig({ ...s, withKey: true }))].join('\n');
 
 export const pathCheckBody = (i: PathCheckInput): Record<string, unknown> => ({
-  sources: readableSources(i.sources).map((s) => ({ app: s.app, url: s.url.trim(), apiKey: s.apiKey.trim() })),
+  sources: [
+    ...readableConfigured(i.configured).map(byName),
+    ...readableSources(i.sources).map((s) => ({ app: s.app, url: s.url.trim(), apiKey: s.apiKey.trim() })),
+  ],
   fromPrefix: i.fromPrefix.trim(),
   toPrefix: i.toPrefix.trim(),
 });
@@ -483,7 +534,7 @@ export interface ConfigNotice {
 /** Which chosen categories and kinds the config file controls, and what still imports. */
 export function configNotice(f: RunForm, modes: KindState[]): ConfigNotice {
   const mode = f.activate ? 'active' : 'shadow';
-  const chosenKinds = new Set(f.sources.filter((s) => s.include).map((s) => appKind[s.app]));
+  const chosenKinds = new Set(chosenApps(f).map((a) => appKind[a]));
   const kinds = f.scope.includes('library')
     ? modes.filter((k) => k.managedByConfig && k.mode !== mode && chosenKinds.has(k.kind))
       .map((k) => ({ kind: k.kind, label: kindLabel[k.kind] ?? k.kind, snippet: `mediaKinds:\n  ${k.kind}:\n    mode: ${mode}\n` }))

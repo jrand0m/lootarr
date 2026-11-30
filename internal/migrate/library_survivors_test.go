@@ -8,7 +8,7 @@ import (
 )
 
 func TestPathsBodyParsesEachSourceOnce(t *testing.T) {
-	eps, _, err := pathsBody{Sources: []sourceBody{{App: "radarr", URL: "http://h:7878", APIKey: NewSecret("k")}}}.parse()
+	eps, _, err := pathsBody{Sources: []sourceBody{{App: "radarr", URL: "http://h:7878", APIKey: NewSecret("k")}}}.parse(nil)
 	if err != nil || len(eps) != 1 || eps[0].App != Radarr {
 		t.Fatalf("%v %+v", err, eps)
 	}

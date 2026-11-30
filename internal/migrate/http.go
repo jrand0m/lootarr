@@ -16,6 +16,7 @@ import (
 func (s *Service) Mount(m api.Mounter) {
 	m.Handle("POST /api/v1/migration/plan", s.handleRun("plan"))
 	m.Handle("POST /api/v1/migration/apply", s.handleRun("apply"))
+	m.Handle("GET /api/v1/migration/sources", s.listSources)
 	m.Handle("POST /api/v1/migration/check/source", s.checkSource)
 	m.Handle("POST /api/v1/migration/check/paths", s.checkPaths)
 	m.Handle("GET /api/v1/migration/runs", s.listRuns)
@@ -24,7 +25,10 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("PUT /api/v1/migration/modes/{kind}", s.setMode)
 }
 
+// sourceBody is one source in a request: a configured source by name, or
+// app, url and apiKey typed in.
 type sourceBody struct {
+	Source string `json:"source"`
 	App    string `json:"app"`
 	URL    string `json:"url"`
 	APIKey Secret `json:"apiKey"`
@@ -41,11 +45,12 @@ type runBody struct {
 	PlanHash    string       `json:"planHash"`
 }
 
-// request parses the body once, at the boundary.
-func (b runBody) request() (Request, error) {
+// request parses the body once, at the boundary; configured sources are
+// resolved against cfg.
+func (b runBody) request(cfg *config.Config) (Request, error) {
 	var req Request
 	for _, sb := range b.Sources {
-		ep, err := ParseEndpoint(sb.App, sb.URL, sb.APIKey)
+		ep, err := resolveSource(cfg, sb, true)
 		if err != nil {
 			return req, err
 		}
@@ -84,7 +89,7 @@ func (s *Service) handleRun(mode string) http.HandlerFunc {
 		if !api.DecodeJSON(w, r, &body) {
 			return
 		}
-		req, err := body.request()
+		req, err := body.request(s.d.Config())
 		if err != nil {
 			api.WriteError(w, http.StatusBadRequest, "invalid", err.Error(), "")
 			return
@@ -121,7 +126,7 @@ func (s *Service) checkSource(w http.ResponseWriter, r *http.Request) {
 	if !api.DecodeJSON(w, r, &body) {
 		return
 	}
-	ep, err := ParseTarget(body.App, body.URL, body.APIKey)
+	ep, err := resolveSource(s.d.Config(), body, false)
 	if err != nil {
 		api.WriteError(w, http.StatusBadRequest, "invalid", err.Error(), "url")
 		return
@@ -140,7 +145,7 @@ type pathsBody struct {
 	ToPrefix   string       `json:"toPrefix"`
 }
 
-func (b pathsBody) parse() ([]Endpoint, Rewrite, error) {
+func (b pathsBody) parse(cfg *config.Config) ([]Endpoint, Rewrite, error) {
 	var rw Rewrite
 	var err error
 	if rw.From, err = ParsePrefix("source path prefix", b.FromPrefix); err != nil {
@@ -151,7 +156,7 @@ func (b pathsBody) parse() ([]Endpoint, Rewrite, error) {
 	}
 	eps := make([]Endpoint, 0, len(b.Sources))
 	for _, sb := range b.Sources {
-		ep, err := ParseEndpoint(sb.App, sb.URL, sb.APIKey)
+		ep, err := resolveSource(cfg, sb, true)
 		if err != nil {
 			return nil, rw, err
 		}
@@ -166,7 +171,7 @@ func (s *Service) checkPaths(w http.ResponseWriter, r *http.Request) {
 	if !api.DecodeJSON(w, r, &body) {
 		return
 	}
-	eps, rw, err := body.parse()
+	eps, rw, err := body.parse(s.d.Config())
 	if err != nil {
 		api.WriteError(w, http.StatusBadRequest, "invalid", err.Error(), "")
 		return
@@ -176,6 +181,11 @@ func (s *Service) checkPaths(w http.ResponseWriter, r *http.Request) {
 	}
 	defer s.checks.leave()
 	api.WriteJSON(w, http.StatusOK, s.CheckPaths(r.Context(), eps, rw))
+}
+
+// listSources answers the config's migration sources, without their keys.
+func (s *Service) listSources(w http.ResponseWriter, _ *http.Request) {
+	api.WriteJSON(w, http.StatusOK, map[string]any{"items": ConfiguredSources(s.d.Config())})
 }
 
 func (s *Service) listRuns(w http.ResponseWriter, r *http.Request) {

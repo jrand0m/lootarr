@@ -130,6 +130,7 @@ func NewSchema(reg *plugin.Registry) *Schema {
 	)})
 	fields = append(fields, Field{Name: "mcp", Live: true, Node: mcpNode()})
 	fields = append(fields, Field{Name: ProfileProvidersSection, Live: true, Node: profileProvidersNode()})
+	fields = append(fields, Field{Name: "migration", Live: true, Node: migrationNode()})
 	for _, k := range instanceSections {
 		fields = append(fields, Field{Name: k.Section(), Live: true, Node: &Node{
 			Kind: KindMap, Doc: fmt.Sprintf("Your %s connections, one entry per name you choose (lower-case letters and digits).", kindLabel(k)),

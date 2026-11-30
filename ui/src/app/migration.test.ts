@@ -4,6 +4,7 @@ import { planAsJSON, planAsText,
   pathCheckSig, sampleView, sourceCheckBody, sourceCheckReady, sourceCheckSig, sourceCheckView, toPrefixView, type CheckView, type KindState, type PathCheck,
   type SourceCheck, filterEntries, outcomeView, planFacets, progressOf, requestBody, scopeProblems, sourceProblems, toggleExclude,
   writes, type PlanEntry, type SourceApp, type StreamLine,
+  chosenApps, configuredCheckBody, configuredProps, withConfigured, type ConfiguredSource,
 } from './migration';
 import { vocabulary } from '../lib/status/vocabulary';
 
@@ -402,5 +403,92 @@ describe('plan export', () => {
   });
   it('copies the shown rows as JSON', () => {
     expect(JSON.parse(planAsJSON(rows))).toEqual(rows);
+  });
+});
+
+describe('configured sources', () => {
+  const listed: ConfiguredSource[] = [
+    { name: 'tv', app: 'sonarr', url: 'http://sonarr:8989',
+      managedBy: { url: { key: 'migration.sources.tv.url', kind: 'env', name: 'LOOTARR_MIGRATION_SOURCES_TV_URL' },
+        apiKey: { key: 'migration.sources.tv.apiKey', kind: 'env', name: 'LOOTARR_MIGRATION_SOURCES_TV_APIKEY' } } },
+    { name: 'indexers', app: 'prowlarr', url: 'http://p:9696', managedBy: {} },
+  ];
+
+  it('lists configured sources included, keeping a choice already made', () => {
+    const f = withConfigured(defaultForm(), listed);
+    expect(f.configured.map((c) => [c.name, c.include])).toEqual([['tv', true], ['indexers', true]]);
+    f.configured[0].include = false;
+    const again = withConfigured(f, [...listed, { name: 'music', app: 'lidarr', url: 'http://l', managedBy: {} }]);
+    expect(again.configured.map((c) => [c.name, c.include])).toEqual([['tv', false], ['indexers', true], ['music', true]]);
+    expect(withConfigured(again, listed.slice(1)).configured.map((c) => c.name)).toEqual(['indexers']);
+    expect(defaultForm().configured).toEqual([]);
+  });
+
+  it('sends configured sources by name, before the typed ones', () => {
+    const f = withConfigured(defaultForm(), listed);
+    f.configured[1].include = false;
+    f.sources[1] = { app: 'radarr', include: true, url: 'http://radarr', apiKey: 'k' };
+    expect(requestBody(f).sources).toEqual([{ source: 'tv' }, { app: 'radarr', url: 'http://radarr', apiKey: 'k' }]);
+    expect(JSON.stringify(requestBody(f))).not.toContain('apiKey":""');
+  });
+
+  it('counts a configured source as chosen and asks nothing typed for it', () => {
+    const f = withConfigured(defaultForm(), listed);
+    expect(sourceProblems(f)).toEqual([]);
+    f.configured.forEach((c) => (c.include = false));
+    expect(sourceProblems(f)).toEqual(['Choose at least one source.']);
+  });
+
+  it('names each chosen app once for the progress strip', () => {
+    const f = withConfigured(defaultForm(), [...listed, { name: 'tv4k', app: 'sonarr', url: 'http://s4k', managedBy: {} }]);
+    f.sources[0].include = true;
+    f.sources[1].include = true;
+    expect(chosenApps(f)).toEqual(['sonarr', 'prowlarr', 'radarr']);
+  });
+
+  it('checks paths with configured sources that hold root folders', () => {
+    const configured = withConfigured(defaultForm(), listed).configured;
+    const i = { sources: defaultForm().sources, configured, fromPrefix: '/data', toPrefix: '' };
+    expect(pathCheckReady(i)).toBe(true);
+    expect(pathCheckBody(i)).toEqual({ sources: [{ source: 'tv' }], fromPrefix: '/data', toPrefix: '' });
+    const off = configured.map((c) => ({ ...c, include: false }));
+    expect(pathCheckReady({ ...i, configured: off })).toBe(false);
+    expect(pathCheckSig(i)).not.toBe(pathCheckSig({ ...i, configured: off }));
+  });
+
+  it('notices config-set modes of kinds read from configured sources', () => {
+    const f = withConfigured(defaultForm(), listed);
+    const modes: KindState[] = [{ kind: 'tv', mode: 'active', managedByConfig: true }];
+    expect(configNotice(f, modes).kinds.map((k) => k.kind)).toEqual(['tv']);
+  });
+
+  it('rewrites paths only when both prefixes are given', () => {
+    const f = withConfigured(defaultForm(), listed);
+    f.fromPrefix = '/data';
+    expect(requestBody(f)).not.toHaveProperty('pathRewrite');
+    f.fromPrefix = '';
+    f.toPrefix = '/srv';
+    expect(requestBody(f)).not.toHaveProperty('pathRewrite');
+  });
+
+  it('checks the paths again when a typed key changes', () => {
+    const sources = defaultForm().sources;
+    sources[0] = { app: 'sonarr', include: true, url: 'http://sonarr:8989', apiKey: 'one' };
+    const i = { sources, configured: [], fromPrefix: '', toPrefix: '' };
+    const other = sources.map((s, n) => (n === 0 ? { ...s, apiKey: 'two' } : s));
+    expect(pathCheckSig(i)).not.toBe(pathCheckSig({ ...i, sources: other }));
+  });
+
+  it('checks a configured source by name only', () => {
+    expect(configuredCheckBody('tv')).toEqual({ source: 'tv' });
+  });
+
+  it('shows the address and "Set from config", each with where it is set, never a key', () => {
+    const [url, key] = configuredProps(listed[0]);
+    expect(url).toMatchObject({ key: 'url', label: 'Address', value: 'http://sonarr:8989', mono: true, managed: listed[0].managedBy.url });
+    expect(key).toMatchObject({ key: 'apiKey', label: 'API key', value: 'Set from config', managed: listed[0].managedBy.apiKey });
+    const [u2, k2] = configuredProps(listed[1]);
+    expect(u2.managed).toEqual({ key: 'migration.sources.indexers.url' });
+    expect(k2.managed).toEqual({ key: 'migration.sources.indexers.apiKey' });
   });
 });

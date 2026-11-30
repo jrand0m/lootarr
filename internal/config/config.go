@@ -99,6 +99,8 @@ type Config struct {
 	DefaultProfiles map[domain.MediaKind]string
 	// ProfileProviders are the profileProviders entries, by key.
 	ProfileProviders map[domain.ObjectKey]Instance
+	// MigrationSources are the migration.sources entries, by name.
+	MigrationSources map[string]MigrationSource
 	// Instances maps section (indexers, downloadClients, …) → key → instance.
 	Instances map[string]map[domain.ObjectKey]Instance
 	Source    Source
@@ -317,6 +319,7 @@ func build(s *Schema, t tree) *Config {
 	c.Plugins = pluginsOf(t)
 	c.CustomFormats, c.QualityProfiles = formatDocs(t), profileDocs(t)
 	c.Naming = namingOf(t)
+	c.MigrationSources = migrationSourcesOf(t)
 	return c
 }
 
