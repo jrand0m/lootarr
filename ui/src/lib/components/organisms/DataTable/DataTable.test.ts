@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
-import DataTable, { type Column } from './DataTable.svelte';
+import DataTable, { fitColumns, type Column } from './DataTable.svelte';
 import { libraryRows, type LibraryRow } from '../../../storybook/library-rows';
 
 const columns: Column<LibraryRow>[] = [
@@ -119,5 +119,42 @@ describe('DataTable', () => {
       expect(queryByText(`Detail of ${rows[1].title}`)).toBeTruthy();
       unmount();
     }
+  });
+});
+
+describe('fitColumns', () => {
+  type R = { id: string };
+  const col = (id: string, extra: Partial<Column<R>> = {}): Column<R> => ({ id, label: id, ...extra });
+  const wide: Column<R>[] = [
+    col('monitored', { width: '3rem', hideLabel: true }),
+    col('title', { phone: 'title' }),
+    col('network', { width: '8rem' }),
+    col('status', { width: '7rem' }),
+    col('episodes', { width: '9rem', phone: 'trailing' }),
+    col('size', { width: '6rem' }),
+    col('next', { width: '8rem' }),
+  ];
+  const ids = (cs: Column<R>[]) => cs.map((c) => c.id);
+
+  it('keeps every column when the title still gets its minimum', () => {
+    expect(ids(fitColumns(wide, 60))).toEqual(ids(wide));
+  });
+
+  it('drops the rightmost optional columns first so the title stays readable', () => {
+    // fixed widths 41rem + 14rem title minimum = 55rem; at 44rem two must go.
+    expect(ids(fitColumns(wide, 44))).toEqual(['monitored', 'title', 'network', 'status', 'episodes']);
+  });
+
+  it('never drops the title, the trailing column or label-less controls', () => {
+    expect(ids(fitColumns(wide, 10))).toEqual(['monitored', 'title', 'episodes']);
+  });
+
+  it('keeps a higher priority column longer', () => {
+    const cs = wide.map((c) => (c.id === 'next' ? { ...c, priority: 1 } : c));
+    expect(ids(fitColumns(cs, 44))).toEqual(['monitored', 'title', 'network', 'episodes', 'next']);
+  });
+
+  it('leaves columns alone before the width is known', () => {
+    expect(ids(fitColumns(wide, 0))).toEqual(ids(wide));
   });
 });

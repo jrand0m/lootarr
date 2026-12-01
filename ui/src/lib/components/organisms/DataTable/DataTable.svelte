@@ -24,8 +24,37 @@
     phone?: 'title' | 'meta' | 'trailing' | 'hidden';
     /** Keep the header visually empty (actions, artwork). */
     hideLabel?: boolean;
+    /** When the table is too narrow, lower priorities are left out first (default 0; ties drop the rightmost). */
+    priority?: number;
   }
   export interface SortState { column: string; direction: 'asc' | 'desc' }
+
+  /** The title column never gets narrower than this; other columns give way first. */
+  const TITLE_MIN_REM = 14;
+  const remOf = (w?: string) => Number(/^([\d.]+)rem$/.exec(w ?? '')?.[1] ?? 0);
+
+  /**
+   * The columns that fit in availRem: optional columns are left out, lowest priority and rightmost
+   * first, until the fixed widths leave the title its minimum. The title, the phone trailing column
+   * and label-less controls always stay. Unknown width (0) keeps every column.
+   */
+  export function fitColumns<T>(columns: Column<T>[], availRem: number): Column<T>[] {
+    if (!(availRem > 0)) return columns;
+    const title = columns.find((c) => c.phone === 'title') ?? columns[0];
+    const optional = columns
+      .map((c, i) => ({ c, i }))
+      .filter(({ c }) => c !== title && c.phone !== 'trailing' && !c.hideLabel)
+      .sort((a, b) => (a.c.priority ?? 0) - (b.c.priority ?? 0) || b.i - a.i)
+      .map(({ c }) => c);
+    const dropped = new Set<Column<T>>();
+    let need = columns.reduce((sum, c) => sum + remOf(c.width), TITLE_MIN_REM);
+    for (const c of optional) {
+      if (need <= availRem) break;
+      dropped.add(c);
+      need -= remOf(c.width);
+    }
+    return columns.filter((c) => !dropped.has(c));
+  }
 </script>
 
 <script lang="ts" generics="T">
@@ -271,7 +300,12 @@
   const countText = $derived(
     total !== undefined && total !== rows.length ? `${formatCount(rows.length)} of ${formatCount(total)} ${word(total)} loaded` : `${formatCount(rows.length)} ${word(rows.length)}`,
   );
-  const colCount = $derived(columns.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0) + (expand ? 1 : 0));
+  // Room for the data columns in rem: the table's width minus the selection, actions and details columns.
+  let tableW = $state(0);
+  const rootPx = () => (typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 0) || 16;
+  const availRem = $derived(tableW / rootPx() - (selectable ? 2.75 : 0) - (rowActions ? 3 : 0) - (expand ? 2.5 : 0));
+  const shown = $derived(fitColumns(columns, availRem));
+  const colCount = $derived(shown.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0) + (expand ? 1 : 0));
 </script>
 
 {#snippet content(row: T, col: Column<T>)}
@@ -370,11 +404,11 @@
           {/each}
         </ul>
       {:else}
-        <table aria-label={label} aria-rowcount={(total ?? rows.length) + 1} aria-describedby="{id}-keys">
+        <table bind:clientWidth={tableW} aria-label={label} aria-rowcount={(total ?? rows.length) + 1} aria-describedby="{id}-keys">
           <colgroup>
             {#if expand}<col class="c-exp" />{/if}
             {#if selectable}<col class="c-sel" />{/if}
-            {#each columns as c (c.id)}<col style:width={c.width} />{/each}
+            {#each shown as c (c.id)}<col style:width={c.width} />{/each}
             {#if rowActions}<col class="c-act" />{/if}
           </colgroup>
           <thead bind:clientHeight={headH}>
@@ -386,7 +420,7 @@
                     onchange={() => (allSelected ? setSelection([]) : selectAllLoaded())} />
                 </th>
               {/if}
-              {#each columns as c (c.id)}
+              {#each shown as c (c.id)}
                 <th scope="col" class:end={c.align === 'end'} aria-sort={ariaSort(c)}>
                   {#if c.hideLabel}<span class="visually-hidden">{c.label}</span>
                   {:else if c.sortable}
@@ -423,7 +457,7 @@
                 {#if selectable}
                   <td class="sel"><Checkbox checked={selectedSet.has(key)} aria-label="Select {text(row, titleCol)}" tabindex={-1} onchange={() => toggleRow(index)} /></td>
                 {/if}
-                {#each columns as c (c.id)}
+                {#each shown as c (c.id)}
                   <td class:end={c.align === 'end'} class:num={c.align === 'end'}>{@render content(row, c)}</td>
                 {/each}
                 {#if rowActions}<td class="act">{@render actionsFor(row)}</td>{/if}
