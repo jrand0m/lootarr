@@ -2,6 +2,11 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.8.4
+
+- Lists keep the title readable on narrower windows: optional columns such as the next airing date and size are left out first.
+- A series' episode total now includes every episode on disk, so a show with unmonitored episodes no longer reads "226 of 0".
+
 ## v0.8.3
 
 - A search that skips an indexer because its next request slot opens after the search deadline no longer takes that slot, so repeated searches stop pushing a slow indexer further away.
