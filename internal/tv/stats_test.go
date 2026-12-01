@@ -16,6 +16,7 @@ func TestEpisodeCountIncludesUnmonitoredEpisodesWithFiles(t *testing.T) {
 		{Season: 1, Number: 3, Monitored: true, AirAt: &aired},
 		{Season: 1, Number: 4, Monitored: false, AirAt: &aired},
 		{Season: 0, Number: 1, Monitored: false, FileID: 3, AirAt: &aired},
+		{Season: 0, Number: 2, Monitored: true, AirAt: &aired}, // a wanted special without a file is not counted
 	}
 	files := map[int64]domain.LibraryFile{1: {Size: 10}, 2: {Size: 10}, 3: {Size: 10}}
 	st := Build(domain.Series{}, nil, eps, files, now).Series.Stats
