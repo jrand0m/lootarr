@@ -45,7 +45,7 @@ type SeasonView struct {
 // Stats summarise a series for the list.
 type Stats struct {
 	SeasonCount       int        `json:"seasonCount"`
-	EpisodeCount      int        `json:"episodeCount"` // monitored and aired
+	EpisodeCount      int        `json:"episodeCount"` // monitored and aired, or on disk
 	EpisodeFileCount  int        `json:"episodeFileCount"`
 	TotalEpisodeCount int        `json:"totalEpisodeCount"`
 	SizeOnDisk        int64      `json:"sizeOnDisk"`
@@ -130,7 +130,8 @@ func count(sv *SeasonView, st *Stats, v EpisodeView, now time.Time) {
 	if v.Monitored {
 		sv.MonitoredCount++
 	}
-	if v.Monitored && aired && v.Season > 0 {
+	// Wanted episodes plus every episode on disk, so files never exceed the count.
+	if v.File != nil || v.Monitored && aired && v.Season > 0 {
 		st.EpisodeCount++
 	}
 	if v.File != nil {
