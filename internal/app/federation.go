@@ -9,6 +9,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/federation"
+	"github.com/jrand0m/lootarr/internal/guard"
 	"github.com/jrand0m/lootarr/internal/scheduler"
 	"github.com/jrand0m/lootarr/internal/tv"
 )
@@ -28,9 +29,7 @@ type fedRuntime struct {
 }
 
 func (f *fedRuntime) current() *federation.Service {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.svc
+	return guard.Read(&f.mu, func() *federation.Service { return f.svc })
 }
 
 func (f *fedRuntime) running() bool { return f.current() != nil }

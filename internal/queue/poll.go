@@ -6,6 +6,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/guard"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
 )
@@ -91,9 +92,7 @@ func (s *Service) afterPoll(ctx context.Context) {
 }
 
 func (s *Service) pollingOn() bool {
-	s.pollMu.Lock()
-	defer s.pollMu.Unlock()
-	return s.enabled
+	return guard.Read(&s.pollMu, func() bool { return s.enabled })
 }
 
 // Sweep reconciles every unfinished download, catching external removals.
