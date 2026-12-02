@@ -42,7 +42,7 @@
       { path: '/settings', label: 'Settings', icon: 'settings', key: 's' },
       { path: '/system', label: 'System', icon: 'server', key: 'y', children: [
         { path: '/system/health', label: 'Health' }, { path: '/system/tasks', label: 'Tasks' }, { path: '/system/logs', label: 'Logs' },
-        { path: '/system/backups', label: 'Backups' }, { path: '/system/migration', label: 'Migration' }, { path: '/system/about', label: 'About' },
+        { path: '/system/backups', label: 'Backups' }, { path: '/system/federation', label: 'Federation' }, { path: '/system/migration', label: 'Migration' }, { path: '/system/about', label: 'About' },
       ] },
     ];
   }
