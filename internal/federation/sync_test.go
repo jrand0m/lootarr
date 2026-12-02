@@ -159,7 +159,7 @@ func TestLocalChangesArePushedOnceAfterThePushDelay(t *testing.T) {
 		t.Fatal("pushed before the delay")
 	}
 	clock.fire(clock.Now().Add(time.Second))
-	s.waitPush()
+	s.Settle()
 	if p.pushedCount() != 3 || p.requests() != "/federation/v1/deltas" {
 		t.Fatalf("pushed %d with %s", p.pushedCount(), p.requests())
 	}
@@ -178,7 +178,7 @@ func TestAPushIsSentOnlyToPeersSharingTheKind(t *testing.T) {
 	}
 	s.schedulePush()
 	clock.fire(clock.Now().Add(time.Minute))
-	s.waitPush()
+	s.Settle()
 	if p.requests() != "" {
 		t.Fatalf("a tv change went to a movie-only peer: %s", p.requests())
 	}
@@ -200,7 +200,7 @@ func TestAFailingPeerBacksOffAndRecovers(t *testing.T) {
 		t.Fatalf("first retry %v", armed)
 	}
 	clock.fire(start.Add(30 * time.Second))
-	s.waitPush()
+	s.Settle()
 	if armed := clock.armed(); len(armed) != 1 || !armed[0].Equal(start.Add(90*time.Second)) {
 		t.Fatalf("second retry %v", armed)
 	}
@@ -208,7 +208,7 @@ func TestAFailingPeerBacksOffAndRecovers(t *testing.T) {
 		t.Fatalf("peer row %+v", peers)
 	}
 	clock.fire(start.Add(90 * time.Second))
-	s.waitPush()
+	s.Settle()
 	if got := h.of(eeRef); got != "ok" || len(clock.armed()) != 0 {
 		t.Fatalf("after recovery health %q timers %v", got, clock.armed())
 	}

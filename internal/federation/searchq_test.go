@@ -57,7 +57,7 @@ func TestAReplicatedAddIsSearchedAfterTheHintWait(t *testing.T) {
 		t.Fatal("searched before the hint wait")
 	}
 	clock.fire(due)
-	s.waitPush()
+	s.Settle()
 	if got := l.searched(); len(got) != 1 || got[0] != (domain.ItemRef{Kind: domain.KindMovie, ID: 7}) {
 		t.Fatalf("searched %v", got)
 	}
@@ -91,7 +91,7 @@ func TestSearchesAreReleasedWithinTheHourlyPace(t *testing.T) {
 	queue(t, s, replicated(t, s, d, "music:mb:"+artistMB, 3))
 	due := start.Add(10 * time.Minute)
 	clock.fire(due)
-	s.waitPush()
+	s.Settle()
 	got := l.searched()
 	if len(got) != 2 || got[0].Kind != domain.KindMovie || got[1] != (domain.ItemRef{Kind: domain.KindMusic, ID: 3, Variant: domain.VariantArtist}) {
 		t.Fatalf("first hour %v", got)
@@ -100,7 +100,7 @@ func TestSearchesAreReleasedWithinTheHourlyPace(t *testing.T) {
 		t.Fatalf("next slot %v", armed)
 	}
 	clock.fire(due.Add(time.Hour))
-	s.waitPush()
+	s.Settle()
 	if got = l.searched(); len(got) != 3 || got[2] != (domain.ItemRef{Kind: domain.KindTV, ID: 2, Variant: domain.VariantSeries}) {
 		t.Fatalf("after an hour %v", got)
 	}
@@ -123,7 +123,7 @@ func TestAnItemNoLongerWantedLeavesTheQueueWithoutASearch(t *testing.T) {
 		t.Fatal(err)
 	}
 	clock.fire(clock.Now().Add(time.Hour))
-	s.waitPush()
+	s.Settle()
 	if len(l.searched()) != 0 {
 		t.Fatalf("searched %v", l.searched())
 	}
@@ -158,7 +158,7 @@ func TestTheQueueSurvivesARestart(t *testing.T) {
 		t.Fatalf("timers after restart %v", armed)
 	}
 	clock.fire(due)
-	again.waitPush()
+	again.Settle()
 	if len(l.searched()) != 1 {
 		t.Fatalf("searched %v", l.searched())
 	}

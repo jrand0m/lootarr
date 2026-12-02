@@ -122,8 +122,8 @@ func (s *Service) background(fn func(context.Context)) {
 	fn(s.life)
 }
 
-// waitPush waits for timer work in flight (tests).
-func (s *Service) waitPush() { s.bg.Wait() }
+// Settle waits for background work in flight (shutdown and tests).
+func (s *Service) Settle() { s.bg.Wait() }
 
 // stopTimers disarms every timer.
 func (s *Service) stopTimers() {

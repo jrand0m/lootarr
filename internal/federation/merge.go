@@ -31,10 +31,15 @@ func (s *Service) Merge(ctx context.Context, peer string, deltas []crdt.Delta) (
 	}
 	var ack crdt.VersionVector
 	err := s.do(ctx, CmdMergeDeltas, func(ctx context.Context) error {
-		if _, err := s.mergeDeltas(ctx, deltas); err != nil {
+		touched, err := s.mergeDeltas(ctx, deltas)
+		if err != nil {
 			return err
 		}
-		var err error
+		for _, k := range touched {
+			if err := s.process(ctx, k, nil); err != nil {
+				return err
+			}
+		}
 		ack, err = s.seen(ctx, kinds)
 		return err
 	})

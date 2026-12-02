@@ -112,6 +112,7 @@ func (s *Service) Start(ctx context.Context) error {
 	s.cancel, s.life = cancel, wctx
 	go s.loop(wctx)
 	s.state.Store(stateRunning)
+	s.reconcileSoon()
 	return s.do(ctx, CmdDrainSearch, s.armSearch)
 }
 
