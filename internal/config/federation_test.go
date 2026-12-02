@@ -226,3 +226,48 @@ func TestFederationInJSONSchemaAndReference(t *testing.T) {
 		t.Error("token is not a secret row")
 	}
 }
+
+func TestFederationDurationBounds(t *testing.T) {
+	for _, ok := range []string{"1ns", "5s"} {
+		if err := positiveDuration(ok); err != nil {
+			t.Errorf("%s: %v", ok, err)
+		}
+	}
+	if err := checkPushDelay("5s"); err != nil {
+		t.Errorf("the longest push delay is 5s: %v", err)
+	}
+	if err := checkPushDelay("5000000001ns"); err == nil {
+		t.Error("a push delay just over 5s was accepted")
+	}
+	for _, bad := range []string{"0s", "-1s", "soon"} {
+		if err := positiveDuration(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+func TestFederationPeerAddressThatCannotBeParsedIsLeftToTheLeafChecks(t *testing.T) {
+	yml := strings.Replace(fedBase, "https://ee.example.net:8090", "http://%zz", 1)
+	_, err := fedLoad(yml)
+	if err == nil || !strings.Contains(err.Error(), "federation.peers.ee.url") {
+		t.Fatalf("want the url reported once: %v", err)
+	}
+}
+
+func TestAHostThatResolvesToNothingIsNotPrivate(t *testing.T) {
+	old := resolveHost
+	defer func() { resolveHost = old }()
+	resolveHost = func(string) ([]net.IP, error) { return nil, nil }
+	if privateHost("nowhere.example") {
+		t.Fatal("a name without addresses is private")
+	}
+}
+
+func TestFederationPeerAddressWithoutAHostIsReportedOnceAsAnAddressProblem(t *testing.T) {
+	yml := strings.Replace(fedBase, "https://ee.example.net:8090", "https:///x", 1)
+	yml = strings.Replace(yml, "federation:", "server:\n  egressAllow: [other.example.net]\nfederation:", 1)
+	_, err := fedLoad(yml)
+	if err == nil || !strings.Contains(err.Error(), "federation.peers.ee.url") || strings.Contains(err.Error(), "egressAllow") {
+		t.Fatalf("%v", err)
+	}
+}
