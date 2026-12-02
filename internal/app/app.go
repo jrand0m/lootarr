@@ -19,6 +19,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/events"
+	"github.com/jrand0m/lootarr/internal/federation"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/imagecache"
 	"github.com/jrand0m/lootarr/internal/importer"
@@ -155,6 +156,7 @@ func (a *App) build() {
 	st, d, modes := a.d.Store, a.d, domain.Modes(a.mode)
 	a.Images = a.newImages()
 	a.Rules = rules.New(st.Rules(), d.Bus, nil)
+	a.warn("register peer fallback rule", a.Rules.Register(federation.PeerFallbackRule(a.fed.current)))
 	a.Roots = rootfolders.New(rootfolders.Deps{Roots: a.roots, Repo: st.RootFolders(), Health: d.Health, Log: d.Log})
 	a.Movies = movies.New(movies.Deps{Repo: st.Movies(), Pub: d.Bus, Metadata: a.metadata, Cache: st.Metadata(), Folders: folders{a}, RootFolders: a.movieRoots,
 		Naming: a.namingOf(domain.KindMovie), Modes: modes, Art: a.art, DefaultProfile: a.defaultProfile(domain.KindMovie), Log: d.Log})

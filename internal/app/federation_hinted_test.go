@@ -115,3 +115,13 @@ func TestPeerDownloaderIsOfferedWhileAPeerAllowsFallback(t *testing.T) {
 	}
 	f.a.fed.afterPoll(context.Background(), nil) // nothing runs
 }
+
+func TestPeerFallbackRuleIsRegistered(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), true))
+	if !slices.Contains(f.a.Rules.IDs(), federation.RulePeerFallback) {
+		t.Fatalf("rules %v", f.a.Rules.IDs())
+	}
+	if m, _ := f.a.Rules.Mode(federation.RulePeerFallback); m != "live" {
+		t.Fatalf("mode %s", m)
+	}
+}

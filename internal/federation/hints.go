@@ -23,6 +23,7 @@ func (s *Service) OnQueueEvent(ctx context.Context, ev domain.Event) {
 	}
 	if d, ok := ev.Data.(domain.ImportEventData); ok && ev.Type == domain.EvImportCompleted {
 		s.warnErr("publish hint", s.publishHints(ctx, d.Outcome))
+		s.warnErr("peer fallback", s.finishFallback(ctx, d.Outcome))
 	}
 }
 

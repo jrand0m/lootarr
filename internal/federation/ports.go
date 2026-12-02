@@ -13,6 +13,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/movies"
 	"github.com/jrand0m/lootarr/internal/music"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/rules"
 	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/tv"
 )
@@ -56,6 +57,9 @@ type Deps struct {
 	Roots func(domain.MediaKind) []string
 	// TransferClock paces uploads and peer downloads; nil uses the system clock.
 	TransferClock peerdl.Clock
+	// Rules runs the rule that removes a stalled download once a peer's
+	// copy is imported (see PeerFallbackRule); nil leaves it in place.
+	Rules Rules
 
 	Log *slog.Logger
 }
@@ -192,4 +196,9 @@ type Library interface {
 // Searches reads an item's search state.
 type Searches interface {
 	State(ctx context.Context, item domain.ItemRef) (domain.SearchState, error)
+}
+
+// Rules applies a registered rule to one candidate.
+type Rules interface {
+	Apply(ctx context.Context, id string, c rules.Candidate) (store.RuleAction, error)
 }
