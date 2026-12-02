@@ -83,18 +83,13 @@ func (s *Service) decideOne(ctx context.Context, m domain.Movie, rel domain.Rele
 
 // queuedEqualOrBetter answers the queue lookup against the movie's profile.
 func (s *Service) queuedEqualOrBetter(ctx context.Context, m domain.Movie, p decide.QualityProfile, rel domain.Release) (bool, error) {
-	queued, err := s.d.Queue.QueuedQualities(ctx, m.Ref())
+	queued, err := QueuedQualities(ctx, s.d.Queue, m.Ref())
 	if err != nil || len(queued) == 0 {
 		return false, err
 	}
 	cand, _ := decide.QualityOf(parse.ParseRelease(rel.Title))
 	candRank, _ := p.Rank(cand.ID)
-	for _, name := range queued {
-		if rank, ok := rankByName(p, name); !ok || rank >= candRank {
-			return true, nil
-		}
-	}
-	return false, nil
+	return QueuedAtLeast(p, queued, candRank), nil
 }
 
 func rankByName(p decide.QualityProfile, name string) (int, bool) {
@@ -209,6 +204,12 @@ func (s *Service) searchable() error {
 // grab sends a decided release to the queue. In shadow mode it records the
 // would-be grab as decision.shadowed instead.
 func (s *Service) grab(ctx context.Context, m domain.Movie, d Decided, origin domain.SearchOrigin, override bool, to domain.ObjectKey) (domain.Grab, error) {
+	return s.grabWith(ctx, m, d, origin, override, HintGrab{Downloader: to})
+}
+
+// grabWith is grab with what a hinted grab adds.
+func (s *Service) grabWith(ctx context.Context, m domain.Movie, d Decided, origin domain.SearchOrigin, override bool, h HintGrab) (domain.Grab, error) {
+	to := h.Downloader
 	items := []domain.EventItem{m.EventItem()}
 	switch mode := s.d.Modes.Of(domain.KindMovie); mode {
 	case domain.ModeShadow:
@@ -219,7 +220,8 @@ func (s *Service) grab(ctx context.Context, m domain.Movie, d Decided, origin do
 		return domain.Grab{}, domain.ModeError{Kind: domain.KindMovie, Mode: mode}
 	}
 	g, err := s.d.Queue.Grab(ctx, queue.GrabRequest{Kind: domain.KindMovie, Items: items,
-		Release: d.Release, Decision: d.Decision, Origin: origin, Override: override, Downloader: to})
+		Release: d.Release, Decision: d.Decision, Origin: origin, Override: override, Downloader: to,
+		Payload: h.Payload, Replaces: h.Replaces})
 	if err == nil {
 		s.refresh(ctx, m.ID)
 	}
