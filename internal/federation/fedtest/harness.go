@@ -35,6 +35,8 @@ type Harness struct {
 	mu       sync.Mutex
 	lastSync time.Time
 	base     config.Federation
+	hook     func(from, to, path string) // sees every peer request first
+	down     map[string]bool
 }
 
 // Node is one federation node with its own store, bus and library.
@@ -169,8 +171,11 @@ type partitioned struct {
 
 func (p partitioned) RoundTrip(r *http.Request) (*http.Response, error) {
 	for id, n := range p.h.nodes {
-		if u, _ := url.Parse(n.srv.URL); u.Host == r.URL.Host && p.h.partitioned(p.from, id) {
-			return nil, errors.New("network partition")
+		if u, _ := url.Parse(n.srv.URL); u.Host == r.URL.Host {
+			p.h.observe(p.from, id, r.URL.Path)
+			if p.h.partitioned(p.from, id) {
+				return nil, errors.New("network partition")
+			}
 		}
 	}
 	return http.DefaultTransport.RoundTrip(r)
@@ -229,6 +234,9 @@ func (h *Harness) Advance(d time.Duration) {
 // SyncAll runs the anti-entropy job on every node.
 func (h *Harness) SyncAll() {
 	for _, id := range h.order {
+		if h.isDown(id) {
+			continue
+		}
 		_ = h.nodes[id].Service.SyncAll(context.Background())
 		h.Settle()
 	}
