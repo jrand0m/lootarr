@@ -138,6 +138,12 @@ func (s *Service) Remove(ctx context.Context, id int64, o RemoveOptions) error {
 	return s.removeAs(ctx, id, domain.ActorUser, "removed by user", "user", o)
 }
 
+// RemoveAs removes a download on behalf of an automation actor (a rule or a
+// fallback); cause travels on download.removed.
+func (s *Service) RemoveAs(ctx context.Context, id int64, actor domain.Actor, reason, cause string, o RemoveOptions) error {
+	return s.removeAs(ctx, id, actor, reason, cause, o)
+}
+
 func (s *Service) removeAs(ctx context.Context, id int64, actor domain.Actor, reason, cause string, o RemoveOptions) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

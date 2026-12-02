@@ -21,7 +21,12 @@ type GrabRequest struct {
 	// for the release's protocol.
 	Downloader domain.ObjectKey
 
-	payload *plugin.Payload // given by hand (AddURL); else resolved through the indexer
+	// Payload is what to add, when the caller already has it (AddURL, a
+	// hinted grab); else it is resolved through the release's indexer.
+	Payload *plugin.Payload
+	// Replaces is a stalled download this grab supersedes; recorded on the
+	// grab and on grab.sent.
+	Replaces int64
 }
 
 // Grab resolves the payload through the release's indexer, adds it to a
@@ -43,7 +48,8 @@ func (s *Service) Grab(ctx context.Context, req GrabRequest) (domain.Grab, error
 		return g, err
 	}
 	s.publish(domain.EvGrabSent, actorOf(req.Origin), req.Items, domain.GrabEventData{GrabID: g.ID, DownloadID: sd.ID,
-		Release: req.Release, Decision: req.Decision, Origin: req.Origin, Downloader: dl.Key, ClientID: clientID, Override: req.Override})
+		Release: req.Release, Decision: req.Decision, Origin: req.Origin, Downloader: dl.Key, ClientID: clientID, Override: req.Override,
+		Replaces: req.Replaces})
 	s.Wake()
 	return g, nil
 }
@@ -89,8 +95,8 @@ func (s *Service) pickFor(rel domain.Release, key domain.ObjectKey) (Downloader,
 }
 
 func (s *Service) payloadOf(ctx context.Context, req GrabRequest) (plugin.Payload, error) {
-	if req.payload != nil {
-		return *req.payload, nil
+	if req.Payload != nil {
+		return *req.Payload, nil
 	}
 	return s.resolve(ctx, req.Release)
 }
@@ -134,7 +140,7 @@ func (s *Service) records(req GrabRequest, dl domain.ObjectKey, clientID, cat st
 		refs[i], links[i] = it.Ref, domain.DownloadLink{Item: it.Ref, Status: domain.LinkPending}
 	}
 	g := domain.Grab{Kind: req.Kind, ItemRefs: refs, Release: req.Release, Decision: req.Decision, Origin: req.Origin,
-		Downloader: dl, DownloadID: clientID, SentAt: now}
+		Downloader: dl, DownloadID: clientID, SentAt: now, Replaces: req.Replaces}
 	d := domain.Download{Downloader: dl, DownloadID: clientID, Protocol: req.Release.Protocol, Kind: req.Kind,
 		Title: req.Release.Title, State: domain.StateQueued, Links: links, Size: req.Release.Size, Category: cat, AddedAt: now}
 	return g, d

@@ -44,6 +44,7 @@ type GrabEventData struct {
 	ClientID   string       `json:"clientId,omitempty"`
 	Override   bool         `json:"override,omitempty"`
 	Reason     string       `json:"reason,omitempty"`
+	Replaces   int64        `json:"replaces,omitempty"`
 }
 
 // DownloadEventData is the data of download.*.

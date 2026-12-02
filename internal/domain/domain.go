@@ -349,6 +349,8 @@ type Grab struct {
 	Downloader ObjectKey    `json:"downloader"`
 	DownloadID string       `json:"downloadId"`
 	SentAt     time.Time    `json:"sentAt"`
+	// Replaces is a stalled download this grab supersedes (0 = none).
+	Replaces int64 `json:"replaces,omitempty"`
 }
 
 // ImportStatus is the outcome of importing one download.

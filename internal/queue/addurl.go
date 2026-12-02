@@ -49,7 +49,7 @@ func (s *Service) AddURL(ctx context.Context, req URLRequest) (domain.Grab, erro
 	}
 	return s.Grab(ctx, GrabRequest{Kind: req.Kind, Items: req.Items, Release: rel, Origin: domain.OriginInteractive,
 		Decision: domain.Decision{ReleaseID: rel.ID, Accepted: true, Reasons: []domain.Reason{}}, Override: true,
-		Downloader: req.Downloader, payload: &payload})
+		Downloader: req.Downloader, Payload: &payload})
 }
 
 // urlRelease describes the URL as a release and the payload to add. The
