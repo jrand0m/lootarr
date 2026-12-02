@@ -138,9 +138,7 @@ func (f Federation) FileSum(ctx context.Context, fileID int64) (FedFileSum, bool
 }
 
 func scanFileSum(r scanner) (s FedFileSum, err error) {
-	var at int64
-	err = r.Scan(&s.FileID, &s.Size, &s.MTimeNS, &s.SHA256, &at)
-	s.ComputedAt = fromMS(at)
+	err = scanAt(r, &s.ComputedAt, &s.FileID, &s.Size, &s.MTimeNS, &s.SHA256)
 	return
 }
 
@@ -233,9 +231,7 @@ type FedOffer struct {
 const offerCols = "item_key, unit, peer, reason, quality, created_at"
 
 func scanOffer(r scanner) (o FedOffer, err error) {
-	var at int64
-	err = r.Scan(&o.ItemKey, &o.Unit, &o.Peer, &o.Reason, &o.Quality, &at)
-	o.CreatedAt = fromMS(at)
+	err = scanAt(r, &o.CreatedAt, &o.ItemKey, &o.Unit, &o.Peer, &o.Reason, &o.Quality)
 	return
 }
 

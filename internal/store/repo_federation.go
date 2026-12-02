@@ -46,14 +46,19 @@ type FedNode struct {
 
 // Node returns the identity row, if the node was ever enabled.
 func (f Federation) Node(ctx context.Context) (FedNode, bool, error) {
-	return queryOne(ctx, f.s.R(), scanNode, "SELECT node_id, incarnation, mode, hlc, join_stamp, enabled_at FROM fed_node WHERE id = 1")
+	return queryOne(ctx, f.s.R(), func(r scanner) (n FedNode, err error) {
+		err = scanAt(r, &n.EnabledAt, &n.NodeID, &n.Incarnation, &n.Mode, &n.HLC, &n.JoinStamp)
+		return
+	}, "SELECT node_id, incarnation, mode, hlc, join_stamp, enabled_at FROM fed_node WHERE id = 1")
 }
 
-func scanNode(r scanner) (n FedNode, err error) {
-	var at int64
-	err = r.Scan(&n.NodeID, &n.Incarnation, &n.Mode, &n.HLC, &n.JoinStamp, &at)
-	n.EnabledAt = fromMS(at)
-	return
+// scanAt scans a row into dest and its last column, a millisecond time,
+// into at.
+func scanAt(r scanner, at *time.Time, dest ...any) error {
+	var ms int64
+	err := r.Scan(append(dest, &ms)...)
+	*at = fromMS(ms)
+	return err
 }
 
 // SaveNode creates the identity row. Afterwards only the mode and the last
