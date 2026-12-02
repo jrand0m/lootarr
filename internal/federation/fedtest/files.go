@@ -44,6 +44,5 @@ func (f *Files) FilesOf(_ context.Context, item domain.ItemRef) ([]domain.Librar
 
 // File finds a file by id.
 func (f *Files) File(_ context.Context, id int64) (domain.LibraryFile, bool, error) {
-	lf, ok := guard(&f.mu, func() (domain.LibraryFile, bool) { lf, ok := f.byID[id]; return lf, ok })
-	return lf, ok, nil
+	return lookup(&f.mu, f.byID, id)
 }

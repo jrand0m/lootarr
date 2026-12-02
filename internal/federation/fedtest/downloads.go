@@ -61,8 +61,7 @@ func (q *Queue) Get(_ context.Context, id int64) (store.StoredDownload, error) {
 
 // Grab returns a grab.
 func (q *Queue) Grab(_ context.Context, id int64) (domain.Grab, bool, error) {
-	g, ok := guard(&q.mu, func() (domain.Grab, bool) { g, ok := q.grabs[id]; return g, ok })
-	return g, ok, nil
+	return lookup(&q.mu, q.grabs, id)
 }
 
 // Remove records the removal and drops the download.
@@ -137,9 +136,10 @@ func guard1[T any](mu *sync.Mutex, f func() T) T {
 	return f()
 }
 
-// guard is f's results, read holding mu.
-func guard[T, U any](mu *sync.Mutex, f func() (T, U)) (T, U) {
+// lookup reads m[k] holding mu.
+func lookup[K comparable, V any](mu *sync.Mutex, m map[K]V, k K) (V, bool, error) {
 	mu.Lock()
 	defer mu.Unlock()
-	return f()
+	v, ok := m[k]
+	return v, ok, nil
 }

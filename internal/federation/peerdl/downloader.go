@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/jrand0m/lootarr/internal/daywindow"
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -68,7 +69,7 @@ type Downloader struct {
 	life    context.Context
 	stop    context.CancelFunc
 	running map[string]context.CancelFunc
-	refused error
+	refused atomic.Pointer[error] // why it does not run; nil while it runs
 	wg      sync.WaitGroup
 }
 
@@ -114,7 +115,7 @@ func (d *Downloader) Wait() { d.wg.Wait() }
 func (d *Downloader) run(t store.FedTransfer) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if _, ok := d.running[t.ClientID]; ok || d.life == nil || d.life.Err() != nil || d.refused != nil {
+	if _, ok := d.running[t.ClientID]; ok || d.life == nil || d.life.Err() != nil || d.refused.Load() != nil {
 		return
 	}
 	ctx, cancel := context.WithCancel(d.life)
@@ -201,9 +202,10 @@ func clientID(j unitJob) string {
 
 // Test fails while the downloader refuses to run.
 func (d *Downloader) Test(context.Context) error {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	return d.refused
+	if err := d.refused.Load(); err != nil {
+		return *err
+	}
+	return nil
 }
 
 // Protocols is the peer protocol.
@@ -335,10 +337,9 @@ func (d *Downloader) CheckSavePaths(paths []string) error {
 			break
 		}
 	}
-	d.mu.Lock()
-	d.refused = err
-	d.mu.Unlock()
+	d.refused.Store(nil)
 	if err != nil {
+		d.refused.Store(&err)
 		d.stopJobs()
 	}
 	if d.c.Health != nil {
