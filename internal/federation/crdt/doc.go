@@ -4,7 +4,9 @@
 // set of add tags (dots) with removed tags, last-writer-wins registers for its
 // settings, and last-writer-wins download hints per unit and quality. Every
 // local change is a small document of its own (a delta) stamped with a dot
-// (origin node, media kind, counter) and a hybrid logical clock.
+// (origin, media kind, counter) and a hybrid logical clock. The origin is the
+// node and the incarnation of its store, so a node that lost its store never
+// issues a dot it issued before; the clock names the node alone.
 //
 // Join merges two documents. It is commutative, associative and idempotent,
 // so duplicated, reordered and relayed deltas and full-state transfers all

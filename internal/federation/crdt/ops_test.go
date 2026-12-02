@@ -35,6 +35,22 @@ func TestParseMode(t *testing.T) {
 	}
 }
 
+func TestAWriterOfANewIncarnationStartsItsOwnStreams(t *testing.T) {
+	earlier := Stream{Origin: "sa~k1", Kind: domain.KindMovie}
+	seen := VersionVector{saMovie: 6, earlier: 4}
+	clock := NewClock("sa", HLC{}, (&fakeTime{ms: 1000}).now)
+	d := NewWriter("sa~k2", ObservedRemove, clock, seen).Add(movie603)
+	if want := (Dot{Stream: Stream{Origin: "sa~k2", Kind: domain.KindMovie}, Counter: 1}); d.Dot != want {
+		t.Fatalf("first dot of a new incarnation %v, want %v", d.Dot, want)
+	}
+	if d.Stamp.Node != "sa" {
+		t.Fatalf("stamp names %q, want the node id", d.Stamp.Node)
+	}
+	if d := NewWriter("sa~k1", ObservedRemove, clock, seen).Add(movie603); d.Dot != (Dot{Stream: earlier, Counter: 5}) {
+		t.Fatalf("resumed incarnation issued %v", d.Dot)
+	}
+}
+
 func TestAddIssuesANewTagPerStream(t *testing.T) {
 	w := newWriter("sa", ObservedRemove, VersionVector{saMovie: 6, eeTV: 9})
 	a := w.Add(movie603)

@@ -19,9 +19,10 @@ import (
 // pulls that fall back to paged full-state transfer below a compaction
 // floor, relays, compaction against acknowledged vectors, forgotten peers
 // that come back with stale state, and a switch of every node to grow-only
-// at its own time. After healing, every node must dump the same state, and
+// at its own time, and nodes that lose their database and come back with the
+// same id on an empty store. After healing, every node must dump the same state, and
 // that state must be the join of every change ever made: nothing lost,
-// nothing removed brought back.
+// nothing removed brought back, and no dot issued twice.
 
 var seedFlag = flag.Uint64("crdt.seed", 0, "run only the convergence schedule with this seed")
 
@@ -50,7 +51,7 @@ func TestConvergence(t *testing.T) {
 			t.Fatalf("schedule seed %d (rerun: go test -run TestConvergence -args -crdt.seed=%d): %v", seed, seed, err)
 		}
 	}
-	if *seedFlag == 0 && (tally.snapshots == 0 || tally.chained == 0 || tally.rejoins == 0 || tally.switches == 0) {
+	if *seedFlag == 0 && (tally.snapshots == 0 || tally.chained == 0 || tally.rejoins == 0 || tally.switches == 0 || tally.restarts == 0) {
 		t.Fatalf("schedules missed a scenario: %+v", tally)
 	}
 	t.Logf("%d schedules: %+v", len(seeds), tally)
@@ -61,10 +62,12 @@ type simStats struct {
 	chained   int // recoveries from a node that itself recovered by full state
 	rejoins   int // forgotten peers that came back
 	switches  int // nodes switched to grow-only
+	restarts  int // nodes that came back on an empty store
 }
 
 type simNode struct {
 	id        string
+	origin    string // the id and the incarnation of its current store
 	mode      Mode
 	time      *fakeTime
 	clock     *Clock
@@ -86,12 +89,13 @@ type message struct {
 }
 
 type sim struct {
-	r     *rand.Rand
-	nodes []*simNode
-	down  map[[2]string]bool
-	inbox []message
-	all   []Delta
-	stats *simStats
+	r        *rand.Rand
+	restarts int
+	nodes    []*simNode
+	down     map[[2]string]bool
+	inbox    []message
+	all      []Delta
+	stats    *simStats
 }
 
 var simKeys = []ItemKey{
@@ -112,23 +116,47 @@ func runSchedule(seed uint64, stats *simStats) error {
 func newSim(seed uint64, stats *simStats) *sim {
 	s := &sim{r: rand.New(rand.NewPCG(seed, seed^0x5eed)), down: map[[2]string]bool{}, stats: stats}
 	switching := s.r.IntN(2) == 0
-	for _, id := range []string{"sa", "ee", "ef"} {
-		ft := &fakeTime{ms: 1_000_000 + int64(s.r.IntN(50))}
-		n := &simNode{id: id, mode: ObservedRemove, time: ft, clock: NewClock(id, HLC{}, ft.now),
-			items: map[ItemKey]Item{}, seen: VersionVector{}, floor: VersionVector{}, log: map[Dot]Delta{},
-			acks: map[string]VersionVector{}, forgotten: map[string]bool{}, observed: map[ItemKey][]Dot{}, switchAt: -1}
-		n.w = NewWriter(id, n.mode, n.clock, n.seen)
+	// sa's store predates incarnations: its streams name the bare node id.
+	for i, id := range []string{"sa", "ee", "ef"} {
+		n := &simNode{id: id, origin: OriginOf(id, []string{"", "k1", "k1"}[i]), mode: ObservedRemove,
+			time: &fakeTime{ms: 1_000_000 + int64(s.r.IntN(50))}, switchAt: -1}
 		if switching {
 			n.switchAt = s.r.IntN(scheduleSteps)
 		}
 		s.nodes = append(s.nodes, n)
 	}
 	for _, n := range s.nodes {
-		for _, p := range s.peers(n) {
-			n.acks[p.id] = VersionVector{}
-		}
+		s.emptyStore(n)
 	}
 	return s
+}
+
+// emptyStore gives n an empty store under its current origin: no
+// documents, no log, nothing seen or acknowledged.
+func (s *sim) emptyStore(n *simNode) {
+	n.clock = NewClock(n.id, HLC{}, n.time.now)
+	n.items, n.seen, n.floor, n.log = map[ItemKey]Item{}, VersionVector{}, VersionVector{}, map[Dot]Delta{}
+	n.acks, n.forgotten, n.observed, n.recovered = map[string]VersionVector{}, map[string]bool{}, map[ItemKey][]Dot{}, false
+	for _, p := range s.peers(n) {
+		n.acks[p.id] = VersionVector{}
+	}
+	n.w = NewWriter(n.origin, n.mode, n.clock, n.seen)
+}
+
+// restartEmpty loses n's database once a peer has pulled everything it
+// held (what never left a lost store is lost for good): n comes back with
+// the same id on an empty store, as a new incarnation. Its peers keep what
+// they knew of it.
+func (s *sim) restartEmpty(n *simNode) {
+	o := s.other(n)
+	if !s.linked(n, o) {
+		return
+	}
+	s.sync(n, o)
+	s.restarts++
+	s.stats.restarts++
+	n.origin = OriginOf(n.id, fmt.Sprintf("r%d", s.restarts))
+	s.emptyStore(n)
 }
 
 func (s *sim) peers(n *simNode) []*simNode {
@@ -161,8 +189,10 @@ func (s *sim) step() {
 		s.forget(n, s.other(n))
 	case c < 94:
 		s.staleRejoin(n)
-	case c < 97:
+	case c < 96:
 		n.refreshObserved(simKeys[s.r.IntN(len(simKeys))])
+	case c < 97:
+		s.restartEmpty(n)
 	default:
 		n.time.ms -= int64(s.r.IntN(20)) // the wall clock steps back
 	}
@@ -172,7 +202,7 @@ func (s *sim) switchModes(step int) {
 	for _, n := range s.nodes {
 		if n.switchAt == step {
 			n.mode, n.switchAt = GrowOnly, -1
-			n.w = NewWriter(n.id, GrowOnly, n.clock, n.seen)
+			n.w = NewWriter(n.origin, GrowOnly, n.clock, n.seen)
 			s.stats.switches++
 		}
 	}
@@ -448,6 +478,9 @@ func (s *sim) heal() error {
 	if err := s.syncUntilStable(); err != nil {
 		return err
 	}
+	if err := s.checkDotsUnique(); err != nil {
+		return err
+	}
 	want := string(Dump(mergeAll(s.all, nil)))
 	if err := s.checkDumps(want, "after healing"); err != nil {
 		return err
@@ -511,6 +544,19 @@ func (s *sim) checkVectors() error {
 		if !maps.Equal(n.seen, want) {
 			return fmt.Errorf("node %s has seen %v, want %v", n.id, n.seen, want)
 		}
+	}
+	return nil
+}
+
+// checkDotsUnique: no two changes ever made share a dot, so none of them
+// is taken for a duplicate of another and dropped.
+func (s *sim) checkDotsUnique() error {
+	issued := map[Dot]bool{}
+	for _, d := range s.all {
+		if issued[d.Dot] {
+			return fmt.Errorf("dot %s/%d issued twice", d.Dot.Stream, d.Dot.Counter)
+		}
+		issued[d.Dot] = true
 	}
 	return nil
 }

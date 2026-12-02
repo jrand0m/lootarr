@@ -5,27 +5,28 @@ import (
 	"fmt"
 )
 
-// Writer issues this node's local changes as deltas. Counters continue from
-// the node's own streams in its seen vector, and every delta gets the next
-// counter of its (node, kind) stream and a fresh stamp. The caller merges
+// Writer issues this node's local changes as deltas under the origin of its
+// store. Counters continue from that origin's streams in its seen vector, and
+// every delta gets the next counter of its (origin, kind) stream and a fresh
+// stamp. The caller merges
 // each delta into its own state like a received one. One goroutine owns a
 // Writer.
 type Writer struct {
-	node  string
-	mode  Mode
-	clock *Clock
-	last  VersionVector
+	origin string
+	mode   Mode
+	clock  *Clock
+	last   VersionVector
 }
 
-// NewWriter resumes the node's streams from its seen vector.
-func NewWriter(node string, mode Mode, clock *Clock, seen VersionVector) *Writer {
+// NewWriter resumes the streams of origin from the seen vector.
+func NewWriter(origin string, mode Mode, clock *Clock, seen VersionVector) *Writer {
 	last := VersionVector{}
 	for s, n := range seen {
-		if s.Origin == node {
+		if s.Origin == origin {
 			last[s] = n
 		}
 	}
-	return &Writer{node: node, mode: mode, clock: clock, last: last}
+	return &Writer{origin: origin, mode: mode, clock: clock, last: last}
 }
 
 // Mode is the membership mode the writer issues changes for.
@@ -84,7 +85,7 @@ func (w *Writer) register(key ItemKey, value json.RawMessage, put func(Item, Reg
 }
 
 func (w *Writer) issue(key ItemKey, fill func(it Item, d Dot, at HLC)) Delta {
-	s := Stream{Origin: w.node, Kind: key.Kind()}
+	s := Stream{Origin: w.origin, Kind: key.Kind()}
 	w.last[s]++
 	d := Delta{Dot: Dot{Stream: s, Counter: w.last[s]}, Stamp: w.clock.Tick(), Item: NewItem(key)}
 	fill(d.Item, d.Dot, d.Stamp)
