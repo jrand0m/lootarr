@@ -35,6 +35,7 @@ type Harness struct {
 	mu       sync.Mutex
 	lastSync time.Time
 	base     config.Federation
+	wire     wire
 }
 
 // Node is one federation node with its own store, bus and library.
@@ -43,6 +44,9 @@ type Node struct {
 	Service  *federation.Service
 	Store    store.Federation
 	Lib      *Library
+	Queue    *Queue
+	Indexers *Indexers
+	Search   *Searcher
 	Bus      *events.Bus
 	Modes    map[domain.MediaKind]domain.KindMode
 	h        *Harness
@@ -70,8 +74,11 @@ func (h *Harness) Node(id string) *Node {
 	h.t.Cleanup(bus.Close)
 	n := &Node{ID: id, Name: upper(id), Store: testkit.Store(h.t).Federation(), Bus: bus, h: h, Modes: map[domain.MediaKind]domain.KindMode{}}
 	n.Lib = NewLibrary(bus)
+	n.Queue, n.Indexers = NewQueue(), NewIndexers()
+	n.Search = NewSearcher(n.Lib, n.Queue)
 	n.feed = bus.Subscribe(4096, func(t domain.EventType) bool {
-		return slices.Contains([]domain.EventType{domain.EvItemAdded, domain.EvItemUpdated, domain.EvItemDeleted, domain.EvMigrationComplete}, t)
+		return slices.Contains([]domain.EventType{domain.EvItemAdded, domain.EvItemUpdated, domain.EvItemDeleted, domain.EvMigrationComplete}, t) ||
+			slices.Contains(queueEvents, t)
 	})
 	n.history = bus.Subscribe(4096, domain.EventType.Persisted)
 	n.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { n.Service.Handler().ServeHTTP(w, r) }))
@@ -151,10 +158,12 @@ func (n *Node) start() {
 	n.h.t.Helper()
 	n.cfg = n.config()
 	client := &http.Client{Transport: partitioned{from: n.ID, h: n.h}}
-	n.Service = federation.New(federation.Deps{Config: func() config.Federation { return n.cfg }, Store: n.Store, Bus: n.Bus,
+	d := federation.Deps{Config: func() config.Federation { return n.cfg }, Store: n.Store, Bus: n.Bus,
 		Health: quietHealth{}, HTTP: func(string) federation.Doer { return client }, Clock: n.h.Clock,
 		Movies: n.Lib.Movies(), TV: n.Lib.TV(), Music: n.Lib.Music(), Profiles: n.Lib, Search: n.Lib,
-		Modes: func(k domain.MediaKind) domain.KindMode { return n.Modes[k] }, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+		Modes: func(k domain.MediaKind) domain.KindMode { return n.Modes[k] }, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	n.extend(&d)
+	n.Service = federation.New(d)
 	if err := n.Service.Start(context.Background()); err != nil {
 		n.h.t.Fatal(err)
 	}
@@ -173,7 +182,7 @@ func (p partitioned) RoundTrip(r *http.Request) (*http.Response, error) {
 			return nil, errors.New("network partition")
 		}
 	}
-	return http.DefaultTransport.RoundTrip(r)
+	return p.h.wire.roundTrip(r)
 }
 
 // pump delivers the node's pending item events to its service, as the
@@ -189,6 +198,7 @@ func (n *Node) pump() bool {
 		}
 		any = true
 		n.Service.OnEvent(context.Background(), ev)
+		n.Service.OnQueueEvent(context.Background(), ev)
 	}
 }
 
