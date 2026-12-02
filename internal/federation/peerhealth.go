@@ -43,9 +43,11 @@ func (s *Service) outageText(ctx context.Context, peer string, err error, outage
 	return text + ")"
 }
 
+// changesText counts changes: "1 change", "2 changes".
 func changesText(n int) string {
+	noun := "changes"
 	if n == 1 {
-		return "1 change"
+		noun = "change"
 	}
-	return fmt.Sprintf("%d changes", n)
+	return fmt.Sprintf("%d %s", n, noun)
 }

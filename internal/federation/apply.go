@@ -93,9 +93,7 @@ func (a applier) add(ctx context.Context, next baseline) baseline {
 		return next
 	}
 	next.localID, next.fields, next.applyErr = added.LocalID, added.Fields, ""
-	if err := a.s.queueFirstSearch(ctx, a.key, a.doc); err != nil {
-		a.s.d.Log.Warn("federation: queue search", "item", a.key.String(), "err", err)
-	}
+	a.s.warnErr("queue search", a.s.queueFirstSearch(ctx, a.key, a.doc), "item", a.key.String())
 	return a.fields(next, added, true)
 }
 
@@ -119,9 +117,7 @@ func (a applier) removal(ctx context.Context, next baseline, cur Projection) bas
 	changes, _ := Plan(off, cur)
 	written, err := a.lib.write(a.ctx, cur, changes, off.Fields)
 	next.fields, next.dots, next.applyErr = overlay(cur.Fields, written), nil, errText(err)
-	if err := a.s.dropSearch(ctx, a.key); err != nil {
-		a.s.d.Log.Warn("federation: drop search", "item", a.key.String(), "err", err)
-	}
+	a.s.warnErr("drop search", a.s.dropSearch(ctx, a.key), "item", a.key.String())
 	a.applied(next.localID, []string{"remove"})
 	return next
 }

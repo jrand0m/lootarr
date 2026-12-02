@@ -18,16 +18,12 @@ const SyncJob = "federation.sync"
 // anti-entropy round with every configured peer. A peer that fails is
 // reported and retried with backoff; it never fails the job.
 func (s *Service) SyncAll(ctx context.Context) error {
-	if err := s.ApplyPending(ctx); err != nil {
-		s.d.Log.Warn("federation: retry pending", "err", err)
-	}
+	s.warnErr("retry pending", s.ApplyPending(ctx))
 	cfg := s.d.Config()
 	for _, id := range slices.Sorted(maps.Keys(cfg.Peers)) {
 		s.syncPeer(ctx, cfg.Peers[id])
 	}
-	if err := s.Compact(ctx); err != nil {
-		s.d.Log.Warn("federation: compact", "err", err)
-	}
+	s.warnErr("compact", s.Compact(ctx))
 	return nil
 }
 

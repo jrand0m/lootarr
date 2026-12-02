@@ -157,9 +157,7 @@ func (s *Service) joinDocument(ctx context.Context, mine crdt.VersionVector, in 
 	if err := putItem(ctx, s.d.Store, crdt.JoinState(local, mine, in, theirs)); err != nil {
 		return err
 	}
-	if err := s.process(ctx, in.Key, nil); err != nil {
-		s.d.Log.Warn("federation: apply", "item", in.Key.String(), "err", err)
-	}
+	s.warnErr("apply", s.process(ctx, in.Key, nil), "item", in.Key.String())
 	return nil
 }
 

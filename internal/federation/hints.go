@@ -30,9 +30,10 @@ func (s *Service) OnQueueEvent(ctx context.Context, ev domain.Event) {
 	}
 }
 
-func (s *Service) warnErr(what string, err error) {
+// warnErr logs a failure of what, with attrs before the error; nil logs nothing.
+func (s *Service) warnErr(what string, err error, attrs ...any) {
 	if err != nil {
-		s.d.Log.Warn("federation: "+what, "err", err)
+		s.d.Log.Warn("federation: "+what, append(attrs, "err", err)...)
 	}
 }
 

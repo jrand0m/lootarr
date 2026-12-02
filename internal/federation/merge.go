@@ -46,9 +46,7 @@ func (s *Service) Merge(ctx context.Context, peer string, deltas []crdt.Delta) (
 		for _, k := range touched {
 			// The changes are stored; an item the library cannot take now is
 			// retried with the pending ones, never by the sender.
-			if err := s.process(ctx, k, nil); err != nil {
-				s.d.Log.Warn("federation: apply", "item", k.String(), "err", err)
-			}
+			s.warnErr("apply", s.process(ctx, k, nil), "item", k.String())
 		}
 		s.warnErr("hint arrival", s.hintsArrived(ctx, deltas))
 		ack, err = s.seen(ctx, kinds)

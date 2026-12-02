@@ -89,9 +89,7 @@ func (s *Service) searchDue(ctx context.Context, e dueSearch) {
 	if e.reason != reasonHintRetry && s.useHints(ctx, e) {
 		return
 	}
-	if err := s.d.Search.Search(ctx, e.ref); err != nil {
-		s.d.Log.Warn("federation: search", "item", e.ref.String(), "err", err)
-	}
+	s.warnErr("search", s.d.Search.Search(ctx, e.ref), "item", e.ref.String())
 }
 
 // receivedHint is a usable hint of a document.
