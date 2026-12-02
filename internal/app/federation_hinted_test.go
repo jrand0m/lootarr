@@ -125,3 +125,14 @@ func TestPeerFallbackRuleIsRegistered(t *testing.T) {
 		t.Fatalf("mode %s", m)
 	}
 }
+
+func TestFederationServesFromTheKindsRootFolders(t *testing.T) {
+	root := t.TempDir()
+	f := startFedApp(t, federationConfig(root, true))
+	if got := f.a.kindRoots(domain.KindMovie); !slices.Equal(got, []string{root}) {
+		t.Fatalf("movie roots %v", got)
+	}
+	if got := f.a.kindRoots(domain.KindMusic); len(got) != 0 {
+		t.Fatalf("music roots %v", got)
+	}
+}

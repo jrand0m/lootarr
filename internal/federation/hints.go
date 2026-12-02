@@ -45,7 +45,7 @@ type hintSource struct {
 // sourceOf reads the grab behind an import; ok is false when the import
 // gives no hint.
 func (s *Service) sourceOf(ctx context.Context, out domain.ImportOutcome) (hintSource, bool, error) {
-	if out.Status != domain.ImportImported || out.DownloadID == 0 || s.d.Queue == nil || s.d.Indexers == nil {
+	if !s.hintable(out) {
 		return hintSource{}, false, nil
 	}
 	dl, err := s.d.Queue.Get(ctx, out.DownloadID)
@@ -58,6 +58,12 @@ func (s *Service) sourceOf(ctx context.Context, out domain.ImportOutcome) (hintS
 	}
 	ix, ok := s.identity(g.Release.Indexers[0].Key)
 	return hintSource{grab: g, indexer: ix}, ok, nil
+}
+
+// hintable reports whether an import came from a download this node can
+// read the grab of.
+func (s *Service) hintable(out domain.ImportOutcome) bool {
+	return out.Status == domain.ImportImported && out.DownloadID != 0 && s.d.Queue != nil && s.d.Indexers != nil
 }
 
 func (s *Service) identity(key domain.ObjectKey) (IndexerIdentity, bool) {
