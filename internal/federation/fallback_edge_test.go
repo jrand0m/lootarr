@@ -281,4 +281,3 @@ func TestThePeerFallbackRuleRechecksNothingItCannotFind(t *testing.T) {
 		}
 	}
 }
-
