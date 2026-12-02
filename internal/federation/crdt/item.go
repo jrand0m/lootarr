@@ -20,14 +20,22 @@ type Register struct {
 // NewRegister checks value is JSON and stores it compacted, so equal values
 // are equal bytes on every node.
 func NewRegister(value json.RawMessage, stamp HLC) (Register, error) {
-	var buf bytes.Buffer
-	if err := json.Compact(&buf, value); err != nil {
-		return Register{}, fmt.Errorf("register value: %w", err)
+	v, err := compactJSON(value)
+	if err != nil {
+		return Register{}, err
 	}
 	if stamp.IsZero() {
 		return Register{}, errors.New("register without a stamp")
 	}
-	return Register{Value: buf.Bytes(), Stamp: stamp}, nil
+	return Register{Value: v, Stamp: stamp}, nil
+}
+
+func compactJSON(value json.RawMessage) (json.RawMessage, error) {
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, value); err != nil {
+		return nil, fmt.Errorf("register value: %w", err)
+	}
+	return buf.Bytes(), nil
 }
 
 // Join keeps the register with the greater stamp; equal stamps (which one
