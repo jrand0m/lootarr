@@ -75,8 +75,8 @@ func (s *Service) AcceptOffer(ctx context.Context, key, unit, peer string) error
 
 // unitOfKey is a unit of a replicated item in this library.
 func (s *Service) unitOfKey(ctx context.Context, key crdt.ItemKey, unit string) (wantedUnit, bool, error) {
-	obs, ok, err := s.d.Store.Observed(ctx, key.String())
-	if err != nil || !ok || obs.LocalID == 0 {
+	obs, _, err := s.d.Store.Observed(ctx, key.String()) // none found has no local item
+	if err != nil || obs.LocalID == 0 {
 		return wantedUnit{}, false, err
 	}
 	t, ok := s.targetOf(ctx, libraryRef(key.Kind(), obs.LocalID), unit)

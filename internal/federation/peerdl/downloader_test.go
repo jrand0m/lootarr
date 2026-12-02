@@ -203,6 +203,7 @@ func TestDownloaderRejectsOtherPayloads(t *testing.T) {
 		{Kind: PayloadKind, URL: "peer:zz/movie:tmdb:603/"},
 		{Kind: PayloadKind, URL: "peer:ee/not-a-key/"},
 		{Kind: PayloadKind, URL: "peer:ee/movie:tmdb:603/../x"},
+		{Kind: PayloadKind, URL: "nope:ee/movie:tmdb:603/"},
 	} {
 		if _, err := d.Add(context.Background(), plugin.AddRequest{Payload: p}); err == nil {
 			t.Errorf("%+v accepted", p)
@@ -214,7 +215,7 @@ func TestPeerURLRoundTrip(t *testing.T) {
 	for _, c := range []struct {
 		peer, item, unit string
 		replaces         int64
-	}{{"ee", "movie:tmdb:603", "", 7}, {"ee2", "tv:tmdb:1399", "S01E02", 0}, {"sa", "music:mb:0a1b2c3d-0000-4000-8000-000000000001", "0a1b2c3d-0000-4000-8000-0000000000aa", 0}} {
+	}{{"ee", "movie:tmdb:603", "", 7}, {"ee", "movie:tmdb:603", "", 1}, {"ee2", "tv:tmdb:1399", "S01E02", 0}, {"sa", "music:mb:0a1b2c3d-0000-4000-8000-000000000001", "0a1b2c3d-0000-4000-8000-0000000000aa", 0}} {
 		j, err := parsePeerURL(PeerURL(c.peer, c.item, c.unit, c.replaces))
 		if err != nil || j.peer != c.peer || j.item != c.item || j.unit != c.unit || j.replaces != c.replaces {
 			t.Fatalf("%+v → %+v %v", c, j, err)

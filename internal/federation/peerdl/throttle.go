@@ -68,8 +68,5 @@ func (b *Bucket) reserve(n int) time.Duration {
 	b.tokens = min(b.rate, b.tokens+now.Sub(b.last).Seconds()*b.rate)
 	b.last = now
 	b.tokens -= float64(n)
-	if b.tokens >= 0 {
-		return 0
-	}
-	return time.Duration(-b.tokens / b.rate * float64(time.Second))
+	return time.Duration(max(0, -b.tokens) / b.rate * float64(time.Second))
 }

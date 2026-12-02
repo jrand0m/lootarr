@@ -273,7 +273,7 @@ func etagOf(files []peerdl.ManifestFile) string {
 // commonDir is the deepest folder holding every path.
 func commonDir(paths []string) string {
 	dir := filepath.Dir(paths[0])
-	for _, p := range paths[1:] {
+	for _, p := range paths {
 		for !strings.HasPrefix(p, dir+string(filepath.Separator)) && dir != filepath.Dir(dir) {
 			dir = filepath.Dir(dir)
 		}
@@ -297,8 +297,8 @@ func (s *Service) releaseName(ctx context.Context, key crdt.ItemKey, unit, base 
 
 // unitFiles lists the imported files of a unit of a replicated item.
 func (s *Service) unitFiles(ctx context.Context, key crdt.ItemKey, unit string) ([]domain.LibraryFile, error) {
-	obs, ok, err := s.d.Store.Observed(ctx, key.String())
-	if err != nil || !ok || obs.LocalID == 0 || s.d.Library == nil {
+	obs, _, err := s.d.Store.Observed(ctx, key.String()) // none found has no local item
+	if err != nil || obs.LocalID == 0 || s.d.Library == nil {
 		return nil, errors.Join(errNotHeld, err)
 	}
 	t, ok := s.targetOf(ctx, libraryRef(key.Kind(), obs.LocalID), unit)

@@ -210,8 +210,8 @@ func (s *Service) finishFallback(ctx context.Context, out domain.ImportOutcome) 
 	if err != nil || dl.Downloader != PeerDownloader {
 		return err
 	}
-	t, ok, err := s.d.Store.TransferByClient(ctx, dl.DownloadID)
-	if err != nil || !ok || t.Replaces == 0 {
+	t, _, err := s.d.Store.TransferByClient(ctx, dl.DownloadID) // none found replaces nothing
+	if err != nil || t.Replaces == 0 {
 		return err
 	}
 	c := rules.Candidate{Key: strconv.FormatInt(t.Replaces, 10), Ops: []string{"remove download", "delete its files", "blocklist"},

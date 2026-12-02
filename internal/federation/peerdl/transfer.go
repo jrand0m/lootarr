@@ -211,11 +211,9 @@ func (j *job) fetch(ctx context.Context, f ManifestFile) error {
 	return j.touch(f)
 }
 
-// touch makes sure an empty file exists to be committed.
+// touch makes sure the partial file exists to be committed, also when the
+// file is empty and nothing was fetched.
 func (j *job) touch(f ManifestFile) error {
-	if f.Size > 0 {
-		return nil
-	}
 	w, err := j.Staging.Append(f.Name)
 	if err != nil {
 		return err
@@ -275,7 +273,7 @@ func (j *job) write(ctx context.Context, w io.Writer, p []byte) error {
 
 func (j *job) awaitWindow(ctx context.Context) error {
 	d := j.Window.Wait(j.Clock.Now())
-	if d <= 0 {
+	if d == 0 {
 		return nil
 	}
 	j.report(ctx, StateQueued, "waiting for the transfer window")
