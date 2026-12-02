@@ -167,12 +167,16 @@ func (s *Service) rules(kind domain.MediaKind) ApplyRules {
 		Profile: func(key string) bool { return s.d.Profiles.Known(kind, key) }}
 }
 
-// originCtx carries the federation change origin of the newest change of
-// the document: History names that node.
+// originCtx carries the federation change origin: the node whose received
+// change is applied, else the one with the newest stamp in the document.
+// History names that node.
 func (s *Service) originCtx(ctx context.Context, doc crdt.Item) (context.Context, string) {
-	newest := newestStamp(doc)
-	o := domain.ChangeOrigin{Actor: "federation:" + s.nodeName(newest.Node), Origin: originFederation, Node: newest.Node}
-	return domain.WithChangeOrigin(ctx, o), newest.Node
+	node, _ := ctx.Value(writerKey{}).(string)
+	if node == "" {
+		node = newestStamp(doc).Node
+	}
+	o := domain.ChangeOrigin{Actor: "federation:" + s.nodeName(node), Origin: originFederation, Node: node}
+	return domain.WithChangeOrigin(ctx, o), node
 }
 
 // nodeName is a node's display name: this node's or a peer's configured

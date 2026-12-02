@@ -163,3 +163,24 @@ func TestShadowKindMergesWithoutGrab(t *testing.T) {
 		t.Fatal("a disabled kind was not merged")
 	}
 }
+
+func TestHistoryNamesTheNodeThatRemoved(t *testing.T) {
+	h := threeNodes(t)
+	h.Start()
+	a, b, c := h.N("a"), h.N("b"), h.N("c")
+	_, _, _ = a.Lib.Music().Add(bg, music.AddRequest{MBID: artist})
+	h.Advance(5 * time.Second)
+	ar, ok := b.Lib.Music().ByMBID(artist)
+	if !ok {
+		t.Fatal("b did not receive the artist")
+	}
+	b.Lib.Music().Delete(bg, ar.ID)
+	h.Advance(5 * time.Second)
+	applied := historyOf(c, domain.EvFederationApplied)
+	if len(applied) != 1 {
+		t.Fatalf("c's applied history %+v", applied)
+	}
+	if d := applied[0].Data.(domain.FederationAppliedData); applied[0].Actor != "federation:B" || d.OriginNode != "b" || d.OriginName != "B" {
+		t.Fatalf("c names %s %+v for b's removal", applied[0].Actor, d)
+	}
+}
