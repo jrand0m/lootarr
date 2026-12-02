@@ -59,6 +59,9 @@ func TestIdleFederationStaysWithinTheBudget(t *testing.T) {
 	if testing.Short() {
 		t.Skip("seeds 5 000 items on four nodes")
 	}
+	if raceDetector {
+		t.Skip("the race detector inflates memory; the budget is measured without it")
+	}
 	h := idleCluster(t)
 	for _, id := range []string{"b", "c", "d"} {
 		if rows, _ := h.N(id).Store.Items(bg, "", "", 2*budgetItems); len(rows) != budgetItems {

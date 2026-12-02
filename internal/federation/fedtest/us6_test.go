@@ -36,7 +36,11 @@ func movieCount(n *fedtest.Node) int {
 }
 
 func TestBootstrapAllIsPaced(t *testing.T) {
-	const items, perHour = 2000, 30
+	const perHour = 30
+	items := 2000
+	if raceDetector {
+		items = 400 // the pacing is the same; the detector makes every item slow
+	}
 	h := library(t, items, nil)
 	h.Up("b")
 	b := h.N("b")

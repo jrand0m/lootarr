@@ -101,7 +101,7 @@ func federationWrites(n *fedtest.Node) []string {
 
 func TestNoReplicatedOperationDeletesOrMovesAnything(t *testing.T) {
 	runs := 24
-	if testing.Short() {
+	if testing.Short() || raceDetector {
 		runs = 6
 	}
 	for seed := range runs {
