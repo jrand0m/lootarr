@@ -196,22 +196,10 @@ func (c *Checker) scope(files []domain.LibraryFile, dir string) []domain.Library
 // folder is probed before and again before anything is released.
 func (c *Checker) checkRoot(ctx context.Context, root string, files []domain.LibraryFile) (Count, error) {
 	cnt := Count{Tracked: len(files)}
-	if len(files) == 0 {
+	if len(files) == 0 || c.unavailable(root, &cnt) {
 		return cnt, nil
 	}
-	if c.unavailable(root, &cnt) {
-		return cnt, nil
-	}
-	var missing []domain.LibraryFile
-	for _, f := range files {
-		switch Classify(c.d.Stat(f.Path)) {
-		case Missing:
-			missing = append(missing, f)
-		case Unknown:
-			cnt.Unchecked++
-		}
-	}
-	cnt.Missing = len(missing)
+	missing := c.missing(files, &cnt)
 	if len(missing) == 0 || c.unavailable(root, &cnt) {
 		return cnt, nil
 	}
@@ -225,6 +213,22 @@ func (c *Checker) checkRoot(ctx context.Context, root string, files []domain.Lib
 		}
 	}
 	return cnt, nil
+}
+
+// missing stats every file and returns those the disk says do not exist;
+// files it cannot stat count as not checked.
+func (c *Checker) missing(files []domain.LibraryFile, cnt *Count) []domain.LibraryFile {
+	var out []domain.LibraryFile
+	for _, f := range files {
+		switch Classify(c.d.Stat(f.Path)) {
+		case Missing:
+			out = append(out, f)
+		case Unknown:
+			cnt.Unchecked++
+		}
+	}
+	cnt.Missing = len(out)
+	return out
 }
 
 // unavailable probes the root; when it may not be trusted nothing in it is

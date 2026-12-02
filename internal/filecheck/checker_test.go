@@ -342,3 +342,23 @@ func must(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
+func TestAnUnavailableRootIsReportedEvenWhenItsFilesStat(t *testing.T) {
+	e := newEnv(t, "A/a.mkv")
+	e.d.Probe = func(string) error { return errors.New("permission denied") }
+	rep, err := e.checker().Folder(ctx, "")
+	must(t, err)
+	if cnt := rep.Roots[e.root]; cnt.Unavailable != "permission denied" || cnt.Unchecked != 1 {
+		t.Fatalf("count %+v", cnt)
+	}
+}
+
+func TestARootWithoutTrackedFilesIsNotProbed(t *testing.T) {
+	e := newEnv(t)
+	gone := filepath.Join(e.root, "..", "never-created")
+	e.d.Roots = func() []string { return []string{e.root, gone} }
+	must(t, e.checker().Run(ctx))
+	if o := e.health[Ref(gone)]; !o.OK {
+		t.Fatalf("an empty root is fine: %+v", o)
+	}
+}
