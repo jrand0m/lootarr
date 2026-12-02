@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import {
+  changeEntry, lagText, lastSyncText, mismatchBanner, offerLabel, offerReasonText, offerTitle, pendingText, peerRank, peerStatusText, peerHealth,
+  sortPeers, transferProgress, transferRateText,
+} from './federation';
+import type { FederationChange, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from './api/types';
+
+const NOW = new Date('2026-12-02T12:00:00Z');
+const node = { id: 'home', name: 'Home', mode: 'active', protocol: '1' };
+const peer = (o: Partial<FederationPeer> = {}): FederationPeer => ({
+  id: 'cabin', name: 'Cabin', url: 'https://cabin.example', kinds: ['movie'], status: 'idle', health: 'ok', lag: 0, mode: 'active', protocol: '1',
+  paused: '', forgotten: false, fallback: false, ...o,
+});
+const transfer = (o: Partial<FederationTransfer> = {}): FederationTransfer => ({
+  downloadId: 1, itemKey: 'movie:603', title: 'The Matrix', peer: 'Cabin', state: 'downloading', size: 1000, done: 250, rate: 2_000_000, ...o,
+});
+const offer = (o: Partial<FederationOffer> = {}): FederationOffer => ({
+  itemKey: 'movie:603', unit: '', title: 'The Matrix', peer: 'Cabin', reason: 'wanted', createdAt: '2026-12-02T11:00:00Z', ...o,
+});
+
+describe('peerHealth and rank', () => {
+  it('shows the health the server reports for a syncing peer', () => {
+    expect(peerHealth(peer({ health: 'failing' }))).toBe('failing');
+    expect(peerHealth(peer())).toBe('ok');
+  });
+  it('treats a paused peer as needing action and a forgotten one as disabled', () => {
+    expect(peerHealth(peer({ paused: 'mode_mismatch' }))).toBe('action_needed');
+    expect(peerHealth(peer({ forgotten: true, paused: 'identity' }))).toBe('disabled');
+  });
+  it('lists problems first, then healthy peers, then forgotten ones, each by name', () => {
+    const peers = [peer({ id: 'b', name: 'Barn' }), peer({ id: 'f', name: 'Far', forgotten: true }), peer({ id: 'a', name: 'Attic', health: 'failing' }), peer({ id: 'c', name: 'Cabin' })];
+    expect(sortPeers(peers).map((p) => p.id)).toEqual(['a', 'b', 'c', 'f']);
+    expect(peerRank(peer({ paused: 'version' }))).toBeLessThan(peerRank(peer()));
+  });
+});
+
+describe('peerStatusText', () => {
+  it.each([
+    [{}, 'Up to date'],
+    [{ lag: 3 }, '3 changes behind'],
+    [{ status: 'syncing' as const }, 'Syncing now'],
+    [{ status: 'backing_off' as const, health: 'failing' as const }, 'Out of reach; lootarr tries again with growing pauses'],
+    [{ forgotten: true, status: 'forgotten' as const }, 'Forgotten until it says hello again'],
+    [{ paused: 'identity' as const }, 'Paused: the address now answers as a different node'],
+  ])('%j reads "%s"', (o, text) => expect(peerStatusText(peer(o), node)).toBe(text));
+  it('names both modes when they differ', () => {
+    expect(peerStatusText(peer({ paused: 'mode_mismatch', mode: 'shadow' }), node)).toBe('Paused: Cabin runs in shadow mode and this node in active mode');
+  });
+  it('names both protocol versions on a version mismatch', () => {
+    expect(peerStatusText(peer({ paused: 'version', protocol: '2' }), node)).toBe('Paused: Cabin speaks protocol 2 and this node protocol 1');
+  });
+});
+
+describe('lag and last sync', () => {
+  it('counts changes behind', () => {
+    expect(lagText(peer())).toBe('In step');
+    expect(lagText(peer({ lag: 1 }))).toBe('1 change behind');
+    expect(lagText(peer({ lag: 12 }))).toBe('12 changes behind');
+  });
+  it('says when the last sync was, or that none happened', () => {
+    expect(lastSyncText(peer(), NOW)).toBe('Not synced yet');
+    expect(lastSyncText(peer({ lastSyncAt: '2026-12-02T11:55:00Z' }), NOW)).toBe('Synced 5m ago');
+  });
+  it('words what is waiting', () => {
+    expect(pendingText(0)).toBe('Nothing waiting');
+    expect(pendingText(1)).toBe('1 change waiting');
+    expect(pendingText(4)).toBe('4 changes waiting');
+  });
+});
+
+describe('transfers', () => {
+  it('measures progress as a fraction and guards an unknown size', () => {
+    expect(transferProgress(transfer())).toBe(0.25);
+    expect(transferProgress(transfer({ size: 0, done: 0 }))).toBe(0);
+    expect(transferProgress(transfer({ state: 'completed', done: 1000 }))).toBe(1);
+  });
+  it('words the rate by state', () => {
+    expect(transferRateText(transfer())).toBe('2.0 MB/s');
+    expect(transferRateText(transfer({ state: 'stalled', rate: 0 }))).toBe('Waiting for the peer to come back');
+    expect(transferRateText(transfer({ state: 'queued', rate: 0 }))).toBe('Waiting to start');
+    expect(transferRateText(transfer({ state: 'failed', error: 'checksum mismatch' }))).toBe('checksum mismatch');
+    expect(transferRateText(transfer({ state: 'failed' }))).toBe('The transfer stopped');
+    expect(transferRateText(transfer({ state: 'completed', rate: 0 }))).toBe('Handed to the import');
+  });
+});
+
+describe('offers', () => {
+  it('labels the action with the peer', () => expect(offerLabel(offer({ peer: 'Barn' }))).toBe('Get from Barn'));
+  it('titles an offer with its unit when it has one', () => {
+    expect(offerTitle(offer())).toBe('The Matrix');
+    expect(offerTitle(offer({ title: 'Severance', unit: 'S02E03' }))).toBe('Severance · S02E03');
+  });
+  it('explains the reason in plain words and keeps an unknown reason readable', () => {
+    expect(offerReasonText(offer({ reason: 'wanted' }))).toBe('You want this and the peer has it');
+    expect(offerReasonText(offer({ reason: 'upgrade', quality: 'Bluray-1080p' }))).toBe('Better than yours: Bluray-1080p');
+    expect(offerReasonText(offer({ reason: 'search_paced' }))).toBe('Search paced');
+  });
+});
+
+describe('mismatchBanner', () => {
+  const status = (peers: FederationPeer[]): FederationStatus => ({ enabled: true, node, peers, pending: 0, compactionHeldBy: [] });
+  it('is absent while every peer shares the mode', () => expect(mismatchBanner(status([peer()]))).toBeUndefined());
+  it('names the peer and both modes', () => {
+    expect(mismatchBanner(status([peer({ paused: 'mode_mismatch', mode: 'shadow' })])))
+      .toBe('Cabin runs in shadow mode and this node in active mode. Sharing with it resumes once both use the same mode.');
+  });
+  it('lists several peers', () => {
+    const text = mismatchBanner(status([peer({ paused: 'mode_mismatch', mode: 'shadow' }), peer({ id: 'b', name: 'Barn', paused: 'mode_mismatch', mode: 'disabled' })]));
+    expect(text).toBe('Cabin (shadow) and Barn (disabled) run a different mode than this node (active). Sharing with them resumes once the modes match.');
+  });
+});
+
+describe('changeEntry', () => {
+  const change = (o: Partial<FederationChange> = {}): FederationChange => ({
+    at: '2026-12-02T11:00:00Z', origin: 'cabin', originName: 'Cabin', kind: 'movie', itemKey: 'movie:603', title: 'The Matrix', op: 'add', applied: true, ...o,
+  });
+  it('shows what happened, who sent it and the kind', () => {
+    expect(changeEntry(change())).toMatchObject({
+      kind: 'apply', title: 'Added The Matrix', actor: 'Cabin', at: '2026-12-02T11:00:00Z', fields: [{ label: 'Kind', value: 'movie' }],
+    });
+  });
+  it('words removals and edits and marks an unapplied change', () => {
+    expect(changeEntry(change({ op: 'remove' })).title).toBe('Removed The Matrix');
+    expect(changeEntry(change({ op: 'edit' })).title).toBe('Changed The Matrix');
+    expect(changeEntry(change({ applied: false })).detail).toBe('Waiting to be applied here');
+  });
+  it('gives each change its own id', () => {
+    expect(changeEntry(change()).id).not.toBe(changeEntry(change({ itemKey: 'movie:604' })).id);
+  });
+});
