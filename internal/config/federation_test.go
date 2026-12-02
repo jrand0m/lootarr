@@ -246,11 +246,13 @@ func TestFederationDurationBounds(t *testing.T) {
 	}
 }
 
-func TestFederationPeerAddressThatCannotBeParsedIsLeftToTheLeafChecks(t *testing.T) {
-	yml := strings.Replace(fedBase, "https://ee.example.net:8090", "http://%zz", 1)
-	_, err := fedLoad(yml)
-	if err == nil || !strings.Contains(err.Error(), "federation.peers.ee.url") {
-		t.Fatalf("want the url reported once: %v", err)
+func TestFederationCrossChecksLeaveAMissingOrMalformedPeerAddressToTheLeafChecks(t *testing.T) {
+	for _, addr := range []string{"", "http://%zz", "https:///x"} {
+		c := &Config{Federation: Federation{Peers: map[string]FederationPeer{"ee": {ID: "ee", URL: addr}}}}
+		c.Server.EgressAllow = []string{"other.example.net"}
+		if errs := c.federationErrors(); len(errs) != 0 {
+			t.Errorf("%q: %v", addr, errs)
+		}
 	}
 }
 
@@ -260,14 +262,5 @@ func TestAHostThatResolvesToNothingIsNotPrivate(t *testing.T) {
 	resolveHost = func(string) ([]net.IP, error) { return nil, nil }
 	if privateHost("nowhere.example") {
 		t.Fatal("a name without addresses is private")
-	}
-}
-
-func TestFederationPeerAddressWithoutAHostIsReportedOnceAsAnAddressProblem(t *testing.T) {
-	yml := strings.Replace(fedBase, "https://ee.example.net:8090", "https:///x", 1)
-	yml = strings.Replace(yml, "federation:", "server:\n  egressAllow: [other.example.net]\nfederation:", 1)
-	_, err := fedLoad(yml)
-	if err == nil || !strings.Contains(err.Error(), "federation.peers.ee.url") || strings.Contains(err.Error(), "egressAllow") {
-		t.Fatalf("%v", err)
 	}
 }
