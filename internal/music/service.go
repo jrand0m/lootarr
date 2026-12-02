@@ -119,8 +119,7 @@ func (s *Service) logErr(msg string, err error) {
 }
 
 func (s *Service) publish(ctx context.Context, t domain.EventType, actor string, items []domain.EventItem, data domain.ItemEventData) {
-	actor, data = domain.ApplyOrigin(ctx, actor, data)
-	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: actor, Kind: domain.KindMusic, Items: items, Data: data})
+	_, _ = s.d.Pub.Publish(domain.ItemEvent(ctx, t, domain.KindMusic, actor, items, data))
 }
 
 func (s *Service) metadata() (plugin.MusicMetadata, error) {

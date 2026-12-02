@@ -138,8 +138,7 @@ func (l *Library) emit(ctx context.Context, fromFederation bool, t domain.EventT
 	pub, hook := l.pub, l.hook
 	l.mu.Unlock()
 	if pub != nil {
-		actor, data := domain.ApplyOrigin(ctx, "user", data)
-		_, _ = pub.Publish(domain.Event{Type: t, Actor: actor, Kind: kind, Items: items, Data: data})
+		_, _ = pub.Publish(domain.ItemEvent(ctx, t, kind, "user", items, data))
 	}
 	if fromFederation && hook != nil {
 		hook()

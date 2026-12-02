@@ -32,3 +32,10 @@ func ApplyOrigin(ctx context.Context, actor string, d ItemEventData) (string, It
 	d.Origin, d.Node = o.Origin, o.Node
 	return o.Actor, d
 }
+
+// ItemEvent is an item event of kind, stamped with the origin on ctx as
+// ApplyOrigin does.
+func ItemEvent(ctx context.Context, t EventType, kind MediaKind, actor string, items []EventItem, d ItemEventData) Event {
+	actor, d = ApplyOrigin(ctx, actor, d)
+	return Event{Type: t, Actor: actor, Kind: kind, Items: items, Data: d}
+}

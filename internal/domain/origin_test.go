@@ -34,6 +34,19 @@ func TestApplyOrigin(t *testing.T) {
 	}
 }
 
+func TestItemEventCarriesTheOrigin(t *testing.T) {
+	items := []EventItem{{Title: "x"}}
+	ev := ItemEvent(context.Background(), EvItemUpdated, KindTV, "system", items, ItemEventData{Origin: "list"})
+	if ev.Type != EvItemUpdated || ev.Kind != KindTV || ev.Actor != "system" || len(ev.Items) != 1 || ev.Data.(ItemEventData).Origin != "list" {
+		t.Fatalf("no origin keeps the call's own: %+v", ev)
+	}
+	ctx := WithChangeOrigin(context.Background(), ChangeOrigin{Actor: "peer", Origin: "peer", Node: "n1"})
+	ev = ItemEvent(ctx, EvItemAdded, KindMusic, "user", nil, ItemEventData{})
+	if d := ev.Data.(ItemEventData); ev.Actor != "peer" || d.Origin != "peer" || d.Node != "n1" {
+		t.Fatalf("%+v", ev)
+	}
+}
+
 func TestItemEventDataNodeJSON(t *testing.T) {
 	b, _ := json.Marshal(ItemEventData{Node: "n1"})
 	if !strings.Contains(string(b), `"node":"n1"`) {

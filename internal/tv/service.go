@@ -262,8 +262,7 @@ func (s *Service) afterAdd(ctx context.Context, ser domain.Series, searchNow boo
 }
 
 func (s *Service) publish(ctx context.Context, t domain.EventType, actor string, items []domain.EventItem, data domain.ItemEventData) {
-	actor, data = domain.ApplyOrigin(ctx, actor, data)
-	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: actor, Kind: domain.KindTV, Items: items, Data: data})
+	_, _ = s.d.Pub.Publish(domain.ItemEvent(ctx, t, domain.KindTV, actor, items, data))
 }
 
 func (s *Service) logErr(err error) {
