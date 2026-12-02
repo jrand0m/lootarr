@@ -86,6 +86,7 @@ func newUseNode(t *testing.T) *useNode {
 	u := &useNode{hintNode: &hintNode{node: newNode(t, nil)}, f: newHintSearcher()}
 	u.deps = func(d *federation.Deps) { d.Indexers, d.Search = clubOnly{}, u.f }
 	u.start()
+	u.clock.Advance(time.Second) // peers' changes come after this node joined
 	return u
 }
 
