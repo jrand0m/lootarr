@@ -165,6 +165,9 @@ type IndexerIdentity struct {
 // Indexers lists the running indexers' identities.
 type Indexers interface {
 	Identities() []IndexerIdentity
+	// Trackers lists the public trackers a magnet built for a declared-public
+	// definition may name; nil for any other definition.
+	Trackers(def string) []string
 }
 
 // Queue reads downloads and their grabs and removes downloads.
