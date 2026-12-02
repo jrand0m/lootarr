@@ -63,3 +63,25 @@ func TestRemoveAsAutomation(t *testing.T) {
 		t.Fatalf("cause and actor travel on the event: %+v", data)
 	}
 }
+
+func TestQueuedQualitiesExceptLeavesOutOneDownload(t *testing.T) {
+	e := newEnv(t)
+	a, b := e.grab(t, "c1"), e.grab(t, "c2")
+	all, _ := e.svc.QueuedQualities(ctx, movie.Ref)
+	if len(all) != 2 {
+		t.Fatalf("%v", all)
+	}
+	rest, err := e.svc.QueuedQualitiesExcept(ctx, movie.Ref, a.ID)
+	if err != nil || len(rest) != 1 {
+		t.Fatalf("one download is left out: %v %v", rest, err)
+	}
+	if err := e.svc.Transition(ctx, b.ID, domain.StateFailed, domain.ActorDownloader, "gone"); err != nil {
+		t.Fatal(err)
+	}
+	if rest, _ := e.svc.QueuedQualitiesExcept(ctx, movie.Ref, b.ID); len(rest) != 1 {
+		t.Fatalf("a download that no longer counts leaves nothing out: %v", rest)
+	}
+	if rest, _ := e.svc.QueuedQualitiesExcept(ctx, movie.Ref, 999); len(rest) != 1 {
+		t.Fatalf("an unknown download leaves nothing out: %v", rest)
+	}
+}

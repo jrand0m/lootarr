@@ -157,6 +157,49 @@ func (s *Service) QueuedQualities(ctx context.Context, item domain.ItemRef) ([]s
 	return s.d.Repo.QueuedQualities(ctx, item)
 }
 
+// QueuedQualitiesExcept is QueuedQualities without one live download's
+// quality (a download a new grab replaces). A download that is not live or
+// not for the item leaves the list as it is.
+func (s *Service) QueuedQualitiesExcept(ctx context.Context, item domain.ItemRef, exclude int64) ([]string, error) {
+	all, err := s.QueuedQualities(ctx, item)
+	if err != nil {
+		return nil, err
+	}
+	d, ok, err := s.d.Repo.Download(ctx, exclude)
+	if err != nil || !ok || !countsAsQueued(d, item) {
+		return all, err
+	}
+	g, ok, err := s.d.Repo.Grab(ctx, d.GrabID)
+	if err != nil || !ok {
+		return all, err
+	}
+	return withoutOne(all, g.Decision.Quality), nil
+}
+
+// countsAsQueued is true for a live download linked to the item, the ones
+// QueuedQualities lists.
+func countsAsQueued(d store.StoredDownload, item domain.ItemRef) bool {
+	switch d.State {
+	case domain.StateImported, domain.StateRemoved, domain.StateFailed:
+		return false
+	}
+	for _, l := range d.Links {
+		if l.Item == item {
+			return true
+		}
+	}
+	return false
+}
+
+func withoutOne(xs []string, x string) []string {
+	for i, v := range xs {
+		if v == x {
+			return append(append([]string{}, xs[:i]...), xs[i+1:]...)
+		}
+	}
+	return xs
+}
+
 // GrabOf returns the grab behind a download.
 func (s *Service) GrabOf(ctx context.Context, d store.StoredDownload) (domain.Grab, bool, error) {
 	return s.d.Repo.Grab(ctx, d.GrabID)
