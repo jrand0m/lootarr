@@ -117,13 +117,20 @@ func (s *Service) peerStatus(ctx context.Context, p config.FederationPeer, row s
 	if out.Kinds == nil {
 		out.Kinds = []domain.MediaKind{}
 	}
-	stored, err := s.d.Store.Vector(ctx, p.ID)
-	if err != nil {
-		return out, err
-	}
-	kinds := s.sharedWith(p.ID)
-	out.Lag, err = s.d.Store.CountChangesAfter(ctx, storedVector(pushFloor(vectorOf(stored).Only(kinds...), p.ID, kinds)), kindStrings(kinds))
+	var err error
+	out.Lag, err = s.lag(ctx, p.ID)
 	return out, err
+}
+
+// lag is how many logged changes of the kinds shared with peer it is not
+// known to hold.
+func (s *Service) lag(ctx context.Context, peer string) (int, error) {
+	stored, err := s.d.Store.Vector(ctx, peer)
+	if err != nil {
+		return 0, err
+	}
+	kinds := s.sharedWith(peer)
+	return s.d.Store.CountChangesAfter(ctx, storedVector(pushFloor(vectorOf(stored).Only(kinds...), peer, kinds)), kindStrings(kinds))
 }
 
 // runState is what the node is doing with a peer.
