@@ -56,7 +56,7 @@ func laterStamp(a, b HLC) HLC {
 func either(a, _ struct{}) struct{} { return a }
 
 func joinRegisters[K comparable](a, b map[K]Register) map[K]Register {
-	out := make(map[K]Register, len(a)+len(b))
+	out := map[K]Register{}
 	for _, m := range []map[K]Register{a, b} {
 		for k, r := range m {
 			if cur, ok := out[k]; ok {

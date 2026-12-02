@@ -175,7 +175,7 @@ func Meet(vs ...VersionVector) VersionVector {
 		return out
 	}
 	for s, n := range vs[0] {
-		for _, o := range vs[1:] {
+		for _, o := range vs {
 			n = min(n, o[s])
 		}
 		if n > 0 {
