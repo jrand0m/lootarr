@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 	"strconv"
@@ -391,7 +392,8 @@ func (l musicLib) editions(ctx context.Context, have Projection, changes, writte
 }
 
 // ApplyPending retries the items the library could not take: failed adds
-// and fields waiting for seasons, episodes or albums.
+// and fields waiting for seasons, episodes or albums. An item that still
+// fails stays pending and does not hold back the others.
 func (s *Service) ApplyPending(ctx context.Context) error {
 	rows, err := s.d.Store.ObservedAll(ctx)
 	if err != nil {
@@ -402,8 +404,12 @@ func (s *Service) ApplyPending(ctx context.Context) error {
 		if err != nil || o.ApplyError == "" && o.Pending == "{}" {
 			continue
 		}
-		if err := s.do(ctx, CmdApplyPending, func(ctx context.Context) error { return s.process(ctx, k, nil) }); err != nil {
+		err = s.do(ctx, CmdApplyPending, func(ctx context.Context) error { return s.process(ctx, k, nil) })
+		switch {
+		case errors.Is(err, ErrStopped) || ctx.Err() != nil:
 			return err
+		case err != nil:
+			s.d.Log.Warn("federation: retry", "item", o.ItemKey, "err", err)
 		}
 	}
 	return nil
