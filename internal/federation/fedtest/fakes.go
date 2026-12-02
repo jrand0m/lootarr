@@ -163,13 +163,26 @@ func orDefault(v, def string) string {
 
 // ── profiles and searches ──────────────────────────────────────────────────
 
+// SetProfiles replaces a kind's profile keys; the first is the default.
+func (l *Library) SetProfiles(kind domain.MediaKind, keys ...string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.profiles[kind] = keys
+}
+
 // Known reports whether a profile key exists for kind.
 func (l *Library) Known(kind domain.MediaKind, key string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
 	return slices.Contains(l.profiles[kind], key)
 }
 
 // Default is the kind's default profile key.
-func (l *Library) Default(kind domain.MediaKind) string { return l.profiles[kind][0] }
+func (l *Library) Default(kind domain.MediaKind) string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.profiles[kind][0]
+}
 
 // Search records a normal search request.
 func (l *Library) Search(_ context.Context, item domain.ItemRef) error {
@@ -242,7 +255,7 @@ func (m *Movies) Add(ctx context.Context, req movies.AddRequest) (domain.Movie, 
 		}
 	}
 	mv := domain.Movie{ID: l.id(), TMDBID: req.TMDBID, Title: fmt.Sprintf("Movie %d", req.TMDBID), Monitored: req.Monitored == nil || *req.Monitored,
-		ProfileKey: orDefault(req.ProfileKey, l.Default(domain.KindMovie)), MinAvailability: domain.MinAvailability(orDefault(req.MinAvailability, "released"))}
+		ProfileKey: orDefault(req.ProfileKey, l.profiles[domain.KindMovie][0]), MinAvailability: domain.MinAvailability(orDefault(req.MinAvailability, "released"))}
 	l.movies[mv.ID] = mv
 	fed := l.write(ctx, "movies.add %d profile=%s monitored=%v minAvailability=%s search=%v", mv.TMDBID, mv.ProfileKey, mv.Monitored, mv.MinAvailability, req.SearchNow)
 	l.mu.Unlock()
@@ -399,7 +412,7 @@ func (t *TV) Add(ctx context.Context, req tv.AddRequest) (domain.Series, bool, e
 	}
 	on := req.Monitor != "none"
 	r := &seriesRec{s: domain.Series{ID: l.id(), TMDBID: req.TMDBID, Title: fmt.Sprintf("Series %d", req.TMDBID), Monitored: true,
-		ProfileKey: orDefault(req.ProfileKey, l.Default(domain.KindTV)), MonitorNew: domain.MonitorNew(orDefault(req.MonitorNew, "all")),
+		ProfileKey: orDefault(req.ProfileKey, l.profiles[domain.KindTV][0]), MonitorNew: domain.MonitorNew(orDefault(req.MonitorNew, "all")),
 		Tags: slices.Clone(req.Tags)}}
 	r.seasons, r.eps = t.structure(r.s.ID, l.tvMeta[req.TMDBID], on)
 	l.series[r.s.ID] = r
@@ -620,7 +633,7 @@ func (m *Music) Add(ctx context.Context, req music.AddRequest) (domain.Artist, b
 		}
 	}
 	r := &artistRec{a: domain.Artist{ID: l.id(), MBID: req.MBID, Name: "Artist " + req.MBID[:8], Monitored: true,
-		ProfileKey: orDefault(req.ProfileKey, l.Default(domain.KindMusic)), MonitorNew: domain.MonitorNewItems(orDefault(req.MonitorNew, "all")),
+		ProfileKey: orDefault(req.ProfileKey, l.profiles[domain.KindMusic][0]), MonitorNew: domain.MonitorNewItems(orDefault(req.MonitorNew, "all")),
 		Tags: slices.Clone(req.Tags)}}
 	for _, mbid := range l.musicMeta[req.MBID] {
 		r.albums = append(r.albums, domain.Album{ID: l.id(), ArtistID: r.a.ID, MBID: mbid, Title: "Album " + mbid[:8], Monitored: req.Monitor != "none"})
