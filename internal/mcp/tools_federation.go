@@ -47,12 +47,17 @@ type FederationPeer struct {
 }
 
 func (s *Service) federationTools() []Tool {
-	if s.d.Federation == nil {
+	return wiredTools(s.d.Federation != nil, Tool{Name: "get_federation_status", Title: "Federation status",
+		Description: "This node and its peers: status, health, how many changes each peer lags behind and when it last synced, plus the number of items waiting to be applied, peer file transfers and open offers. Peer addresses and credentials are never shown. Read-only.",
+		Input:       object(map[string]schema{}), Run: bind(s.federationStatus)})
+}
+
+// wiredTools is tools when the dependency they serve is wired, else none.
+func wiredTools(wired bool, tools ...Tool) []Tool {
+	if !wired {
 		return nil
 	}
-	return []Tool{{Name: "get_federation_status", Title: "Federation status",
-		Description: "This node and its peers: status, health, how many changes each peer lags behind and when it last synced, plus the number of items waiting to be applied, peer file transfers and open offers. Peer addresses and credentials are never shown. Read-only.",
-		Input:       object(map[string]schema{}), Run: bind(s.federationStatus)}}
+	return tools
 }
 
 func (s *Service) federationStatus(ctx context.Context, _ struct{}) (Result, error) {
