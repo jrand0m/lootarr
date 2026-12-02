@@ -256,12 +256,13 @@ func (s *Service) afterAdd(ctx context.Context, ser domain.Series, searchNow boo
 		}
 	}
 	s.logErr(s.d.Repo.MarkAvailable(ctx, aired))
-	s.publish(domain.EvItemAdded, "user", []domain.EventItem{ser.EventItem()},
+	s.publish(ctx, domain.EvItemAdded, "user", []domain.EventItem{ser.EventItem()},
 		domain.ItemEventData{Origin: "user", Path: ser.Path, Monitored: ser.Monitored, SearchNow: searchNow})
 	s.Kick()
 }
 
-func (s *Service) publish(t domain.EventType, actor string, items []domain.EventItem, data domain.ItemEventData) {
+func (s *Service) publish(ctx context.Context, t domain.EventType, actor string, items []domain.EventItem, data domain.ItemEventData) {
+	actor, data = domain.ApplyOrigin(ctx, actor, data)
 	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: actor, Kind: domain.KindTV, Items: items, Data: data})
 }
 
@@ -343,7 +344,7 @@ func (s *Service) Delete(ctx context.Context, id int64, deleteFiles bool) error 
 			items = append(items, e.EventItem(ser.Title))
 		}
 	}
-	s.publish(domain.EvItemDeleted, "user", items, domain.ItemEventData{Path: ser.Path, Monitored: ser.Monitored, FilesDeleted: deleteFiles})
+	s.publish(ctx, domain.EvItemDeleted, "user", items, domain.ItemEventData{Path: ser.Path, Monitored: ser.Monitored, FilesDeleted: deleteFiles})
 	return nil
 }
 
