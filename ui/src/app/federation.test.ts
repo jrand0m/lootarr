@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  changeEntry, lagText, peerLabel, lastSyncText, mismatchBanner, offerLabel, offerReasonText, offerTitle, pendingText, peerRank, peerStatusText, peerHealth,
+  changeEntry, lagText, peerLabel, lastSyncText, mismatchBanner, offerLabel, offerReasonText, fallbackText, offerTitle, pendingText, peerRank, peerStatusText, peerHealth,
   sortPeers, transferProgress, transferRateText,
 } from './federation';
 import type { FederationChange, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from './api/types';
@@ -9,13 +9,13 @@ const NOW = new Date('2026-12-02T12:00:00Z');
 const node = { id: 'home', name: 'Home', mode: 'active', protocol: '1' };
 const peer = (o: Partial<FederationPeer> = {}): FederationPeer => ({
   id: 'cabin', name: 'Cabin', url: 'https://cabin.example', kinds: ['movie'], status: 'idle', health: 'ok', lag: 0, mode: 'active', protocol: '1',
-  paused: '', forgotten: false, fallback: false, ...o,
+  paused: '', forgotten: false, fallback: { stalled: 'automatic', notFound: 'manual', afterMisses: 3, downloadLimit: 0, window: '' }, ...o,
 });
 const transfer = (o: Partial<FederationTransfer> = {}): FederationTransfer => ({
   downloadId: 1, itemKey: 'movie:603', title: 'The Matrix', peer: 'Cabin', state: 'downloading', size: 1000, done: 250, rate: 2_000_000, ...o,
 });
 const offer = (o: Partial<FederationOffer> = {}): FederationOffer => ({
-  itemKey: 'movie:603', unit: '', title: 'The Matrix', peer: 'Cabin', reason: 'wanted', createdAt: '2026-12-02T11:00:00Z', ...o,
+  itemKey: 'movie:603', unit: '', title: 'The Matrix', peer: 'Cabin', reason: 'stalled', createdAt: '2026-12-02T11:00:00Z', ...o,
 });
 
 describe('peerHealth and rank', () => {
@@ -98,9 +98,16 @@ describe('offers', () => {
     expect(offerTitle(offer({ title: 'Severance', unit: 'S02E03' }))).toBe('Severance · S02E03');
   });
   it('explains the reason in plain words and keeps an unknown reason readable', () => {
-    expect(offerReasonText(offer({ reason: 'wanted' }))).toBe('You want this and the peer has it');
-    expect(offerReasonText(offer({ reason: 'upgrade', quality: 'Bluray-1080p' }))).toBe('Better than yours: Bluray-1080p');
+    expect(offerReasonText(offer({ reason: 'stalled' }))).toBe('Your download stalled and the peer has it');
+    expect(offerReasonText(offer({ reason: 'not-found', quality: 'Bluray-1080p' }))).toBe('Search found nothing and the peer has Bluray-1080p');
+    expect(offerReasonText(offer({ reason: 'not-found' }))).toBe('Search found nothing and the peer has it');
     expect(offerReasonText(offer({ reason: 'search_paced' }))).toBe('Search paced');
+  });
+  it('describes when files come from the peer', () => {
+    const f = { stalled: 'automatic', notFound: 'manual', afterMisses: 3, downloadLimit: 0, window: '' };
+    expect(fallbackText(f)).toBe('Stalled downloads: automatic · Nothing found: offered after 3 searches');
+    expect(fallbackText({ ...f, stalled: 'off', notFound: 'off' })).toBe('Stalled downloads: off · Nothing found: off');
+    expect(fallbackText({ ...f, notFound: 'automatic', afterMisses: 1, window: '01:00-06:00' })).toBe('Stalled downloads: automatic · Nothing found: automatic after 1 search · 01:00-06:00');
   });
 });
 

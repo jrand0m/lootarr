@@ -7,10 +7,10 @@ import type { FederationChanges, FederationOffer, FederationPeer, FederationStat
 const node = { id: 'home', name: 'Home', mode: 'active', protocol: '1' };
 const peer = (o: Partial<FederationPeer> = {}): FederationPeer => ({
   id: 'cabin', name: 'Cabin', url: 'https://cabin.example', kinds: ['movie'], status: 'idle', health: 'ok', lastSyncAt: '2026-12-02T11:55:00Z', lag: 0,
-  mode: 'active', protocol: '1', paused: '', forgotten: false, fallback: true, ...o,
+  mode: 'active', protocol: '1', paused: '', forgotten: false, fallback: { stalled: 'automatic', notFound: 'manual', afterMisses: 3, downloadLimit: 0, window: '' }, ...o,
 });
 const status = (peers: FederationPeer[], enabled = true): FederationStatus => ({ enabled, node, peers, pending: 2, compactionHeldBy: [] });
-const offer: FederationOffer = { itemKey: 'movie:603', unit: '', title: 'The Matrix', peer: 'cabin', reason: 'wanted', createdAt: '2026-12-02T11:00:00Z' };
+const offer: FederationOffer = { itemKey: 'movie:603', unit: '', title: 'The Matrix', peer: 'cabin', reason: 'stalled', createdAt: '2026-12-02T11:00:00Z' };
 const transfer: FederationTransfer = { downloadId: 7, itemKey: 'movie:11', title: 'Star Wars', peer: 'cabin', state: 'downloading', size: 1000, done: 500, rate: 2_000_000 };
 const changes: FederationChanges = { items: [{ at: '2026-12-02T11:00:00Z', origin: 'cabin', originName: 'Cabin', kind: 'movie', itemKey: 'movie:603', title: 'Heat', op: 'add', applied: true }] };
 

@@ -3,7 +3,7 @@
 import { formatRelative } from '../lib/format/time';
 import { formatSpeed } from '../lib/format/quantity';
 import type { TimelineEntry } from '../lib/components/organisms/Timeline/Timeline.svelte';
-import type {
+import type { FederationFallback,
   FederationChange, FederationNode, FederationOffer, FederationPeer, FederationStatus, FederationTransfer, HealthStatus,
 } from './api/types';
 import { healthRank } from './model';
@@ -75,9 +75,25 @@ export const offerLabel = (o: FederationOffer, peerName = o.peer) => `Get from $
 export const offerTitle = (o: FederationOffer) => (o.unit ? `${o.title} · ${o.unit}` : o.title);
 
 export function offerReasonText(o: FederationOffer): string {
-  if (o.reason === 'wanted') return 'You want this and the peer has it';
-  if (o.reason === 'upgrade') return o.quality ? `Better than yours: ${o.quality}` : 'Better than yours';
+  const has = o.quality ? `the peer has ${o.quality}` : 'the peer has it';
+  if (o.reason === 'stalled') return `Your download stalled and ${has}`;
+  if (o.reason === 'not-found') return `Search found nothing and ${has}`;
   return sentence(o.reason);
+}
+
+const searches = (n: number) => (n === 1 ? '1 search' : `${n} searches`);
+
+function notFoundText(f: FederationFallback): string {
+  if (f.notFound === 'off') return 'off';
+  const how = f.notFound === 'manual' ? 'offered' : f.notFound;
+  return `${how} after ${searches(f.afterMisses)}`;
+}
+
+/** When this node takes files from the peer, in one line. */
+export function fallbackText(f: FederationFallback): string {
+  const parts = [`Stalled downloads: ${f.stalled}`, `Nothing found: ${notFoundText(f)}`];
+  if (f.window) parts.push(f.window);
+  return parts.join(' · ');
 }
 
 const opWords: Record<string, string> = { add: 'Added', remove: 'Removed', edit: 'Changed', update: 'Changed' };

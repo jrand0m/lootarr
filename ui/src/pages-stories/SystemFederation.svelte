@@ -9,7 +9,7 @@
   const node = { id: 'home', name: 'Home', mode: 'active', protocol: '1' };
   const peer = (o: Partial<FederationPeer>): FederationPeer => ({
     id: 'cabin', name: 'Cabin', url: 'https://cabin.example.net', kinds: ['movie', 'tv'], status: 'idle', health: 'ok', lastSyncAt: ago(4), lag: 0,
-    mode: 'active', protocol: '1', paused: '', forgotten: false, fallback: true, ...o,
+    mode: 'active', protocol: '1', paused: '', forgotten: false, fallback: { stalled: 'automatic', notFound: 'manual', afterMisses: 3, downloadLimit: 0, window: '' }, ...o,
   });
   const cabin = peer({});
   const barn = peer({ id: 'barn', name: 'Barn', url: 'https://barn.example.net', kinds: ['music'], lastSyncAt: ago(11), lag: 3 });
@@ -31,8 +31,8 @@
     { downloadId: 4, itemKey: 'movie:78', title: 'Blade Runner', peer: 'Cabin', state: 'failed', size: 5e9, done: 1e9, rate: 0, error: 'The file changed on the peer' },
   ];
   export const offerRows: FederationOffer[] = [
-    { itemKey: 'movie:603', unit: '', title: 'The Matrix', peer: 'Cabin', reason: 'wanted', createdAt: ago(25) },
-    { itemKey: 'tv:95396', unit: 'S02E04', title: 'Severance', peer: 'Cabin', reason: 'upgrade', quality: 'Bluray-1080p', createdAt: ago(90) },
+    { itemKey: 'movie:603', unit: '', title: 'The Matrix', peer: 'Cabin', reason: 'stalled', createdAt: ago(25) },
+    { itemKey: 'tv:95396', unit: 'S02E04', title: 'Severance', peer: 'Cabin', reason: 'not-found', quality: 'Bluray-1080p', createdAt: ago(90) },
   ];
   export const changeRows: FederationChange[] = [
     { at: ago(4), origin: 'cabin', originName: 'Cabin', kind: 'movie', itemKey: 'movie:603', title: 'The Matrix', op: 'add', applied: true },

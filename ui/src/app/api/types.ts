@@ -765,9 +765,11 @@ export interface FederationPeer {
   protocol: string;
   paused: FederationPause;
   forgotten: boolean;
-  /** This node falls back to normal searching while the peer is out of reach. */
-  fallback: boolean;
+  /** When this node takes files from the peer. */
+  fallback: FederationFallback;
 }
+/** off | automatic | manual for each trigger; downloadLimit in bytes/s, 0 = no limit. */
+export interface FederationFallback { stalled: string; notFound: string; afterMisses: number; downloadLimit: number; window: string }
 export interface FederationStatus {
   enabled: boolean;
   node: FederationNode;

@@ -24,7 +24,7 @@
   import { formatAbsolute } from '../../../lib/format/time';
   import type { FederationChange, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from '../../api/types';
   import {
-    changeEntry, lagText, peerLabel, lastSyncText, mismatchBanner, offerLabel, offerReasonText, offerTitle, peerHealth, peerStatusText, pendingText,
+    changeEntry, lagText, peerLabel, lastSyncText, mismatchBanner, offerLabel, offerReasonText, fallbackText, offerTitle, peerHealth, peerStatusText, pendingText,
     sortPeers, transferProgress, transferRateText,
   } from '../../federation';
 
@@ -115,7 +115,7 @@
       { key: 'protocol', label: 'Protocol', value: p.protocol },
       { key: 'sync', label: 'Last sync', value: p.lastSyncAt ? formatAbsolute(new Date(p.lastSyncAt)) : 'Not yet' },
       { key: 'lag', label: 'Behind', value: lagText(p) },
-      { key: 'fallback', label: 'While out of reach', value: p.fallback ? 'This node searches the usual way' : 'This node waits for the peer' },
+      { key: 'fallback', label: 'Files from this peer', value: fallbackText(p.fallback) },
     ]} />
     <div class="acts">
       <Button size="sm" icon="refresh" aria-label="Sync now with {p.name}" loading={syncing === p.id} disabled={!!p.paused || p.forgotten} onclick={() => onsync?.(p.id)}>Sync now</Button>
