@@ -46,6 +46,8 @@ const (
 	EvMigrationComplete EventType = "migration.run_completed"
 	EvMCPCalled         EventType = "mcp.called"      // an assistant called a tool over MCP (audit)
 	EvQualityChanged    EventType = "quality.changed" // a custom format or quality profile was created, changed or deleted
+	EvFederationHint    EventType = "federation.hint"
+	EvFederationApplied EventType = "federation.applied" // a peer's change was applied to the library
 )
 
 // eventFlags records which events go to History (H) and SSE (S).
@@ -64,6 +66,7 @@ var eventFlags = map[EventType]struct{ History, Stream bool }{
 	EvJobUpdated: {false, true}, EvCommandUpdated: {false, true},
 	EvMigrationProgress: {false, true}, EvMigrationComplete: {true, true},
 	EvMCPCalled: {true, false}, EvQualityChanged: {true, true},
+	EvFederationHint: {true, true}, EvFederationApplied: {true, true},
 }
 
 // Persisted reports whether the event belongs in History.
