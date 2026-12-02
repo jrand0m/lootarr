@@ -1,11 +1,13 @@
 package queue
 
 import (
+	"context"
 	"errors"
 	"testing"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 func TestGrabWithGivenPayloadSkipsResolve(t *testing.T) {
@@ -83,5 +85,58 @@ func TestQueuedQualitiesExceptLeavesOutOneDownload(t *testing.T) {
 	}
 	if rest, _ := e.svc.QueuedQualitiesExcept(ctx, movie.Ref, 999); len(rest) != 1 {
 		t.Fatalf("an unknown download leaves nothing out: %v", rest)
+	}
+}
+
+// lookups answers the download and grab lookups the way a test says.
+type lookups struct {
+	Repo
+	download func(store.StoredDownload) (store.StoredDownload, bool, error)
+	grab     func(domain.Grab) (domain.Grab, bool, error)
+}
+
+func (r lookups) Download(ctx context.Context, id int64) (store.StoredDownload, bool, error) {
+	d, ok, err := r.Repo.Download(ctx, id)
+	if r.download != nil {
+		return r.download(d)
+	}
+	return d, ok, err
+}
+
+func (r lookups) Grab(ctx context.Context, id int64) (domain.Grab, bool, error) {
+	g, ok, err := r.Repo.Grab(ctx, id)
+	if r.grab != nil {
+		return r.grab(g)
+	}
+	return g, ok, err
+}
+
+func TestQueuedQualitiesExceptReportsALookupFailure(t *testing.T) {
+	e := newEnv(t)
+	a := e.grab(t, "c3")
+	boom := errors.New("lookup failed")
+	e.svc.d.Repo = lookups{Repo: e.svc.d.Repo, download: func(d store.StoredDownload) (store.StoredDownload, bool, error) { return d, true, boom }}
+	if _, err := e.svc.QueuedQualitiesExcept(ctx, movie.Ref, a.ID); !errors.Is(err, boom) {
+		t.Fatalf("the failure was swallowed: %v", err)
+	}
+	e.svc.d.Repo = lookups{Repo: e.svc.d.Repo.(lookups).Repo, grab: func(g domain.Grab) (domain.Grab, bool, error) { return g, true, boom }}
+	if _, err := e.svc.QueuedQualitiesExcept(ctx, movie.Ref, a.ID); !errors.Is(err, boom) {
+		t.Fatalf("the grab lookup failure was swallowed: %v", err)
+	}
+}
+
+func TestQueuedQualitiesExceptKeepsEverythingWhenTheGrabIsGone(t *testing.T) {
+	e := newEnv(t)
+	for _, hash := range []string{"c4", "c5"} {
+		if _, err := e.svc.Grab(ctx, GrabRequest{Kind: domain.KindMovie, Items: []domain.EventItem{movie}, Release: release(hash),
+			Decision: domain.Decision{Accepted: true}, Origin: domain.OriginAutomatic}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list, _ := e.st.Queue().Downloads(ctx, domain.StateQueued)
+	e.svc.d.Repo = lookups{Repo: e.svc.d.Repo, grab: func(domain.Grab) (domain.Grab, bool, error) { return domain.Grab{}, false, nil }}
+	rest, err := e.svc.QueuedQualitiesExcept(ctx, movie.Ref, list[0].ID)
+	if err != nil || len(rest) != 2 {
+		t.Fatalf("a download whose grab is gone leaves nothing out: %v %v", rest, err)
 	}
 }
