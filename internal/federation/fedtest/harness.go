@@ -53,6 +53,7 @@ type Node struct {
 	history  *events.Sub
 	seen     []domain.Event
 	cfg      config.Federation
+	tweak    func(*config.Federation) // this node's own settings
 }
 
 // New builds a harness; nodes are added with Node and linked with Link
@@ -133,6 +134,9 @@ func (h *Harness) Start() {
 
 func (n *Node) config() config.Federation {
 	cfg := n.h.base
+	if n.tweak != nil {
+		n.tweak(&cfg)
+	}
 	cfg.Node = config.FederationNode{ID: n.ID, Name: n.Name}
 	cfg.Peers = map[string]config.FederationPeer{}
 	for p, kinds := range n.h.links {

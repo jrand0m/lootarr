@@ -168,6 +168,7 @@ func TestARoundSaysHelloPullsEveryPageAndPushesWhatThePeerLacks(t *testing.T) {
 func TestLocalChangesArePushedOnceAfterThePushDelay(t *testing.T) {
 	p := newFakePeer(t)
 	s, d := syncedWith(t, p)
+	greeted(t, d, "ee")
 	clock := d.Clock.(*manualClock)
 	w := remoteWriter("sa", 1_700_000_000_000)
 	for i := range 3 {
@@ -197,6 +198,7 @@ func TestLocalChangesArePushedOnceAfterThePushDelay(t *testing.T) {
 func TestAPushIsSentOnlyToPeersSharingTheKind(t *testing.T) {
 	p := newFakePeer(t)
 	s, d := syncedWith(t, p)
+	greeted(t, d, "ee")
 	clock := d.Clock.(*manualClock)
 	if _, err := s.mergeLocalForTest(remoteWriter("sa", 1).Add(mustKey(t, "tv:tmdb:1399"))); err != nil {
 		t.Fatal(err)
@@ -282,5 +284,19 @@ func TestAnInsecureAddressIsAConfigProblem(t *testing.T) {
 	_ = s.SyncAll(bg)
 	if got := d.Health.(*healthLog).of(eeRef); !strings.HasPrefix(got, "config: ") || p.requests() != "" {
 		t.Fatalf("health %q requests %q", got, p.requests())
+	}
+}
+
+func TestAPeerThatNeverSaidHelloIsGreetedBeforeAPush(t *testing.T) {
+	p := newFakePeer(t)
+	s, d := syncedWith(t, p)
+	own := remoteWriter("sa", 1).Add(mustKey(t, "movie:tmdb:603"))
+	if _, err := s.mergeLocalForTest(own); err != nil {
+		t.Fatal(err)
+	}
+	s.schedulePush()
+	afterPushDelay(s, d)
+	if got := p.requests(); got != "/federation/v1/hello /federation/v1/sync /federation/v1/deltas" {
+		t.Fatalf("requests %s", got)
 	}
 }

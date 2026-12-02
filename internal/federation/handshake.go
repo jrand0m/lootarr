@@ -129,12 +129,15 @@ func (s *Service) refusedPaused(w http.ResponseWriter, r *http.Request, peer str
 	return refused
 }
 
-// paused lists the peers sync is paused with.
-func (s *Service) paused(ctx context.Context) (map[string]bool, error) {
+// pushable says, per peer, whether local changes may be pushed to it
+// directly: it said hello in this node's mode and is not paused. Any other
+// peer gets a full round, which says hello first.
+func (s *Service) pushable(ctx context.Context) (map[string]bool, map[string]bool, error) {
 	rows, err := s.d.Store.Peers(ctx)
-	out := map[string]bool{}
+	ready, paused := map[string]bool{}, map[string]bool{}
 	for _, r := range rows {
-		out[r.NodeID] = r.Paused != ""
+		ready[r.NodeID] = r.Paused == "" && r.Mode == string(s.node.mode)
+		paused[r.NodeID] = r.Paused != ""
 	}
-	return out, err
+	return ready, paused, err
 }

@@ -1,5 +1,11 @@
 package fedtest
 
+import (
+	"context"
+
+	"github.com/jrand0m/lootarr/internal/config"
+)
+
 // OnRequest has fn see every peer request (caller, callee, path) before it
 // is sent or cut; nil removes it.
 func (h *Harness) OnRequest(fn func(from, to, path string)) {
@@ -52,4 +58,18 @@ func (h *Harness) isDown(id string) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return h.down[id]
+}
+
+// Configure gives the node its own settings from its next start on.
+func (n *Node) Configure(edit func(*config.Federation)) { n.tweak = edit }
+
+// Paused is why the node's sync with peer is paused ("" when it is not).
+func (n *Node) Paused(peer string) string {
+	rows, _ := n.Store.Peers(context.Background())
+	for _, r := range rows {
+		if r.NodeID == peer {
+			return r.Paused
+		}
+	}
+	return ""
 }

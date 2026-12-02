@@ -22,7 +22,18 @@ func relayNode(t *testing.T) (*Service, *Deps, *fakePeer, *fakePeer) {
 		cfg.Peers[id] = pe
 	}
 	s, d := started(t, cfg, func(d *Deps) { d.HTTP = func(string) Doer { return ee.srv.Client() } })
+	greeted(t, d, "ee", "c")
 	return s, d, ee, c
+}
+
+// greeted records that peers said hello in this node's mode.
+func greeted(t *testing.T, d *Deps, peers ...string) {
+	t.Helper()
+	for _, id := range peers {
+		if err := d.Store.PutPeer(bg, store.FedPeer{NodeID: id, Mode: "observed-remove", Kinds: "[]"}); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 // afterPushDelay fires the push timer and waits for the pushes.
