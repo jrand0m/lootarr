@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/jrand0m/lootarr/internal/daywindow"
 )
 
 type recorder struct{ got []Status }
@@ -405,7 +407,7 @@ func TestTransferLimitsTheBandwidth(t *testing.T) {
 func TestTransferWaitsForTheTimeWindow(t *testing.T) {
 	f := randomFile("a", 1000, 1)
 	r := newRig(t, f)
-	r.tr.Window, _ = ParseWindow("22:00-06:00")
+	r.tr.Window, _ = daywindow.Parse("22:00-06:00")
 	if err := r.run(); err != nil {
 		t.Fatal(err)
 	}
@@ -420,7 +422,7 @@ func TestTransferWaitsForTheTimeWindow(t *testing.T) {
 
 func TestTransferRechecksTheWindowBeforeEveryRange(t *testing.T) {
 	r := newRig(t, randomFile("a", 20<<20, 1))
-	r.tr.Window, _ = ParseWindow("11:00-12:01")
+	r.tr.Window, _ = daywindow.Parse("11:00-12:01")
 	r.tr.Limit = NewBucket(256<<10, r.clock) // the second range ends after 12:01
 	if err := r.run(); err != nil {
 		t.Fatal(err)
