@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"strings"
 	"time"
 )
 
@@ -77,7 +76,7 @@ type FedItem struct {
 
 const itemCols = "item_key, kind, present, intent, doc"
 
-func scanItem(r interface{ Scan(...any) error }) (FedItem, error) {
+func scanItem(r scanner) (FedItem, error) {
 	var it FedItem
 	err := r.Scan(&it.Key, &it.Kind, &it.Present, &it.Intent, &it.Doc)
 	return it, err
@@ -118,7 +117,7 @@ func (f Federation) Items(ctx context.Context, kind, after string, limit int) ([
 }
 
 // collect scans every row with scan and closes rows.
-func collect[T any](rows *sql.Rows, scan func(interface{ Scan(...any) error }) (T, error)) ([]T, error) {
+func collect[T any](rows *sql.Rows, scan func(scanner) (T, error)) ([]T, error) {
 	defer rows.Close()
 	var out []T
 	for rows.Next() {
@@ -146,7 +145,7 @@ type FedChange struct {
 
 const changeCols = "origin, kind, counter, stamp, item_key, delta, received_at, applied"
 
-func scanChange(r interface{ Scan(...any) error }) (FedChange, error) {
+func scanChange(r scanner) (FedChange, error) {
 	var c FedChange
 	var at int64
 	err := r.Scan(&c.Origin, &c.Kind, &c.Counter, &c.Stamp, &c.ItemKey, &c.Delta, &at, &c.Applied)
@@ -209,13 +208,13 @@ func (f Federation) logStreams(ctx context.Context, kinds []string) ([]FedStream
 		args[i] = k
 	}
 	if len(kinds) > 0 {
-		q += " WHERE kind IN (?" + strings.Repeat(", ?", len(kinds)-1) + ")"
+		q += " WHERE kind IN (" + placeholders(len(kinds)) + ")"
 	}
 	rows, err := f.s.R().QueryContext(ctx, q+" ORDER BY origin, kind", args...)
 	if err != nil {
 		return nil, err
 	}
-	return collect(rows, func(r interface{ Scan(...any) error }) (st FedStream, err error) {
+	return collect(rows, func(r scanner) (st FedStream, err error) {
 		err = r.Scan(&st.Origin, &st.Kind)
 		return
 	})
@@ -353,7 +352,7 @@ func (f Federation) Peers(ctx context.Context) ([]FedPeer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return collect(rows, func(r interface{ Scan(...any) error }) (p FedPeer, err error) {
+	return collect(rows, func(r scanner) (p FedPeer, err error) {
 		var at sql.NullInt64
 		err = r.Scan(&p.NodeID, &p.FirstHello, &at, &p.LastError, &p.Mode, &p.Protocol, &p.Kinds, &p.Paused, &p.Forgotten)
 		p.LastSyncAt = ptrMS(at)
