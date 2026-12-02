@@ -454,3 +454,14 @@ func TestTransferOf64MiBSurvivesThreeCutsResendingUnderOnePercent(t *testing.T) 
 		t.Fatalf("re-sent %d of %d bytes", resent, total)
 	}
 }
+
+func TestTransferReportsTheUnitSizeWhenDone(t *testing.T) {
+	files := []testFile{randomFile("a", 1000, 1), randomFile("b", 300, 2)}
+	r := newRig(t, files...)
+	if err := r.run(); err != nil {
+		t.Fatal(err)
+	}
+	if last := r.sink.last(); last.State != StateCompleted || last.Done != int64(totalSize(files)) {
+		t.Fatalf("last status %+v, want done %d", last, totalSize(files))
+	}
+}

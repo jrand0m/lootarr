@@ -111,7 +111,7 @@ func (j *job) runFiles(ctx context.Context) error {
 		if err := j.file(ctx, f); err != nil {
 			return err
 		}
-		j.finished += f.Size
+		j.finished, j.n = j.finished+f.Size, 0
 	}
 	return nil
 }
