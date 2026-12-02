@@ -8,31 +8,18 @@ import (
 	"github.com/jrand0m/lootarr/internal/music"
 )
 
-// DecideHinted decides a release for an album as a search would; replaces is
-// a download whose queued quality is ignored (0 = none). Nothing is grabbed.
+// DecideHinted decides a release for an album (see automation.Hints).
 func (s *Service) DecideHinted(ctx context.Context, albumID int64, rel domain.Release, replaces int64) (automation.Decided, error) {
-	sc, err := s.scopeOf(ctx, albumID)
-	if err != nil {
-		return automation.Decided{}, err
-	}
-	return s.decideOne(automation.WithReplaces(ctx, replaces), sc, rel), nil
+	return s.hints().DecideHinted(ctx, albumID, rel, replaces)
 }
 
-// GrabHinted grabs a release for an album when the decision accepts it, with
-// the payload and client the hint names. A rejection is
-// automation.ErrHintRejected with its reasons; shadow mode records
-// decision.shadowed and returns automation.ErrShadowed.
+// GrabHinted grabs a release for an album (see automation.Hints).
 func (s *Service) GrabHinted(ctx context.Context, albumID int64, rel domain.Release, h automation.HintGrab) (domain.Grab, automation.Decided, error) {
-	sc, err := s.scopeOf(ctx, albumID)
-	if err != nil {
-		return domain.Grab{}, automation.Decided{}, err
-	}
-	d := s.decideOne(automation.WithReplaces(ctx, h.Replaces), sc, rel)
-	if !d.Decision.Accepted {
-		return domain.Grab{}, d, automation.HintRejected(d.Decision)
-	}
-	g, err := s.grabWith(ctx, sc, d, domain.OriginAutomatic, false, h)
-	return g, d, err
+	return s.hints().GrabHinted(ctx, albumID, rel, h)
+}
+
+func (s *Service) hints() automation.Hints[int64, scope] {
+	return automation.Hints[int64, scope]{Scope: s.scopeOf, Decide: s.decideOne, Grab: s.grabWith}
 }
 
 // SearchOne runs the album's search request against one indexer instance,

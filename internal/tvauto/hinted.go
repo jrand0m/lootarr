@@ -28,38 +28,29 @@ func request(sc scope, u Unit) (domain.SearchRequest, error) {
 	return tv.EpisodeRequest(sc.series, e, domain.OriginAutomatic), nil
 }
 
-// DecideHinted decides a release for the unit's series as a search would;
-// replaces is a download whose queued quality is ignored (0 = none).
-// Nothing is grabbed.
+// DecideHinted decides a release for the unit's series (see
+// automation.Hints).
 func (s *Service) DecideHinted(ctx context.Context, u Unit, rel domain.Release, replaces int64) (automation.Decided, error) {
-	sc, err := s.scopeOf(ctx, u.SeriesID)
-	if err != nil {
-		return automation.Decided{}, err
-	}
-	if _, err := request(sc, u); err != nil {
-		return automation.Decided{}, err
-	}
-	return s.decideOne(automation.WithReplaces(ctx, replaces), sc, rel), nil
+	return s.hints().DecideHinted(ctx, u, rel, replaces)
 }
 
-// GrabHinted grabs a release for the unit when the decision accepts it, with
-// the payload and client the hint names. A rejection is
-// automation.ErrHintRejected with its reasons; shadow mode records
-// decision.shadowed and returns automation.ErrShadowed.
+// GrabHinted grabs a release for the unit (see automation.Hints).
 func (s *Service) GrabHinted(ctx context.Context, u Unit, rel domain.Release, h automation.HintGrab) (domain.Grab, automation.Decided, error) {
+	return s.hints().GrabHinted(ctx, u, rel, h)
+}
+
+func (s *Service) hints() automation.Hints[Unit, scope] {
+	return automation.Hints[Unit, scope]{Scope: s.unitScope, Decide: s.decideOne, Grab: s.grabWith}
+}
+
+// unitScope is the scope of the unit's series once the unit is in it.
+func (s *Service) unitScope(ctx context.Context, u Unit) (scope, error) {
 	sc, err := s.scopeOf(ctx, u.SeriesID)
 	if err != nil {
-		return domain.Grab{}, automation.Decided{}, err
+		return sc, err
 	}
-	if _, err := request(sc, u); err != nil {
-		return domain.Grab{}, automation.Decided{}, err
-	}
-	d := s.decideOne(automation.WithReplaces(ctx, h.Replaces), sc, rel)
-	if !d.Decision.Accepted {
-		return domain.Grab{}, d, automation.HintRejected(d.Decision)
-	}
-	g, err := s.grabWith(ctx, sc, d, domain.OriginAutomatic, false, h)
-	return g, d, err
+	_, err = request(sc, u)
+	return sc, err
 }
 
 // SearchOne runs the unit's search request against one indexer instance,

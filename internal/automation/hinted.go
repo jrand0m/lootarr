@@ -131,30 +131,56 @@ func SearchIndexer(ctx context.Context, g Gatherer, ixs []Indexer, key domain.Ob
 	return nil, fmt.Errorf("%w: %s", ErrNoIndexer, key)
 }
 
-// DecideHinted decides a release for a movie as a search would; replaces is
+// Hints is a kind's hinted decide and grab. Scope reads (and checks) the
+// scope S of a unit U of the kind (a movie, an album, an episode or season
+// pack), Decide decides a release within it and Grab adds an accepted one.
+type Hints[U, S any] struct {
+	Scope  func(context.Context, U) (S, error)
+	Decide func(context.Context, S, domain.Release) Decided
+	Grab   func(ctx context.Context, sc S, d Decided, origin domain.SearchOrigin, override bool, h HintGrab) (domain.Grab, error)
+}
+
+// DecideHinted decides a release for the unit as a search would; replaces is
 // a download whose queued quality is ignored (0 = none). Nothing is grabbed.
-func (s *Service) DecideHinted(ctx context.Context, movieID int64, rel domain.Release, replaces int64) (Decided, error) {
-	m, err := s.d.Movies.Get(ctx, movieID)
+func (k Hints[U, S]) DecideHinted(ctx context.Context, u U, rel domain.Release, replaces int64) (Decided, error) {
+	sc, err := k.Scope(ctx, u)
 	if err != nil {
 		return Decided{}, err
 	}
-	return NewDecided(rel, s.decideOne(WithReplaces(ctx, replaces), m, rel)), nil
+	return k.Decide(WithReplaces(ctx, replaces), sc, rel), nil
 }
 
-// GrabHinted grabs a release for a movie when the decision accepts it, with
+// GrabHinted grabs a release for the unit when the decision accepts it, with
 // the payload and client the hint names. A rejection is ErrHintRejected with
 // its reasons; shadow mode records decision.shadowed and returns ErrShadowed.
-func (s *Service) GrabHinted(ctx context.Context, movieID int64, rel domain.Release, h HintGrab) (domain.Grab, Decided, error) {
-	m, err := s.d.Movies.Get(ctx, movieID)
+func (k Hints[U, S]) GrabHinted(ctx context.Context, u U, rel domain.Release, h HintGrab) (domain.Grab, Decided, error) {
+	sc, err := k.Scope(ctx, u)
 	if err != nil {
 		return domain.Grab{}, Decided{}, err
 	}
-	d := NewDecided(rel, s.decideOne(WithReplaces(ctx, h.Replaces), m, rel))
+	d := k.Decide(WithReplaces(ctx, h.Replaces), sc, rel)
 	if !d.Decision.Accepted {
 		return domain.Grab{}, d, HintRejected(d.Decision)
 	}
-	g, err := s.grabWith(ctx, m, d, domain.OriginAutomatic, false, h)
+	g, err := k.Grab(ctx, sc, d, domain.OriginAutomatic, false, h)
 	return g, d, err
+}
+
+// DecideHinted decides a release for a movie (see Hints.DecideHinted).
+func (s *Service) DecideHinted(ctx context.Context, movieID int64, rel domain.Release, replaces int64) (Decided, error) {
+	return s.hints().DecideHinted(ctx, movieID, rel, replaces)
+}
+
+// GrabHinted grabs a release for a movie (see Hints.GrabHinted).
+func (s *Service) GrabHinted(ctx context.Context, movieID int64, rel domain.Release, h HintGrab) (domain.Grab, Decided, error) {
+	return s.hints().GrabHinted(ctx, movieID, rel, h)
+}
+
+func (s *Service) hints() Hints[int64, domain.Movie] {
+	decide := func(ctx context.Context, m domain.Movie, rel domain.Release) Decided {
+		return NewDecided(rel, s.decideOne(ctx, m, rel))
+	}
+	return Hints[int64, domain.Movie]{Scope: s.d.Movies.Get, Decide: decide, Grab: s.grabWith}
 }
 
 // SearchOne runs the movie's search request against one indexer instance,
