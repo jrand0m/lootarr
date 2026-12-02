@@ -46,6 +46,9 @@ type fakePeer struct {
 	served   int64    // body bytes written
 	auth     []string
 	manifest int
+	swapAt   int // at the n-th range request, swap runs first
+	swap     func(p *fakePeer)
+	stale    bool // every ranged read answers 412
 }
 
 func newPeer(t *testing.T, files ...testFile) *fakePeer {
@@ -111,7 +114,10 @@ func (p *fakePeer) serveRange(w http.ResponseWriter, r *http.Request) {
 	idx, _ := strconv.Atoi(r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:])
 	p.ranges = append(p.ranges, r.Header.Get("Range"))
 	p.etags = append(p.etags, r.URL.Query().Get("etag"))
-	if r.URL.Query().Get("etag") != p.etag {
+	if p.swap != nil && len(p.ranges) == p.swapAt {
+		p.swap(p)
+	}
+	if p.stale || r.URL.Query().Get("etag") != p.etag {
 		p.mu.Unlock()
 		w.WriteHeader(http.StatusPreconditionFailed)
 		return
