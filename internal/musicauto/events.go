@@ -53,7 +53,7 @@ func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
 			s.warn("search on add", err, "artist", id)
 		}
 	case ev.Type == domain.EvItemAvailable:
-		s.searchWanted(ctx, r.albums)
+		s.SearchWanted(ctx, r.albums)
 	}
 }
 
@@ -67,10 +67,11 @@ func (s *Service) OnFailure(ctx context.Context, ev domain.Event) {
 	for _, id := range r.albums {
 		s.refreshAlbum(ctx, id)
 	}
-	s.searchWanted(ctx, r.albums)
+	s.SearchWanted(ctx, r.albums)
 }
 
-func (s *Service) searchWanted(ctx context.Context, ids []int64) {
+// SearchWanted searches each still-wanted album.
+func (s *Service) SearchWanted(ctx context.Context, ids []int64) {
 	for _, id := range ids {
 		if _, ok := s.index.Wanted(id); ok {
 			_, err := s.SearchAlbum(ctx, id, domain.OriginAutomatic)

@@ -20,6 +20,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/events"
 	"github.com/jrand0m/lootarr/internal/federation"
+	"github.com/jrand0m/lootarr/internal/filecheck"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/imagecache"
 	"github.com/jrand0m/lootarr/internal/importer"
@@ -91,8 +92,10 @@ type App struct {
 	Automation *automation.Service
 	Notify     *notify.Service
 	Roots      *rootfolders.Checker
-	TV         *tv.Service
-	TVAuto     *tvauto.Service
+	// Files releases tracked library files that are gone from disk.
+	Files  *filecheck.Checker
+	TV     *tv.Service
+	TVAuto *tvauto.Service
 	// IndexerAdmin manages indexers added from the UI and the Torznab endpoint.
 	IndexerAdmin *indexers.Service
 	Migrate      *migrate.Service
@@ -173,6 +176,7 @@ func (a *App) build() {
 	a.TVAuto = a.newTVAuto()
 	a.Migrate = a.newMigrate()
 	a.MusicAuto = a.newMusicAuto()
+	a.Files = a.newFileCheck()
 	a.Legacy = a.newLegacy()
 	a.Plugins = a.newPluginAdmin()
 	a.MCP = a.newMCP()
@@ -224,7 +228,8 @@ func (a *App) registerJobs(ctx context.Context) error {
 		{Name: queue.SweepJob, Interval: queue.SweepInterval, Run: a.Queue.Sweep},
 		{Name: automation.RSSJob, Interval: automation.RSSInterval, Heavy: true, Run: a.Automation.SyncRSS},
 		{Name: movies.RefreshJob, Interval: movies.RefreshInterval, Heavy: true, Run: a.Movies.Refresh},
-		{Name: automation.BacklogJob, Interval: automation.BacklogInterval, Run: a.Automation.Backlog},
+		{Name: automation.BacklogJob, Interval: automation.BacklogInterval, Run: a.backlog},
+		{Name: filecheck.Job, Interval: filecheck.Interval, Run: a.Files.Run},
 		{Name: TestJob, Interval: a.d.Options.TestInterval, Run: a.Instances.TestAll},
 		{Name: rootfolders.CheckJob, Interval: rootfolders.CheckInterval, Run: a.Roots.Check},
 		{Name: imagecache.DegradeJob, Interval: imagecache.DegradeInterval, Heavy: true, Run: a.Images.Degrade},

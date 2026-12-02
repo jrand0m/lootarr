@@ -165,6 +165,10 @@ type Deps struct {
 	RootFolders      RootFolders
 	Bus              Bus
 	Version          string
+	// CheckFiles checks that an item's library files still exist on disk
+	// before rescan_item refreshes it (a movie ref with id 0 means every
+	// movie); nil skips the check.
+	CheckFiles func(ctx context.Context, ref domain.ItemRef) error
 	// Go runs a command in the background; nil runs it on its own goroutine.
 	Go  func(func(context.Context))
 	Now func() time.Time
@@ -192,6 +196,9 @@ func New(d Deps) *Service {
 	}
 	if d.Version == "" {
 		d.Version = buildVersion()
+	}
+	if d.CheckFiles == nil {
+		d.CheckFiles = func(context.Context, domain.ItemRef) error { return nil }
 	}
 	if d.Go == nil {
 		d.Go = func(fn func(context.Context)) { go fn(context.Background()) }

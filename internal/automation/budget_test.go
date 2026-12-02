@@ -102,6 +102,7 @@ func TestBacklogQueuesDueItemsWithinBudget(t *testing.T) {
 	now := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
 	e.svc.d.Now = func() time.Time { return now }
 	_ = e.st.Searches().RecordQuery(ctx, "ix", now.Add(-2*QueryLogKeep))
+	_ = e.st.Searches().RecordQuery(ctx, "ix", now.Add(-time.Hour))
 	if err := e.svc.Backlog(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -109,8 +110,8 @@ func TestBacklogQueuesDueItemsWithinBudget(t *testing.T) {
 	if e.ix.searches != 1 {
 		t.Fatalf("due movie searched once: %d", e.ix.searches)
 	}
-	if n, _, _ := e.st.Searches().Queries(ctx, "ix", now.Add(-3*QueryLogKeep)); n != 1 {
-		t.Fatalf("old query log pruned, the new query kept: %d", n)
+	if n, _, _ := e.st.Searches().Queries(ctx, "ix", now.Add(-3*QueryLogKeep)); n != 2 {
+		t.Fatalf("old query log pruned, the recent and the new query kept: %d", n)
 	}
 	_ = e.svc.Backlog(ctx) // just searched: not eligible yet
 	e.svc.Wait()
@@ -175,5 +176,31 @@ func TestManualGrabSurvivesARestartAndExpires(t *testing.T) {
 	if code, body := testkit.Do(t, srv, "POST", "/api/v1/grabs", `{"movieId":1,"releaseId":"gone"}`); code != 404 ||
 		!strings.Contains(body, "release_expired") {
 		t.Fatal(code, body)
+	}
+}
+
+type statesOf map[int64]domain.SearchState
+
+func (s statesOf) States(context.Context, domain.MediaKind) (map[int64]domain.SearchState, error) {
+	if s == nil {
+		return nil, errors.New("locked")
+	}
+	return s, nil
+}
+
+func TestSearchDueSearchesTheDueIDs(t *testing.T) {
+	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	later := now.Add(time.Hour)
+	var got []int64
+	search := func(_ context.Context, ids []int64) { got = append(got, ids...) }
+	if err := SearchDue(context.Background(), statesOf{2: {NextEligible: &later}}, domain.KindTV, []int64{2, 1}, now, search); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != 1 {
+		t.Fatalf("searched %v", got)
+	}
+	got = nil
+	if err := SearchDue(context.Background(), statesOf(nil), domain.KindTV, []int64{1}, now, search); err == nil || len(got) != 0 {
+		t.Fatalf("store error: %v, searched %v", err, got)
 	}
 }

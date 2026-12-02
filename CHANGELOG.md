@@ -2,6 +2,12 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.9.0
+
+- lootarr notices library files that are gone from disk. Every hour (job `library.verify`, also runnable from System › Tasks or `POST /api/v1/jobs/library.verify/run`), and for one item when an assistant calls `rescan_item`, each tracked file is checked; a file the disk reports as not existing loses its record, its movie, episodes or tracks no longer count as having a file, History records it (`file.deleted`, reason `missing`), and monitored items are wanted again so the backlog searches them. Unmonitored items only lose the file.
+- A root folder that is missing, not a directory, unreadable or empty while files are tracked in it (an unmounted disk usually leaves an empty folder behind) is never read as "everything was deleted": nothing in it changes and Health › Library files says why it was not checked. Files that cannot be checked for any other reason (permission, I/O errors) are left alone too. When more than half of a folder's files (at least 10) vanish at once they are still released, and Health shows how many.
+- The hourly backlog search now covers TV episodes (several due episodes of one season are searched as the season) and music albums, each with its own budget of 30 searches per run, like movies.
+
 ## v0.8.4
 
 - Lists keep the title readable on narrower windows: optional columns such as the next airing date and size are left out first.
