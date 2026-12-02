@@ -41,3 +41,44 @@ func TestFederationRecentChangesNewestFirstWithOffset(t *testing.T) {
 		t.Fatalf("second page %+v", got)
 	}
 }
+
+func TestFederationChangesAfterStaysWithinTheLimitAcrossStreams(t *testing.T) {
+	f, ctx := fedStore(t)
+	for _, c := range []FedChange{chg("a", "movie", 1), chg("a", "movie", 2), chg("b", "movie", 1), chg("b", "movie", 2),
+		chg("b", "movie", 3), chg("b", "movie", 4), chg("b", "movie", 5)} {
+		if _, err := f.AppendChange(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := f.ChangesAfter(ctx, nil, nil, 3)
+	if err != nil || len(got) != 3 {
+		t.Fatalf("%d changes %v", len(got), err)
+	}
+}
+
+func TestFederationLogFailuresAreReportedWithNothingAdded(t *testing.T) {
+	f, ctx := fedStore(t)
+	if err := f.s.exec(ctx, "DROP TABLE fed_changes"); err != nil {
+		t.Fatal(err)
+	}
+	if added, err := f.AppendChange(ctx, chg("a", "movie", 1)); added || err == nil {
+		t.Fatalf("added %v err %v", added, err)
+	}
+	if n, err := f.CountChangesAfter(ctx, nil, nil); n != 0 || err == nil {
+		t.Fatalf("count %d err %v", n, err)
+	}
+}
+
+func TestFederationCountFailureAfterListingStreamsCountsNothing(t *testing.T) {
+	f, ctx := fedStore(t)
+	if err := f.s.exec(ctx, "DROP TABLE fed_changes"); err != nil {
+		t.Fatal(err)
+	}
+	// a log whose rows cannot be counted by counter
+	if err := f.s.exec(ctx, "CREATE VIEW fed_changes AS SELECT 'a' AS origin, 'movie' AS kind"); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.CountChangesAfter(ctx, nil, nil); n != 0 || err == nil {
+		t.Fatalf("count %d err %v", n, err)
+	}
+}
