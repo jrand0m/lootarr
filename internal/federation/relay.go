@@ -46,11 +46,26 @@ func sentVector(acked crdt.VersionVector, deltas []crdt.Delta) crdt.VersionVecto
 }
 
 // pushFloor is the vector above which peer lacks changes: what it
-// acknowledged, and all of its own streams (pure).
-func pushFloor(acked crdt.VersionVector, peer string, kinds []domain.MediaKind) crdt.VersionVector {
+// acknowledged, and every stream of held that the peer wrote itself, in any
+// incarnation of its store (pure).
+func pushFloor(acked, held crdt.VersionVector, peer string) crdt.VersionVector {
 	out := acked.Clone()
-	for _, k := range kinds {
-		out[crdt.Stream{Origin: peer, Kind: k}] = math.MaxInt64
+	for s := range held {
+		if s.Node() == peer {
+			out[s] = math.MaxInt64
+		}
 	}
 	return out
+}
+
+// unsentFloor is the vector above which peer lacks changes of the kinds it
+// shares, and what it acknowledged of them (worker).
+func (s *Service) unsentFloor(ctx context.Context, peer string, kinds []domain.MediaKind) (floor, acked crdt.VersionVector, err error) {
+	stored, err := s.d.Store.Vector(ctx, peer)
+	if err != nil {
+		return nil, nil, err
+	}
+	held, err := s.seen(ctx, kinds)
+	acked = vectorOf(stored).Only(kinds...)
+	return pushFloor(acked, held, peer), acked, err
 }

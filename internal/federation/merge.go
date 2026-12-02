@@ -127,7 +127,7 @@ func (m *merger) one(ctx context.Context, d crdt.Delta) error {
 	if err != nil || !added {
 		return err
 	}
-	if d.Dot.Stream.Origin != m.s.node.id {
+	if d.Dot.Stream.Origin != m.s.node.origin {
 		m.s.node.clock.Observe(d.Stamp)
 	}
 	if err := m.join(ctx, d); err != nil {

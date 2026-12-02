@@ -76,6 +76,22 @@ func TestARelayedChangeGoesNeitherBackToItsSenderNorToAPeerNotSharingItsKind(t *
 	}
 }
 
+func TestNoStoreOfAPeerGetsItsChangesBack(t *testing.T) {
+	s, d, ee, c := relayNode(t)
+	earlier, current := remoteWriter("c~k0", 1), remoteWriter("c~k1", 2)
+	ds := []crdt.Delta{earlier.Add(mustKey(t, musicKey)), current.Add(mustKey(t, musicKey))}
+	if _, err := s.Merge(bg, "ee", ds); err != nil {
+		t.Fatal(err)
+	}
+	afterPushDelay(s, d)
+	if c.requests() != "" {
+		t.Fatalf("c got its own changes back: %s", c.requests())
+	}
+	if ee.requests() != "" {
+		t.Fatalf("sent back to the peer it came from: %s", ee.requests())
+	}
+}
+
 func TestNothingIsRelayedToAPeerThatAcknowledgedIt(t *testing.T) {
 	s, d, ee, _ := relayNode(t)
 	add := remoteWriter("c", 1).Add(mustKey(t, musicKey))

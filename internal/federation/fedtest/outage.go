@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 // OnRequest has fn see every peer request (caller, callee, path) before it
@@ -47,6 +48,18 @@ func (h *Harness) Up(id string) {
 func (h *Harness) Restart(id string) {
 	h.Down(id)
 	h.Up(id)
+}
+
+// Lose stops a node and throws its database away: Up starts it again with
+// the same id on an empty store and an empty library, as a node restored
+// without its database would.
+func (h *Harness) Lose(id string) {
+	h.t.Helper()
+	h.Down(id)
+	n := h.nodes[id]
+	n.Store = testkit.Store(h.t).Federation()
+	n.Lib = NewLibrary(n.Bus)
+	n.Search = NewSearcher(n.Lib, n.Queue)
 }
 
 func (h *Harness) isDown(id string) bool {

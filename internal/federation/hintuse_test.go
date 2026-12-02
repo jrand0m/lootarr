@@ -254,6 +254,28 @@ func TestAHintArrivingEarlyIsUsedAtOnce(t *testing.T) {
 	}
 }
 
+// A hint this store wrote that comes back is no news; one written by this
+// node's earlier incarnation (before it lost its database) is.
+func TestOnlyAHintOfAnotherStoreIsUsedAtOnce(t *testing.T) {
+	u := newUseNode(t)
+	u.f.releases["club"] = []domain.Release{{Title: "Some.Release.2021.1080p", Protocol: domain.ProtoTorrent,
+		InfoHash: "aabbccddeeff00112233445566778899aabbccdd"}}
+	u.wanted()
+	row, _, _ := u.st.Node(bg)
+	for i, origin := range []string{crdt.OriginOf("sa", row.Incarnation), "sa~before"} {
+		d, err := u.from(origin).PutHint(key2(t, movieKey), "", privateHint(), clubOnly{}.Trackers)
+		if err != nil {
+			t.Fatal(err)
+		}
+		u.receive(d)
+		u.clock.Advance(0)
+		u.s.Settle()
+		if _, grabbed, _ := u.f.snapshot(); len(grabbed) != i {
+			t.Fatalf("after the hint of %s: grabbed %v", origin, grabbed)
+		}
+	}
+}
+
 func TestAMalformedHintIsIgnored(t *testing.T) {
 	u := newUseNode(t)
 	u.wanted()
