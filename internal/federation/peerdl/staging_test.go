@@ -94,12 +94,23 @@ func TestDirStagingRefusesNamesOutsideItsFolder(t *testing.T) {
 		if _, err := s.Append(name); err == nil {
 			t.Errorf("%q must be refused", name)
 		}
-		if _, _, err := s.Size(name); err == nil {
-			t.Errorf("size %q must be refused", name)
+		if n, done, err := s.Size(name); err == nil || n != 0 || done {
+			t.Errorf("size %q must be refused with nothing staged, got %d %v %v", name, n, done, err)
 		}
 	}
 	entries, _ := os.ReadDir(parent)
 	if len(entries) != 0 {
 		t.Fatalf("refused names created %v", entries)
+	}
+}
+
+func TestDirStagingSizeBelowAFileFails(t *testing.T) {
+	s := NewDirStaging(filepath.Join(t.TempDir(), "stage"))
+	write(t, s, "a", "x")
+	if err := s.Commit("a"); err != nil {
+		t.Fatal(err)
+	}
+	if n, done, err := s.Size("a/b"); err == nil || n != 0 || done {
+		t.Fatalf("a name below a file must fail with nothing staged, got %d %v %v", n, done, err)
 	}
 }
