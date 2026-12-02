@@ -218,13 +218,9 @@ func (s *Service) changesFor(ctx context.Context, caller crdt.VersionVector, kin
 	if err != nil {
 		return syncResponse{}, err
 	}
-	out := syncResponse{More: len(rows) > pageSize, Deltas: []crdt.Delta{}}
-	for _, c := range rows[:min(len(rows), pageSize)] {
-		var d crdt.Delta
-		if err := json.Unmarshal([]byte(c.Delta), &d); err != nil {
-			return syncResponse{}, err
-		}
-		out.Deltas = append(out.Deltas, d)
+	out := syncResponse{More: len(rows) > pageSize}
+	if out.Deltas, err = deltasOf(rows[:min(len(rows), pageSize)]); err != nil {
+		return syncResponse{}, err
 	}
 	floor, err := s.d.Store.Floor(ctx)
 	if err != nil {
@@ -233,6 +229,17 @@ func (s *Service) changesFor(ctx context.Context, caller crdt.VersionVector, kin
 	out.Snapshot = belowFloor(caller, vectorOf(floor).Only(kinds...))
 	out.Vector, err = s.seen(ctx, kinds)
 	return out, err
+}
+
+// deltasOf reads logged changes.
+func deltasOf(rows []store.FedChange) ([]crdt.Delta, error) {
+	out := make([]crdt.Delta, len(rows))
+	for i, c := range rows {
+		if err := json.Unmarshal([]byte(c.Delta), &out[i]); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // belowFloor lists, in order, the kinds with a stream the caller has seen

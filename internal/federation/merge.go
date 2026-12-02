@@ -128,11 +128,7 @@ func (m *merger) one(ctx context.Context, d crdt.Delta) error {
 	if d.Dot.Stream.Origin != m.s.node.id {
 		m.s.node.clock.Observe(d.Stamp)
 	}
-	it, err := loadItem(ctx, m.tx, d.Item.Key)
-	if err != nil {
-		return err
-	}
-	if err := putItem(ctx, m.tx, crdt.Join(it, m.causal, d.Item)); err != nil {
+	if err := m.join(ctx, d); err != nil {
 		return err
 	}
 	m.seen.Advance(d.Dot.Stream, func(n uint64) bool {
@@ -143,6 +139,15 @@ func (m *merger) one(ctx context.Context, d crdt.Delta) error {
 		m.touched = append(m.touched, d.Item.Key)
 	}
 	return nil
+}
+
+// join merges a change into its item's document.
+func (m *merger) join(ctx context.Context, d crdt.Delta) error {
+	it, err := loadItem(ctx, m.tx, d.Item.Key)
+	if err != nil {
+		return err
+	}
+	return putItem(ctx, m.tx, crdt.Join(it, m.causal, d.Item))
 }
 
 // itemReader reads documents (the store, or a merge transaction).

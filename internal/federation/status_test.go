@@ -177,3 +177,25 @@ func TestTransfersAndOffersAreListed(t *testing.T) {
 		t.Fatalf("offers %+v %v", os, err)
 	}
 }
+
+type titledTV struct{ TV }
+
+func (titledTV) Series(_ context.Context, id int64) (domain.Series, error) {
+	return domain.Series{ID: id, Title: "Show"}, nil
+}
+
+type titledMusic struct{ Music }
+
+func (titledMusic) Artist(_ context.Context, id int64) (domain.Artist, error) {
+	return domain.Artist{ID: id, Name: "Band"}, nil
+}
+
+func TestEveryKindNamesItsTitle(t *testing.T) {
+	s, _ := statusNode(t)
+	s.d.TV, s.d.Music = titledTV{}, titledMusic{}
+	for kind, want := range map[domain.MediaKind]string{domain.KindTV: "Show", domain.KindMusic: "Band", domain.KindMovie: ""} {
+		if got, _ := s.libraryTitle(bg, kind, 1); got != want {
+			t.Errorf("%s: %q", kind, got)
+		}
+	}
+}

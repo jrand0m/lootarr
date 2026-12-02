@@ -2,7 +2,6 @@ package federation
 
 import (
 	"context"
-	"encoding/json"
 	"maps"
 	"slices"
 
@@ -107,13 +106,9 @@ func (s *Service) pushTo(ctx context.Context, p config.FederationPeer) (bool, er
 		if err != nil || len(rows) == 0 {
 			return sent, err
 		}
-		batch := deltasRequest{}
-		for _, c := range rows {
-			var d crdt.Delta
-			if err := json.Unmarshal([]byte(c.Delta), &d); err != nil {
-				return sent, err
-			}
-			batch.Deltas = append(batch.Deltas, d)
+		var batch deltasRequest
+		if batch.Deltas, err = deltasOf(rows); err != nil {
+			return sent, err
 		}
 		var ack vectorBody
 		if err := s.request(ctx, p, "/federation/v1/deltas", batch, &ack); err != nil {

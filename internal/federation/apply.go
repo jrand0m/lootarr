@@ -25,6 +25,19 @@ import (
 // origin naming the node the change came from. It returns the new
 // baseline: the values written, never a re-read (worker).
 func (s *Service) apply(ctx context.Context, lib library, key crdt.ItemKey, b baseline, cur Projection, doc crdt.Item) baseline {
+	next := s.carry(b, cur)
+	want, ok := Desire(doc, s.rules(key.Kind()))
+	if !ok || !cur.Present && s.leftOut(doc) {
+		return next
+	}
+	a := applier{s: s, lib: lib, key: key, doc: doc, want: want}
+	a.ctx, a.origin = s.originCtx(ctx, doc)
+	removable := len(b.dots) > 0 && s.node.mode == crdt.ObservedRemove
+	return a.act(ctx, next, removable, cur)
+}
+
+// carry is the baseline before anything is written: the live library item.
+func (s *Service) carry(b baseline, cur Projection) baseline {
 	next := b
 	next.suppressed = s.suppressed(b, cur)
 	if cur.Present {
@@ -32,18 +45,19 @@ func (s *Service) apply(ctx context.Context, lib library, key crdt.ItemKey, b ba
 	} else {
 		next.localID, next.dots = 0, nil
 	}
-	want, ok := Desire(doc, s.rules(key.Kind()))
-	if !ok || !cur.Present && s.leftOut(doc) {
-		return next
-	}
-	a := applier{s: s, lib: lib, key: key, doc: doc, want: want}
-	a.ctx, a.origin = s.originCtx(ctx, doc)
+	return next
+}
+
+// act adds, edits or unmonitors the item; removable says a replicated
+// removal may unmonitor it (the library reflected some add of it and
+// removals replicate).
+func (a applier) act(ctx context.Context, next baseline, removable bool, cur Projection) baseline {
 	switch {
-	case want.Present && !cur.Present && !next.suppressed:
+	case a.want.Present && !cur.Present && !next.suppressed:
 		return a.add(ctx, next)
-	case want.Present && cur.Present:
+	case a.want.Present && cur.Present:
 		return a.fields(next, cur, false)
-	case !want.Present && cur.Present && len(b.dots) > 0 && s.node.mode == crdt.ObservedRemove:
+	case !a.want.Present && cur.Present && removable:
 		return a.removal(ctx, next, cur)
 	}
 	return next
