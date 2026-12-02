@@ -133,10 +133,26 @@ func (s *Service) Backlog(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, id := range Due(s.index.IDs(), states, s.d.Now(), BacklogBudget) {
+	ids := s.index.IDs()
+	for _, id := range s.undeferred(ctx, Due(ids, states, s.d.Now(), len(ids)), BacklogBudget) {
 		s.Request(ctx, id)
 	}
 	return s.d.Searches.PruneQueries(ctx, s.d.Now().Add(-QueryLogKeep))
+}
+
+// undeferred takes up to budget of the due movies, in order, skipping those
+// another module defers.
+func (s *Service) undeferred(ctx context.Context, due []int64, budget int) []int64 {
+	var out []int64
+	for _, id := range due {
+		if len(out) == budget {
+			break
+		}
+		if s.d.Deferred == nil || !s.d.Deferred(ctx, domain.ItemRef{Kind: domain.KindMovie, ID: id}) {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // searchQueue runs searches one at a time in FIFO order; an id waiting is

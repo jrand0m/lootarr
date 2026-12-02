@@ -82,6 +82,9 @@ type Deps struct {
 	Log       *slog.Logger
 	// SearchBudget is how long one indexer may take to answer a search; 0 = IndexerBudget.
 	SearchBudget time.Duration
+	// Deferred reports movies whose first search another module paces
+	// (shared from a peer); the backlog leaves them alone. nil = none.
+	Deferred func(ctx context.Context, item domain.ItemRef) bool
 }
 
 // Service is the automation module.
