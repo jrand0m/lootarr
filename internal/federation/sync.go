@@ -108,7 +108,7 @@ func (s *Service) pushTo(ctx context.Context, p config.FederationPeer) (bool, er
 		}
 		var ack vectorBody
 		if err := s.request(ctx, p, "/federation/v1/deltas", batch, &ack); err != nil {
-			return true, err
+			return sent, err
 		}
 		sent = true
 		ackd := ack.Vector.Only(kinds...)
