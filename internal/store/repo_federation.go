@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"time"
+
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Federation keeps the replicated documents, the delta log, version vectors
@@ -44,13 +46,14 @@ type FedNode struct {
 
 // Node returns the identity row, if the node was ever enabled.
 func (f Federation) Node(ctx context.Context) (FedNode, bool, error) {
-	var n FedNode
+	return queryOne(ctx, f.s.R(), scanNode, "SELECT node_id, incarnation, mode, hlc, join_stamp, enabled_at FROM fed_node WHERE id = 1")
+}
+
+func scanNode(r scanner) (n FedNode, err error) {
 	var at int64
-	err := f.s.R().QueryRowContext(ctx, "SELECT node_id, incarnation, mode, hlc, join_stamp, enabled_at FROM fed_node WHERE id = 1").
-		Scan(&n.NodeID, &n.Incarnation, &n.Mode, &n.HLC, &n.JoinStamp, &at)
+	err = r.Scan(&n.NodeID, &n.Incarnation, &n.Mode, &n.HLC, &n.JoinStamp, &at)
 	n.EnabledAt = fromMS(at)
-	ok, err := found(err)
-	return n, ok, err
+	return
 }
 
 // SaveNode creates the identity row. Afterwards only the mode and the last
@@ -91,9 +94,7 @@ func putItem(ctx context.Context, q sqlRunner, it FedItem) error {
 }
 
 func getItem(ctx context.Context, q sqlRunner, key string) (FedItem, bool, error) {
-	it, err := scanItem(q.QueryRowContext(ctx, "SELECT "+itemCols+" FROM fed_items WHERE item_key = ?", key))
-	ok, err := found(err)
-	return it, ok, err
+	return queryOne(ctx, q, scanItem, "SELECT "+itemCols+" FROM fed_items WHERE item_key = ?", key)
 }
 
 // PutItem inserts or replaces a document.
@@ -109,12 +110,25 @@ func (f Federation) Item(ctx context.Context, key string) (FedItem, bool, error)
 // Items lists documents ordered by key, after the given key, optionally of
 // one kind (empty kind: all).
 func (f Federation) Items(ctx context.Context, kind, after string, limit int) ([]FedItem, error) {
-	rows, err := f.s.R().QueryContext(ctx, "SELECT "+itemCols+` FROM fed_items
+	return queryAll(ctx, f.s.R(), scanItem, "SELECT "+itemCols+` FROM fed_items
 		WHERE (? = '' OR kind = ?) AND item_key > ? ORDER BY item_key LIMIT ?`, kind, kind, after, limit)
+}
+
+// queryAll runs a read query and scans every row of its answer.
+func queryAll[T any](ctx context.Context, q sqlRunner, scan func(scanner) (T, error), query string, args ...any) ([]T, error) {
+	rows, err := q.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
-	return collect(rows, scanItem)
+	return collect(rows, scan)
+}
+
+// queryOne runs a read query and scans its one row; ok is false when it
+// answers none.
+func queryOne[T any](ctx context.Context, q sqlRunner, scan func(scanner) (T, error), query string, args ...any) (v T, ok bool, err error) {
+	v, err = scan(q.QueryRowContext(ctx, query, args...))
+	ok, err = found(err)
+	return v, ok, err
 }
 
 // collect scans every row with scan and closes rows.
@@ -176,7 +190,7 @@ func (f Federation) AppendChange(ctx context.Context, c FedChange) (added bool, 
 // ChangesAfter returns logged deltas above the vector (a missing stream
 // counts as 0), restricted to kinds (empty: all), ordered by stream and
 // counter, at most limit.
-func (f Federation) ChangesAfter(ctx context.Context, v FedVector, kinds []string, limit int) ([]FedChange, error) {
+func (f Federation) ChangesAfter(ctx context.Context, v FedVector, kinds []domain.MediaKind, limit int) ([]FedChange, error) {
 	streams, err := f.logStreams(ctx, kinds)
 	if err != nil {
 		return nil, err
@@ -186,13 +200,9 @@ func (f Federation) ChangesAfter(ctx context.Context, v FedVector, kinds []strin
 		if len(out) >= limit {
 			break
 		}
-		rows, err := f.s.R().QueryContext(ctx, "SELECT "+changeCols+` FROM fed_changes
+		page, err := queryAll(ctx, f.s.R(), scanChange, "SELECT "+changeCols+` FROM fed_changes
 			WHERE origin = ? AND kind = ? AND counter > ? ORDER BY counter LIMIT ?`,
 			st.Origin, st.Kind, int64(v[st]), limit-len(out))
-		if err != nil {
-			return nil, err
-		}
-		page, err := collect(rows, scanChange)
 		if err != nil {
 			return nil, err
 		}
@@ -202,23 +212,19 @@ func (f Federation) ChangesAfter(ctx context.Context, v FedVector, kinds []strin
 }
 
 // logStreams lists the streams present in the log, ordered.
-func (f Federation) logStreams(ctx context.Context, kinds []string) ([]FedStream, error) {
+func (f Federation) logStreams(ctx context.Context, kinds []domain.MediaKind) ([]FedStream, error) {
 	q := "SELECT DISTINCT origin, kind FROM fed_changes"
 	args := make([]any, len(kinds))
 	for i, k := range kinds {
-		args[i] = k
+		args[i] = string(k)
 	}
 	if len(kinds) > 0 {
 		q += " WHERE kind IN (" + placeholders(len(kinds)) + ")"
 	}
-	rows, err := f.s.R().QueryContext(ctx, q+" ORDER BY origin, kind", args...)
-	if err != nil {
-		return nil, err
-	}
-	return collect(rows, func(r scanner) (st FedStream, err error) {
+	return queryAll(ctx, f.s.R(), func(r scanner) (st FedStream, err error) {
 		err = r.Scan(&st.Origin, &st.Kind)
 		return
-	})
+	}, q+" ORDER BY origin, kind", args...)
 }
 
 // ── vectors and floors ───────────────────────────────────────────────────────
@@ -356,15 +362,11 @@ func (f Federation) PutPeer(ctx context.Context, p FedPeer) error {
 
 // Peers lists every peer's state ordered by node id.
 func (f Federation) Peers(ctx context.Context) ([]FedPeer, error) {
-	rows, err := f.s.R().QueryContext(ctx, `SELECT node_id, first_hello, last_sync_at, last_error, mode, protocol, kinds, paused, forgotten
-		FROM fed_peers ORDER BY node_id`)
-	if err != nil {
-		return nil, err
-	}
-	return collect(rows, func(r scanner) (p FedPeer, err error) {
+	return queryAll(ctx, f.s.R(), func(r scanner) (p FedPeer, err error) {
 		var at sql.NullInt64
 		err = r.Scan(&p.NodeID, &p.FirstHello, &at, &p.LastError, &p.Mode, &p.Protocol, &p.Kinds, &p.Paused, &p.Forgotten)
 		p.LastSyncAt = ptrMS(at)
 		return
-	})
+	}, `SELECT node_id, first_hello, last_sync_at, last_error, mode, protocol, kinds, paused, forgotten
+		FROM fed_peers ORDER BY node_id`)
 }

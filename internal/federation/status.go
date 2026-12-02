@@ -130,7 +130,7 @@ func (s *Service) lag(ctx context.Context, peer string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	return s.d.Store.CountChangesAfter(ctx, storedVector(floor), kindStrings(kinds))
+	return s.d.Store.CountChangesAfter(ctx, storedVector(floor), kinds)
 }
 
 // runState is what the node is doing with a peer.

@@ -133,7 +133,7 @@ func (s *Service) unsent(ctx context.Context, peer string, limit int) (crdt.Vers
 	if err != nil {
 		return nil, nil, err
 	}
-	rows, err := s.d.Store.ChangesAfter(ctx, storedVector(floor), kindStrings(kinds), limit)
+	rows, err := s.d.Store.ChangesAfter(ctx, storedVector(floor), kinds, limit)
 	return acked, rows, err
 }
 

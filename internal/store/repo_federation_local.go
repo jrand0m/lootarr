@@ -1,16 +1,10 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"time"
 )
-
-func orDefault(v, def string) string {
-	if v == "" {
-		return def
-	}
-	return v
-}
 
 // ── observed library state ───────────────────────────────────────────────────
 
@@ -40,7 +34,7 @@ func (f Federation) PutObserved(ctx context.Context, o FedObserved) error {
 			ON CONFLICT (item_key) DO UPDATE SET local_kind = excluded.local_kind, local_id = excluded.local_id,
 			projection = excluded.projection, dots = excluded.dots, pending = excluded.pending,
 			suppressed = excluded.suppressed, apply_error = excluded.apply_error`,
-			o.ItemKey, o.LocalKind, o.LocalID, o.Projection, orDefault(o.Dots, "[]"), orDefault(o.Pending, "{}"),
+			o.ItemKey, o.LocalKind, o.LocalID, o.Projection, cmp.Or(o.Dots, "[]"), cmp.Or(o.Pending, "{}"),
 			o.Suppressed, o.ApplyError)
 		return err
 	})
@@ -48,26 +42,18 @@ func (f Federation) PutObserved(ctx context.Context, o FedObserved) error {
 
 // Observed returns the row of one item.
 func (f Federation) Observed(ctx context.Context, key string) (FedObserved, bool, error) {
-	o, err := scanObserved(f.s.R().QueryRowContext(ctx, "SELECT "+observedCols+" FROM fed_observed WHERE item_key = ?", key))
-	ok, err := found(err)
-	return o, ok, err
+	return queryOne(ctx, f.s.R(), scanObserved, "SELECT "+observedCols+" FROM fed_observed WHERE item_key = ?", key)
 }
 
 // ObservedByLocal finds the row of a library item; id 0 never matches.
 func (f Federation) ObservedByLocal(ctx context.Context, kind string, id int64) (FedObserved, bool, error) {
-	o, err := scanObserved(f.s.R().QueryRowContext(ctx,
-		"SELECT "+observedCols+" FROM fed_observed WHERE local_kind = ? AND local_id = ? AND local_id <> 0", kind, id))
-	ok, err := found(err)
-	return o, ok, err
+	return queryOne(ctx, f.s.R(), scanObserved,
+		"SELECT "+observedCols+" FROM fed_observed WHERE local_kind = ? AND local_id = ? AND local_id <> 0", kind, id)
 }
 
 // ObservedAll lists every row ordered by key.
 func (f Federation) ObservedAll(ctx context.Context) ([]FedObserved, error) {
-	rows, err := f.s.R().QueryContext(ctx, "SELECT "+observedCols+" FROM fed_observed ORDER BY item_key")
-	if err != nil {
-		return nil, err
-	}
-	return collect(rows, scanObserved)
+	return queryAll(ctx, f.s.R(), scanObserved, "SELECT "+observedCols+" FROM fed_observed ORDER BY item_key")
 }
 
 // DeleteObserved drops an item's row.
@@ -101,28 +87,20 @@ func (f Federation) QueueSearch(ctx context.Context, q FedSearch) error {
 
 // DueSearches returns entries due at or before now, earliest first.
 func (f Federation) DueSearches(ctx context.Context, now time.Time, limit int) ([]FedSearch, error) {
-	rows, err := f.s.R().QueryContext(ctx, `SELECT item_key, due_at, reason FROM fed_search_queue
+	return queryAll(ctx, f.s.R(), scanSearch, `SELECT item_key, due_at, reason FROM fed_search_queue
 		WHERE due_at <= ? ORDER BY due_at, item_key LIMIT ?`, ms(now), limit)
-	if err != nil {
-		return nil, err
-	}
-	return collect(rows, func(r scanner) (q FedSearch, err error) {
-		var at int64
-		err = r.Scan(&q.ItemKey, &at, &q.Reason)
-		q.Due = fromMS(at)
-		return
-	})
+}
+
+func scanSearch(r scanner) (q FedSearch, err error) {
+	var at int64
+	err = r.Scan(&q.ItemKey, &at, &q.Reason)
+	q.Due = fromMS(at)
+	return
 }
 
 // NextSearch returns the entry due first, if any.
 func (f Federation) NextSearch(ctx context.Context) (FedSearch, bool, error) {
-	var q FedSearch
-	var at int64
-	err := f.s.R().QueryRowContext(ctx, "SELECT item_key, due_at, reason FROM fed_search_queue ORDER BY due_at, item_key LIMIT 1").
-		Scan(&q.ItemKey, &at, &q.Reason)
-	q.Due = fromMS(at)
-	ok, err := found(err)
-	return q, ok, err
+	return queryOne(ctx, f.s.R(), scanSearch, "SELECT item_key, due_at, reason FROM fed_search_queue ORDER BY due_at, item_key LIMIT 1")
 }
 
 // SearchQueued reports whether an item has an entry.
@@ -156,13 +134,14 @@ func (f Federation) PutFileSum(ctx context.Context, s FedFileSum) error {
 
 // FileSum returns a file's cached checksum.
 func (f Federation) FileSum(ctx context.Context, fileID int64) (FedFileSum, bool, error) {
-	var s FedFileSum
+	return queryOne(ctx, f.s.R(), scanFileSum, "SELECT file_id, size, mtime_ns, sha256, computed_at FROM fed_file_sums WHERE file_id = ?", fileID)
+}
+
+func scanFileSum(r scanner) (s FedFileSum, err error) {
 	var at int64
-	err := f.s.R().QueryRowContext(ctx, "SELECT file_id, size, mtime_ns, sha256, computed_at FROM fed_file_sums WHERE file_id = ?",
-		fileID).Scan(&s.FileID, &s.Size, &s.MTimeNS, &s.SHA256, &at)
+	err = r.Scan(&s.FileID, &s.Size, &s.MTimeNS, &s.SHA256, &at)
 	s.ComputedAt = fromMS(at)
-	ok, err := found(err)
-	return s, ok, err
+	return
 }
 
 // DeleteFileSum drops a file's checksum.
@@ -211,15 +190,13 @@ func (f Federation) PutTransfer(ctx context.Context, t FedTransfer) error {
 		ON CONFLICT (client_id) DO UPDATE SET item_key = excluded.item_key, unit = excluded.unit, peer = excluded.peer,
 		category = excluded.category, folder = excluded.folder, manifest = excluded.manifest, size = excluded.size,
 		replaces = excluded.replaces, updated_at = excluded.updated_at`,
-		t.ClientID, t.ItemKey, t.Unit, t.Peer, t.Category, t.Folder, orDefault(t.Manifest, "{}"), t.State, t.Size,
+		t.ClientID, t.ItemKey, t.Unit, t.Peer, t.Category, t.Folder, cmp.Or(t.Manifest, "{}"), t.State, t.Size,
 		t.Replaces, ms(t.CreatedAt), ms(t.UpdatedAt))
 }
 
 // TransferByClient returns the job reported to the queue under clientID.
 func (f Federation) TransferByClient(ctx context.Context, clientID string) (FedTransfer, bool, error) {
-	t, err := scanTransfer(f.s.R().QueryRowContext(ctx, "SELECT "+transferCols+" FROM fed_transfers WHERE client_id = ?", clientID))
-	ok, err := found(err)
-	return t, ok, err
+	return queryOne(ctx, f.s.R(), scanTransfer, "SELECT "+transferCols+" FROM fed_transfers WHERE client_id = ?", clientID)
 }
 
 // TransfersIn lists jobs in any of the given states, oldest first.
@@ -228,12 +205,8 @@ func (f Federation) TransfersIn(ctx context.Context, states ...string) ([]FedTra
 	for i, s := range states {
 		args[i] = s
 	}
-	rows, err := f.s.R().QueryContext(ctx, "SELECT "+transferCols+` FROM fed_transfers
+	return queryAll(ctx, f.s.R(), scanTransfer, "SELECT "+transferCols+` FROM fed_transfers
 		WHERE state IN (`+placeholders(len(states))+`) ORDER BY id`, args...)
-	if err != nil {
-		return nil, err
-	}
-	return collect(rows, scanTransfer)
 }
 
 // SetTransferProgress records a job's state and counters.
@@ -275,20 +248,12 @@ func (f Federation) PutOffer(ctx context.Context, o FedOffer) error {
 
 // Offers lists one item's offers.
 func (f Federation) Offers(ctx context.Context, key string) ([]FedOffer, error) {
-	rows, err := f.s.R().QueryContext(ctx, "SELECT "+offerCols+" FROM fed_offers WHERE item_key = ? ORDER BY unit, peer", key)
-	if err != nil {
-		return nil, err
-	}
-	return collect(rows, scanOffer)
+	return queryAll(ctx, f.s.R(), scanOffer, "SELECT "+offerCols+" FROM fed_offers WHERE item_key = ? ORDER BY unit, peer", key)
 }
 
 // AllOffers lists every offer.
 func (f Federation) AllOffers(ctx context.Context) ([]FedOffer, error) {
-	rows, err := f.s.R().QueryContext(ctx, "SELECT "+offerCols+" FROM fed_offers ORDER BY item_key, unit, peer")
-	if err != nil {
-		return nil, err
-	}
-	return collect(rows, scanOffer)
+	return queryAll(ctx, f.s.R(), scanOffer, "SELECT "+offerCols+" FROM fed_offers ORDER BY item_key, unit, peer")
 }
 
 // DeleteOffer removes one offer.

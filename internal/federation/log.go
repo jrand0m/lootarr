@@ -1,7 +1,6 @@
 package federation
 
 import (
-	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/federation/crdt"
 	"github.com/jrand0m/lootarr/internal/store"
 )
@@ -30,12 +29,4 @@ func storedVector(v crdt.VersionVector) store.FedVector {
 
 func streamOf(s crdt.Stream) store.FedStream {
 	return store.FedStream{Origin: s.Origin, Kind: string(s.Kind)}
-}
-
-func kindStrings(kinds []domain.MediaKind) []string {
-	out := make([]string, len(kinds))
-	for i, k := range kinds {
-		out[i] = string(k)
-	}
-	return out
 }

@@ -1,11 +1,15 @@
 package store
 
-import "context"
+import (
+	"context"
+
+	"github.com/jrand0m/lootarr/internal/domain"
+)
 
 // CountChangesAfter counts the logged deltas above the vector (a missing
 // stream counts as 0), restricted to kinds (empty: all): what a peer with
 // that vector lacks.
-func (f Federation) CountChangesAfter(ctx context.Context, v FedVector, kinds []string) (int, error) {
+func (f Federation) CountChangesAfter(ctx context.Context, v FedVector, kinds []domain.MediaKind) (int, error) {
 	streams, err := f.logStreams(ctx, kinds)
 	if err != nil {
 		return 0, err
@@ -24,10 +28,6 @@ func (f Federation) CountChangesAfter(ctx context.Context, v FedVector, kinds []
 
 // RecentChanges lists logged deltas newest first, skipping offset rows.
 func (f Federation) RecentChanges(ctx context.Context, offset, limit int) ([]FedChange, error) {
-	rows, err := f.s.R().QueryContext(ctx, "SELECT "+changeCols+` FROM fed_changes
+	return queryAll(ctx, f.s.R(), scanChange, "SELECT "+changeCols+` FROM fed_changes
 		ORDER BY received_at DESC, origin DESC, kind DESC, counter DESC LIMIT ? OFFSET ?`, limit, offset)
-	if err != nil {
-		return nil, err
-	}
-	return collect(rows, scanChange)
 }

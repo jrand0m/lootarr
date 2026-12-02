@@ -215,7 +215,7 @@ func (s *Service) serveSync(w http.ResponseWriter, r *http.Request, peer string)
 // changesFor is one page of the changes a caller with vector lacks, the
 // kinds it must fetch as full state, and this node's vector.
 func (s *Service) changesFor(ctx context.Context, caller crdt.VersionVector, kinds []domain.MediaKind) (syncResponse, error) {
-	rows, err := s.d.Store.ChangesAfter(ctx, storedVector(caller), kindStrings(kinds), pageSize+1)
+	rows, err := s.d.Store.ChangesAfter(ctx, storedVector(caller), kinds, pageSize+1)
 	if err != nil {
 		return syncResponse{}, err
 	}

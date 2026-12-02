@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func TestFederationMigrationAppliesOnExistingDatabase(t *testing.T) {
@@ -138,7 +140,7 @@ func TestFederationChangesAfterVectorKindsAndLimit(t *testing.T) {
 		}
 	}
 	vec := FedVector{{"a", "movie"}: 1, {"b", "movie"}: 1}
-	got, err := f.ChangesAfter(ctx, vec, []string{"movie"}, 10)
+	got, err := f.ChangesAfter(ctx, vec, []domain.MediaKind{domain.KindMovie}, 10)
 	if err != nil || len(got) != 2 || got[0].Counter != 2 || got[1].Counter != 3 {
 		t.Fatalf("%+v %v", got, err)
 	}
@@ -150,7 +152,7 @@ func TestFederationChangesAfterVectorKindsAndLimit(t *testing.T) {
 	if len(got) != 3 {
 		t.Fatalf("limit: %+v", got)
 	}
-	got, _ = f.ChangesAfter(ctx, nil, []string{"tv"}, 10)
+	got, _ = f.ChangesAfter(ctx, nil, []domain.MediaKind{domain.KindTV}, 10)
 	if len(got) != 2 {
 		t.Fatalf("empty vector sends everything of the kind: %+v", got)
 	}

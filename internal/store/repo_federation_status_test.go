@@ -3,6 +3,8 @@ package store
 import (
 	"testing"
 	"time"
+
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 func TestFederationCountChangesAfterVectorAndKinds(t *testing.T) {
@@ -12,7 +14,7 @@ func TestFederationCountChangesAfterVectorAndKinds(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	n, err := f.CountChangesAfter(ctx, FedVector{{"a", "movie"}: 1}, []string{"movie"})
+	n, err := f.CountChangesAfter(ctx, FedVector{{"a", "movie"}: 1}, []domain.MediaKind{domain.KindMovie})
 	if err != nil || n != 2 {
 		t.Fatalf("%d %v", n, err)
 	}
