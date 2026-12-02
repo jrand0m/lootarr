@@ -397,3 +397,21 @@ func TestReleasingACompletedDownloadHandsItToImport(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPayloadIsNotCheckedUntilTheDownloaderListsFiles(t *testing.T) {
+	e := newEnv(t)
+	d := e.grab(t, "aaa")
+	e.dl.set("aaa", func(s *plugin.Snapshot) { s.State = domain.StateDownloading })
+	_ = e.svc.Poll(ctx)
+	if done, _ := e.st.Queue().PayloadChecked(ctx, d.ID); done {
+		t.Fatal("nothing is marked checked while the file list is empty")
+	}
+	if len(e.rec.Of(domain.EvPayloadRejected)) != 0 {
+		t.Fatal("no verdict without files")
+	}
+	e.dl.files["aaa"] = []plugin.FileEntry{{Path: "Example/movie.mkv", Size: 100}}
+	_ = e.svc.Poll(ctx)
+	if done, _ := e.st.Queue().PayloadChecked(ctx, d.ID); !done {
+		t.Fatal("a later poll with files checks the payload")
+	}
+}
