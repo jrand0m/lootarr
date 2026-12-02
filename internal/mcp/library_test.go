@@ -3,6 +3,8 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -164,5 +166,20 @@ func TestToolHelpers(t *testing.T) {
 	}
 	if k, err := kindOf("tv"); err != nil || k != domain.KindTV {
 		t.Fatal(k, err)
+	}
+}
+
+func TestRescanChecksFilesBeforeTheRefresh(t *testing.T) {
+	h := newHarness(t)
+	h.s.d.CheckFiles = func(_ context.Context, ref domain.ItemRef) error {
+		h.c.add("files.check:" + ref.String())
+		return errors.New("store busy") // logged; the refresh still runs
+	}
+	h.ok(t, "rescan_item", map[string]any{"kind": "movie"}, "refresh started")
+	h.ok(t, "rescan_item", map[string]any{"kind": "tv", "id": 1}, "refresh started")
+	h.ok(t, "rescan_item", map[string]any{"kind": "music", "id": 1}, "refresh started")
+	want := []string{"files.check:movie:0", "movies.refresh", "files.check:tv:1", "tv.refresh", "files.check:music:1", "music.refresh"}
+	if !slices.Equal(h.c.list, want) {
+		t.Fatalf("calls %v, want %v", h.c.list, want)
 	}
 }

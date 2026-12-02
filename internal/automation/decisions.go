@@ -47,6 +47,18 @@ type StateStore interface {
 	SaveState(ctx context.Context, st domain.SearchState) error
 }
 
+// StateLister lists the search states of a kind (store.Searches).
+type StateLister interface {
+	States(ctx context.Context, kind domain.MediaKind) (map[int64]domain.SearchState, error)
+}
+
+// SearchStates is a StateStore that also lists a kind's states, for the
+// backlog (store.Searches).
+type SearchStates interface {
+	StateStore
+	StateLister
+}
+
 // RecordSearch stores one search's result for an item: when it ran, what
 // it found and why releases were rejected; a search that grabbed nothing
 // counts as a miss and pushes the next eligible search out.

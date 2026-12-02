@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"slices"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 )
@@ -47,8 +48,17 @@ func (r Library) File(ctx context.Context, id int64) (domain.LibraryFile, bool, 
 
 // FilesOf lists the library files of an item.
 func (r Library) FilesOf(ctx context.Context, item domain.ItemRef) ([]domain.LibraryFile, error) {
-	rows, err := r.s.R().QueryContext(ctx, "SELECT "+fileCols+" FROM library_files WHERE item_kind = ? AND item_id = ? ORDER BY id",
+	return r.files(ctx, "SELECT "+fileCols+" FROM library_files WHERE item_kind = ? AND item_id = ? ORDER BY id",
 		string(item.Kind), item.ID)
+}
+
+// Files lists every library file by id.
+func (r Library) Files(ctx context.Context) ([]domain.LibraryFile, error) {
+	return r.files(ctx, "SELECT "+fileCols+" FROM library_files ORDER BY id")
+}
+
+func (r Library) files(ctx context.Context, q string, args ...any) ([]domain.LibraryFile, error) {
+	rows, err := r.s.R().QueryContext(ctx, q, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -72,6 +82,72 @@ func (r Library) SetPath(ctx context.Context, id int64, path string) error {
 // DeleteFile removes a library file record; deleting twice is fine.
 func (r Library) DeleteFile(ctx context.Context, id int64) error {
 	return r.s.exec(ctx, "DELETE FROM library_files WHERE id = ?", id)
+}
+
+// linkedTables are the items that point at a library file, with the
+// reference each row stands for.
+var linkedTables = []struct {
+	table   string
+	kind    domain.MediaKind
+	variant string
+}{
+	{"movies", domain.KindMovie, ""},
+	{"episodes", domain.KindTV, ""},
+	{"tracks", domain.KindMusic, domain.VariantTrack},
+}
+
+// Release drops the record of a file that is gone from disk and clears the
+// file link of every movie, episode and track that pointed at it, in one
+// transaction. It acts only while the record still has path, so a file
+// moved meanwhile is kept; releasing twice is fine. It returns the items
+// that lost the file and whether the record was dropped.
+func (r Library) Release(ctx context.Context, id int64, path string) ([]domain.ItemRef, bool, error) {
+	var items []domain.ItemRef
+	released := false
+	err := r.s.Write(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, "DELETE FROM library_files WHERE id = ? AND path = ?", id, path)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return nil
+		}
+		released = true
+		for _, l := range linkedTables {
+			refs, err := unlink(ctx, tx, l.table, id)
+			if err != nil {
+				return err
+			}
+			for _, rid := range refs {
+				items = append(items, domain.ItemRef{Kind: l.kind, ID: rid, Variant: l.variant})
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	return items, released, nil
+}
+
+// unlink clears the file link of the rows of table that point at fileID and
+// returns their ids, ascending.
+func unlink(ctx context.Context, tx *sql.Tx, table string, fileID int64) ([]int64, error) {
+	rows, err := tx.QueryContext(ctx, "UPDATE "+table+" SET file_id = 0 WHERE file_id = ? RETURNING id", fileID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids, rows.Err()
 }
 
 // ImportRecord returns the destination of an already imported (download, file).

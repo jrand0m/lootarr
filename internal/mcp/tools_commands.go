@@ -135,6 +135,10 @@ func (s *Service) rescanItem(_ context.Context, in rescanArgs) (Result, error) {
 		domain.KindTV:    func(ctx context.Context) error { _, err := s.d.TV.Refresh(ctx, in.ID); return err },
 		domain.KindMusic: func(ctx context.Context) error { _, err := s.d.Music.Refresh(ctx, in.ID); return err },
 	}[kind]
-	s.d.Go(func(ctx context.Context) { s.logErr("refresh", run(ctx)) })
+	ref := domain.ItemRef{Kind: kind, ID: in.ID}
+	s.d.Go(func(ctx context.Context) {
+		s.logErr("check files", s.d.CheckFiles(ctx, ref))
+		s.logErr("refresh", run(ctx))
+	})
 	return Result{Text: "refresh started", Data: StartedOut{Started: true, Kind: kind, ID: in.ID}}, nil
 }

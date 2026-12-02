@@ -56,6 +56,16 @@ func Due(wanted []int64, states map[int64]domain.SearchState, now time.Time, bud
 	return due[:min(len(due), budget)]
 }
 
+// DueOf picks the wanted ids of a kind that the backlog searches now: Due
+// over the kind's stored search states, within BacklogBudget.
+func DueOf(ctx context.Context, st StateLister, kind domain.MediaKind, wanted []int64, now time.Time) ([]int64, error) {
+	states, err := st.States(ctx, kind)
+	if err != nil {
+		return nil, err
+	}
+	return Due(wanted, states, now, BacklogBudget), nil
+}
+
 // Limit is an indexer's query limit: at most Queries per Per (0 = none).
 type Limit struct {
 	Queries int
@@ -129,11 +139,11 @@ func (s *Service) Backlog(ctx context.Context) error {
 	if s.searchable() != nil {
 		return nil
 	}
-	states, err := s.d.Searches.States(ctx, domain.KindMovie)
+	due, err := DueOf(ctx, s.d.Searches, domain.KindMovie, s.index.IDs(), s.d.Now())
 	if err != nil {
 		return err
 	}
-	for _, id := range Due(s.index.IDs(), states, s.d.Now(), BacklogBudget) {
+	for _, id := range due {
 		s.Request(ctx, id)
 	}
 	return s.d.Searches.PruneQueries(ctx, s.d.Now().Add(-QueryLogKeep))

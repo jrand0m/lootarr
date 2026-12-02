@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actorLabel, availableAt, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
+import { actorLabel, availableAt, integrationType, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
 import { applyList, facetCounts } from './list';
 import type { Download, IntegrationHealth, Movie } from './api/types';
 import { instanceView, toSchemaField } from './screens/settings/plugin-form';
@@ -232,6 +232,7 @@ describe('parseEnvExport', () => {
 describe('settingsFor', () => {
   it('opens general settings for folders, disks and config, plugins for the rest', () => {
     expect(settingsFor('rootFolder')).toBe('#/settings/general');
+    expect(settingsFor('libraryFiles')).toBe('#/settings/general');
     expect(settingsFor('disk')).toBe('#/settings/general');
     expect(settingsFor('config')).toBe('#/settings/general');
     expect(settingsFor('indexer')).toBe('#/settings/plugins');
@@ -304,5 +305,12 @@ describe('nothingAdded', () => {
     expect(nothingAdded('  Are you sure?  ')).toBe('Are you sure? Nothing was added.');
     expect(nothingAdded('set metadata.<name>.type: musicbrainz')).toBe('Set metadata.<name>.type: musicbrainz. Nothing was added.');
     expect(nothingAdded('')).toBe('Nothing was added.');
+  });
+});
+
+describe('integrationType', () => {
+  it('names the library files of a root folder', () => {
+    expect(integrationType('libraryFiles')).toBe('Library files');
+    expect(integrationType('somethingNew')).toBe('somethingNew');
   });
 });
