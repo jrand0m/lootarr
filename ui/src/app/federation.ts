@@ -68,7 +68,10 @@ export function transferRateText(t: FederationTransfer): string {
   return transferNotes[t.state] ?? '';
 }
 
-export const offerLabel = (o: FederationOffer) => `Get from ${o.peer}`;
+/** A peer's name for an id the API names it by; the id itself when the peer is unknown. */
+export const peerLabel = (peers: FederationPeer[], ref: string) => peers.find((p) => p.id === ref)?.name ?? ref;
+
+export const offerLabel = (o: FederationOffer, peerName = o.peer) => `Get from ${peerName}`;
 export const offerTitle = (o: FederationOffer) => (o.unit ? `${o.title} · ${o.unit}` : o.title);
 
 export function offerReasonText(o: FederationOffer): string {

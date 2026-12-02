@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  changeEntry, lagText, lastSyncText, mismatchBanner, offerLabel, offerReasonText, offerTitle, pendingText, peerRank, peerStatusText, peerHealth,
+  changeEntry, lagText, peerLabel, lastSyncText, mismatchBanner, offerLabel, offerReasonText, offerTitle, pendingText, peerRank, peerStatusText, peerHealth,
   sortPeers, transferProgress, transferRateText,
 } from './federation';
 import type { FederationChange, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from './api/types';
@@ -85,7 +85,14 @@ describe('transfers', () => {
 });
 
 describe('offers', () => {
-  it('labels the action with the peer', () => expect(offerLabel(offer({ peer: 'Barn' }))).toBe('Get from Barn'));
+  it('labels the action with the peer', () => {
+    expect(offerLabel(offer({ peer: 'Barn' }))).toBe('Get from Barn');
+    expect(offerLabel(offer({ peer: 'barn' }), 'The Barn')).toBe('Get from The Barn');
+  });
+  it('shows a peer by its name and falls back to the reference', () => {
+    expect(peerLabel([peer({ id: 'cabin', name: 'Cabin' })], 'cabin')).toBe('Cabin');
+    expect(peerLabel([], 'gone')).toBe('gone');
+  });
   it('titles an offer with its unit when it has one', () => {
     expect(offerTitle(offer())).toBe('The Matrix');
     expect(offerTitle(offer({ title: 'Severance', unit: 'S02E03' }))).toBe('Severance · S02E03');
