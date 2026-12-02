@@ -41,7 +41,7 @@ func (s *Service) Refresh(ctx context.Context, id int64) (RefreshResult, error) 
 	}
 	s.logErr("mark refreshed", s.d.Repo.MarkRefreshed(ctx, id, s.d.Now().UTC()))
 	if m.Added > 0 {
-		s.publish(domain.EvItemUpdated, "system", []domain.EventItem{ar.EventItem()},
+		s.publish(ctx, domain.EvItemUpdated, "system", []domain.EventItem{ar.EventItem()},
 			domain.ItemEventData{Monitored: ar.Monitored, Changed: []string{"albums"}})
 	}
 	s.fillMonitored(ctx, id)
@@ -103,7 +103,7 @@ func (s *Service) CheckReleased(ctx context.Context) error {
 		return err
 	}
 	for _, a := range due {
-		s.publish(domain.EvItemAvailable, "system", []domain.EventItem{s.AlbumItem(ctx, a.ID)},
+		s.publish(ctx, domain.EvItemAvailable, "system", []domain.EventItem{s.AlbumItem(ctx, a.ID)},
 			domain.ItemEventData{Reason: "released", Monitored: true})
 	}
 	return nil

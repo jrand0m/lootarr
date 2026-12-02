@@ -1,0 +1,74 @@
+package domain
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func TestChangeOriginDefaultsToUser(t *testing.T) {
+	o, ok := ChangeOriginOf(context.Background())
+	if ok || o.Actor != "user" || o.Origin != "user" || o.Node != "" {
+		t.Fatalf("%+v %v", o, ok)
+	}
+}
+
+func TestChangeOriginRoundTrip(t *testing.T) {
+	want := ChangeOrigin{Actor: "peer", Origin: "peer", Node: "n1"}
+	got, ok := ChangeOriginOf(WithChangeOrigin(context.Background(), want))
+	if !ok || got != want {
+		t.Fatalf("%+v %v", got, ok)
+	}
+}
+
+func TestApplyOrigin(t *testing.T) {
+	ctx := context.Background()
+	a, d := ApplyOrigin(ctx, "system", ItemEventData{Origin: "list"})
+	if a != "system" || d.Origin != "list" || d.Node != "" {
+		t.Fatalf("no origin keeps the call's own: %s %+v", a, d)
+	}
+	a, d = ApplyOrigin(WithChangeOrigin(ctx, ChangeOrigin{Actor: "peer", Origin: "peer", Node: "n1"}), "user", ItemEventData{})
+	if a != "peer" || d.Origin != "peer" || d.Node != "n1" {
+		t.Fatalf("%s %+v", a, d)
+	}
+}
+
+func TestItemEventDataNodeJSON(t *testing.T) {
+	b, _ := json.Marshal(ItemEventData{Node: "n1"})
+	if !strings.Contains(string(b), `"node":"n1"`) {
+		t.Fatal(string(b))
+	}
+	b, _ = json.Marshal(ItemEventData{})
+	if strings.Contains(string(b), "node") {
+		t.Fatal(string(b))
+	}
+}
+
+func TestProtoPeer(t *testing.T) {
+	if ProtoPeer != "peer" {
+		t.Fatal(ProtoPeer)
+	}
+}
+
+func TestFederationEventsAreCatalogued(t *testing.T) {
+	for _, ev := range []EventType{EvFederationHint, EvFederationApplied} {
+		if !ev.Known() || !ev.Persisted() || !ev.Streamed() {
+			t.Errorf("%s: known=%v history=%v stream=%v", ev, ev.Known(), ev.Persisted(), ev.Streamed())
+		}
+	}
+	if EvFederationHint != "federation.hint" || EvFederationApplied != "federation.applied" {
+		t.Fatal("event names")
+	}
+}
+
+func TestFederationPayloadsJSON(t *testing.T) {
+	b, _ := json.Marshal(FederationHintData{ItemKey: "k", Outcome: "used", Peer: "p"})
+	if string(b) != `{"itemKey":"k","outcome":"used","peer":"p"}` {
+		t.Fatal(string(b))
+	}
+	b, _ = json.Marshal(FederationAppliedData{ItemKey: "k", OriginNode: "n", OriginName: "N", Ops: []string{"add"}})
+	if string(b) != `{"itemKey":"k","originNode":"n","originName":"N","ops":["add"]}` {
+		t.Fatal(string(b))
+	}
+}

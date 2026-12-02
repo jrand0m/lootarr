@@ -12,6 +12,25 @@ type ItemEventData struct {
 	Reason       string   `json:"reason,omitempty"` // item.available: min_availability
 	Changed      []string `json:"changed,omitempty"`
 	FilesDeleted bool     `json:"filesDeleted,omitempty"`
+	Node         string   `json:"node,omitempty"` // origin node id of a replicated change
+}
+
+// FederationHintData is the data of federation.hint: what became of a peer's
+// release hint for an item.
+type FederationHintData struct {
+	ItemKey string `json:"itemKey"`
+	Outcome string `json:"outcome"` // used | rejected | no-match | no-indexer
+	Reason  string `json:"reason,omitempty"`
+	Peer    string `json:"peer,omitempty"`
+}
+
+// FederationAppliedData is the data of federation.applied: a change from a
+// peer that was applied to the library.
+type FederationAppliedData struct {
+	ItemKey    string   `json:"itemKey"`
+	OriginNode string   `json:"originNode"`
+	OriginName string   `json:"originName,omitempty"`
+	Ops        []string `json:"ops"`
 }
 
 // GrabEventData is the data of grab.sent|failed.

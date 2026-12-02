@@ -45,7 +45,7 @@ func (s *Service) Update(ctx context.Context, id int64, p Patch) (domain.Series,
 	if err := s.d.Repo.Sync(ctx, ser, seasons, eps, nil); err != nil {
 		return ser, err
 	}
-	s.publish(domain.EvItemUpdated, "user", []domain.EventItem{ser.EventItem()}, domain.ItemEventData{Monitored: ser.Monitored, Changed: changed})
+	s.publish(ctx, domain.EvItemUpdated, "user", []domain.EventItem{ser.EventItem()}, domain.ItemEventData{Monitored: ser.Monitored, Changed: changed})
 	s.Kick()
 	return ser, nil
 }
@@ -212,7 +212,7 @@ func (s *Service) setMonitored(ctx context.Context, ser domain.Series, ids []int
 		}
 		items = append(items, domain.Episode{ID: id}.EventItem(ser.Title))
 	}
-	s.publish(domain.EvItemUpdated, "user", items, domain.ItemEventData{Monitored: monitored, Changed: []string{"monitored"}})
+	s.publish(ctx, domain.EvItemUpdated, "user", items, domain.ItemEventData{Monitored: monitored, Changed: []string{"monitored"}})
 	s.Kick()
 	return n, nil
 }
@@ -254,7 +254,7 @@ func (s *Service) Refresh(ctx context.Context, id int64) (RefreshResult, error) 
 		return RefreshResult{}, err
 	}
 	s.logErr(s.d.Repo.MarkRefreshed(ctx, id, s.d.Now()))
-	s.publish(domain.EvItemUpdated, "system", []domain.EventItem{ser.EventItem()},
+	s.publish(ctx, domain.EvItemUpdated, "system", []domain.EventItem{ser.EventItem()},
 		domain.ItemEventData{Monitored: ser.Monitored, Changed: []string{"metadata"}})
 	s.Kick()
 	return RefreshResult{Added: m.Added, Removed: len(m.Drop), Orphaned: m.Orphaned}, nil

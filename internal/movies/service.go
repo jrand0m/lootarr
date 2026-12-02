@@ -198,12 +198,13 @@ func (s *Service) afterAdd(ctx context.Context, m domain.Movie, searchNow bool) 
 		// available at add: search on add covers it, so no item.available later.
 		s.logErr(s.d.Repo.SetAvailablePublished(ctx, m.ID, true))
 	}
-	s.publish(domain.EvItemAdded, m, domain.ItemEventData{Origin: "user", Path: m.Path, Monitored: m.Monitored, SearchNow: searchNow})
+	s.publish(ctx, domain.EvItemAdded, m, domain.ItemEventData{Origin: "user", Path: m.Path, Monitored: m.Monitored, SearchNow: searchNow})
 	s.Kick()
 }
 
-func (s *Service) publish(t domain.EventType, m domain.Movie, data domain.ItemEventData) {
-	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: "user", Kind: domain.KindMovie, Items: []domain.EventItem{m.EventItem()}, Data: data})
+func (s *Service) publish(ctx context.Context, t domain.EventType, m domain.Movie, data domain.ItemEventData) {
+	actor, data := domain.ApplyOrigin(ctx, "user", data)
+	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: actor, Kind: domain.KindMovie, Items: []domain.EventItem{m.EventItem()}, Data: data})
 }
 
 func (s *Service) logErr(err error) {
@@ -275,7 +276,7 @@ func (s *Service) Update(ctx context.Context, id int64, p Patch) (domain.Movie, 
 	if !IsAvailable(m, s.d.Now()) {
 		s.logErr(s.d.Repo.SetAvailablePublished(ctx, m.ID, false))
 	}
-	s.publish(domain.EvItemUpdated, m, domain.ItemEventData{Monitored: m.Monitored, Changed: changed})
+	s.publish(ctx, domain.EvItemUpdated, m, domain.ItemEventData{Monitored: m.Monitored, Changed: changed})
 	s.Kick()
 	return m, nil
 }
@@ -385,7 +386,7 @@ func (s *Service) Delete(ctx context.Context, id int64, deleteFiles bool) error 
 	if err := s.d.Repo.Delete(ctx, id); err != nil {
 		return err
 	}
-	s.publish(domain.EvItemDeleted, m, domain.ItemEventData{Path: m.Path, Monitored: m.Monitored, FilesDeleted: deleteFiles})
+	s.publish(ctx, domain.EvItemDeleted, m, domain.ItemEventData{Path: m.Path, Monitored: m.Monitored, FilesDeleted: deleteFiles})
 	return nil
 }
 

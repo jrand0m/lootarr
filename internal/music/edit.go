@@ -30,7 +30,7 @@ func (s *Service) Update(ctx context.Context, id int64, p Patch) (domain.Artist,
 	if err := s.d.Repo.SyncArtist(ctx, ar, nil); err != nil {
 		return ar, err
 	}
-	s.publish(domain.EvItemUpdated, "user", []domain.EventItem{ar.EventItem()}, domain.ItemEventData{Monitored: ar.Monitored, Changed: changed})
+	s.publish(ctx, domain.EvItemUpdated, "user", []domain.EventItem{ar.EventItem()}, domain.ItemEventData{Monitored: ar.Monitored, Changed: changed})
 	return ar, nil
 }
 

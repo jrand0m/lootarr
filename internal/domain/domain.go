@@ -113,6 +113,7 @@ const (
 	ProtoTorrent Protocol = "torrent"
 	ProtoUsenet  Protocol = "usenet"
 	ProtoSource  Protocol = "source"
+	ProtoPeer    Protocol = "peer" // a file served by a federated peer
 )
 
 // IndexerRef names the indexer a release came from.

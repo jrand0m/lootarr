@@ -71,7 +71,7 @@ func (s *Service) CheckAvailability(ctx context.Context) (time.Time, error) {
 		if err := s.d.Repo.SetAvailablePublished(ctx, e.ID, true); err != nil {
 			return next, err
 		}
-		s.publish(domain.EvItemAvailable, "system", []domain.EventItem{s.EpisodeItem(ctx, e.ID)},
+		s.publish(ctx, domain.EvItemAvailable, "system", []domain.EventItem{s.EpisodeItem(ctx, e.ID)},
 			domain.ItemEventData{Reason: "aired", Monitored: true})
 	}
 	return next, err

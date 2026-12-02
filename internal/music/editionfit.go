@@ -113,7 +113,7 @@ func (s *Service) switchEdition(ctx context.Context, al domain.Album, r plugin.R
 	}
 	note := fmt.Sprintf("edition changed from %s to %s (%d tracks), which fits the downloaded files better", orNone(from), r.MBID,
 		next.TrackCount)
-	s.publish(domain.EvItemUpdated, "system", []domain.EventItem{s.AlbumItem(ctx, al.ID)},
+	s.publish(ctx, domain.EvItemUpdated, "system", []domain.EventItem{s.AlbumItem(ctx, al.ID)},
 		domain.ItemEventData{Monitored: next.Monitored, Changed: []string{"edition"}, Reason: note})
 	return EditionFit{Album: next, Tracks: stored, Switched: note}, nil
 }
