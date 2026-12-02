@@ -24,6 +24,9 @@ func (s *Service) SyncAll(ctx context.Context) error {
 	for _, id := range slices.Sorted(maps.Keys(cfg.Peers)) {
 		s.syncPeer(ctx, cfg.Peers[id])
 	}
+	if err := s.Compact(ctx); err != nil {
+		s.d.Log.Warn("federation: compact", "err", err)
+	}
 	return nil
 }
 

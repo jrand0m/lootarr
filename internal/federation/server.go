@@ -147,6 +147,7 @@ func (s *Service) recordHello(ctx context.Context, peer string, in Hello, kinds 
 	}
 	kindsJSON, _ := json.Marshal(in.Kinds)
 	row.Mode, row.Protocol, row.Kinds, row.Paused = string(in.Mode), in.Protocol, string(kindsJSON), ""
+	row.Forgotten = false // a forgotten peer that says hello is a peer again
 	if err := s.d.Store.PutPeer(ctx, row); err != nil {
 		return err
 	}

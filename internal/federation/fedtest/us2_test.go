@@ -79,13 +79,13 @@ func TestPartitionConverges(t *testing.T) {
 	albumOn(t, h.N("c"), albumA, true) // c's last word differs from a's
 	albumOn(t, h.N("a"), albumB, false)
 	h.Advance(time.Minute)
+	field := "album." + albumA + ".monitored"
+	fromA, fromC := h.N("a").Doc(artistKey).Fields[field].Stamp, h.N("c").Doc(artistKey).Fields[field].Stamp
 	for _, other := range []string{"b", "c"} {
 		h.Partition("a", other, false)
 	}
 	h.Advance(2 * 5 * time.Minute)
 	sameDumps(t, h, "a", "b", "c")
-	field := "album." + albumA + ".monitored"
-	fromA, fromC := stampOf(t, h.N("a"), field, "a"), stampOf(t, h.N("c"), field, "c")
 	if fromA.Wall != fromC.Wall {
 		t.Fatalf("the edits were not concurrent: %v %v", fromA, fromC)
 	}
@@ -96,18 +96,6 @@ func TestPartitionConverges(t *testing.T) {
 			t.Fatalf("%s ends with %v, want %s=%v", id, got, albumA, want)
 		}
 	}
-}
-
-// stampOf is the stamp of the newest change of field node origin made.
-func stampOf(t *testing.T, n *fedtest.Node, field, origin string) crdt.HLC {
-	t.Helper()
-	var newest crdt.HLC
-	for _, d := range n.Log(t) {
-		if r, ok := d.Item.Fields[field]; ok && d.Dot.Stream.Origin == origin && r.Stamp.Compare(newest) > 0 {
-			newest = r.Stamp
-		}
-	}
-	return newest
 }
 
 func TestDuplicateAndReorderedDelivery(t *testing.T) {

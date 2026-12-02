@@ -163,7 +163,12 @@ func loadItem(ctx context.Context, r itemReader, key crdt.ItemKey) (crdt.Item, e
 	return it, nil
 }
 
-func putItem(ctx context.Context, tx store.FedTx, it crdt.Item) error {
+// itemWriter stores documents (the store, or a merge transaction).
+type itemWriter interface {
+	PutItem(ctx context.Context, it store.FedItem) error
+}
+
+func putItem(ctx context.Context, tx itemWriter, it crdt.Item) error {
 	doc, err := json.Marshal(it)
 	if err != nil {
 		return err
