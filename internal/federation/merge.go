@@ -30,6 +30,7 @@ func (s *Service) Merge(ctx context.Context, peer string, deltas []crdt.Delta) (
 	if err := checkKinds(deltas, kinds); err != nil {
 		return nil, err
 	}
+	deltas = s.checkedHints(deltas)
 	var ack crdt.VersionVector
 	err := s.do(ctx, CmdMergeDeltas, func(ctx context.Context) error {
 		touched, err := s.mergeDeltas(ctx, deltas)
@@ -43,6 +44,7 @@ func (s *Service) Merge(ctx context.Context, peer string, deltas []crdt.Delta) (
 				s.d.Log.Warn("federation: apply", "item", k.String(), "err", err)
 			}
 		}
+		s.warnErr("hint arrival", s.hintsArrived(ctx, deltas))
 		ack, err = s.seen(ctx, kinds)
 		return err
 	})
