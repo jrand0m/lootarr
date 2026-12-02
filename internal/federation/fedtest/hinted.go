@@ -71,7 +71,9 @@ func (s *Searcher) Asked() int {
 }
 
 // Search records a normal search.
-func (s *Searcher) Search(ctx context.Context, item domain.ItemRef) error { return s.lib.Search(ctx, item) }
+func (s *Searcher) Search(ctx context.Context, item domain.ItemRef) error {
+	return s.lib.Search(ctx, item)
+}
 
 // SearchOne answers the indexer's releases.
 func (s *Searcher) SearchOne(_ context.Context, _ federation.Target, ix domain.ObjectKey) ([]domain.Release, error) {
