@@ -34,21 +34,14 @@ func seconds(h, m string) int {
 	return hh*3600 + mm*60
 }
 
+const day = 24 * 3600
+
 // Wait is how long until the window opens at now; zero while it is open.
 func (w Window) Wait(now time.Time) time.Duration {
-	if w.start == w.end {
-		return 0
-	}
 	sod := now.Hour()*3600 + now.Minute()*60 + now.Second()
-	if w.contains(sod) {
+	span := (w.end - w.start + day) % day
+	if span == 0 || (sod-w.start+day)%day < span {
 		return 0
 	}
-	return time.Duration((w.start-sod+86400)%86400) * time.Second
-}
-
-func (w Window) contains(sod int) bool {
-	if w.start < w.end {
-		return sod >= w.start && sod < w.end
-	}
-	return sod >= w.start || sod < w.end
+	return time.Duration((w.start-sod+day)%day) * time.Second
 }

@@ -36,6 +36,12 @@ func TestWait(t *testing.T) {
 		{"22:00-06:00", at(6, 0), 16 * time.Hour},
 		{"22:00-06:00", at(12, 0), 10 * time.Hour},
 		{"00:00-00:00", at(12, 0), 0},
+		{"09:30-17:45", at(9, 29), time.Minute},
+		{"09:30-17:45", at(9, 29).Add(30 * time.Second), 30 * time.Second},
+		{"09:30-17:45", at(17, 44), 0},
+		{"09:30-17:45", at(17, 45), 15*time.Hour + 45*time.Minute},
+		{"23:30-00:15", at(0, 14), 0},
+		{"23:30-00:15", at(0, 15), 23*time.Hour + 15*time.Minute},
 	}
 	for _, c := range cases {
 		w, err := Parse(c.window)
