@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/federation/crdt"
 	"github.com/jrand0m/lootarr/internal/store"
 )
@@ -62,21 +63,34 @@ func (s *Service) round(ctx context.Context, p config.FederationPeer) error {
 }
 
 // pull asks for changes until the peer has no more or a page brings
-// nothing new.
+// nothing new, then fetches the full state of the kinds whose changes the
+// peer no longer holds.
 func (s *Service) pull(ctx context.Context, p config.FederationPeer) error {
+	snapshot, err := s.pullChanges(ctx, p)
+	for _, kind := range snapshot {
+		if err == nil {
+			err = s.fetchState(ctx, p, kind)
+		}
+	}
+	return err
+}
+
+func (s *Service) pullChanges(ctx context.Context, p config.FederationPeer) ([]domain.MediaKind, error) {
 	kinds := s.sharedWith(p.ID)
+	var snapshot []domain.MediaKind
 	for {
 		seen, err := s.seen(ctx, kinds)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		var page syncResponse
 		if err := s.request(ctx, p, "/federation/v1/sync", vectorBody{Vector: seen}, &page); err != nil {
-			return err
+			return nil, err
 		}
+		snapshot = union(snapshot, page.Snapshot)
 		after, err := s.Merge(ctx, p.ID, page.Deltas)
 		if err != nil || !page.More || maps.Equal(after, seen) {
-			return err
+			return snapshot, err
 		}
 	}
 }

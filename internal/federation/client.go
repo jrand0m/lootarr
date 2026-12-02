@@ -73,7 +73,8 @@ func (s *Service) lookup() func(string) ([]net.IP, error) {
 	return net.LookupIP
 }
 
-// request posts in to a peer's path and decodes the answer into out.
+// request posts in to a peer's path (gets it when in is nil) and decodes
+// the answer into out.
 func (s *Service) request(ctx context.Context, p config.FederationPeer, path string, in, out any) error {
 	base, err := peerBase(p, s.lookup())
 	if err != nil {
@@ -97,6 +98,9 @@ func (s *Service) request(ctx context.Context, p config.FederationPeer, path str
 }
 
 func newPeerRequest(ctx context.Context, target string, in any) (*http.Request, error) {
+	if in == nil {
+		return http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	}
 	var body bytes.Buffer
 	zw := gzip.NewWriter(&body)
 	if err := json.NewEncoder(zw).Encode(in); err != nil {

@@ -160,13 +160,7 @@ func (s *Service) rules(kind domain.MediaKind) ApplyRules {
 // originCtx carries the federation change origin of the newest change of
 // the document: History names that node.
 func (s *Service) originCtx(ctx context.Context, doc crdt.Item) (context.Context, string) {
-	var newest crdt.HLC
-	for _, at := range doc.Adds {
-		newest = later(newest, at)
-	}
-	for _, r := range doc.Fields {
-		newest = later(newest, r.Stamp)
-	}
+	newest := newestStamp(doc)
 	o := domain.ChangeOrigin{Actor: "federation:" + s.nodeName(newest.Node), Origin: originFederation, Node: newest.Node}
 	return domain.WithChangeOrigin(ctx, o), newest.Node
 }

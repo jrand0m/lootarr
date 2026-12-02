@@ -19,8 +19,9 @@ import (
 type fakePeer struct {
 	id       string
 	kinds    []domain.MediaKind
-	answer   func(*Hello) // edits the hello answer
-	refuse   *apiError    // the answer to hello instead
+	answer   func(*Hello)    // edits the hello answer
+	refuse   *apiError       // the answer to hello instead
+	states   []stateResponse // state pages, in order; none left answers 500
 	mu       sync.Mutex
 	srv      *httptest.Server
 	fail     int // answer this many requests with 500 first
@@ -74,6 +75,14 @@ func (p *fakePeer) serve(w http.ResponseWriter, r *http.Request) {
 		if len(p.pages) > 0 {
 			page, p.pages = p.pages[0], p.pages[1:]
 		}
+		writeJSON(w, r, page)
+	case "/federation/v1/state":
+		if len(p.states) == 0 {
+			writeError(w, apiError{http.StatusInternalServerError, "internal", "gone"})
+			return
+		}
+		page := p.states[0]
+		p.states = p.states[1:]
 		writeJSON(w, r, page)
 	case "/federation/v1/deltas":
 		var in deltasRequest
