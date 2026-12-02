@@ -64,3 +64,26 @@ func TestGetFederationStatusOffAndErrors(t *testing.T) {
 		t.Fatal("no federation, no tool")
 	}
 }
+
+func TestFederationStatusTextSaysOffOnlyWhileTheFederationIsOff(t *testing.T) {
+	h := newHarness(t)
+	*h.fed = fakeFederation{st: federation.OffStatus(config.Federation{Node: config.FederationNode{Name: "Home"}})}
+	if out := h.ok(t, "get_federation_status", map[string]any{}); out.Text != "federation is off" {
+		t.Fatalf("%q", out.Text)
+	}
+	*h.fed = fakeFederation{st: federation.Status{Enabled: true, Node: federation.NodeStatus{Name: "Home", Mode: "grow-only"}}}
+	if out := h.ok(t, "get_federation_status", map[string]any{}); out.Text != "federation node Home (grow-only): 0 peers, 0 pending, 0 transfers, 0 offers" {
+		t.Fatalf("%q", out.Text)
+	}
+}
+
+func TestBackgroundWorkRunsOnTheRunnerThePlatformGives(t *testing.T) {
+	var ran bool
+	New(Deps{Go: func(fn func(context.Context)) { ran = true; fn(context.Background()) }}).d.Go(func(context.Context) {})
+	if !ran {
+		t.Fatal("the given runner was replaced")
+	}
+	done := make(chan struct{})
+	New(Deps{}).d.Go(func(context.Context) { close(done) })
+	<-done
+}

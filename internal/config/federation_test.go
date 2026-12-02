@@ -226,3 +226,41 @@ func TestFederationInJSONSchemaAndReference(t *testing.T) {
 		t.Error("token is not a secret row")
 	}
 }
+
+func TestFederationDurationBounds(t *testing.T) {
+	for _, ok := range []string{"1ns", "5s"} {
+		if err := positiveDuration(ok); err != nil {
+			t.Errorf("%s: %v", ok, err)
+		}
+	}
+	if err := checkPushDelay("5s"); err != nil {
+		t.Errorf("the longest push delay is 5s: %v", err)
+	}
+	if err := checkPushDelay("5000000001ns"); err == nil {
+		t.Error("a push delay just over 5s was accepted")
+	}
+	for _, bad := range []string{"0s", "-1s", "soon"} {
+		if err := positiveDuration(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+func TestFederationCrossChecksLeaveAMissingOrMalformedPeerAddressToTheLeafChecks(t *testing.T) {
+	for _, addr := range []string{"", "http://%zz", "https:///x"} {
+		c := &Config{Federation: Federation{Peers: map[string]FederationPeer{"ee": {ID: "ee", URL: addr}}}}
+		c.Server.EgressAllow = []string{"other.example.net"}
+		if errs := c.federationErrors(); len(errs) != 0 {
+			t.Errorf("%q: %v", addr, errs)
+		}
+	}
+}
+
+func TestAHostThatResolvesToNothingIsNotPrivate(t *testing.T) {
+	old := resolveHost
+	defer func() { resolveHost = old }()
+	resolveHost = func(string) ([]net.IP, error) { return nil, nil }
+	if privateHost("nowhere.example") {
+		t.Fatal("a name without addresses is private")
+	}
+}
