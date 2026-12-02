@@ -20,8 +20,8 @@ func TestChecksumOfAMissingFileIsNotReady(t *testing.T) {
 
 func TestChecksumFailsWhenTheCacheCannotBeRead(t *testing.T) {
 	st := testkit.Store(t)
-	s, _ := started(t, nodeConfig("sa"), nil)
-	s.d.Store = st.Federation()
+	s, _ := started(t, nodeConfig("sa"), func(d *Deps) { d.Store = st.Federation() })
+	s.Settle()
 	path := filepath.Join(t.TempDir(), "a")
 	writeFile(t, path, []byte("body"), time.Now())
 	_ = st.Close()
