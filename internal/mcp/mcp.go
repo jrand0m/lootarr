@@ -155,6 +155,7 @@ type Deps struct {
 	Queue       Queue
 	Downloaders Downloaders // nil leaves the download-client tools out
 	Plugins     Plugins     // nil leaves list_plugins out
+	Federation  Federation  // nil leaves get_federation_status out
 	// ProfileProviders backs list_profile_providers (nil leaves it out).
 	ProfileProviders ProfileProviders
 	Library          Library
@@ -201,6 +202,7 @@ func New(d Deps) *Service {
 	s.register(s.downloaderTools()...)
 	s.register(s.pluginTools()...)
 	s.register(s.providerTools()...)
+	s.register(s.federationTools()...)
 	outputs := toolOutputs()
 	for i := range s.tools {
 		if s.tools[i].Output == nil {
