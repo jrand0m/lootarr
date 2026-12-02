@@ -19,7 +19,7 @@ var wantHints = map[string]string{
 	"set_speed_limits": "W-I-", "toggle_alt_speed": "W---", "test_downloader": "----",
 	"grab_release": "W--O", "add_download_url": "W--O", "pause_download": "W-I-", "resume_download": "W-I-",
 	"recheck_download": "W-I-", "reannounce_download": "W-I-", "retry_import": "W-I-",
-	"pause_all": "W-I-", "resume_all": "W-I-", "list_plugins": "----", "list_profile_providers": "----",
+	"pause_all": "W-I-", "resume_all": "W-I-", "list_plugins": "----", "list_profile_providers": "----", "get_federation_status": "----",
 }
 
 func TestToolHintsAsListed(t *testing.T) {

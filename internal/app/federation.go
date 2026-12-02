@@ -196,3 +196,28 @@ func (s fedSearch) Search(ctx context.Context, item domain.ItemRef) error {
 	}
 	return nil
 }
+
+// mcpFederation answers get_federation_status: the running service's read
+// model, or the off state while the federation is off.
+type mcpFederation struct{ a *App }
+
+func (m mcpFederation) Status(ctx context.Context) (federation.Status, error) {
+	if svc := m.a.fed.current(); svc != nil {
+		return svc.Status(ctx)
+	}
+	return federation.OffStatus(m.a.d.Config().Federation), nil
+}
+
+func (m mcpFederation) Transfers(ctx context.Context) ([]federation.TransferView, error) {
+	if svc := m.a.fed.current(); svc != nil {
+		return svc.Transfers(ctx)
+	}
+	return nil, nil
+}
+
+func (m mcpFederation) Offers(ctx context.Context) ([]federation.OfferView, error) {
+	if svc := m.a.fed.current(); svc != nil {
+		return svc.Offers(ctx)
+	}
+	return nil, nil
+}

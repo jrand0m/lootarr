@@ -109,6 +109,9 @@ listed in [`docs/configuration.md`](docs/configuration.md).
 [`deploy/lootarr.example.yml`](deploy/lootarr.example.yml) is a commented file holding every
 default, ready to copy and edit.
 
+Several instances can share what they want: [`docs/federation.md`](docs/federation.md) covers peers,
+tokens, membership modes, download hints and fetching files from a peer.
+
 ```bash
 lootarr config defaults          # every setting, its default and what it does
 lootarr config defaults --format=yaml > lootarr.yml   # the same as a commented config file

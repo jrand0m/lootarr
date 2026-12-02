@@ -241,3 +241,16 @@ func TestTheFederationPageAPIIsMountedBehindAuthentication(t *testing.T) {
 		t.Fatalf("status while off %+v", st)
 	}
 }
+
+func TestMCPFederationAnswersOffWhileTheFederationIsOff(t *testing.T) {
+	a := &App{d: Deps{Config: func() *config.Config {
+		return &config.Config{Federation: config.Federation{Node: config.FederationNode{Name: "Home"}}}
+	}}}
+	m := mcpFederation{a}
+	st, err := m.Status(context.Background())
+	tr, _ := m.Transfers(context.Background())
+	of, _ := m.Offers(context.Background())
+	if err != nil || st.Enabled || st.Node.Name != "Home" || len(tr) != 0 || len(of) != 0 {
+		t.Fatalf("%+v %v %v %v", st, err, tr, of)
+	}
+}
