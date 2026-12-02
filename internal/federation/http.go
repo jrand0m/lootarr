@@ -33,7 +33,7 @@ const (
 type UI struct {
 	Current func() *Service // the running service; nil while off
 	Config  func() config.Federation
-	Accept  OfferAccepter // nil while peer transfers are not available
+	Accept  OfferAccepter // nil: the running service takes the offer
 }
 
 // Mount registers the routes.
@@ -160,7 +160,7 @@ func (u UI) forget(w http.ResponseWriter, r *http.Request, s *Service) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (u UI) accept(w http.ResponseWriter, r *http.Request, _ *Service) {
+func (u UI) accept(w http.ResponseWriter, r *http.Request, svc *Service) {
 	var in struct {
 		ItemKey string `json:"itemKey"`
 		Unit    string `json:"unit"`
@@ -169,11 +169,11 @@ func (u UI) accept(w http.ResponseWriter, r *http.Request, _ *Service) {
 	if !decodeOptional(w, r, &in) {
 		return
 	}
-	if u.Accept == nil {
-		api.WriteError(w, http.StatusNotImplemented, "not_available", "peer transfers are not available", "")
-		return
+	take := u.Accept
+	if take == nil {
+		take = svc.AcceptOffer
 	}
-	err := u.Accept(r.Context(), in.ItemKey, in.Unit, in.Peer)
+	err := take(r.Context(), in.ItemKey, in.Unit, in.Peer)
 	switch {
 	case errors.Is(err, ErrNoOffer):
 		api.WriteError(w, http.StatusNotFound, "not_found", err.Error(), "")

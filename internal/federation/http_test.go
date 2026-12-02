@@ -130,8 +130,9 @@ func TestAcceptingAnOfferStartsATransfer(t *testing.T) {
 	if resp := send(t, srv, http.MethodPost, "/api/v1/federation/offers/accept", `{"itemKey":"movie:tmdb:1","peer":"gone"}`); resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("no such offer: %d", resp.StatusCode)
 	}
-	if resp := send(t, uiServer(t, s, nil), http.MethodPost, "/api/v1/federation/offers/accept", body); resp.StatusCode != http.StatusNotImplemented {
-		t.Fatalf("without transfers: %d", resp.StatusCode)
+	// Without an injected accepter the running service takes the offer; it has none stored.
+	if resp := send(t, uiServer(t, s, nil), http.MethodPost, "/api/v1/federation/offers/accept", body); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("service accepter without the offer: %d", resp.StatusCode)
 	}
 }
 
