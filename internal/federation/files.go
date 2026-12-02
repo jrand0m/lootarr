@@ -343,10 +343,7 @@ func (s *Service) confined(f domain.LibraryFile) (string, bool) {
 		return "", false
 	}
 	real, err := filepath.EvalSymlinks(f.Path)
-	if err != nil {
-		return "", false
-	}
-	return real, slices.ContainsFunc(s.d.Roots(f.Item.Kind), func(root string) bool { return inside(root, real) })
+	return real, err == nil && slices.ContainsFunc(s.d.Roots(f.Item.Kind), func(root string) bool { return inside(root, real) })
 }
 
 func inside(root, path string) bool {
