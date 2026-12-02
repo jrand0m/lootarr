@@ -1,11 +1,13 @@
 package fedtest
 
 import (
+	"slices"
 	"sort"
 	"sync"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/federation"
+	"github.com/jrand0m/lootarr/internal/guard"
 )
 
 // Clock is a controllable clock: time moves only when Advance or Set is
@@ -21,11 +23,7 @@ type Clock struct {
 func NewClock(t time.Time) *Clock { return &Clock{now: t} }
 
 // Now is the current simulated time.
-func (c *Clock) Now() time.Time {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.now
-}
+func (c *Clock) Now() time.Time { return guard.Read(&c.mu, func() time.Time { return c.now }) }
 
 // AfterFunc arms f to run once d has passed.
 func (c *Clock) AfterFunc(d time.Duration, f func()) federation.Timer {
@@ -38,11 +36,7 @@ func (c *Clock) AfterFunc(d time.Duration, f func()) federation.Timer {
 }
 
 // Pending is the number of armed timers.
-func (c *Clock) Pending() int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return len(c.timers)
-}
+func (c *Clock) Pending() int { return guard.Read(&c.mu, func() int { return len(c.timers) }) }
 
 // Advance moves time forward by d, firing every timer that falls due.
 func (c *Clock) Advance(d time.Duration) { c.Set(c.Now().Add(d)) }
@@ -57,9 +51,7 @@ func (c *Clock) Set(t time.Time) {
 		}
 		next.f()
 	}
-	c.mu.Lock()
-	c.now = maxTime(c.now, t)
-	c.mu.Unlock()
+	guard.Do(&c.mu, func() { c.now = later(c.now, t) })
 }
 
 // nextDue removes and returns the earliest timer due by t, moving the clock
@@ -76,16 +68,12 @@ func (c *Clock) nextDue(t time.Time) *timer {
 	}
 	next := c.timers[0]
 	c.timers = c.timers[1:]
-	c.now = maxTime(c.now, next.at)
+	c.now = later(c.now, next.at)
 	return next
 }
 
-func maxTime(a, b time.Time) time.Time {
-	if b.After(a) {
-		return b
-	}
-	return a
-}
+// later is the later of a and b; a when they are equal.
+func later(a, b time.Time) time.Time { return slices.MaxFunc([]time.Time{a, b}, time.Time.Compare) }
 
 type timer struct {
 	c   *Clock

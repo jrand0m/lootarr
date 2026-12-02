@@ -1,6 +1,7 @@
 package fedtest
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/federation"
+	"github.com/jrand0m/lootarr/internal/guard"
 	"github.com/jrand0m/lootarr/internal/movies"
 	"github.com/jrand0m/lootarr/internal/music"
 	"github.com/jrand0m/lootarr/internal/tv"
@@ -79,16 +81,12 @@ func (l *Library) SetPublisher(pub Publisher) { l.mu.Lock(); l.pub = pub; l.mu.U
 
 // KnowSeries adds a series to the metadata catalogue: season → episodes.
 func (l *Library) KnowSeries(tmdb int64, seasons map[int]int) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.tvMeta[tmdb] = seasons
+	guard.Do(&l.mu, func() { l.tvMeta[tmdb] = seasons })
 }
 
 // KnowArtist adds an artist and its albums to the metadata catalogue.
 func (l *Library) KnowArtist(mbid string, albums ...string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.musicMeta[mbid] = albums
+	guard.Do(&l.mu, func() { l.musicMeta[mbid] = albums })
 }
 
 // MetadataDown makes adds fail until it is called with false.
@@ -100,9 +98,7 @@ func (l *Library) AfterFederationWrite(fn func()) { l.mu.Lock(); l.hook = fn; l.
 
 // Calls lists the writes so far.
 func (l *Library) Calls() []Call {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return slices.Clone(l.calls)
+	return guard.Read(&l.mu, func() []Call { return slices.Clone(l.calls) })
 }
 
 // Ops lists the operations of the writes so far.
@@ -119,9 +115,7 @@ func (l *Library) ResetCalls() { l.mu.Lock(); l.calls = nil; l.mu.Unlock() }
 
 // Searched lists the normal searches requested.
 func (l *Library) Searched() []domain.ItemRef {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return slices.Clone(l.searched)
+	return guard.Read(&l.mu, func() []domain.ItemRef { return slices.Clone(l.searched) })
 }
 
 // Movies, TV and Music are the library's three services.
@@ -154,41 +148,26 @@ func (l *Library) emit(ctx context.Context, fromFederation bool, t domain.EventT
 
 func (l *Library) id() int64 { l.next++; return l.next }
 
-func orDefault(v, def string) string {
-	if v == "" {
-		return def
-	}
-	return v
-}
-
 // ── profiles and searches ──────────────────────────────────────────────────
 
 // SetProfiles replaces a kind's profile keys; the first is the default.
 func (l *Library) SetProfiles(kind domain.MediaKind, keys ...string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.profiles[kind] = keys
+	guard.Do(&l.mu, func() { l.profiles[kind] = keys })
 }
 
 // Known reports whether a profile key exists for kind.
 func (l *Library) Known(kind domain.MediaKind, key string) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return slices.Contains(l.profiles[kind], key)
+	return guard.Read(&l.mu, func() bool { return slices.Contains(l.profiles[kind], key) })
 }
 
 // Default is the kind's default profile key.
 func (l *Library) Default(kind domain.MediaKind) string {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.profiles[kind][0]
+	return guard.Read(&l.mu, func() string { return l.profiles[kind][0] })
 }
 
 // Search records a normal search request.
 func (l *Library) Search(_ context.Context, item domain.ItemRef) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.searched = append(l.searched, item)
+	guard.Do(&l.mu, func() { l.searched = append(l.searched, item) })
 	return nil
 }
 
@@ -225,19 +204,7 @@ func (m *Movies) Get(_ context.Context, id int64) (domain.Movie, error) {
 
 // Each visits every movie in id order.
 func (m *Movies) Each(_ context.Context, fn func(domain.Movie) error) error {
-	m.l.mu.Lock()
-	list := make([]domain.Movie, 0, len(m.l.movies))
-	for _, mv := range m.l.movies {
-		list = append(list, mv)
-	}
-	m.l.mu.Unlock()
-	slices.SortFunc(list, func(a, b domain.Movie) int { return int(a.ID - b.ID) })
-	for _, mv := range list {
-		if err := fn(mv); err != nil {
-			return err
-		}
-	}
-	return nil
+	return eachByID(m.l, m.l.movies, func(mv domain.Movie) domain.Movie { return mv }, movieID, fn)
 }
 
 // Add adds a movie, or returns the one with the same TMDB id unchanged.
@@ -255,7 +222,7 @@ func (m *Movies) Add(ctx context.Context, req movies.AddRequest) (domain.Movie, 
 		}
 	}
 	mv := domain.Movie{ID: l.id(), TMDBID: req.TMDBID, Title: fmt.Sprintf("Movie %d", req.TMDBID), Monitored: req.Monitored == nil || *req.Monitored,
-		ProfileKey: orDefault(req.ProfileKey, l.profiles[domain.KindMovie][0]), MinAvailability: domain.MinAvailability(orDefault(req.MinAvailability, "released"))}
+		ProfileKey: cmp.Or(req.ProfileKey, l.profiles[domain.KindMovie][0]), MinAvailability: domain.MinAvailability(cmp.Or(req.MinAvailability, "released"))}
 	l.movies[mv.ID] = mv
 	fed := l.write(ctx, "movies.add %d profile=%s monitored=%v minAvailability=%s search=%v", mv.TMDBID, mv.ProfileKey, mv.Monitored, mv.MinAvailability, req.SearchNow)
 	l.mu.Unlock()
@@ -297,25 +264,12 @@ func (m *Movies) Update(ctx context.Context, id int64, p movies.Patch) (domain.M
 // Delete removes a movie as its owner would (never called by the
 // federation) and publishes item.deleted.
 func (m *Movies) Delete(ctx context.Context, id int64) {
-	l := m.l
-	l.mu.Lock()
-	mv := l.movies[id]
-	delete(l.movies, id)
-	l.write(ctx, "movies.delete %d", id)
-	l.mu.Unlock()
-	l.emit(ctx, false, domain.EvItemDeleted, domain.KindMovie, []domain.EventItem{mv.EventItem()}, domain.ItemEventData{Origin: "user"})
+	remove(ctx, m.l, m.l.movies, id, "movies.delete", domain.KindMovie, domain.Movie.EventItem)
 }
 
 // ByTMDB finds a movie.
 func (m *Movies) ByTMDB(tmdb int64) (domain.Movie, bool) {
-	m.l.mu.Lock()
-	defer m.l.mu.Unlock()
-	for _, mv := range m.l.movies {
-		if mv.TMDBID == tmdb {
-			return mv, true
-		}
-	}
-	return domain.Movie{}, false
+	return findValue(m.l, m.l.movies, func(mv domain.Movie) (domain.Movie, bool) { return mv, mv.TMDBID == tmdb })
 }
 
 // ── tv ─────────────────────────────────────────────────────────────────────
@@ -323,76 +277,31 @@ func (m *Movies) ByTMDB(tmdb int64) (domain.Movie, bool) {
 // TV is the fake TV service.
 type TV struct{ l *Library }
 
-func (t *TV) rec(id int64) (*seriesRec, error) {
-	r, ok := t.l.series[id]
-	if !ok {
-		return nil, tv.ErrNotFound
-	}
-	return r, nil
-}
+func (t *TV) rec(id int64) (*seriesRec, error) { return recOf(t.l.series, id, tv.ErrNotFound) }
 
 // Series returns a series or tv.ErrNotFound.
 func (t *TV) Series(_ context.Context, id int64) (domain.Series, error) {
-	t.l.mu.Lock()
-	defer t.l.mu.Unlock()
-	r, err := t.rec(id)
-	if err != nil {
-		return domain.Series{}, err
-	}
-	return r.s, nil
+	return readRec(t.l, t.l.series, id, tv.ErrNotFound, func(r *seriesRec) domain.Series { return r.s })
 }
 
 // Seasons lists a series' seasons.
 func (t *TV) Seasons(_ context.Context, id int64) ([]domain.Season, error) {
-	t.l.mu.Lock()
-	defer t.l.mu.Unlock()
-	r, err := t.rec(id)
-	if err != nil {
-		return nil, err
-	}
-	return slices.Clone(r.seasons), nil
+	return readRec(t.l, t.l.series, id, tv.ErrNotFound, func(r *seriesRec) []domain.Season { return slices.Clone(r.seasons) })
 }
 
 // Episodes lists a series' episodes.
 func (t *TV) Episodes(_ context.Context, id int64) ([]domain.Episode, error) {
-	t.l.mu.Lock()
-	defer t.l.mu.Unlock()
-	r, err := t.rec(id)
-	if err != nil {
-		return nil, err
-	}
-	return slices.Clone(r.eps), nil
+	return readRec(t.l, t.l.series, id, tv.ErrNotFound, func(r *seriesRec) []domain.Episode { return slices.Clone(r.eps) })
 }
 
 // Episode returns one episode.
 func (t *TV) Episode(_ context.Context, id int64) (domain.Episode, error) {
-	t.l.mu.Lock()
-	defer t.l.mu.Unlock()
-	for _, r := range t.l.series {
-		for _, e := range r.eps {
-			if e.ID == id {
-				return e, nil
-			}
-		}
-	}
-	return domain.Episode{}, tv.ErrNotFound
+	return findChild(t.l, t.l.series, func(r *seriesRec) []domain.Episode { return r.eps }, func(e domain.Episode) bool { return e.ID == id }, tv.ErrNotFound)
 }
 
 // EachSeries visits every series in id order.
 func (t *TV) EachSeries(_ context.Context, fn func(domain.Series) error) error {
-	t.l.mu.Lock()
-	var list []domain.Series
-	for _, r := range t.l.series {
-		list = append(list, r.s)
-	}
-	t.l.mu.Unlock()
-	slices.SortFunc(list, func(a, b domain.Series) int { return int(a.ID - b.ID) })
-	for _, s := range list {
-		if err := fn(s); err != nil {
-			return err
-		}
-	}
-	return nil
+	return eachByID(t.l, t.l.series, func(r *seriesRec) domain.Series { return r.s }, seriesID, fn)
 }
 
 // Add adds a series with the catalogue's seasons and episodes, monitored
@@ -412,7 +321,7 @@ func (t *TV) Add(ctx context.Context, req tv.AddRequest) (domain.Series, bool, e
 	}
 	on := req.Monitor != "none"
 	r := &seriesRec{s: domain.Series{ID: l.id(), TMDBID: req.TMDBID, Title: fmt.Sprintf("Series %d", req.TMDBID), Monitored: true,
-		ProfileKey: orDefault(req.ProfileKey, l.profiles[domain.KindTV][0]), MonitorNew: domain.MonitorNew(orDefault(req.MonitorNew, "all")),
+		ProfileKey: cmp.Or(req.ProfileKey, l.profiles[domain.KindTV][0]), MonitorNew: domain.MonitorNew(cmp.Or(req.MonitorNew, "all")),
 		Tags: slices.Clone(req.Tags)}}
 	r.seasons, r.eps = t.structure(r.s.ID, l.tvMeta[req.TMDBID], on)
 	l.series[r.s.ID] = r
@@ -445,35 +354,11 @@ func sortedKeys(m map[int]int) []int {
 
 // Update applies a series patch.
 func (t *TV) Update(ctx context.Context, id int64, p tv.Patch) (domain.Series, error) {
-	l := t.l
-	l.mu.Lock()
-	r, err := t.rec(id)
-	if err != nil {
-		l.mu.Unlock()
-		return domain.Series{}, err
-	}
-	var changed []string
-	if p.Monitored != nil {
-		r.s.Monitored = *p.Monitored
-		changed = append(changed, fmt.Sprintf("monitored=%v", *p.Monitored))
-	}
-	if p.ProfileKey != nil {
-		r.s.ProfileKey = *p.ProfileKey
-		changed = append(changed, "profile="+*p.ProfileKey)
-	}
-	if p.MonitorNew != nil {
-		r.s.MonitorNew = domain.MonitorNew(*p.MonitorNew)
-		changed = append(changed, "monitorNew="+*p.MonitorNew)
-	}
-	if p.Tags != nil {
-		r.s.Tags = slices.Clone(*p.Tags)
-		changed = append(changed, "tags="+strings.Join(*p.Tags, ","))
-	}
-	fed := l.write(ctx, "tv.update %d %s", id, strings.Join(changed, " "))
-	s := r.s
-	l.mu.Unlock()
-	l.emit(ctx, fed, domain.EvItemUpdated, domain.KindTV, []domain.EventItem{s.EventItem()}, domain.ItemEventData{Monitored: s.Monitored, Changed: changed})
-	return s, nil
+	return update(ctx, t.l, t.l.series, id, tv.ErrNotFound, "tv.update", domain.KindTV, func(r *seriesRec) (domain.Series, domain.ItemEventData) {
+		data := patch{p.Monitored, p.ProfileKey, p.MonitorNew, p.Tags}.apply(owned{&r.s.Monitored, &r.s.ProfileKey,
+			func(v string) { r.s.MonitorNew = domain.MonitorNew(v) }, &r.s.Tags})
+		return r.s, data
+	})
 }
 
 // SetSeasonMonitored sets a season and every episode in it.
@@ -530,25 +415,12 @@ func (t *TV) SetEpisodesMonitored(ctx context.Context, ids []int64, monitored bo
 
 // Delete removes a series as its owner would and publishes item.deleted.
 func (t *TV) Delete(ctx context.Context, id int64) {
-	l := t.l
-	l.mu.Lock()
-	r := l.series[id]
-	delete(l.series, id)
-	l.write(ctx, "tv.delete %d", id)
-	l.mu.Unlock()
-	l.emit(ctx, false, domain.EvItemDeleted, domain.KindTV, []domain.EventItem{r.s.EventItem()}, domain.ItemEventData{Origin: "user"})
+	remove(ctx, t.l, t.l.series, id, "tv.delete", domain.KindTV, func(r *seriesRec) domain.EventItem { return r.s.EventItem() })
 }
 
 // ByTMDB finds a series.
 func (t *TV) ByTMDB(tmdb int64) (domain.Series, bool) {
-	t.l.mu.Lock()
-	defer t.l.mu.Unlock()
-	for _, r := range t.l.series {
-		if r.s.TMDBID == tmdb {
-			return r.s, true
-		}
-	}
-	return domain.Series{}, false
+	return findValue(t.l, t.l.series, func(r *seriesRec) (domain.Series, bool) { return r.s, r.s.TMDBID == tmdb })
 }
 
 // ── music ──────────────────────────────────────────────────────────────────
@@ -556,65 +428,24 @@ func (t *TV) ByTMDB(tmdb int64) (domain.Series, bool) {
 // Music is the fake music service.
 type Music struct{ l *Library }
 
-func (m *Music) rec(id int64) (*artistRec, error) {
-	r, ok := m.l.artists[id]
-	if !ok {
-		return nil, music.ErrNotFound
-	}
-	return r, nil
-}
-
 // Artist returns an artist or music.ErrNotFound.
 func (m *Music) Artist(_ context.Context, id int64) (domain.Artist, error) {
-	m.l.mu.Lock()
-	defer m.l.mu.Unlock()
-	r, err := m.rec(id)
-	if err != nil {
-		return domain.Artist{}, err
-	}
-	return r.a, nil
+	return readRec(m.l, m.l.artists, id, music.ErrNotFound, func(r *artistRec) domain.Artist { return r.a })
 }
 
 // Album returns one album.
 func (m *Music) Album(_ context.Context, id int64) (domain.Album, error) {
-	m.l.mu.Lock()
-	defer m.l.mu.Unlock()
-	for _, r := range m.l.artists {
-		for _, al := range r.albums {
-			if al.ID == id {
-				return al, nil
-			}
-		}
-	}
-	return domain.Album{}, music.ErrNotFound
+	return findChild(m.l, m.l.artists, func(r *artistRec) []domain.Album { return r.albums }, func(al domain.Album) bool { return al.ID == id }, music.ErrNotFound)
 }
 
 // Albums lists an artist's albums.
 func (m *Music) Albums(_ context.Context, id int64) ([]domain.Album, error) {
-	m.l.mu.Lock()
-	defer m.l.mu.Unlock()
-	r, err := m.rec(id)
-	if err != nil {
-		return nil, err
-	}
-	return slices.Clone(r.albums), nil
+	return readRec(m.l, m.l.artists, id, music.ErrNotFound, func(r *artistRec) []domain.Album { return slices.Clone(r.albums) })
 }
 
 // EachArtist visits every artist in id order.
 func (m *Music) EachArtist(_ context.Context, fn func(domain.Artist) error) error {
-	m.l.mu.Lock()
-	var list []domain.Artist
-	for _, r := range m.l.artists {
-		list = append(list, r.a)
-	}
-	m.l.mu.Unlock()
-	slices.SortFunc(list, func(a, b domain.Artist) int { return int(a.ID - b.ID) })
-	for _, a := range list {
-		if err := fn(a); err != nil {
-			return err
-		}
-	}
-	return nil
+	return eachByID(m.l, m.l.artists, func(r *artistRec) domain.Artist { return r.a }, artistID, fn)
 }
 
 // Add adds an artist with the catalogue's albums, monitored unless Monitor
@@ -633,7 +464,7 @@ func (m *Music) Add(ctx context.Context, req music.AddRequest) (domain.Artist, b
 		}
 	}
 	r := &artistRec{a: domain.Artist{ID: l.id(), MBID: req.MBID, Name: "Artist " + req.MBID[:8], Monitored: true,
-		ProfileKey: orDefault(req.ProfileKey, l.profiles[domain.KindMusic][0]), MonitorNew: domain.MonitorNewItems(orDefault(req.MonitorNew, "all")),
+		ProfileKey: cmp.Or(req.ProfileKey, l.profiles[domain.KindMusic][0]), MonitorNew: domain.MonitorNewItems(cmp.Or(req.MonitorNew, "all")),
 		Tags: slices.Clone(req.Tags)}}
 	for _, mbid := range l.musicMeta[req.MBID] {
 		r.albums = append(r.albums, domain.Album{ID: l.id(), ArtistID: r.a.ID, MBID: mbid, Title: "Album " + mbid[:8], Monitored: req.Monitor != "none"})
@@ -647,35 +478,11 @@ func (m *Music) Add(ctx context.Context, req music.AddRequest) (domain.Artist, b
 
 // Update applies an artist patch.
 func (m *Music) Update(ctx context.Context, id int64, p music.Patch) (domain.Artist, error) {
-	l := m.l
-	l.mu.Lock()
-	r, err := m.rec(id)
-	if err != nil {
-		l.mu.Unlock()
-		return domain.Artist{}, err
-	}
-	var changed []string
-	if p.Monitored != nil {
-		r.a.Monitored = *p.Monitored
-		changed = append(changed, fmt.Sprintf("monitored=%v", *p.Monitored))
-	}
-	if p.ProfileKey != nil {
-		r.a.ProfileKey = *p.ProfileKey
-		changed = append(changed, "profile="+*p.ProfileKey)
-	}
-	if p.MonitorNew != nil {
-		r.a.MonitorNew = domain.MonitorNewItems(*p.MonitorNew)
-		changed = append(changed, "monitorNew="+*p.MonitorNew)
-	}
-	if p.Tags != nil {
-		r.a.Tags = slices.Clone(*p.Tags)
-		changed = append(changed, "tags="+strings.Join(*p.Tags, ","))
-	}
-	fed := l.write(ctx, "music.update %d %s", id, strings.Join(changed, " "))
-	a := r.a
-	l.mu.Unlock()
-	l.emit(ctx, fed, domain.EvItemUpdated, domain.KindMusic, []domain.EventItem{a.EventItem()}, domain.ItemEventData{Monitored: a.Monitored, Changed: changed})
-	return a, nil
+	return update(ctx, m.l, m.l.artists, id, music.ErrNotFound, "music.update", domain.KindMusic, func(r *artistRec) (domain.Artist, domain.ItemEventData) {
+		data := patch{p.Monitored, p.ProfileKey, p.MonitorNew, p.Tags}.apply(owned{&r.a.Monitored, &r.a.ProfileKey,
+			func(v string) { r.a.MonitorNew = domain.MonitorNewItems(v) }, &r.a.Tags})
+		return r.a, data
+	})
 }
 
 // SetAlbumsMonitored sets albums' monitoring.
@@ -737,23 +544,14 @@ func (m *Music) Refresh(ctx context.Context, id int64) {
 
 // Delete removes an artist as its owner would and publishes item.deleted.
 func (m *Music) Delete(ctx context.Context, id int64) {
-	l := m.l
-	l.mu.Lock()
-	r := l.artists[id]
-	delete(l.artists, id)
-	l.write(ctx, "music.delete %d", id)
-	l.mu.Unlock()
-	l.emit(ctx, false, domain.EvItemDeleted, domain.KindMusic, []domain.EventItem{r.a.EventItem()}, domain.ItemEventData{Origin: "user"})
+	remove(ctx, m.l, m.l.artists, id, "music.delete", domain.KindMusic, func(r *artistRec) domain.EventItem { return r.a.EventItem() })
 }
 
 // ByMBID finds an artist.
 func (m *Music) ByMBID(mbid string) (domain.Artist, bool) {
-	m.l.mu.Lock()
-	defer m.l.mu.Unlock()
-	for _, r := range m.l.artists {
-		if r.a.MBID == mbid {
-			return r.a, true
-		}
-	}
-	return domain.Artist{}, false
+	return findValue(m.l, m.l.artists, func(r *artistRec) (domain.Artist, bool) { return r.a, r.a.MBID == mbid })
 }
+
+func movieID(m domain.Movie) int64   { return m.ID }
+func seriesID(s domain.Series) int64 { return s.ID }
+func artistID(a domain.Artist) int64 { return a.ID }

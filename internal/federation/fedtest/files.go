@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/guard"
 )
 
 // Files is a node's fake record of imported files.
@@ -39,7 +40,7 @@ func (f *Files) Add(item domain.ItemRef, path, quality string) domain.LibraryFil
 
 // FilesOf lists an item's files.
 func (f *Files) FilesOf(_ context.Context, item domain.ItemRef) ([]domain.LibraryFile, error) {
-	return guard1(&f.mu, func() []domain.LibraryFile { return slices.Clone(f.byItem[item]) }), nil
+	return guard.Read(&f.mu, func() []domain.LibraryFile { return slices.Clone(f.byItem[item]) }), nil
 }
 
 // File finds a file by id.

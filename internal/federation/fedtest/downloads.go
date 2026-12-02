@@ -8,6 +8,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/federation"
+	"github.com/jrand0m/lootarr/internal/guard"
 	"github.com/jrand0m/lootarr/internal/store"
 )
 
@@ -45,7 +46,7 @@ func (q *Queue) Put(d store.StoredDownload, g domain.Grab) int64 {
 
 // Update replaces a download as its client would report it.
 func (q *Queue) Update(d store.StoredDownload) {
-	with(&q.mu, func() { q.downloads[d.ID] = d })
+	guard.Do(&q.mu, func() { q.downloads[d.ID] = d })
 }
 
 // Get returns a download.
@@ -78,7 +79,7 @@ func (q *Queue) Remove(_ context.Context, id int64, cause string, deleteFiles, b
 
 // Removed lists the removals so far.
 func (q *Queue) Removed() []Removal {
-	return guard1(&q.mu, func() []Removal { return slices.Clone(q.removed) })
+	return guard.Read(&q.mu, func() []Removal { return slices.Clone(q.removed) })
 }
 
 // Indexers is a node's fake set of running indexers.
@@ -109,31 +110,17 @@ func (x *Indexers) Run(id federation.IndexerIdentity) {
 
 // Know makes a public definition's trackers known without running it.
 func (x *Indexers) Know(def string, trackers ...string) {
-	with(&x.mu, func() { x.trackers[def] = trackers })
+	guard.Do(&x.mu, func() { x.trackers[def] = trackers })
 }
 
 // Identities lists the running indexers.
 func (x *Indexers) Identities() []federation.IndexerIdentity {
-	return guard1(&x.mu, func() []federation.IndexerIdentity { return slices.Clone(x.ids) })
+	return guard.Read(&x.mu, func() []federation.IndexerIdentity { return slices.Clone(x.ids) })
 }
 
 // Trackers lists a public definition's trackers.
 func (x *Indexers) Trackers(def string) []string {
-	return guard1(&x.mu, func() []string { return x.trackers[def] })
-}
-
-// with runs f holding mu.
-func with(mu *sync.Mutex, f func()) {
-	mu.Lock()
-	defer mu.Unlock()
-	f()
-}
-
-// guard1 is f's result, read holding mu.
-func guard1[T any](mu *sync.Mutex, f func() T) T {
-	mu.Lock()
-	defer mu.Unlock()
-	return f()
+	return guard.Read(&x.mu, func() []string { return x.trackers[def] })
 }
 
 // lookup reads m[k] holding mu.

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/guard"
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
@@ -62,11 +63,7 @@ func (h *Harness) Lose(id string) {
 	n.Search = NewSearcher(n.Lib, n.Queue)
 }
 
-func (h *Harness) isDown(id string) bool {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return h.down[id]
-}
+func (h *Harness) isDown(id string) bool { return guard.Read(&h.mu, func() bool { return h.down[id] }) }
 
 // Configure gives the node its own settings from its next start on.
 func (n *Node) Configure(edit func(*config.Federation)) { n.tweak = edit }
