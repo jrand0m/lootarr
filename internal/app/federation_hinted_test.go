@@ -3,7 +3,12 @@ package app
 import (
 	"context"
 	"errors"
+	"path/filepath"
+	"slices"
 	"testing"
+
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/store"
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -67,4 +72,46 @@ func TestDecisionOfMapsRejectionsAndShadowing(t *testing.T) {
 	if _, err := decisionOf(ok, errors.New("downloader down")); err == nil {
 		t.Fatal("other failures stay errors")
 	}
+}
+
+func peerKeys(a *App) []domain.ObjectKey {
+	var out []domain.ObjectKey
+	for _, d := range (plugins{a}).Downloaders() {
+		if d.Key == federation.PeerDownloader {
+			out = append(out, d.Key)
+		}
+	}
+	return out
+}
+
+func TestPeerDownloaderIsOfferedWhileAPeerAllowsFallback(t *testing.T) {
+	cfg := federationConfig(t.TempDir(), true)
+	cfg.Federation.Transfers.StagingDir = filepath.Join(t.TempDir(), "peer-downloads")
+	f := startFedApp(t, cfg)
+	if keys := peerKeys(f.a); len(keys) != 0 {
+		t.Fatal("offered without a peer that allows fallback")
+	}
+	f.reconfigure(func(c *config.Config) {
+		p := c.Federation.Peers["ee"]
+		p.Fallback.Stalled = "automatic"
+		c.Federation.Peers["ee"] = p
+	})
+	if keys := peerKeys(f.a); len(keys) != 1 {
+		t.Fatal("not offered while a peer allows fallback")
+	}
+	dl, _ := f.a.fed.current().Downloader()
+	if !slices.Equal(dl.Protocols(), []domain.Protocol{domain.ProtoPeer}) {
+		t.Fatalf("protocols %v", dl.Protocols())
+	}
+	staging := f.cfg.Load().Federation.Transfers.StagingDir
+	f.a.fed.afterPoll(context.Background(), []store.StoredDownload{{Download: domain.Download{Protocol: domain.ProtoTorrent,
+		SavePath: filepath.Dir(staging)}}})
+	if h, ok := f.a.d.Health.Get(federation.StagingRef); !ok || h.Status == domain.HealthOK {
+		t.Fatalf("staging inside a save path: %+v %v", h, ok)
+	}
+	f.reconfigure(func(c *config.Config) { c.Federation.Enabled = false })
+	if keys := peerKeys(f.a); len(keys) != 0 {
+		t.Fatal("offered while federation is off")
+	}
+	f.a.fed.afterPoll(context.Background(), nil) // nothing runs
 }

@@ -132,6 +132,7 @@ func (s *Service) Stop() {
 		s.cancel()
 		<-s.done
 		s.bg.Wait()
+		s.files.stopDownloader()
 		s.saveClock(context.Background())
 	})
 }

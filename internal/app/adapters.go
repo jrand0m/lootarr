@@ -7,6 +7,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/federation"
 	"github.com/jrand0m/lootarr/internal/importer"
 	"github.com/jrand0m/lootarr/internal/instances"
 	"github.com/jrand0m/lootarr/internal/movies"
@@ -46,7 +47,7 @@ func (p plugins) Downloaders() []queue.Downloader {
 	for _, n := range append(usable[plugin.Downloader](p.a, plugin.KindDownloader), sources[plugin.Downloader](p.a)...) {
 		out = append(out, queue.Downloader{Key: n.Key, Impl: n.Impl})
 	}
-	return out
+	return append(out, p.peerDownloader()...)
 }
 
 // downloadClients lists every configured downloader with its health, usable
@@ -217,4 +218,33 @@ func (l fedLibrary) File(ctx context.Context, id int64) (domain.LibraryFile, boo
 func (a *App) fedIndexersOf() fedIndexers {
 	return fedIndexers{running: func() []instances.Running { return a.Instances.All(plugin.KindIndexer) },
 		definition: declarative.Default.Definition}
+}
+
+// peerDownloader is the federation's peer download client while some peer
+// allows fetching from it.
+func (p plugins) peerDownloader() []queue.Downloader {
+	if svc := p.a.fed.current(); svc != nil {
+		if dl, ok := svc.Downloader(); ok {
+			return []queue.Downloader{{Key: federation.PeerDownloader, Impl: dl}}
+		}
+	}
+	return nil
+}
+
+// afterPoll hands the queue's active downloads to the federation.
+func (f *fedRuntime) afterPoll(ctx context.Context, active []store.StoredDownload) {
+	if svc := f.current(); svc != nil {
+		svc.AfterPoll(ctx, active)
+	}
+}
+
+// kindRoots lists the configured root folders of a kind.
+func (a *App) kindRoots(kind domain.MediaKind) []string {
+	var out []string
+	for _, r := range a.d.Config().RootFolders {
+		if r.Kind == kind {
+			out = append(out, r.Path)
+		}
+	}
+	return out
 }

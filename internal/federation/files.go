@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -15,9 +16,13 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/daywindow"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/federation/crdt"
 	"github.com/jrand0m/lootarr/internal/federation/peerdl"
+	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
 // Serving files to peers: a manifest lists a unit's imported files by index
@@ -30,6 +35,84 @@ import (
 type fileState struct {
 	sums    sumCache
 	uploads uploads
+
+	dlMu sync.Mutex
+	dl   *peerdl.Downloader
+}
+
+// PeerDownloader is the downloader key of the peer download client.
+const PeerDownloader domain.ObjectKey = "peer"
+
+// StagingRef is the health record of the peer download folder.
+var StagingRef = domain.IntegrationRef{Type: health.ClassConfig, Key: "peerstaging"}
+
+// Downloader is the client that fetches units from peers; false while the
+// federation does not run or no peer allows fetching from it.
+func (s *Service) Downloader() (plugin.Downloader, bool) {
+	if !s.running() || !slices.ContainsFunc(slices.Collect(maps.Values(s.d.Config().Peers)), fetchesFrom) {
+		return nil, false
+	}
+	return s.peerDownloader(), true
+}
+
+// fetchesFrom reports whether a peer's files may be fetched at all.
+func fetchesFrom(p config.FederationPeer) bool {
+	return slices.Contains([]string{policyAutomatic, policyManual}, p.Fallback.Stalled) ||
+		slices.Contains([]string{policyAutomatic, policyManual}, p.Fallback.NotFound)
+}
+
+// Fallback policies.
+const (
+	policyAutomatic = "automatic"
+	policyManual    = "manual"
+)
+
+// peerDownloader starts the download client on first use.
+func (s *Service) peerDownloader() *peerdl.Downloader {
+	f := &s.files
+	f.dlMu.Lock()
+	defer f.dlMu.Unlock()
+	if f.dl == nil {
+		f.dl = peerdl.NewDownloader(peerdl.DownloaderConfig{Repo: s.d.Store, Dir: s.d.Config().Transfers.StagingDir,
+			Peer: s.peerSource, Clock: s.transferClock(), Health: s.stagingHealth})
+		s.warnErr("resume peer downloads", f.dl.Start(s.life))
+	}
+	return f.dl
+}
+
+// stopDownloader interrupts the running transfers (Stop).
+func (f *fileState) stopDownloader() {
+	f.dlMu.Lock()
+	dl := f.dl
+	f.dlMu.Unlock()
+	if dl != nil {
+		dl.Stop()
+	}
+}
+
+func (s *Service) stagingHealth(err error) {
+	if err != nil {
+		s.d.Health.Fail(StagingRef, health.ClassConfig, err.Error())
+		return
+	}
+	s.d.Health.OK(StagingRef)
+}
+
+// peerSource reaches a configured peer's files.
+func (s *Service) peerSource(id string) (peerdl.Peer, error) {
+	p, ok := s.d.Config().Peers[id]
+	if !ok {
+		return peerdl.Peer{}, fmt.Errorf("peer %s is not configured", id)
+	}
+	base, err := peerBase(p, s.lookup())
+	if err != nil {
+		return peerdl.Peer{}, err
+	}
+	window, err := daywindow.Parse(p.Fallback.Window)
+	open := func(item, unit string) peerdl.Source {
+		return peerdl.NewHTTPSource(s.d.HTTP(id), base, s.node.id, p.Token.Value(), item, unit)
+	}
+	return peerdl.Peer{Open: open, Rate: p.Fallback.DownloadLimit, Window: window}, err
 }
 
 var (
