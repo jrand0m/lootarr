@@ -21,6 +21,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/movies"
 	"github.com/jrand0m/lootarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
@@ -270,5 +271,93 @@ func TestTheFederationSearchesThroughEachKindsAutomation(t *testing.T) {
 	}
 	if err := s.Search(ctx, domain.ItemRef{Kind: domain.KindBook, ID: 1}); err != nil {
 		t.Fatalf("a kind without automation has nothing to search: %v", err)
+	}
+}
+
+func TestAChangedMergeModeRestartsTheFederation(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), true))
+	before := f.a.fed.current()
+	f.reconfigure(func(c *config.Config) { c.Federation.SyncInterval = time.Minute })
+	if f.a.fed.current() != before {
+		t.Fatal("an unrelated change restarted the federation")
+	}
+	f.reconfigure(func(c *config.Config) { c.Federation.Mode = "grow-only" })
+	if now := f.a.fed.current(); now == nil || now == before {
+		t.Fatalf("a new merge mode kept the old service: %v", now)
+	}
+}
+
+func TestTheSyncJobReachesEachPeerOnlyWhileTheFederationRuns(t *testing.T) {
+	var hits atomic.Int32
+	peer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		http.Error(w, "no", http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(peer.Close)
+	cfg := federationConfig(t.TempDir(), false)
+	p := cfg.Federation.Peers["ee"]
+	p.URL, p.InsecureLan = peer.URL, true
+	cfg.Federation.Peers["ee"] = p
+	f := startFedApp(t, cfg)
+	if err := f.a.fed.sync(context.Background()); err != nil || hits.Load() != 0 {
+		t.Fatalf("a stopped federation synced: %v, %d requests", err, hits.Load())
+	}
+	f.reconfigure(func(c *config.Config) { c.Federation.Enabled = true })
+	if err := f.a.fed.sync(context.Background()); err != nil || hits.Load() == 0 {
+		t.Fatalf("a running federation did not reach its peer: %v, %d requests", err, hits.Load())
+	}
+}
+
+func TestAMovieWaitingInTheFederationSearchQueueIsDeferred(t *testing.T) {
+	ctx := context.Background()
+	f := startFedApp(t, federationConfig(t.TempDir(), false))
+	movie := domain.ItemRef{Kind: domain.KindMovie, ID: 1}
+	if f.a.fed.deferred(ctx, movie) {
+		t.Fatal("deferred while the federation is off")
+	}
+	f.reconfigure(func(c *config.Config) { c.Federation.Enabled = true })
+	added, _, err := f.a.Movies.Add(ctx, movies.AddRequest{TMDBID: 603})
+	if err != nil {
+		t.Fatal(err)
+	}
+	movie.ID = added.ID
+	var key string
+	testkit.Eventually(t, 5*time.Second, "the added movie is captured", func() bool {
+		o, ok, _ := f.a.d.Store.Federation().ObservedByLocal(ctx, string(domain.KindMovie), movie.ID)
+		key = o.ItemKey
+		return ok
+	})
+	if f.a.fed.deferred(ctx, movie) {
+		t.Fatal("deferred before it was queued")
+	}
+	if err := f.a.d.Store.Federation().QueueSearch(ctx, store.FedSearch{ItemKey: key, Due: time.Now().Add(time.Hour), Reason: "hint-wait"}); err != nil {
+		t.Fatal(err)
+	}
+	if !f.a.fed.deferred(ctx, movie) {
+		t.Fatal("a queued movie is searched now")
+	}
+}
+
+func TestTheFederationKnowsOnlyTheQualityProfilesThatExist(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), false))
+	p := fedProfiles{f.a}
+	if !p.Known(domain.KindMovie, p.Default(domain.KindMovie)) {
+		t.Fatal("the default profile is unknown")
+	}
+	if p.Known(domain.KindMovie, "no-such-profile") {
+		t.Fatal("an invented profile is known")
+	}
+}
+
+func TestTheFederationReadsAMoviesImportedFiles(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), false))
+	ctx := context.Background()
+	item := domain.ItemRef{Kind: domain.KindMovie, ID: 5}
+	if _, err := f.a.d.Store.Library().SaveFile(ctx, domain.LibraryFile{Item: item, Path: "/m/a.mkv", Size: 3}); err != nil {
+		t.Fatal(err)
+	}
+	files, err := fedLibrary{f.a}.FilesOf(ctx, item)
+	if err != nil || len(files) != 1 || files[0].Path != "/m/a.mkv" {
+		t.Fatalf("%+v %v", files, err)
 	}
 }
