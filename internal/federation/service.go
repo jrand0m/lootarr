@@ -65,6 +65,14 @@ type Service struct {
 	cancel   context.CancelFunc
 	stopOnce sync.Once
 	limit    limiter // inbound requests per peer
+	life     context.Context
+
+	// Timer and background work.
+	timersMu  sync.Mutex
+	pushTimer Timer
+	peers     map[string]*peerState
+	bgMu      sync.Mutex
+	bg        sync.WaitGroup
 
 	// Owned by the worker goroutine.
 	node   identity
@@ -98,7 +106,7 @@ func (s *Service) Start(ctx context.Context) error {
 	s.writer = crdt.NewWriter(node.id, node.mode, node.clock, vectorOf(seen))
 	s.d.Health.OK(ConfigRef)
 	wctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	s.cancel = cancel
+	s.cancel, s.life = cancel, wctx
 	go s.loop(wctx)
 	s.state.Store(stateRunning)
 	return nil
@@ -110,9 +118,13 @@ func (s *Service) Stop() {
 		if !s.state.CompareAndSwap(stateRunning, stateStopped) {
 			return
 		}
+		s.bgMu.Lock() // no new background work after this
+		s.bgMu.Unlock()
+		s.stopTimers()
 		close(s.quit)
 		s.cancel()
 		<-s.done
+		s.bg.Wait()
 		s.saveClock(context.Background())
 	})
 }

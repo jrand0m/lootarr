@@ -1,0 +1,142 @@
+package federation
+
+import (
+	"context"
+	"time"
+
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/scheduler"
+)
+
+// baseBackoff is the first retry delay of a failing peer; it doubles per
+// failure up to the sync interval.
+const baseBackoff = 30 * time.Second
+
+// peerState is a peer's in-memory runtime: consecutive failures and the
+// armed retry.
+type peerState struct {
+	failures int
+	retry    Timer
+}
+
+// PeerRef is a peer's health record.
+func PeerRef(id string) domain.IntegrationRef {
+	return domain.IntegrationRef{Type: "peer", Key: domain.ObjectKey(id)}
+}
+
+// retryDelay is how long a peer that failed failures times in a row waits.
+func retryDelay(cfg config.Federation, failures int) time.Duration {
+	return scheduler.NextDelay(cfg.SyncInterval, failures, baseBackoff, cfg.SyncInterval)
+}
+
+// outcome records the result of talking to a peer: health, the peer row,
+// and a retry with backoff after a failure.
+func (s *Service) outcome(ctx context.Context, peer string, err error) {
+	failures := s.countFailure(peer, err)
+	at := s.clock.Now()
+	_ = s.do(ctx, CmdSyncRound, func(ctx context.Context) error { return s.recordOutcome(ctx, peer, at, err) })
+	if err == nil {
+		s.d.Health.OK(PeerRef(peer))
+		return
+	}
+	s.d.Health.Fail(PeerRef(peer), classOf(err), err.Error())
+	s.armRetry(peer, retryDelay(s.d.Config(), failures))
+}
+
+// countFailure updates the failure count and returns it; success clears it
+// and disarms the retry.
+func (s *Service) countFailure(peer string, err error) int {
+	s.timersMu.Lock()
+	defer s.timersMu.Unlock()
+	st := s.peerState(peer)
+	if err == nil {
+		st.failures = 0
+		if st.retry != nil {
+			st.retry.Stop()
+			st.retry = nil
+		}
+		return 0
+	}
+	st.failures++
+	return st.failures
+}
+
+func (s *Service) peerState(peer string) *peerState {
+	if s.peers == nil {
+		s.peers = map[string]*peerState{}
+	}
+	st, ok := s.peers[peer]
+	if !ok {
+		st = &peerState{}
+		s.peers[peer] = st
+	}
+	return st
+}
+
+// armRetry schedules one more round with peer unless one is armed.
+func (s *Service) armRetry(peer string, d time.Duration) {
+	s.timersMu.Lock()
+	defer s.timersMu.Unlock()
+	st := s.peerState(peer)
+	if st.retry != nil {
+		return
+	}
+	st.retry = s.clock.AfterFunc(d, func() {
+		s.timersMu.Lock()
+		st.retry = nil
+		s.timersMu.Unlock()
+		s.background(func(ctx context.Context) {
+			if p, ok := s.d.Config().Peers[peer]; ok {
+				s.syncPeer(ctx, p)
+			}
+		})
+	})
+}
+
+// recordOutcome keeps the last sync time or error on the peer row (worker).
+func (s *Service) recordOutcome(ctx context.Context, peer string, at time.Time, err error) error {
+	row, rerr := s.peerRow(ctx, peer)
+	if rerr != nil {
+		return rerr
+	}
+	row.LastError = ""
+	if err != nil {
+		row.LastError = err.Error()
+	} else {
+		row.LastSyncAt = &at
+	}
+	return s.d.Store.PutPeer(ctx, row)
+}
+
+// background runs fn for a timer while the service runs; Stop waits for it.
+func (s *Service) background(fn func(context.Context)) {
+	s.bgMu.Lock()
+	if !s.running() {
+		s.bgMu.Unlock()
+		return
+	}
+	s.bg.Add(1)
+	s.bgMu.Unlock()
+	defer s.bg.Done()
+	fn(s.life)
+}
+
+// waitPush waits for timer work in flight (tests).
+func (s *Service) waitPush() { s.bg.Wait() }
+
+// stopTimers disarms every timer.
+func (s *Service) stopTimers() {
+	s.timersMu.Lock()
+	defer s.timersMu.Unlock()
+	if s.pushTimer != nil {
+		s.pushTimer.Stop()
+		s.pushTimer = nil
+	}
+	for _, st := range s.peers {
+		if st.retry != nil {
+			st.retry.Stop()
+			st.retry = nil
+		}
+	}
+}
