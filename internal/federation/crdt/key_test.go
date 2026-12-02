@@ -41,7 +41,7 @@ func TestParseItemKeyRejectsOtherForms(t *testing.T) {
 		"movie:tmdb:-1",
 		"movie:tmdb:12345678901",
 		"movie:tvdb:603",
-		"movie:imdb:tt0133093",
+		"movie:imdb:tt1234567",
 		"tv:tvdb:1399",
 		"tv:tmdb:abc",
 		"music:mb:" + "A74B1B7F-71A5-4011-9441-D0B5E4122711",
