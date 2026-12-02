@@ -2,6 +2,14 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.10.0
+
+- **Federation.** Several lootarr instances can share their wanted lists, each for the kinds you choose per peer (for example movies with one instance, music with two). Adding, editing or removing an item on one instance reaches the others within seconds; an instance that was offline catches up when it returns, and any instance relays changes for the others. Each instance keeps its own root folders, indexers, quality profiles and media server. Set it up under `federation:` in the config (one token per pair of instances, https between them); `docs/federation.md` walks through it, and System › Federation shows peers, lag, recent changes and transfers.
+- One switch, `federation.mode`, chooses how removals travel: `observed-remove` (the default; a removal reaches the peers, and an add made at the same time wins) or `grow-only` (items are only ever added). A removal that arrives from a peer stops monitoring the item and never deletes files. Instances in different modes pause their link and say so in Health.
+- When an instance imports something, it tells its peers which release worked. A peer with the same indexer grabs that release from its own copy of it, a public tracker's release can be fetched by its magnet link, and otherwise the peer searches as usual. Passkeys, API keys and torrent files never leave the instance.
+- A peer can be the download source: a torrent that stalls is fetched from a peer that has the files (checked against their checksums, resumable, within an optional bandwidth limit and time window), and an item that no indexer finds shows "Get from <peer>" when a peer has it.
+- History names the instance a change came from, Health has an entry per peer, and the MCP server has a read-only `get_federation_status` tool.
+
 ## v0.9.0
 
 - lootarr notices library files that are gone from disk. Every hour (job `library.verify`, also runnable from System › Tasks or `POST /api/v1/jobs/library.verify/run`), and for one item when an assistant calls `rescan_item`, each tracked file is checked; a file the disk reports as not existing loses its record, its movie, episodes or tracks no longer count as having a file, History records it (`file.deleted`, reason `missing`), and monitored items are wanted again so the backlog searches them. Unmonitored items only lose the file.
