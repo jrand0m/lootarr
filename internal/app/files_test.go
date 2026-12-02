@@ -24,6 +24,8 @@ type fileEnv struct {
 	a                     *App
 	st                    *store.Store
 	health                *health.Registry
+	cfg                   *config.Config
+	episode               domain.Episode
 	movies, tv, music     string
 	movie                 domain.Movie
 	movieFile, seriesFile domain.LibraryFile
@@ -60,10 +62,12 @@ func newFileEnv(t *testing.T) *fileEnv {
 	t.Cleanup(bus.Close)
 	e.health = health.New(bus, nil, nil)
 	cfg := testConfig(e.movies)
+	e.cfg = cfg
 	cfg.RootFolders = []config.RootFolder{{Path: e.movies, Kind: domain.KindMovie}, {Path: e.tv, Kind: domain.KindTV},
 		{Path: e.music, Kind: domain.KindMusic}}
 	jobs := scheduler.New(scheduler.Options{})
 	var err error
+	aired := time.Now().AddDate(-1, 0, 0)
 	e.movie, _, err = e.st.Movies().Add(ctx, domain.Movie{TMDBID: 5, Title: "Gone", Monitored: true, MinAvailability: domain.AvailAnnounced,
 		ProfileKey: "any", RootFolder: e.movies, Path: filepath.Join(e.movies, "Gone (2020)"), AddedAt: time.Now()})
 	check(t, err)
@@ -72,10 +76,12 @@ func newFileEnv(t *testing.T) *fileEnv {
 	touch(t, filepath.Join(e.movies, "Kept (2021)", "Kept.mkv"))
 	e.series, _, err = e.st.TV().AddSeries(ctx, domain.Series{TMDBID: 7, Title: "Show", RootFolder: e.tv, Path: filepath.Join(e.tv, "Show"),
 		ProfileKey: "hd1080p", Type: domain.SeriesStandard, MonitorNew: domain.MonitorNewAll, Monitored: true, Tags: []string{}, AddedAt: time.Now()},
-		[]domain.Season{{Number: 1, Monitored: true}}, []domain.Episode{{Season: 1, Number: 1, Title: "Pilot", Monitored: true, InMetadata: true}})
+		[]domain.Season{{Number: 1, Monitored: true}}, []domain.Episode{{Season: 1, Number: 1, Title: "Pilot", Monitored: true, InMetadata: true, AirAt: &aired}})
 	check(t, err)
 	eps, err := e.st.TV().Episodes(ctx, e.series.ID)
 	check(t, err)
+	e.episode = eps[0]
+	check(t, e.st.TV().MarkAvailable(ctx, []int64{eps[0].ID})) // aired long ago: no availability search at start
 	e.seriesFile = e.saveFile(t, eps[0].Ref(), filepath.Join(e.series.Path, "Show - S01E01.mkv"))
 	check(t, e.st.TV().SetFile(ctx, []int64{eps[0].ID}, e.seriesFile.ID))
 	touch(t, filepath.Join(e.tv, "Other", "a.mkv"))
@@ -162,9 +168,30 @@ func TestRescanChecksTheItemsFolder(t *testing.T) {
 	}
 }
 
-func TestBacklogJobRunsEveryKind(t *testing.T) {
+func TestBacklogSearchesWantedEpisodesUnlessTheKindIsDisabled(t *testing.T) {
 	e := newFileEnv(t)
-	if err := e.a.backlog(context.Background()); err != nil {
-		t.Fatal(err)
+	ctx := context.Background()
+	check(t, os.Remove(e.seriesFile.Path))
+	check(t, e.a.Files.Run(ctx))
+	if _, ok := e.a.TVAuto.Index().Wanted(e.episode.ID); !ok {
+		t.Fatal("the episode is wanted once its file is gone")
+	}
+	searched := func() bool {
+		st, err := e.st.Searches().State(ctx, e.episode.Ref())
+		check(t, err)
+		return st.LastSearched != nil
+	}
+	if searched() {
+		t.Fatal("searched before the backlog")
+	}
+	e.cfg.MediaKinds = map[domain.MediaKind]domain.KindMode{domain.KindTV: domain.ModeDisabled}
+	check(t, e.a.backlog(ctx))
+	if searched() {
+		t.Fatal("a disabled kind's backlog searched")
+	}
+	e.cfg.MediaKinds = nil
+	check(t, e.a.backlog(ctx))
+	if !searched() {
+		t.Fatal("the backlog did not search the wanted episode")
 	}
 }

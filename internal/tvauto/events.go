@@ -28,7 +28,7 @@ func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
 			s.warn("search on add", err, "series", id)
 		}
 	case ev.Type == domain.EvItemAvailable:
-		s.searchWanted(ctx, episodes)
+		s.SearchWanted(ctx, episodes)
 	}
 }
 
@@ -42,12 +42,12 @@ func (s *Service) OnFailure(ctx context.Context, ev domain.Event) {
 	for _, id := range episodes {
 		s.refreshEpisode(ctx, id)
 	}
-	s.searchWanted(ctx, episodes)
+	s.SearchWanted(ctx, episodes)
 }
 
-// searchWanted searches each still-wanted episode; several episodes of one
+// SearchWanted searches each still-wanted episode; several episodes of one
 // season are searched as that season.
-func (s *Service) searchWanted(ctx context.Context, ids []int64) {
+func (s *Service) SearchWanted(ctx context.Context, ids []int64) {
 	done := map[[2]int64]bool{}
 	for _, id := range ids {
 		e, ok := s.index.Wanted(id)

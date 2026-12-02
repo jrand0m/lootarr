@@ -162,8 +162,13 @@ func (x *Index) Page(reason Reason, cursor int64, limit int) ([]Entry, int64) {
 func (x *Index) IDs() []int64 {
 	x.mu.RLock()
 	defer x.mu.RUnlock()
-	out := make([]int64, 0, len(x.byID))
-	for id := range x.byID {
+	return WantedIDs(x.byID)
+}
+
+// WantedIDs lists the ids of a wanted index map; the caller holds its lock.
+func WantedIDs[V any](m map[int64]V) []int64 {
+	out := make([]int64, 0, len(m))
+	for id := range m {
 		out = append(out, id)
 	}
 	return out

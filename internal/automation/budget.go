@@ -66,6 +66,15 @@ func DueOf(ctx context.Context, st StateLister, kind domain.MediaKind, wanted []
 	return Due(wanted, states, now, BacklogBudget), nil
 }
 
+// SearchDue searches the due wanted ids of a kind with search (the TV and
+// music backlogs); the states are read even when nothing is wanted.
+func SearchDue(ctx context.Context, st StateLister, kind domain.MediaKind, wanted []int64, now time.Time,
+	search func(context.Context, []int64)) error {
+	due, err := DueOf(ctx, st, kind, wanted, now)
+	search(ctx, due)
+	return err
+}
+
 // Limit is an indexer's query limit: at most Queries per Per (0 = none).
 type Limit struct {
 	Queries int
