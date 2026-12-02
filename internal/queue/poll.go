@@ -74,7 +74,26 @@ func (s *Service) Poll(ctx context.Context) error {
 	s.pollMu.Unlock()
 	s.reannounce(ctx)
 	s.Adjust(ctx)
+	s.afterPoll(ctx)
 	return err
+}
+
+// afterPoll hands the active downloads to the hook, unless polling is off.
+func (s *Service) afterPoll(ctx context.Context) {
+	if s.d.AfterPoll == nil || !s.pollingOn() {
+		return
+	}
+	active, err := s.d.Repo.Downloads(ctx, activeStates...)
+	s.warn("list active downloads", err)
+	if err == nil {
+		s.d.AfterPoll(ctx, active)
+	}
+}
+
+func (s *Service) pollingOn() bool {
+	s.pollMu.Lock()
+	defer s.pollMu.Unlock()
+	return s.enabled
 }
 
 // Sweep reconciles every unfinished download, catching external removals.

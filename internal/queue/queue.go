@@ -95,10 +95,14 @@ type Deps struct {
 	// PayloadExists reports whether a download's payload is still on disk;
 	// nil = look at the local file system.
 	PayloadExists func(path string) bool
-	FastPoll      time.Duration
-	SlowPoll      time.Duration
-	Now           func() time.Time
-	Log           *slog.Logger
+	// AfterPoll, when set, is called at the end of every poll with the
+	// downloads still active; it is not called when the poll leaves polling
+	// off (nothing active).
+	AfterPoll func(ctx context.Context, active []store.StoredDownload)
+	FastPoll  time.Duration
+	SlowPoll  time.Duration
+	Now       func() time.Time
+	Log       *slog.Logger
 }
 
 // Service is the queue module.
