@@ -38,18 +38,25 @@ var seasonUnit = regexp.MustCompile(`^S([0-9]{2,4})$`)
 // strict form; the changes themselves are kept.
 func (s *Service) checkedHints(deltas []crdt.Delta) []crdt.Delta {
 	out := slices.Clone(deltas)
-	for i, d := range out {
-		if len(d.Item.Hints) == 0 {
-			continue
-		}
-		hints := maps.Clone(d.Item.Hints)
-		maps.DeleteFunc(hints, func(_ crdt.HintKey, r crdt.Register) bool {
-			_, err := crdt.ParseHint(r.Value, s.trackers)
-			return err != nil
-		})
-		out[i].Item.Hints = hints
+	for i := range out {
+		out[i].Item = s.checkedItem(out[i].Item)
 	}
 	return out
+}
+
+// checkedItem keeps only the hints of a received document that pass the
+// same checks a sender must make.
+func (s *Service) checkedItem(it crdt.Item) crdt.Item {
+	if len(it.Hints) == 0 {
+		return it
+	}
+	hints := maps.Clone(it.Hints)
+	maps.DeleteFunc(hints, func(_ crdt.HintKey, r crdt.Register) bool {
+		_, err := crdt.ParseHint(r.Value, s.trackers)
+		return err != nil
+	})
+	it.Hints = hints
+	return it
 }
 
 // hintsArrived makes queued items whose hint just arrived due now (worker).

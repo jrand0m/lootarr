@@ -130,7 +130,7 @@ func (s *Service) mergeState(ctx context.Context, kind domain.MediaKind, items [
 			return err
 		}
 		for _, in := range items {
-			if err := s.joinDocument(ctx, mine, in, theirs); err != nil {
+			if err := s.joinDocument(ctx, mine, s.checkedItem(in), theirs); err != nil {
 				return err
 			}
 		}

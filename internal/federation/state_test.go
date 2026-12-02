@@ -105,3 +105,24 @@ func TestASnapshotBrokenMidwayPromisesNothing(t *testing.T) {
 		t.Fatal("the first page was not kept")
 	}
 }
+
+func TestASnapshotPageDropsHintsThatCouldCarryCredentials(t *testing.T) {
+	p, _ := snapshotPeer(t)
+	w := remoteWriter("ee", 1_700_000_000_000)
+	bad := crdt.Hint{Title: "Some.Release.2021.1080p", Protocol: domain.ProtoTorrent, Size: 4 << 30, Quality: "bluray-1080p",
+		InfoHash: "aabbccddeeff00112233445566778899aabbccdd", Public: true, IndexerDef: "thepiratebay"}
+	bad.Magnet, _ = crdt.BuildMagnet(bad.InfoHash, bad.Title, []string{"http://tracker.example/announce?passkey=x"})
+	anyTracker := func(string) []string { return []string{"http://tracker.example/announce?passkey=x"} }
+	h, err := w.PutHint(mustKey(t, "movie:tmdb:1"), "", bad, anyTracker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.states[0].Items[0].Hints = h.Item.Hints
+	s, d := syncedWith(t, p)
+	if err := s.SyncAll(bg); err != nil {
+		t.Fatal(err)
+	}
+	if it, ok := storedItem(t, d, "movie:tmdb:1"); !ok || len(it.Hints) != 0 {
+		t.Fatalf("stored hints %+v", it.Hints)
+	}
+}
