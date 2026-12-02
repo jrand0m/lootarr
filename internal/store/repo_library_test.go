@@ -119,3 +119,12 @@ func TestLibraryReleaseKeepsAMovedFile(t *testing.T) {
 		t.Fatalf("link cleared for a moved file: %d", m.FileID)
 	}
 }
+
+func TestLibraryReleaseReportsAStoreError(t *testing.T) {
+	f := newLibraryFixture(t)
+	must(t, f.st.Close())
+	items, ok, err := f.st.Library().Release(ctx, f.mf.ID, f.mf.Path)
+	if err == nil || ok || items != nil {
+		t.Fatalf("closed store: %v %v %v", items, ok, err)
+	}
+}
