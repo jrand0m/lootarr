@@ -220,15 +220,9 @@ func peerOf(id string, p tree) FederationPeer {
 	return out
 }
 
-func durOf(v any) time.Duration {
-	d, _ := v.(time.Duration)
-	return d
-}
+func durOf(v any) time.Duration { d, _ := v.(time.Duration); return d }
 
-func int64Of(v any) int64 {
-	n, _ := v.(int64)
-	return n
-}
+func int64Of(v any) int64 { n, _ := v.(int64); return n }
 
 // fedChecker collects the federation rules that span several keys.
 type fedChecker struct {

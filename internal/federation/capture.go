@@ -117,7 +117,7 @@ func captured(ev domain.Event) bool {
 func (s *Service) OnDropped(context.Context) { s.reconcileSoon() }
 
 func (s *Service) reconcileSoon() {
-	s.goBackground(func(ctx context.Context) {
+	s.spawn(func(ctx context.Context) {
 		if err := s.Reconcile(ctx); err != nil && s.running() {
 			s.d.Log.Warn("federation: reconcile", "err", err)
 		}

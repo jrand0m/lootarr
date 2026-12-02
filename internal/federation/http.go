@@ -187,7 +187,7 @@ func (u UI) accept(w http.ResponseWriter, r *http.Request, svc *Service) {
 // SyncNow runs an anti-entropy round now, in the background: with peer,
 // or with every peer when peer is "".
 func (s *Service) SyncNow(peer string) {
-	s.goBackground(func(ctx context.Context) {
+	s.spawn(func(ctx context.Context) {
 		p, ok := s.d.Config().Peers[peer]
 		if !ok {
 			_ = s.SyncAll(ctx)
@@ -195,19 +195,4 @@ func (s *Service) SyncNow(peer string) {
 		}
 		s.syncPeer(ctx, p)
 	})
-}
-
-// goBackground runs fn on its own goroutine while the service runs; Stop
-// waits for it.
-func (s *Service) goBackground(fn func(context.Context)) {
-	s.bgMu.Lock()
-	defer s.bgMu.Unlock()
-	if !s.running() {
-		return
-	}
-	s.bg.Add(1)
-	go func() {
-		defer s.bg.Done()
-		fn(s.life)
-	}()
 }

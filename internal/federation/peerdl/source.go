@@ -38,15 +38,6 @@ func (m Manifest) Size() int64 {
 	return n
 }
 
-func (m Manifest) file(name string) (ManifestFile, bool) {
-	for _, f := range m.Files {
-		if f.Name == name {
-			return f, true
-		}
-	}
-	return ManifestFile{}, false
-}
-
 // Source is the peer a unit is read from.
 type Source interface {
 	Manifest(ctx context.Context) (Manifest, error)

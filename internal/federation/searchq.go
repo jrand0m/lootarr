@@ -2,6 +2,7 @@ package federation
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -168,9 +169,4 @@ func (s *Service) Deferred(ctx context.Context, item domain.ItemRef) bool {
 	return err == nil && queued
 }
 
-func laterTime(a, b time.Time) time.Time {
-	if b.After(a) {
-		return b
-	}
-	return a
-}
+func laterTime(a, b time.Time) time.Time { return slices.MaxFunc([]time.Time{a, b}, time.Time.Compare) }

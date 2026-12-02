@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -140,7 +141,7 @@ func (j *job) reread(ctx context.Context) error {
 		return err
 	}
 	for _, f := range old.Files {
-		if nf, ok := j.man.file(f.Name); !ok || nf != f {
+		if !slices.Contains(j.man.Files, f) { // names are unique: f is gone or changed
 			if err := j.Staging.Discard(f.Name); err != nil {
 				return err
 			}

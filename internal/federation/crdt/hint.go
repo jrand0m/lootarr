@@ -3,7 +3,6 @@ package crdt
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -66,10 +65,7 @@ func ParseHintKey(unit, quality string) (HintKey, error) {
 
 // HashGUID is the form in which a release guid travels: hex SHA-256 (guids
 // are often detail URLs that carry a passkey).
-func HashGUID(guid string) string {
-	sum := sha256.Sum256([]byte(guid))
-	return hex.EncodeToString(sum[:])
-}
+func HashGUID(guid string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(guid))) }
 
 // NormalInfoHash returns a BitTorrent info hash in its normal form: 40 lower
 // hex digits, or 32 upper base32 letters.
