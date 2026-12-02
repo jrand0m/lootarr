@@ -20,6 +20,7 @@ type fakePeer struct {
 	id       string
 	kinds    []domain.MediaKind
 	answer   func(*Hello) // edits the hello answer
+	refuse   *apiError    // the answer to hello instead
 	mu       sync.Mutex
 	srv      *httptest.Server
 	fail     int // answer this many requests with 500 first
@@ -56,6 +57,10 @@ func (p *fakePeer) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.URL.Path {
 	case "/federation/v1/hello":
+		if p.refuse != nil {
+			writeError(w, *p.refuse)
+			return
+		}
 		h := Hello{Node: p.id, Protocol: Protocol, Mode: crdt.ObservedRemove, Kinds: p.kinds, Vector: p.vector}
 		if p.answer != nil {
 			p.answer(&h)

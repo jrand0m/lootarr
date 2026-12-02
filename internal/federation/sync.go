@@ -43,6 +43,9 @@ func (s *Service) round(ctx context.Context, p config.FederationPeer) error {
 	if err := s.request(ctx, p, "/federation/v1/hello", mine, &theirs); err != nil {
 		return err
 	}
+	if err := checkAnswer(p.ID, mine, theirs); err != nil {
+		return err
+	}
 	err = s.do(ctx, CmdSyncRound, func(ctx context.Context) error { return s.recordHello(ctx, p.ID, theirs, kinds) })
 	if err != nil {
 		return err
@@ -128,10 +131,19 @@ func (s *Service) schedulePush() {
 	})
 }
 
-// pushAll pushes to every configured peer that lacks something.
+// pushAll pushes to every configured peer that lacks something, except
+// the peers sync is paused with.
 func (s *Service) pushAll(ctx context.Context) {
 	cfg := s.d.Config()
+	paused, err := s.paused(ctx)
+	if err != nil {
+		s.d.Log.Warn("federation: push", "err", err)
+		return
+	}
 	for _, id := range slices.Sorted(maps.Keys(cfg.Peers)) {
+		if paused[id] {
+			continue
+		}
 		if sent, err := s.pushTo(ctx, cfg.Peers[id]); sent || err != nil {
 			s.outcome(ctx, id, err)
 		}

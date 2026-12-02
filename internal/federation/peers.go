@@ -41,7 +41,9 @@ func (s *Service) outcome(ctx context.Context, peer string, err error) {
 		return
 	}
 	s.d.Health.Fail(PeerRef(peer), classOf(err), err.Error())
-	s.armRetry(peer, retryDelay(s.d.Config(), failures))
+	if _, paused := pauseOf(err); !paused {
+		s.armRetry(peer, retryDelay(s.d.Config(), failures))
+	}
 }
 
 // countFailure updates the failure count and returns it; success clears it
@@ -101,6 +103,9 @@ func (s *Service) recordOutcome(ctx context.Context, peer string, at time.Time, 
 		return rerr
 	}
 	row.LastError = ""
+	if p, ok := pauseOf(err); ok {
+		row.Paused = p.reason
+	}
 	if err != nil {
 		row.LastError = err.Error()
 	} else {

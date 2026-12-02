@@ -31,6 +31,9 @@ func classOf(err error) string {
 	if errors.As(err, &pe) {
 		return pe.class
 	}
+	if p, ok := pauseOf(err); ok {
+		return p.class()
+	}
 	return health.ClassServerError
 }
 
@@ -127,6 +130,9 @@ func answerError(resp *http.Response) error {
 	}
 	var b errorBody
 	_ = json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&b)
+	if p, ok := refusal(resp.StatusCode, b); ok {
+		return p
+	}
 	return peerError{health.ClassServerError, fmt.Sprintf("peer answered %d %s: %s", resp.StatusCode, b.Error.Code, b.Error.Message)}
 }
 

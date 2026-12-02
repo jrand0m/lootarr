@@ -98,6 +98,10 @@ func (s *Service) serveHello(w http.ResponseWriter, r *http.Request, peer string
 		writeError(w, badRequest(errors.New("the body names another node than the "+HeaderNode+" header")))
 		return
 	}
+	if p := incompatible(Hello{Node: s.node.id, Protocol: Protocol, Mode: s.node.mode}, in); p != nil {
+		s.refuse(w, r, peer, *p)
+		return
+	}
 	kinds := s.sharedWith(peer)
 	err := s.do(r.Context(), CmdSyncRound, func(ctx context.Context) error { return s.recordHello(ctx, peer, in, kinds) })
 	if err != nil {
@@ -138,8 +142,11 @@ func (s *Service) recordHello(ctx context.Context, peer string, in Hello, kinds 
 	if row.FirstHello == "" {
 		row.FirstHello = s.clock.Now().UTC().Format(time.RFC3339)
 	}
+	if row.Paused != "" {
+		s.d.Health.OK(PeerRef(peer)) // the hello resolved the pause
+	}
 	kindsJSON, _ := json.Marshal(in.Kinds)
-	row.Mode, row.Protocol, row.Kinds = string(in.Mode), in.Protocol, string(kindsJSON)
+	row.Mode, row.Protocol, row.Kinds, row.Paused = string(in.Mode), in.Protocol, string(kindsJSON), ""
 	if err := s.d.Store.PutPeer(ctx, row); err != nil {
 		return err
 	}
@@ -167,7 +174,7 @@ func (s *Service) acknowledge(ctx context.Context, peer string, v crdt.VersionVe
 
 func (s *Service) serveDeltas(w http.ResponseWriter, r *http.Request, peer string) {
 	var in deltasRequest
-	if !readJSON(w, r, &in) {
+	if s.refusedPaused(w, r, peer) || !readJSON(w, r, &in) {
 		return
 	}
 	if len(in.Deltas) > pageSize {
@@ -184,7 +191,7 @@ func (s *Service) serveDeltas(w http.ResponseWriter, r *http.Request, peer strin
 
 func (s *Service) serveSync(w http.ResponseWriter, r *http.Request, peer string) {
 	var in vectorBody
-	if !readJSON(w, r, &in) {
+	if s.refusedPaused(w, r, peer) || !readJSON(w, r, &in) {
 		return
 	}
 	kinds := s.sharedWith(peer)
