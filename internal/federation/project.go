@@ -133,9 +133,9 @@ func Diff(observed, current Fields) []Change {
 // ApplyRules say how this node applies a kind's replicated items.
 type ApplyRules struct {
 	Mode    domain.KindMode
-	Tags    []string               // apply only items with one of these tags; empty = all
-	Profile func(key string) bool  // whether a profile key exists here
-	Default string                 // the kind's default profile key
+	Tags    []string              // apply only items with one of these tags; empty = all
+	Profile func(key string) bool // whether a profile key exists here
+	Default string                // the kind's default profile key
 }
 
 // Desired is what the library should hold for a replicated item.
