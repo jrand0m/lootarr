@@ -85,7 +85,7 @@ func (s *Service) pushTo(ctx context.Context, p config.FederationPeer) (bool, er
 			return sent, err
 		}
 		acked := vectorOf(stored).Only(kinds...)
-		rows, err := s.d.Store.ChangesAfter(ctx, storedVector(acked), kindStrings(kinds), pageSize)
+		rows, err := s.d.Store.ChangesAfter(ctx, storedVector(pushFloor(acked, p.ID, kinds)), kindStrings(kinds), pageSize)
 		if err != nil || len(rows) == 0 {
 			return sent, err
 		}

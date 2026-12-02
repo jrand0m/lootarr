@@ -17,6 +17,9 @@ import (
 // fakePeer is a scripted peer "ee": it answers hello with its vector, sync
 // with queued pages, and records every request.
 type fakePeer struct {
+	id       string
+	kinds    []domain.MediaKind
+	answer   func(*Hello) // edits the hello answer
 	mu       sync.Mutex
 	srv      *httptest.Server
 	fail     int // answer this many requests with 500 first
@@ -27,8 +30,11 @@ type fakePeer struct {
 	sentSeen []crdt.VersionVector
 }
 
-func newFakePeer(t *testing.T) *fakePeer {
-	p := &fakePeer{vector: crdt.VersionVector{}}
+func newFakePeer(t *testing.T) *fakePeer { return newFakePeerAs(t, "ee", domain.KindMovie) }
+
+// newFakePeerAs is a scripted peer with another node id and kinds.
+func newFakePeerAs(t *testing.T, id string, kinds ...domain.MediaKind) *fakePeer {
+	p := &fakePeer{id: id, kinds: kinds, vector: crdt.VersionVector{}}
 	p.srv = httptest.NewServer(http.HandlerFunc(p.serve))
 	t.Cleanup(p.srv.Close)
 	return p
@@ -39,7 +45,7 @@ func (p *fakePeer) serve(w http.ResponseWriter, r *http.Request) {
 	defer p.mu.Unlock()
 	body, _ := readBody(w, r)
 	p.paths = append(p.paths, r.URL.Path)
-	if r.Header.Get(HeaderNode) != "sa" || r.Header.Get("Authorization") != "Bearer token-ee" {
+	if r.Header.Get(HeaderNode) != "sa" || r.Header.Get("Authorization") != "Bearer token-"+p.id {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
@@ -50,7 +56,11 @@ func (p *fakePeer) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.URL.Path {
 	case "/federation/v1/hello":
-		writeJSON(w, r, Hello{Node: "ee", Protocol: Protocol, Mode: crdt.ObservedRemove, Kinds: []domain.MediaKind{domain.KindMovie}, Vector: p.vector})
+		h := Hello{Node: p.id, Protocol: Protocol, Mode: crdt.ObservedRemove, Kinds: p.kinds, Vector: p.vector}
+		if p.answer != nil {
+			p.answer(&h)
+		}
+		writeJSON(w, r, h)
 	case "/federation/v1/sync":
 		var in vectorBody
 		_ = json.Unmarshal(body, &in)
@@ -75,6 +85,16 @@ func (p *fakePeer) requests() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return strings.Join(p.paths, " ")
+}
+
+func (p *fakePeer) pushedDots() []crdt.Dot {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var out []crdt.Dot
+	for _, d := range p.pushed {
+		out = append(out, d.Dot)
+	}
+	return out
 }
 
 func (p *fakePeer) pushedCount() int {

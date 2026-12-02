@@ -33,8 +33,14 @@ func (s *Service) Merge(ctx context.Context, peer string, deltas []crdt.Delta) (
 	var ack crdt.VersionVector
 	err := s.do(ctx, CmdMergeDeltas, func(ctx context.Context) error {
 		touched, err := s.mergeDeltas(ctx, deltas)
+		if err == nil {
+			err = s.heldBy(ctx, peer, deltas)
+		}
 		if err != nil {
 			return err
+		}
+		if len(touched) > 0 {
+			s.schedulePush() // relay what is new here
 		}
 		for _, k := range touched {
 			// The changes are stored; an item the library cannot take now is
