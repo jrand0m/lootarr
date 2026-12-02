@@ -88,6 +88,8 @@ type Config struct {
 	Legacy map[string]bool
 	// MCP is the assistant endpoint's settings.
 	MCP MCP
+	// Federation is the federation section.
+	Federation Federation
 	// Plugins is the plugin-module section.
 	Plugins Plugins
 	// CustomFormats and QualityProfiles are the config-file documents, by key.
@@ -170,6 +172,9 @@ func LoadFrom(src Source, in Inputs, reg *plugin.Registry) (*Config, error) {
 	}
 	c.Source, c.Warnings, c.locs = src, warns, locs
 	if errs := c.checkQuality(); len(errs) > 0 {
+		return nil, errs
+	}
+	if errs := c.federationErrors(); len(errs) > 0 {
 		return nil, errs
 	}
 	for section, m := range c.Instances {
@@ -320,6 +325,7 @@ func build(s *Schema, t tree) *Config {
 	c.CustomFormats, c.QualityProfiles = formatDocs(t), profileDocs(t)
 	c.Naming = namingOf(t)
 	c.MigrationSources = migrationSourcesOf(t)
+	c.Federation = federationOf(t, c.Data.Dir)
 	return c
 }
 
