@@ -5,12 +5,12 @@ import (
 	"net"
 	"net/url"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/daywindow"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/httpx"
 )
@@ -80,7 +80,6 @@ const (
 var (
 	fedPolicies = []string{"off", "automatic", "manual"}
 	fedKinds    = []string{string(domain.KindMovie), string(domain.KindTV), string(domain.KindMusic), string(domain.KindBook)}
-	windowRe    = regexp.MustCompile(`^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$`)
 	// resolveHost looks up a peer host name for the insecureLan check.
 	resolveHost = net.LookupIP
 )
@@ -179,10 +178,8 @@ func positiveInt(s string) error {
 }
 
 func checkWindow(s string) error {
-	if s != "" && !windowRe.MatchString(s) {
-		return fmt.Errorf("must be HH:MM-HH:MM, e.g. 22:00-06:00")
-	}
-	return nil
+	_, err := daywindow.Parse(s)
+	return err
 }
 
 func federationOf(t tree, dataDir string) Federation {

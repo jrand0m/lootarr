@@ -9,9 +9,11 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/federation/peerdl"
 	"github.com/jrand0m/lootarr/internal/movies"
 	"github.com/jrand0m/lootarr/internal/music"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/rules"
 	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/tv"
 )
@@ -50,6 +52,16 @@ type Deps struct {
 	Queue    Queue
 	Library  Library
 	Searches Searches
+	// Roots lists the root folders of a kind; files are served only from
+	// inside them.
+	Roots func(domain.MediaKind) []string
+	// TransferClock paces uploads and peer downloads; nil uses the system clock.
+	TransferClock peerdl.Clock
+	// TransferStaging opens a peer download's folder; nil writes to disk.
+	TransferStaging func(folder string) peerdl.Staging
+	// Rules runs the rule that removes a stalled download once a peer's
+	// copy is imported (see PeerFallbackRule); nil leaves it in place.
+	Rules Rules
 
 	Log *slog.Logger
 }
@@ -165,6 +177,9 @@ type IndexerIdentity struct {
 // Indexers lists the running indexers' identities.
 type Indexers interface {
 	Identities() []IndexerIdentity
+	// Trackers lists the public trackers a magnet built for a declared-public
+	// definition may name; nil for any other definition.
+	Trackers(def string) []string
 }
 
 // Queue reads downloads and their grabs and removes downloads.
@@ -183,4 +198,9 @@ type Library interface {
 // Searches reads an item's search state.
 type Searches interface {
 	State(ctx context.Context, item domain.ItemRef) (domain.SearchState, error)
+}
+
+// Rules applies a registered rule to one candidate.
+type Rules interface {
+	Apply(ctx context.Context, id string, c rules.Candidate) (store.RuleAction, error)
 }

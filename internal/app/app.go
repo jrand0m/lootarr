@@ -19,6 +19,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/events"
+	"github.com/jrand0m/lootarr/internal/federation"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/imagecache"
 	"github.com/jrand0m/lootarr/internal/importer"
@@ -155,12 +156,13 @@ func (a *App) build() {
 	st, d, modes := a.d.Store, a.d, domain.Modes(a.mode)
 	a.Images = a.newImages()
 	a.Rules = rules.New(st.Rules(), d.Bus, nil)
+	a.warn("register peer fallback rule", a.Rules.Register(federation.PeerFallbackRule(a.fed.current)))
 	a.Roots = rootfolders.New(rootfolders.Deps{Roots: a.roots, Repo: st.RootFolders(), Health: d.Health, Log: d.Log})
 	a.Movies = movies.New(movies.Deps{Repo: st.Movies(), Pub: d.Bus, Metadata: a.metadata, Cache: st.Metadata(), Folders: folders{a}, RootFolders: a.movieRoots,
 		Naming: a.namingOf(domain.KindMovie), Modes: modes, Art: a.art, DefaultProfile: a.defaultProfile(domain.KindMovie), Log: d.Log})
 	a.Queue = queue.New(queue.Deps{Repo: st.Queue(), Plugins: plugins{a}, Pub: d.Bus, Jobs: d.Jobs, UIClients: d.UIClients,
 		ItemTitles: a.itemTitles, Payload: decide.PayloadPolicy{}, Modes: modes, Clients: a.downloadClients, TestClient: a.testDownloader,
-		FastPoll: d.Options.FastPoll, SlowPoll: d.Options.SlowPoll, Log: d.Log})
+		FastPoll: d.Options.FastPoll, SlowPoll: d.Options.SlowPoll, AfterPoll: a.fed.afterPoll, Log: d.Log})
 	a.TV = a.newTV()
 	a.Music = a.newMusic()
 	a.Importer = importer.New(importer.Deps{Queue: a.Queue, Movies: a.Movies, TV: a.TV, Music: a.Music, Library: st.Library(), Rules: a.Rules,

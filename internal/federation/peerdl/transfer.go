@@ -9,6 +9,8 @@ import (
 	"io"
 	"strings"
 	"syscall"
+
+	"github.com/jrand0m/lootarr/internal/daywindow"
 )
 
 // Transfer limits.
@@ -62,8 +64,8 @@ type Transfer struct {
 	Staging Staging
 	Sink    Sink
 	Clock   Clock
-	Limit   *Bucket // nil = unlimited
-	Window  Window  // zero = always
+	Limit   *Bucket          // nil = unlimited
+	Window  daywindow.Window // zero = always
 }
 
 // Run fetches and verifies every file of the peer's manifest. It returns nil
@@ -109,7 +111,7 @@ func (j *job) runFiles(ctx context.Context) error {
 		if err := j.file(ctx, f); err != nil {
 			return err
 		}
-		j.finished += f.Size
+		j.finished, j.n = j.finished+f.Size, 0
 	}
 	return nil
 }

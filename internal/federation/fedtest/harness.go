@@ -37,6 +37,8 @@ type Harness struct {
 	base     config.Federation
 	hook     func(from, to, path string) // sees every peer request first
 	down     map[string]bool
+	wire     wire
+	fallback config.PeerFallback
 }
 
 // Node is one federation node with its own store, bus and library.
@@ -45,6 +47,11 @@ type Node struct {
 	Service  *federation.Service
 	Store    store.Federation
 	Lib      *Library
+	Queue    *Queue
+	Indexers *Indexers
+	Search   *Searcher
+	Files    *Files
+	xfer     transferRig
 	Bus      *events.Bus
 	Modes    map[domain.MediaKind]domain.KindMode
 	h        *Harness
@@ -73,8 +80,13 @@ func (h *Harness) Node(id string) *Node {
 	h.t.Cleanup(bus.Close)
 	n := &Node{ID: id, Name: upper(id), Store: testkit.Store(h.t).Federation(), Bus: bus, h: h, Modes: map[domain.MediaKind]domain.KindMode{}}
 	n.Lib = NewLibrary(bus)
+	n.Queue, n.Indexers = NewQueue(), NewIndexers()
+	n.Search = NewSearcher(n.Lib, n.Queue)
+	n.Files = NewFiles()
+	n.xfer = newTransferRig(h.t, n)
 	n.feed = bus.Subscribe(4096, func(t domain.EventType) bool {
-		return slices.Contains([]domain.EventType{domain.EvItemAdded, domain.EvItemUpdated, domain.EvItemDeleted, domain.EvMigrationComplete}, t)
+		return slices.Contains([]domain.EventType{domain.EvItemAdded, domain.EvItemUpdated, domain.EvItemDeleted, domain.EvMigrationComplete}, t) ||
+			slices.Contains(queueEvents, t)
 	})
 	n.history = bus.Subscribe(4096, domain.EventType.Persisted)
 	n.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { n.Service.Handler().ServeHTTP(w, r) }))
@@ -142,6 +154,7 @@ func (n *Node) config() config.Federation {
 		n.tweak(&cfg)
 	}
 	cfg.Node = config.FederationNode{ID: n.ID, Name: n.Name}
+	cfg.Transfers.StagingDir = n.xfer.staging
 	cfg.Peers = map[string]config.FederationPeer{}
 	for p, kinds := range n.h.links {
 		other := p[0]
@@ -152,7 +165,7 @@ func (n *Node) config() config.Federation {
 		}
 		o := n.h.nodes[other]
 		cfg.Peers[other] = config.FederationPeer{ID: other, Name: o.Name, URL: o.srv.URL, InsecureLan: true,
-			Token: config.NewSecret("token-" + p[0] + "-" + p[1]), Kinds: kinds}
+			Token: config.NewSecret("token-" + p[0] + "-" + p[1]), Kinds: kinds, Fallback: n.h.fallback}
 	}
 	return cfg
 }
@@ -170,10 +183,12 @@ func (n *Node) start() {
 func (n *Node) build() {
 	n.cfg = n.config()
 	client := &http.Client{Transport: partitioned{from: n.ID, h: n.h}}
-	n.Service = federation.New(federation.Deps{Config: func() config.Federation { return n.cfg }, Store: n.Store, Bus: n.Bus,
+	d := federation.Deps{Config: func() config.Federation { return n.cfg }, Store: n.Store, Bus: n.Bus,
 		Health: quietHealth{}, HTTP: func(string) federation.Doer { return client }, Clock: n.h.Clock,
 		Movies: n.Lib.Movies(), TV: n.Lib.TV(), Music: n.Lib.Music(), Profiles: n.Lib, Search: n.Lib,
-		Modes: func(k domain.MediaKind) domain.KindMode { return n.Modes[k] }, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+		Modes: func(k domain.MediaKind) domain.KindMode { return n.Modes[k] }, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	n.extend(&d)
+	n.Service = federation.New(d)
 }
 
 // partitioned is a transport that fails calls across a cut link.
@@ -191,7 +206,7 @@ func (p partitioned) RoundTrip(r *http.Request) (*http.Response, error) {
 			}
 		}
 	}
-	return http.DefaultTransport.RoundTrip(r)
+	return p.h.wire.roundTrip(r)
 }
 
 // pump delivers the node's pending item events to its service, as the
@@ -207,6 +222,7 @@ func (n *Node) pump() bool {
 		}
 		any = true
 		n.Service.OnEvent(context.Background(), ev)
+		n.Service.OnQueueEvent(context.Background(), ev)
 	}
 }
 

@@ -60,36 +60,39 @@ func (s *Service) armSearch(ctx context.Context) error {
 // releaseSearches runs the due searches the pace allows (timer).
 func (s *Service) releaseSearches() {
 	s.background(func(ctx context.Context) {
-		var refs []domain.ItemRef
+		var due []dueSearch
 		err := s.do(ctx, CmdDrainSearch, func(ctx context.Context) (err error) {
-			refs, err = s.drainSearch(ctx)
+			due, err = s.drainSearch(ctx)
 			return err
 		})
-		if err != nil {
-			s.d.Log.Warn("federation: search queue", "err", err)
-		}
-		for _, ref := range refs {
-			if err := s.d.Search.Search(ctx, ref); err != nil {
-				s.d.Log.Warn("federation: search", "item", ref.String(), "err", err)
-			}
+		s.warnErr("search queue", err)
+		for _, e := range due {
+			s.searchDue(ctx, e)
 		}
 	})
 }
 
+// dueSearch is a queue entry released for its first search.
+type dueSearch struct {
+	key    crdt.ItemKey
+	ref    domain.ItemRef // the library item (movie, series, artist)
+	reason string
+}
+
 // drainSearch takes the due entries the pace allows out of the queue and
-// returns the library items to search; entries no longer wanted leave
-// without a search (worker).
-func (s *Service) drainSearch(ctx context.Context) ([]domain.ItemRef, error) {
+// returns the ones to search; entries no longer wanted leave without a
+// search (worker).
+func (s *Service) drainSearch(ctx context.Context) ([]dueSearch, error) {
 	now := s.clock.Now()
 	room := s.room(now)
-	var refs []domain.ItemRef
+	var refs []dueSearch
 	for room > 0 {
 		due, err := s.d.Store.DueSearches(ctx, now, room)
 		if err != nil || len(due) == 0 {
 			return refs, err
 		}
 		for _, e := range due {
-			ref, wanted, err := s.searchTarget(ctx, e.ItemKey)
+			due, wanted, err := s.searchTarget(ctx, e)
 			if err != nil {
 				return refs, err
 			}
@@ -97,7 +100,7 @@ func (s *Service) drainSearch(ctx context.Context) ([]domain.ItemRef, error) {
 				return refs, err
 			}
 			if wanted {
-				refs = append(refs, ref)
+				refs = append(refs, due)
 				s.released = append(s.released, now)
 				room--
 			}
@@ -127,22 +130,22 @@ func (s *Service) forget(now time.Time) {
 	}
 }
 
-// searchTarget is the library item to search for a queued key, when it is
-// still wanted: present in the replicated state and in this library.
-func (s *Service) searchTarget(ctx context.Context, key string) (domain.ItemRef, bool, error) {
-	k, err := crdt.ParseItemKey(key)
+// searchTarget is the search of a queued entry, when its item is still
+// wanted: present in the replicated state and in this library.
+func (s *Service) searchTarget(ctx context.Context, e store.FedSearch) (dueSearch, bool, error) {
+	k, err := crdt.ParseItemKey(e.ItemKey)
 	if err != nil {
-		return domain.ItemRef{}, false, nil
+		return dueSearch{}, false, nil
 	}
 	it, err := loadItem(ctx, s.d.Store, k)
 	if err != nil || !it.Present() {
-		return domain.ItemRef{}, false, err
+		return dueSearch{}, false, err
 	}
-	obs, ok, err := s.d.Store.Observed(ctx, key)
+	obs, ok, err := s.d.Store.Observed(ctx, e.ItemKey)
 	if err != nil || !ok || obs.LocalID == 0 {
-		return domain.ItemRef{}, false, err
+		return dueSearch{}, false, err
 	}
-	return libraryRef(k.Kind(), obs.LocalID), true, nil
+	return dueSearch{key: k, ref: libraryRef(k.Kind(), obs.LocalID), reason: e.Reason}, true, nil
 }
 
 // libraryRef is the reference of a library item (movie, series, artist).

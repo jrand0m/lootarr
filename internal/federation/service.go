@@ -81,6 +81,9 @@ type Service struct {
 	saved  crdt.HLC
 	// released are the times of the searches released within the last hour.
 	released []time.Time
+
+	// files serves and fetches files (files.go); it has its own writers.
+	files fileState
 }
 
 // New builds a stopped service.
@@ -129,6 +132,7 @@ func (s *Service) Stop() {
 		s.cancel()
 		<-s.done
 		s.bg.Wait()
+		s.files.stopDownloader()
 		s.saveClock(context.Background())
 	})
 }

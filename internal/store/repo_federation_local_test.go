@@ -211,3 +211,18 @@ func TestFederationSearchQueuedAndNextDue(t *testing.T) {
 		}
 	}
 }
+
+func TestFederationTransferKeepsTheDownloadItReplaces(t *testing.T) {
+	f, ctx := fedStore(t)
+	j := transfer("c1")
+	j.Replaces = 77
+	if err := f.PutTransfer(ctx, j); err != nil {
+		t.Fatal(err)
+	}
+	_ = f.SetTransferProgress(ctx, "c1", FedProgress{State: "completed", Done: 100, At: time.UnixMilli(5)})
+	got, _, _ := f.TransferByClient(ctx, "c1")
+	done, _ := f.TransfersIn(ctx, "completed")
+	if got.Replaces != 77 || len(done) != 1 || done[0].Replaces != 77 {
+		t.Fatalf("%+v %+v", got, done)
+	}
+}

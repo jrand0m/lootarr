@@ -43,6 +43,8 @@ type node struct {
 	remote    map[string]*crdt.Writer
 	modes     domain.Modes
 	movies    federation.Movies // nil: the fake library's movies
+	// deps completes the service's ports before start.
+	deps func(*federation.Deps)
 }
 
 func newNode(t *testing.T, tweak func(*config.Federation)) *node {
@@ -65,10 +67,14 @@ func (n *node) start() *node {
 	if n.movies == nil {
 		n.movies = n.lib.Movies()
 	}
-	n.s = federation.New(federation.Deps{Config: func() config.Federation { return n.cfg }, Store: n.st, Bus: n.events,
+	d := federation.Deps{Config: func() config.Federation { return n.cfg }, Store: n.st, Bus: n.events,
 		Health: quietHealth{}, Clock: n.clock, Movies: n.movies, TV: n.lib.TV(), Music: n.lib.Music(),
 		Profiles: n.lib, Search: n.lib, Modes: n.modes, HTTP: func(string) federation.Doer { return failingDoer{} },
-		Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+		Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	if n.deps != nil {
+		n.deps(&d)
+	}
+	n.s = federation.New(d)
 	if err := n.s.Start(bg); err != nil {
 		n.t.Fatal(err)
 	}
