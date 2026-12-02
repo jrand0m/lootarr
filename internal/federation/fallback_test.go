@@ -60,10 +60,16 @@ type fallbackNode struct {
 // stalled fallback.
 func newFallbackNode(t *testing.T, policy string) *fallbackNode {
 	t.Helper()
+	return newFallbackNodeWith(t, config.PeerFallback{Stalled: policy, NotFound: "off", AfterMisses: 3}, nil)
+}
+
+// newFallbackNodeWith is node sa whose peer ee has the fallback settings fb.
+func newFallbackNodeWith(t *testing.T, fb config.PeerFallback, more func(*federation.Deps)) *fallbackNode {
+	t.Helper()
 	staging := t.TempDir()
 	fn := &fallbackNode{node: newNode(t, func(c *config.Federation) {
 		p := c.Peers["ee"]
-		p.Fallback = config.PeerFallback{Stalled: policy, NotFound: "off", AfterMisses: 3}
+		p.Fallback = fb
 		c.Peers["ee"] = p
 		c.Transfers.StagingDir = staging
 	}), q: fedtest.NewQueue(), f: newHintSearcher(), peer: &manifestPeer{held: map[string]peerdl.Manifest{}}}
@@ -71,6 +77,9 @@ func newFallbackNode(t *testing.T, policy string) *fallbackNode {
 	fn.deps = func(d *federation.Deps) {
 		d.Queue, d.Search, d.Rules = fn.q, fn.f, fn.rule
 		d.HTTP = func(string) federation.Doer { return fn.peer }
+		if more != nil {
+			more(d)
+		}
 	}
 	fn.start()
 	if err := fn.rule.Register(federation.PeerFallbackRule(func() *federation.Service { return fn.s })); err != nil {

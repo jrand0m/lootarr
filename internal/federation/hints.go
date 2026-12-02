@@ -25,6 +25,9 @@ func (s *Service) OnQueueEvent(ctx context.Context, ev domain.Event) {
 		s.warnErr("publish hint", s.publishHints(ctx, d.Outcome))
 		s.warnErr("peer fallback", s.finishFallback(ctx, d.Outcome))
 	}
+	if ev.Type == domain.EvSearchCompleted {
+		s.offerAfterSearch(ev)
+	}
 }
 
 func (s *Service) warnErr(what string, err error) {
