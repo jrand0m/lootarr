@@ -32,6 +32,9 @@ describe('peerHealth and rank', () => {
     expect(sortPeers(peers).map((p) => p.id)).toEqual(['a', 'b', 'c', 'f']);
     expect(peerRank(peer({ paused: 'version' }))).toBeLessThan(peerRank(peer()));
   });
+  it('orders peers of the same standing by name whatever order they arrive in', () => {
+    expect(sortPeers([peer({ id: 'c', name: 'Cabin' }), peer({ id: 'b', name: 'Barn' })]).map((p) => p.id)).toEqual(['b', 'c']);
+  });
 });
 
 describe('peerStatusText', () => {
@@ -45,6 +48,9 @@ describe('peerStatusText', () => {
   ])('%j reads "%s"', (o, text) => expect(peerStatusText(peer(o), node)).toBe(text));
   it('names both modes when they differ', () => {
     expect(peerStatusText(peer({ paused: 'mode_mismatch', mode: 'shadow' }), node)).toBe('Paused: Cabin runs in shadow mode and this node in active mode');
+  });
+  it('keeps an unknown pause reason readable', () => {
+    expect(peerStatusText(peer({ paused: 'something_new' as FederationPeer['paused'] }), node)).toBe('Paused');
   });
   it('names both protocol versions on a version mismatch', () => {
     expect(peerStatusText(peer({ paused: 'version', protocol: '2' }), node)).toBe('Paused: Cabin speaks protocol 2 and this node protocol 1');
@@ -73,6 +79,7 @@ describe('transfers', () => {
     expect(transferProgress(transfer())).toBe(0.25);
     expect(transferProgress(transfer({ size: 0, done: 0 }))).toBe(0);
     expect(transferProgress(transfer({ state: 'completed', done: 1000 }))).toBe(1);
+    expect(transferProgress(transfer({ size: 1, done: 1 }))).toBe(1);
   });
   it('words the rate by state', () => {
     expect(transferRateText(transfer())).toBe('2.0 MB/s');
@@ -92,6 +99,7 @@ describe('offers', () => {
   it('shows a peer by its name and falls back to the reference', () => {
     expect(peerLabel([peer({ id: 'cabin', name: 'Cabin' })], 'cabin')).toBe('Cabin');
     expect(peerLabel([], 'gone')).toBe('gone');
+    expect(peerLabel([peer({ id: 'cabin', name: '' })], 'cabin')).toBe('cabin');
   });
   it('titles an offer with its unit when it has one', () => {
     expect(offerTitle(offer())).toBe('The Matrix');
@@ -121,6 +129,14 @@ describe('mismatchBanner', () => {
   it('lists several peers', () => {
     const text = mismatchBanner(status([peer({ paused: 'mode_mismatch', mode: 'shadow' }), peer({ id: 'b', name: 'Barn', paused: 'mode_mismatch', mode: 'disabled' })]));
     expect(text).toBe('Cabin (shadow) and Barn (disabled) run a different mode than this node (active). Sharing with them resumes once the modes match.');
+  });
+});
+
+describe('mismatchBanner with many peers', () => {
+  it('lists three peers with commas and a final and', () => {
+    const mk = (id: string, name: string, mode: string) => peer({ id, name, paused: 'mode_mismatch', mode });
+    const text = mismatchBanner({ enabled: true, node, peers: [mk('a', 'Attic', 'shadow'), mk('b', 'Barn', 'disabled'), mk('c', 'Cabin', 'shadow')], pending: 0, compactionHeldBy: [] });
+    expect(text).toBe('Attic (shadow), Barn (disabled) and Cabin (shadow) run a different mode than this node (active). Sharing with them resumes once the modes match.');
   });
 });
 

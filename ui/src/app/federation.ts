@@ -47,7 +47,7 @@ export function peerStatusText(p: FederationPeer, node: FederationNode): string 
 }
 
 const modeLine = (p: FederationPeer) => `${p.name} (${p.mode})`;
-const joinNames = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]);
+const joinNames = (xs: string[]) => `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 
 /** The page banner when peers wait on a mode match; none when every peer shares this node's mode. */
 export function mismatchBanner(s: FederationStatus): string | undefined {
@@ -68,8 +68,8 @@ export function transferRateText(t: FederationTransfer): string {
   return transferNotes[t.state] ?? '';
 }
 
-/** A peer's name for an id the API names it by; the id itself when the peer is unknown. */
-export const peerLabel = (peers: FederationPeer[], ref: string) => peers.find((p) => p.id === ref)?.name ?? ref;
+/** A peer's name for an id the API names it by; the id itself when the peer is unknown or has no name. */
+export const peerLabel = (peers: FederationPeer[], ref: string) => peers.find((p) => p.id === ref)?.name || ref;
 
 export const offerLabel = (o: FederationOffer, peerName = o.peer) => `Get from ${peerName}`;
 export const offerTitle = (o: FederationOffer) => (o.unit ? `${o.title} · ${o.unit}` : o.title);
