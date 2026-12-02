@@ -117,6 +117,7 @@ type App struct {
 	ctx     context.Context // the running pipeline's context (set by Start)
 	modesMu sync.Mutex
 	modes   map[domain.MediaKind]domain.KindMode // last applied, for mode_changed
+	fed     fedRuntime                           // the federation while enabled
 	ov      atomic.Pointer[map[string]string]    // mode overrides (kind:<k>, rule:<id>)
 }
 
@@ -165,7 +166,8 @@ func (a *App) build() {
 	a.Importer = importer.New(importer.Deps{Queue: a.Queue, Movies: a.Movies, TV: a.TV, Music: a.Music, Library: st.Library(), Rules: a.Rules,
 		RuleStore: st.Rules(), Pub: d.Bus, DataDir: st.Dir(), NoSpace: a.recheckRoots, Files: a.Queue.PayloadFiles, Naming: a.naming, Modes: modes, Log: d.Log})
 	a.Automation = automation.New(automation.Deps{Movies: a.Movies, Files: st.Library(), Queue: a.Queue, Blocklist: st.Blocklist(),
-		Cursors: st.FeedCursors(), Searches: st.Searches(), Recent: st.RecentReleases(), Indexers: a.indexers, Pub: d.Bus, Modes: modes, Log: d.Log})
+		Cursors: st.FeedCursors(), Searches: st.Searches(), Recent: st.RecentReleases(), Indexers: a.indexers, Pub: d.Bus, Modes: modes,
+		Deferred: a.fed.deferred, Log: d.Log})
 	a.TVAuto = a.newTVAuto()
 	a.Migrate = a.newMigrate()
 	a.MusicAuto = a.newMusicAuto()
@@ -265,6 +267,7 @@ func (a *App) Start(ctx context.Context) error {
 	a.goRun(func() { a.autoUpdateSoon(ctx) })
 	a.goRun(func() { a.Providers.Start(ctx) })
 	a.Chat.Start(ctx)
+	a.applyFederation(ctx, a.d.Config())
 	a.Queue.Adjust(ctx)
 	return a.d.Jobs.RunNow(queue.SweepJob) // reconciliation at start
 }
@@ -276,6 +279,7 @@ func (a *App) goRun(fn func()) {
 
 // Close stops subscriptions and loops and waits for them.
 func (a *App) Close() {
+	a.closeFederation()
 	if a.cancel != nil {
 		a.cancel()
 	}
@@ -304,8 +308,9 @@ func (a *App) recheckRoots(string) {
 	}
 }
 
-// OnConfig rebuilds the plugin instances from a changed config and publishes
-// mediakind.mode_changed for each kind whose mode changed.
+// OnConfig rebuilds the plugin instances from a changed config, publishes
+// mediakind.mode_changed for each kind whose mode changed and starts, stops
+// or reconfigures the federation.
 func (a *App) OnConfig(cfg *config.Config) {
 	a.applyInstances(cfg)
 	a.syncChat()
@@ -314,6 +319,12 @@ func (a *App) OnConfig(cfg *config.Config) {
 	a.providersOnConfig()
 	a.recheckRoots("")
 	a.publishModeChanges(cfg, "config")
+	a.modesMu.Lock()
+	ctx := a.ctx
+	a.modesMu.Unlock()
+	if ctx != nil {
+		a.applyFederation(ctx, cfg)
+	}
 }
 
 // publishModeChanges publishes mediakind.mode_changed for each kind whose
@@ -351,7 +362,7 @@ func (a *App) importWaiting(ctx context.Context, k domain.MediaKind) {
 func (a *App) Mounts() []func(api.Mounter) {
 	return []func(api.Mounter){a.Movies.Mount, a.Queue.Mount, a.Automation.Mount, a.Rules.Mount,
 		a.Roots.Mount, a.Notify.Mount, a.TV.Mount, a.TVAuto.Mount, a.IndexerAdmin.Mount, a.Migrate.Mount,
-		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount}
+		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount, a.mountFederation}
 }
 
 func typeIn(types ...domain.EventType) func(domain.EventType) bool {

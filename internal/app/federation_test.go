@@ -1,0 +1,195 @@
+package app
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/events"
+	"github.com/jrand0m/lootarr/internal/federation"
+	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/testkit"
+)
+
+// scopedMux serves the routes modules mount, scoped ones included.
+type scopedMux struct{ *http.ServeMux }
+
+func (m scopedMux) Handle(pattern string, h http.HandlerFunc) { m.ServeMux.Handle(pattern, h) }
+
+func (m scopedMux) HandleScoped(pattern string, h func(http.ResponseWriter, *http.Request, api.KeyScope)) {
+	m.ServeMux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) { h(w, r, api.ScopeNone) })
+}
+
+type fedApp struct {
+	a    *App
+	cfg  atomic.Pointer[config.Config]
+	jobs *scheduler.Scheduler
+	bus  *events.Bus
+	srv  *httptest.Server
+}
+
+func federationConfig(root string, enabled bool) *config.Config {
+	c := testConfig(root)
+	c.Federation = config.Federation{Enabled: enabled, Node: config.FederationNode{ID: "sa", Name: "SA"}, Mode: "observed-remove",
+		PushDelay: 2 * time.Second, SyncInterval: 5 * time.Minute, HintWait: 10 * time.Minute, SearchesPerHour: 30,
+		Peers: map[string]config.FederationPeer{"ee": {ID: "ee", Name: "EE", URL: "https://ee.example", Token: config.NewSecret("token-ee"),
+			Kinds: []domain.MediaKind{domain.KindMovie}}}}
+	return c
+}
+
+func startFedApp(t *testing.T, cfg *config.Config) *fedApp {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	f := &fedApp{bus: events.New(), jobs: scheduler.New(scheduler.Options{})}
+	t.Cleanup(f.bus.Close)
+	f.cfg.Store(cfg)
+	a, err := New(ctx, Deps{Config: f.cfg.Load, Store: testkit.Store(t), Bus: f.bus, Health: health.New(f.bus, nil, nil), Jobs: f.jobs,
+		HTTP: httpFor{}, Plugins: registry(), UIClients: func() int { return 0 }, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.a = a
+	f.jobs.Start(ctx)
+	t.Cleanup(func() { _ = f.jobs.Stop(context.Background()) })
+	if err := a.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(a.Close)
+	mux := scopedMux{http.NewServeMux()}
+	for _, mount := range a.Mounts() {
+		mount(mux)
+	}
+	f.srv = httptest.NewServer(mux)
+	t.Cleanup(f.srv.Close)
+	return f
+}
+
+func (f *fedApp) reconfigure(edit func(*config.Config)) {
+	next := *f.cfg.Load()
+	next.Federation.Peers = map[string]config.FederationPeer{}
+	for k, v := range f.cfg.Load().Federation.Peers {
+		next.Federation.Peers[k] = v
+	}
+	edit(&next)
+	f.cfg.Store(&next)
+	f.a.OnConfig(&next)
+}
+
+func (f *fedApp) sync(t *testing.T, node, token string) int {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodPost, f.srv.URL+"/federation/v1/sync", strings.NewReader(`{"vector":{}}`))
+	if node != "" {
+		req.Header.Set(federation.HeaderNode, node)
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := f.srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode
+}
+
+func (f *fedApp) job() (domain.JobState, bool) {
+	for _, j := range f.jobs.List() {
+		if j.Name == federation.SyncJob {
+			return j, true
+		}
+	}
+	return domain.JobState{}, false
+}
+
+func TestFederationOffMountsNothingAndSchedulesNothing(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), false))
+	if _, ok := f.job(); ok {
+		t.Fatal("sync job registered while off")
+	}
+	if code := f.sync(t, "ee", "token-ee"); code != http.StatusNotFound {
+		t.Fatalf("peer API answered %d while off", code)
+	}
+	if f.a.fed.running() {
+		t.Fatal("federation started while off")
+	}
+}
+
+func TestFederationOnServesPeersSchedulesSyncAndCaptures(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), true))
+	if code := f.sync(t, "", ""); code != http.StatusUnauthorized {
+		t.Fatalf("without a token: %d", code)
+	}
+	if code := f.sync(t, "ee", "token-ee"); code != http.StatusOK {
+		t.Fatalf("with the peer's token: %d", code)
+	}
+	if j, ok := f.job(); !ok || !j.Enabled || j.Interval != 5*time.Minute {
+		t.Fatalf("sync job %+v %v", j, ok)
+	}
+	if _, _, err := f.a.Movies.Add(context.Background(), movies.AddRequest{TMDBID: 603}); err != nil {
+		t.Fatal(err)
+	}
+	testkit.Eventually(t, 5*time.Second, "the added movie is captured", func() bool {
+		_, ok, _ := f.a.d.Store.Federation().Item(context.Background(), "movie:tmdb:603")
+		return ok
+	})
+}
+
+func TestFederationConfigChangesApplyWithoutRestart(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), true))
+	f.reconfigure(func(c *config.Config) {
+		c.Federation.Peers["ff"] = config.FederationPeer{ID: "ff", URL: "https://ff.example", Token: config.NewSecret("token-ff"),
+			Kinds: []domain.MediaKind{domain.KindMovie}}
+		p := c.Federation.Peers["ee"]
+		p.Token = config.NewSecret("token-ee-2")
+		c.Federation.Peers["ee"] = p
+		c.Federation.SyncInterval = time.Minute
+	})
+	if code := f.sync(t, "ff", "token-ff"); code != http.StatusOK {
+		t.Fatalf("added peer: %d", code)
+	}
+	if code := f.sync(t, "ee", "token-ee"); code != http.StatusUnauthorized {
+		t.Fatalf("old token: %d", code)
+	}
+	if j, _ := f.job(); j.Interval != time.Minute {
+		t.Fatalf("interval %v", j.Interval)
+	}
+	f.reconfigure(func(c *config.Config) { delete(c.Federation.Peers, "ff") })
+	if code := f.sync(t, "ff", "token-ff"); code != http.StatusUnauthorized {
+		t.Fatalf("removed peer: %d", code)
+	}
+	f.reconfigure(func(c *config.Config) { c.Federation.Enabled = false })
+	if code := f.sync(t, "ee", "token-ee-2"); code != http.StatusNotFound {
+		t.Fatalf("after turning off: %d", code)
+	}
+	if j, _ := f.job(); j.Enabled {
+		t.Fatal("sync job still enabled")
+	}
+	f.reconfigure(func(c *config.Config) { c.Federation.Enabled = true })
+	if code := f.sync(t, "ee", "token-ee-2"); code != http.StatusOK {
+		t.Fatalf("after turning on again: %d", code)
+	}
+	if j, _ := f.job(); !j.Enabled {
+		t.Fatal("sync job not enabled again")
+	}
+}
+
+func TestAChangedNodeIDTurnsFederationOffWithAConfigError(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), true))
+	f.reconfigure(func(c *config.Config) { c.Federation.Node.ID = "other" })
+	if code := f.sync(t, "ee", "token-ee"); code != http.StatusNotFound {
+		t.Fatalf("still serving: %d", code)
+	}
+	if h, ok := f.a.d.Health.Get(federation.ConfigRef); !ok || h.Status == domain.HealthOK {
+		t.Fatalf("health %+v", h)
+	}
+}
