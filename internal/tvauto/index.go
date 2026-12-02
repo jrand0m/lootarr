@@ -185,8 +185,4 @@ func (x *Index) Len() int {
 }
 
 // IDs lists the wanted ids.
-func (x *Index) IDs() []int64 {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	return automation.WantedIDs(x.episodes)
-}
+func (x *Index) IDs() []int64 { return automation.LockedIDs(&x.mu, x.episodes) }

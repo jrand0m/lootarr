@@ -272,8 +272,4 @@ func (s *Service) refreshAlbum(ctx context.Context, id int64) {
 }
 
 // IDs lists the wanted ids.
-func (x *Index) IDs() []int64 {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	return automation.WantedIDs(x.albums)
-}
+func (x *Index) IDs() []int64 { return automation.LockedIDs(&x.mu, x.albums) }

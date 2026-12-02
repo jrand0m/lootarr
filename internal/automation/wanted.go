@@ -2,6 +2,8 @@ package automation
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -159,19 +161,13 @@ func (x *Index) Page(reason Reason, cursor int64, limit int) ([]Entry, int64) {
 }
 
 // IDs lists the wanted movie ids.
-func (x *Index) IDs() []int64 {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	return WantedIDs(x.byID)
-}
+func (x *Index) IDs() []int64 { return LockedIDs(&x.mu, x.byID) }
 
-// WantedIDs lists the ids of a wanted index map; the caller holds its lock.
-func WantedIDs[V any](m map[int64]V) []int64 {
-	out := make([]int64, 0, len(m))
-	for id := range m {
-		out = append(out, id)
-	}
-	return out
+// LockedIDs lists the ids of a wanted index map under its read lock.
+func LockedIDs[V any](mu *sync.RWMutex, m map[int64]V) []int64 {
+	mu.RLock()
+	defer mu.RUnlock()
+	return slices.Collect(maps.Keys(m))
 }
 
 // Len is the number of wanted items.
