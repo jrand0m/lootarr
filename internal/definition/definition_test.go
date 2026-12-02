@@ -526,3 +526,10 @@ func parseHTML(t *testing.T, s string) *html.Node {
 	}
 	return doc
 }
+
+func TestAFileOfExactlyTheLargestSizeIsRead(t *testing.T) {
+	_, err := Parse([]byte(strings.Repeat("#", MaxFileSize)))
+	if err != nil && strings.Contains(err.Error(), "larger than") {
+		t.Fatalf("the largest allowed file was refused: %v", err)
+	}
+}
