@@ -118,7 +118,8 @@ func (s *Service) logErr(msg string, err error) {
 	}
 }
 
-func (s *Service) publish(t domain.EventType, actor string, items []domain.EventItem, data domain.ItemEventData) {
+func (s *Service) publish(ctx context.Context, t domain.EventType, actor string, items []domain.EventItem, data domain.ItemEventData) {
+	actor, data = domain.ApplyOrigin(ctx, actor, data)
 	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: actor, Kind: domain.KindMusic, Items: items, Data: data})
 }
 
@@ -294,7 +295,7 @@ func (s *Service) afterAdd(ctx context.Context, ar domain.Artist, searchNow bool
 		}
 	}
 	s.logErr("mark released", s.d.Repo.MarkAvailable(ctx, out))
-	s.publish(domain.EvItemAdded, "user", []domain.EventItem{ar.EventItem()},
+	s.publish(ctx, domain.EvItemAdded, "user", []domain.EventItem{ar.EventItem()},
 		domain.ItemEventData{Origin: "user", Path: ar.Path, Monitored: ar.Monitored, SearchNow: searchNow})
 	s.fillLater(fill)
 }
@@ -427,7 +428,7 @@ func (s *Service) SetAlbumsMonitored(ctx context.Context, ids []int64, monitored
 	for i, id := range ids {
 		items[i] = s.AlbumItem(ctx, id)
 	}
-	s.publish(domain.EvItemUpdated, "user", items, domain.ItemEventData{Monitored: monitored, Changed: []string{"monitoring"}})
+	s.publish(ctx, domain.EvItemUpdated, "user", items, domain.ItemEventData{Monitored: monitored, Changed: []string{"monitoring"}})
 	if monitored {
 		s.fillLater(ids)
 	}
@@ -454,7 +455,7 @@ func (s *Service) Delete(ctx context.Context, id int64, deleteFiles bool) error 
 	if err := s.d.Repo.DeleteArtist(ctx, id); err != nil {
 		return err
 	}
-	s.publish(domain.EvItemDeleted, "user", items, domain.ItemEventData{Path: ar.Path, Monitored: ar.Monitored, FilesDeleted: deleteFiles})
+	s.publish(ctx, domain.EvItemDeleted, "user", items, domain.ItemEventData{Path: ar.Path, Monitored: ar.Monitored, FilesDeleted: deleteFiles})
 	return nil
 }
 

@@ -1,8 +1,11 @@
 package music
 
 import (
+	"context"
+	"fmt"
 	"strings"
 
+	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
@@ -64,4 +67,49 @@ func audioEditions(rels []plugin.ReleaseRecord) []plugin.ReleaseRecord {
 		return all
 	}
 	return withAudio
+}
+
+// SetEditionLock fixes an album's edition: a non-empty edition id selects
+// that edition and locks it, so imports never move the album; "" unlocks
+// and keeps the current edition. It publishes item.updated for "edition".
+func (s *Service) SetEditionLock(ctx context.Context, albumID int64, editionMBID string) error {
+	al, err := s.Album(ctx, albumID)
+	if err != nil {
+		return err
+	}
+	tracks, err := s.lockTracks(ctx, &al, editionMBID)
+	if err != nil {
+		return err
+	}
+	al.EditionLocked = editionMBID != ""
+	if err := s.d.Repo.SetEdition(ctx, al, tracks); err != nil {
+		return err
+	}
+	s.publish(ctx, domain.EvItemUpdated, "user", []domain.EventItem{s.AlbumItem(ctx, albumID)},
+		domain.ItemEventData{Monitored: al.Monitored, Changed: []string{"edition"}})
+	return nil
+}
+
+// lockTracks returns the tracks to store for the edition being locked,
+// switching al to that edition when it is not the current one.
+func (s *Service) lockTracks(ctx context.Context, al *domain.Album, mbid string) ([]domain.Track, error) {
+	if mbid == "" || mbid == al.EditionMBID {
+		return s.d.Repo.Tracks(ctx, al.ID)
+	}
+	md, err := s.metadata()
+	if err != nil {
+		return nil, err
+	}
+	rels, err := md.Releases(ctx, al.MBID)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rels {
+		if r.MBID == mbid {
+			var tracks []domain.Track
+			*al, tracks = Edition(*al, r)
+			return tracks, nil
+		}
+	}
+	return nil, fmt.Errorf("edition %s of album %d: %w", mbid, al.ID, ErrNotFound)
 }
