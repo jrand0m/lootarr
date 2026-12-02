@@ -1,6 +1,7 @@
 package federation
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/federation/crdt"
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
@@ -119,4 +121,14 @@ func started(t *testing.T, cfg config.Federation, tweak func(*Deps)) (*Service, 
 	}
 	t.Cleanup(s.Stop)
 	return s, d
+}
+
+// mergeLocalForTest merges changes on the worker as if this node held them.
+func (s *Service) mergeLocalForTest(ds ...crdt.Delta) ([]crdt.ItemKey, error) {
+	var keys []crdt.ItemKey
+	err := s.do(bg, CmdMergeDeltas, func(ctx context.Context) (err error) {
+		keys, err = s.mergeDeltas(ctx, ds)
+		return err
+	})
+	return keys, err
 }

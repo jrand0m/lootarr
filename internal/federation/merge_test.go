@@ -16,7 +16,7 @@ func withPeer(cfg config.Federation, id string, kinds ...domain.MediaKind) confi
 	for k, v := range cfg.Peers {
 		peers[k] = v
 	}
-	peers[id] = config.FederationPeer{ID: id, Name: id, URL: "https://" + id + ".example", Kinds: kinds}
+	peers[id] = config.FederationPeer{ID: id, Name: id, URL: "https://" + id + ".example", Token: config.NewSecret("token-" + id), Kinds: kinds}
 	cfg.Peers = peers
 	return cfg
 }

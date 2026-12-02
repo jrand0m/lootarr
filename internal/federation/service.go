@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -39,6 +40,13 @@ var ErrStopped = errors.New("federation is not running")
 // ConfigRef is the health record of the federation's own configuration.
 var ConfigRef = domain.IntegrationRef{Type: health.ClassConfig, Key: "federation"}
 
+// Service states.
+const (
+	stateNew int32 = iota
+	stateRunning
+	stateStopped
+)
+
 type job struct {
 	cmd  Command
 	fn   func(context.Context) error
@@ -51,10 +59,12 @@ type Service struct {
 	clock Clock
 
 	jobs     chan job
-	quit     chan struct{} // closed when the service is not running
+	state    atomic.Int32  // stateNew, stateRunning or stateStopped
+	quit     chan struct{} // closed by Stop
 	done     chan struct{} // closed when the worker has exited
 	cancel   context.CancelFunc
 	stopOnce sync.Once
+	limit    limiter // inbound requests per peer
 
 	// Owned by the worker goroutine.
 	node   identity
@@ -68,7 +78,6 @@ func New(d Deps) *Service {
 	if s.clock == nil {
 		s.clock = wallClock{}
 	}
-	close(s.quit)
 	return s
 }
 
@@ -89,15 +98,16 @@ func (s *Service) Start(ctx context.Context) error {
 	s.writer = crdt.NewWriter(node.id, node.mode, node.clock, vectorOf(seen))
 	s.d.Health.OK(ConfigRef)
 	wctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	s.cancel, s.quit, s.done = cancel, make(chan struct{}), make(chan struct{})
+	s.cancel = cancel
 	go s.loop(wctx)
+	s.state.Store(stateRunning)
 	return nil
 }
 
 // Stop ends the worker after the command it is running and stores the clock.
 func (s *Service) Stop() {
 	s.stopOnce.Do(func() {
-		if s.cancel == nil {
+		if !s.state.CompareAndSwap(stateRunning, stateStopped) {
 			return
 		}
 		close(s.quit)
@@ -142,8 +152,14 @@ func (s *Service) saveClock(ctx context.Context) {
 	}
 }
 
+// running reports whether the worker accepts work.
+func (s *Service) running() bool { return s.state.Load() == stateRunning }
+
 // do runs fn on the worker and waits for its result.
 func (s *Service) do(ctx context.Context, cmd Command, fn func(context.Context) error) error {
+	if !s.running() {
+		return ErrStopped
+	}
 	j := job{cmd: cmd, fn: fn, done: make(chan error, 1)}
 	select {
 	case <-s.quit:
@@ -164,6 +180,9 @@ func (s *Service) do(ctx context.Context, cmd Command, fn func(context.Context) 
 
 // post hands fn to the worker without waiting; errors are logged.
 func (s *Service) post(cmd Command, fn func(context.Context) error) {
+	if !s.running() {
+		return
+	}
 	select {
 	case <-s.quit:
 	case s.jobs <- job{cmd: cmd, fn: fn}:
