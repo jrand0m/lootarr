@@ -120,6 +120,9 @@ func (a *App) closeFederation() {
 	}
 }
 
+// lostSince is true when the subscription's drop count grew past the one seen.
+func lostSince(seen, now int64) bool { return now > seen }
+
 // listenFederation delivers item events to svc in order and asks for a
 // reconcile scan when the subscription lost events.
 func (a *App) listenFederation(ctx context.Context, svc *federation.Service) context.CancelFunc {
@@ -136,7 +139,7 @@ func (a *App) listenFederation(ctx context.Context, svc *federation.Service) con
 			}
 			svc.OnEvent(ctx, ev)
 			svc.OnQueueEvent(ctx, ev)
-			if n := sub.Dropped(); n > dropped {
+			if n := sub.Dropped(); lostSince(dropped, n) {
 				dropped = n
 				svc.OnDropped(ctx)
 			}
