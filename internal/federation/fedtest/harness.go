@@ -126,6 +126,10 @@ func (h *Harness) Configure(edit func(*config.Federation)) { edit(&h.base) }
 func (h *Harness) Start() {
 	h.t.Helper()
 	for _, id := range h.order {
+		if h.isDown(id) {
+			h.nodes[id].build() // joins later, with Up
+			continue
+		}
 		h.nodes[id].start()
 	}
 	h.lastSync = h.Clock.Now()
@@ -155,16 +159,21 @@ func (n *Node) config() config.Federation {
 
 func (n *Node) start() {
 	n.h.t.Helper()
+	n.build()
+	if err := n.Service.Start(context.Background()); err != nil {
+		n.h.t.Fatal(err)
+	}
+	n.h.t.Cleanup(n.Service.Stop)
+}
+
+// build makes the node's service without starting it.
+func (n *Node) build() {
 	n.cfg = n.config()
 	client := &http.Client{Transport: partitioned{from: n.ID, h: n.h}}
 	n.Service = federation.New(federation.Deps{Config: func() config.Federation { return n.cfg }, Store: n.Store, Bus: n.Bus,
 		Health: quietHealth{}, HTTP: func(string) federation.Doer { return client }, Clock: n.h.Clock,
 		Movies: n.Lib.Movies(), TV: n.Lib.TV(), Music: n.Lib.Music(), Profiles: n.Lib, Search: n.Lib,
 		Modes: func(k domain.MediaKind) domain.KindMode { return n.Modes[k] }, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
-	if err := n.Service.Start(context.Background()); err != nil {
-		n.h.t.Fatal(err)
-	}
-	n.h.t.Cleanup(n.Service.Stop)
 }
 
 // partitioned is a transport that fails calls across a cut link.

@@ -29,12 +29,7 @@ func (h *Harness) Down(id string) {
 	h.t.Helper()
 	h.Settle()
 	h.nodes[id].Service.Stop()
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.down == nil {
-		h.down = map[string]bool{}
-	}
-	h.down[id] = true
+	h.Later(id)
 }
 
 // Up starts a stopped node again on its stored state, then settles.
@@ -72,4 +67,15 @@ func (n *Node) Paused(peer string) string {
 		}
 	}
 	return ""
+}
+
+// Later keeps a node out of Start: it is enabled for the first time (it
+// joins) when Up is called.
+func (h *Harness) Later(id string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.down == nil {
+		h.down = map[string]bool{}
+	}
+	h.down[id] = true
 }
