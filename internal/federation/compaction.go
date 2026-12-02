@@ -50,11 +50,11 @@ func (s *Service) compact(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	vs := []crdt.VersionVector{seen}
+	var peers []crdt.VersionVector
 	for _, a := range acked {
-		vs = append(vs, a.vector)
+		peers = append(peers, a.vector)
 	}
-	raised := raisedFloors(vectorOf(stored), crdt.Meet(vs...))
+	raised := raisedFloors(vectorOf(stored), crdt.Meet(append([]crdt.VersionVector{seen}, peers...)...))
 	if len(raised) == 0 {
 		return nil
 	}
@@ -66,7 +66,7 @@ func (s *Service) compact(ctx context.Context) error {
 	if _, err := s.d.Store.Prune(ctx); err != nil {
 		return err
 	}
-	return s.compactItems(ctx, seen, vs[1:])
+	return s.compactItems(ctx, seen, peers)
 }
 
 // raisedFloors lists the streams whose agreed counter is above the floor
@@ -161,7 +161,7 @@ func (s *Service) compactItems(ctx context.Context, seen crdt.VersionVector, ack
 
 func (s *Service) compactItem(ctx context.Context, doc string, seen crdt.VersionVector, acked []crdt.VersionVector) error {
 	var it crdt.Item
-	if err := json.Unmarshal([]byte(doc), &it); err != nil || len(it.Removed) == 0 {
+	if err := json.Unmarshal([]byte(doc), &it); err != nil {
 		return err
 	}
 	out := crdt.Compact(it, seen, acked)

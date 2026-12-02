@@ -142,8 +142,8 @@ func (s *Service) searchTarget(ctx context.Context, e store.FedSearch) (dueSearc
 	if err != nil || !it.Present() {
 		return dueSearch{}, false, err
 	}
-	obs, ok, err := s.d.Store.Observed(ctx, e.ItemKey)
-	if err != nil || !ok || obs.LocalID == 0 {
+	obs, _, err := s.d.Store.Observed(ctx, e.ItemKey) // an unseen item has no library id
+	if err != nil || obs.LocalID == 0 {
 		return dueSearch{}, false, err
 	}
 	return dueSearch{key: k, ref: libraryRef(k.Kind(), obs.LocalID), reason: e.Reason}, true, nil

@@ -60,7 +60,7 @@ func (s *Service) countFailure(peer string, err error, at time.Time) (int, time.
 			st.retry.Stop()
 			st.retry = nil
 		}
-		return 0, at
+		return st.failures, at
 	}
 	if st.failures == 0 {
 		st.down = at

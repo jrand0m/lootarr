@@ -126,11 +126,9 @@ func (s *Service) peerStatus(ctx context.Context, p config.FederationPeer, row s
 // known to hold.
 func (s *Service) lag(ctx context.Context, peer string) (int, error) {
 	kinds := s.sharedWith(peer)
-	floor, _, err := s.unsentFloor(ctx, peer, kinds)
-	if err != nil {
-		return 0, err
-	}
-	return s.d.Store.CountChangesAfter(ctx, storedVector(floor), kinds)
+	floor, _, ferr := s.unsentFloor(ctx, peer, kinds)
+	n, err := s.d.Store.CountChangesAfter(ctx, storedVector(floor), kinds)
+	return n, errors.Join(ferr, err)
 }
 
 // runState is what the node is doing with a peer.
@@ -300,10 +298,11 @@ func opOf(it crdt.Item) string {
 }
 
 // describe is an item's title (its key when it is not in this library)
-// and whether the library holds it with nothing waiting.
+// and whether the library holds it with nothing waiting. An item never
+// observed reads as a row without a library id.
 func (s *Service) describe(ctx context.Context, key crdt.ItemKey) (string, bool, error) {
-	o, ok, err := s.d.Store.Observed(ctx, key.String())
-	if err != nil || !ok || o.LocalID == 0 {
+	o, _, err := s.d.Store.Observed(ctx, key.String())
+	if err != nil || o.LocalID == 0 {
 		return key.String(), false, err
 	}
 	title, err := s.libraryTitle(ctx, key.Kind(), o.LocalID)
