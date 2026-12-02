@@ -21,9 +21,10 @@ var ErrKindNotShared = errors.New("kind not shared with this peer")
 // metadata refreshes and never count.
 var topLevel = []string{"monitored", "profile", "monitorNew", "minAvailability"}
 
-// Merge joins changes received from peer (its own or relayed ones) and
-// returns this node's seen vector for the kinds it shares with that peer.
-// A change of any other kind rejects the whole batch.
+// Merge joins changes received from peer (its own or relayed ones), applies
+// the items they touched and returns this node's seen vector for the kinds
+// it shares with that peer. A change of any other kind rejects the whole
+// batch.
 func (s *Service) Merge(ctx context.Context, peer string, deltas []crdt.Delta) (crdt.VersionVector, error) {
 	kinds := s.sharedWith(peer)
 	if err := checkKinds(deltas, kinds); err != nil {
@@ -36,8 +37,10 @@ func (s *Service) Merge(ctx context.Context, peer string, deltas []crdt.Delta) (
 			return err
 		}
 		for _, k := range touched {
+			// The changes are stored; an item the library cannot take now is
+			// retried with the pending ones, never by the sender.
 			if err := s.process(ctx, k, nil); err != nil {
-				return err
+				s.d.Log.Warn("federation: apply", "item", k.String(), "err", err)
 			}
 		}
 		ack, err = s.seen(ctx, kinds)

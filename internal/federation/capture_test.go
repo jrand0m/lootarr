@@ -132,9 +132,16 @@ func TestADeleteOfAnUnknownItemIsIgnored(t *testing.T) {
 
 func TestReconcileAtStartCapturesTheExistingLibrary(t *testing.T) {
 	n := newNode(t, nil)
+	n.lib.KnowSeries(1399, map[int]int{1: 1})
+	n.lib.KnowArtist(artist)
 	_, _, _ = n.lib.Movies().Add(bg, movies.AddRequest{TMDBID: 603})
+	_, _, _ = n.lib.TV().Add(bg, tv.AddRequest{TMDBID: 1399, Monitor: "none"})
+	_, _, _ = n.lib.Music().Add(bg, music.AddRequest{MBID: artist, Tags: []string{"b", "a"}})
 	n.start()
-	sameOps(t, n.own(), "add movie:tmdb:603", "set monitored=true", `set profile="hd1080p"`, `set minAvailability="released"`)
+	sameOps(t, n.own(), "add movie:tmdb:603", "set monitored=true", `set profile="hd1080p"`, `set minAvailability="released"`,
+		"add tv:tmdb:1399", "set monitored=true", `set profile="hd1080p"`, `set monitorNew="all"`, "set tags=[]",
+		"set season.1.monitored=false", "set episode.S01E01.monitored=false",
+		"add music:mb:"+artist, "set monitored=true", `set profile="standard"`, `set monitorNew="all"`, `set tags=["a","b"]`)
 }
 
 func TestMigrationAndDroppedEventsRunAReconcile(t *testing.T) {
