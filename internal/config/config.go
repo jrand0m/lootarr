@@ -171,10 +171,7 @@ func LoadFrom(src Source, in Inputs, reg *plugin.Registry) (*Config, error) {
 		return nil, errs
 	}
 	c.Source, c.Warnings, c.locs = src, warns, locs
-	if errs := c.checkQuality(); len(errs) > 0 {
-		return nil, errs
-	}
-	if errs := c.federationErrors(); len(errs) > 0 {
+	if errs := c.sectionErrors(); len(errs) > 0 {
 		return nil, errs
 	}
 	for section, m := range c.Instances {
@@ -187,6 +184,15 @@ func LoadFrom(src Source, in Inputs, reg *plugin.Registry) (*Config, error) {
 		c.Warnings = append(c.Warnings, "config file in use; ignored keys from other sources: "+strings.Join(src.Ignored, ", "))
 	}
 	return c, nil
+}
+
+// sectionErrors runs the checks that span the fields of one section: the
+// first section with errors reports them.
+func (c *Config) sectionErrors() Errors {
+	if errs := c.checkQuality(); len(errs) > 0 {
+		return errs
+	}
+	return c.federationErrors()
 }
 
 func readSource(src Source, in Inputs) (*raw, error) {

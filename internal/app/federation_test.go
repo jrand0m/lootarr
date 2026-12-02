@@ -254,3 +254,21 @@ func TestMCPFederationAnswersOffWhileTheFederationIsOff(t *testing.T) {
 		t.Fatalf("%+v %v %v %v", st, err, tr, of)
 	}
 }
+
+func TestTheFederationSearchesThroughEachKindsAutomation(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), true))
+	s := fedSearch{f.a}
+	ctx := context.Background()
+	if err := s.Search(ctx, domain.ItemRef{Kind: domain.KindMovie, ID: 1}); err != nil {
+		t.Fatalf("a movie search is queued with the movie automation: %v", err)
+	}
+	if err := s.Search(ctx, domain.ItemRef{Kind: domain.KindTV, ID: 404}); err == nil {
+		t.Fatal("a search for an unknown series reports it")
+	}
+	if err := s.Search(ctx, domain.ItemRef{Kind: domain.KindMusic, ID: 404}); err == nil {
+		t.Fatal("a search for an unknown artist reports it")
+	}
+	if err := s.Search(ctx, domain.ItemRef{Kind: domain.KindBook, ID: 1}); err != nil {
+		t.Fatalf("a kind without automation has nothing to search: %v", err)
+	}
+}
