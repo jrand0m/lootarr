@@ -218,8 +218,10 @@ func TestTheOwnersAPIListsTransfersAndTakesTheLargestPage(t *testing.T) {
 	}
 }
 
-func TestOwnerActionsRefusedForBadInputAnswerOnce(t *testing.T) {
-	s, _ := statusNode(t)
+// A refused owner action answers its error and does nothing else: no
+// round starts and no peer is recorded.
+func TestOwnerActionsRefusedForBadInputDoNothing(t *testing.T) {
+	s, d := statusNode(t)
 	srv := uiServer(t, s, nil)
 	for path, body := range map[string]string{
 		"/api/v1/federation/peers/zz/forget": "",
@@ -229,6 +231,13 @@ func TestOwnerActionsRefusedForBadInputAnswerOnce(t *testing.T) {
 		if resp.StatusCode < 400 || !singleJSON(t, resp) {
 			t.Errorf("%s: %d", path, resp.StatusCode)
 		}
+	}
+	s.Settle()
+	if peers, _ := d.Store.Peers(bg); slices.ContainsFunc(peers, func(p store.FedPeer) bool { return p.NodeID == "zz" }) {
+		t.Error("an unknown peer was forgotten")
+	}
+	if st, _ := s.Status(bg); peerOf(st, "ee").Status != peerIdle {
+		t.Errorf("a round ran: ee %+v", peerOf(st, "ee"))
 	}
 }
 
