@@ -3,8 +3,11 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -164,5 +167,41 @@ func TestToolHelpers(t *testing.T) {
 	}
 	if k, err := kindOf("tv"); err != nil || k != domain.KindTV {
 		t.Fatal(k, err)
+	}
+}
+
+func TestRescanChecksFilesBeforeTheRefresh(t *testing.T) {
+	h := newHarness(t)
+	h.s.d.CheckFiles = func(_ context.Context, ref domain.ItemRef) error {
+		h.c.add("files.check:" + ref.String())
+		return errors.New("store busy") // logged; the refresh still runs
+	}
+	out := h.ok(t, "rescan_item", map[string]any{"kind": "movie"}, "refresh started")
+	if out.Data["started"] != true {
+		t.Fatalf("started flag: %v", out.Data)
+	}
+	h.ok(t, "rescan_item", map[string]any{"kind": "tv", "id": 1}, "refresh started")
+	h.ok(t, "rescan_item", map[string]any{"kind": "music", "id": 1}, "refresh started")
+	want := []string{"files.check:movie:0", "movies.refresh", "files.check:tv:1", "tv.refresh", "files.check:music:1", "music.refresh"}
+	if !slices.Equal(h.c.list, want) {
+		t.Fatalf("calls %v, want %v", h.c.list, want)
+	}
+}
+
+func TestRescanRunsInTheBackgroundByDefault(t *testing.T) {
+	h := newHarness(t)
+	done := make(chan domain.ItemRef, 1)
+	d := h.s.d
+	d.Go, d.CheckFiles = nil, func(_ context.Context, ref domain.ItemRef) error { done <- ref; return nil }
+	h.s = New(d)
+	h.sess = h.s.NewSession(KeyFull)
+	h.ok(t, "rescan_item", map[string]any{"kind": "tv", "id": 1}, "refresh started")
+	select {
+	case ref := <-done:
+		if ref != (domain.ItemRef{Kind: domain.KindTV, ID: 1}) {
+			t.Fatalf("checked %v", ref)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the background check never ran")
 	}
 }

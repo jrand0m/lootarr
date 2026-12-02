@@ -50,11 +50,11 @@ type Deps struct {
 	Indexers      func() []automation.Indexer
 	Pub           Publisher
 	Payload       decide.PayloadPolicy
-	Modes         domain.Modes           // nil = all active
-	Recent        automation.RecentStore // nil = in memory
-	PackThreshold float64                // 0 = DefaultPackThreshold
-	Searches      automation.StateStore  // nil = search results are not kept
-	Art           domain.ArtLink         // artwork addresses in API answers; nil = unchanged
+	Modes         domain.Modes            // nil = all active
+	Recent        automation.RecentStore  // nil = in memory
+	PackThreshold float64                 // 0 = DefaultPackThreshold
+	Searches      automation.SearchStates // nil = search results are not kept, no backlog
+	Art           domain.ArtLink          // artwork addresses in API answers; nil = unchanged
 	Now           func() time.Time
 	Log           *slog.Logger
 }

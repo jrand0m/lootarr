@@ -45,9 +45,9 @@ type Deps struct {
 	Indexers  func() []automation.Indexer
 	Pub       Publisher
 	Payload   decide.PayloadPolicy
-	Modes     domain.Modes           // nil = all active
-	Recent    automation.RecentStore // nil = in memory
-	Searches  automation.StateStore  // nil = search results are not kept
+	Modes     domain.Modes            // nil = all active
+	Recent    automation.RecentStore  // nil = in memory
+	Searches  automation.SearchStates // nil = search results are not kept, no backlog
 	Now       func() time.Time
 	Log       *slog.Logger
 }
@@ -270,3 +270,6 @@ func (s *Service) refreshAlbum(ctx context.Context, id int64) {
 		s.index.PutAlbum(s.entry(ctx, ar, al))
 	}
 }
+
+// IDs lists the wanted ids.
+func (x *Index) IDs() []int64 { return automation.LockedIDs(&x.mu, x.albums) }
