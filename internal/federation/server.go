@@ -80,6 +80,7 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("POST /federation/v1/hello", s.peerRoute(s.serveHello))
 	mux.HandleFunc("POST /federation/v1/deltas", s.peerRoute(s.serveDeltas))
 	mux.HandleFunc("POST /federation/v1/sync", s.peerRoute(s.serveSync))
+	s.fileRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.running() {
 			http.NotFound(w, r)

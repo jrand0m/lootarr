@@ -9,6 +9,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/federation/peerdl"
 	"github.com/jrand0m/lootarr/internal/movies"
 	"github.com/jrand0m/lootarr/internal/music"
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -50,6 +51,11 @@ type Deps struct {
 	Queue    Queue
 	Library  Library
 	Searches Searches
+	// Roots lists the root folders of a kind; files are served only from
+	// inside them.
+	Roots func(domain.MediaKind) []string
+	// TransferClock paces uploads and peer downloads; nil uses the system clock.
+	TransferClock peerdl.Clock
 
 	Log *slog.Logger
 }
