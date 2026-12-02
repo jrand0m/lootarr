@@ -34,6 +34,8 @@ func failureOf(ev domain.Event) (failure, bool) {
 	return failure{}, false
 }
 
+// A removal with cause peer_fallback (the dead download replaced by a peer copy)
+// matches no case below on purpose: nothing is blocklisted or searched again.
 func downloadFailure(t domain.EventType, d domain.DownloadEventData) (failure, bool) {
 	switch {
 	case t == domain.EvDownloadFailed && d.Held:
