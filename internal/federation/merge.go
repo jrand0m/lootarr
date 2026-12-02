@@ -180,15 +180,7 @@ func putItem(ctx context.Context, tx itemWriter, it crdt.Item) error {
 // intentOf is the newest stamp of a user's intent about the item: its add
 // tags and top-level fields ("" when there is none).
 func intentOf(it crdt.Item) string {
-	var newest crdt.HLC
-	for _, at := range it.Adds {
-		newest = later(newest, at)
-	}
-	for _, f := range topLevel {
-		if r, ok := it.Fields[f]; ok {
-			newest = later(newest, r.Stamp)
-		}
-	}
+	newest := intentStamp(it)
 	if newest.IsZero() {
 		return ""
 	}

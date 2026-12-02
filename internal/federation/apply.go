@@ -33,7 +33,7 @@ func (s *Service) apply(ctx context.Context, lib library, key crdt.ItemKey, b ba
 		next.localID, next.dots = 0, nil
 	}
 	want, ok := Desire(doc, s.rules(key.Kind()))
-	if !ok {
+	if !ok || !cur.Present && s.leftOut(doc) {
 		return next
 	}
 	a := applier{s: s, lib: lib, key: key, doc: doc, want: want}
@@ -79,7 +79,7 @@ func (a applier) add(ctx context.Context, next baseline) baseline {
 		return next
 	}
 	next.localID, next.fields, next.applyErr = added.LocalID, added.Fields, ""
-	if err := a.s.queueSearch(ctx, a.key, reasonHintWait); err != nil {
+	if err := a.s.queueFirstSearch(ctx, a.key, a.doc); err != nil {
 		a.s.d.Log.Warn("federation: queue search", "item", a.key.String(), "err", err)
 	}
 	return a.fields(next, added, true)
