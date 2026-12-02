@@ -39,6 +39,8 @@ applies at once (yes) or needs a restart (no).
 The same reference is printed by ` + "`lootarr config defaults`" + ` (add ` + "`--format=markdown`" + `, ` + "`yaml`" + `
 or ` + "`env`" + `). A commented file with every default is in
 [` + "`deploy/lootarr.example.yml`" + `](../deploy/lootarr.example.yml).
+
+The ` + "`federation.*`" + ` settings are explained as a whole in [federation.md](federation.md).
 `
 
 // Markdown renders the reference as a Markdown document: the introduction,

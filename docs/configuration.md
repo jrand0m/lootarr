@@ -28,6 +28,8 @@ The same reference is printed by `lootarr config defaults` (add `--format=markdo
 or `env`). A commented file with every default is in
 [`deploy/lootarr.example.yml`](../deploy/lootarr.example.yml).
 
+The `federation.*` settings are explained as a whole in [federation.md](federation.md).
+
 ## Settings
 
 | Key | Default | Env | Flag | Live | Explanation |
