@@ -66,3 +66,7 @@ type ErrEgressBlocked struct{ Host string }
 func (e ErrEgressBlocked) Error() string {
 	return fmt.Sprintf("outbound request to %s blocked: the host is not in server.egressAllow", e.Host)
 }
+
+// HostAllowed reports whether host passes the allow list; an empty list
+// allows every host.
+func HostAllowed(list []string, host string) bool { return newEgress(list).allows(host) }

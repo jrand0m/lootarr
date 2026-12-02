@@ -400,6 +400,89 @@ mcp:
 #       # lootarr only reads with it and never shows it. Give the value, ${env:NAME} or ${file:/path}.
 #       apiKey:
 
+# Shared wanted lists with other lootarr instances; off until enabled.
+federation:
+  # Turn federation on; nothing runs while it is off. Needs node.id and at least one peer. true
+  # or false.
+  enabled: false
+  # This instance as its peers see it.
+  # node:
+  #   # Short stable id of this instance (lower-case letters and digits, starting with a letter);
+  #   # fixed after the first enable, so keep it for good.
+  #   id:
+  #   # Name shown for this instance in history and the web UI.
+  #   name:
+  # How removals travel: observed-remove shares removals, grow-only only ever adds. One of:
+  # observed-remove, grow-only.
+  mode: observed-remove
+  # What a newly connected peer receives: all shares the whole wanted list, new only items added
+  # from now on. One of: all, new.
+  bootstrap: all
+  # How long changes are gathered before they are sent to peers; up to 5s. A duration such as
+  # 90s, 15m or 2h.
+  pushDelay: 2s
+  # How often each peer is compared in full to catch anything a push missed. A duration such as
+  # 90s, 15m or 2h.
+  syncInterval: 5m0s
+  # How long a replicated item waits for a peer's hint about where it was found before lootarr
+  # searches for it. A duration such as 90s, 15m or 2h.
+  hintWait: 10m0s
+  # Most first searches per hour for items replicated from peers.
+  searchesPerHour: 30
+  # How long a peer may stay unreachable before its health shows as failing. A duration such as
+  # 90s, 15m or 2h.
+  alertAfter: 1h0m0s
+  # Narrow what is applied from peers, one entry per kind (tv or music); a kind without an entry
+  # applies everything.
+  # apply:
+  #   <name>:
+  #     # Apply only replicated items carrying one of these tags; leave empty to apply every item of
+  #     # the kind.
+  #     tags:
+  #       -
+  # Fetching files from peers and serving files to them.
+  transfers:
+    # Folder files fetched from peers land in before import; leave empty to use peer-downloads
+    # inside the data folder. It must not lie inside a root folder.
+    # stagingDir:
+    # Most files served to peers at the same time.
+    maxUploads: 2
+    # Most bytes per second served to all peers together; 0 means no limit.
+    uploadLimit: 0
+  # One entry per peer, keyed by the peer's own node id.
+  # peers:
+  #   <name>:
+  #     # Name shown for this peer.
+  #     # name:
+  #     # Address of the peer's lootarr, https unless insecureLan allows http inside a private
+  #     # network.
+  #     # url:
+  #     # Shared secret both instances use for each other; the same value on both nodes and different
+  #     # for every peer. Give the value, ${env:NAME} or ${file:/path}.
+  #     # token:
+  #     # Kinds shared with this peer.
+  #     # kinds:
+  #     #   # One of: movie, tv, music, book.
+  #     #   -
+  #     # Allow an http address when the peer is on a loopback or private network address. true or
+  #     # false.
+  #     insecureLan: false
+  #     # When files are fetched from this peer instead of searching.
+  #     fallback:
+  #       # What happens when a local download stalls and the peer has the item: off ignores it,
+  #       # automatic fetches from the peer, manual offers it. One of: off, automatic, manual.
+  #       stalled: automatic
+  #       # What happens when searches keep finding nothing and the peer has the item: off ignores it,
+  #       # automatic fetches from the peer, manual offers it. One of: off, automatic, manual.
+  #       notFound: manual
+  #       # Searches without a result before a not-found fallback applies.
+  #       afterMisses: 3
+  #       # Most bytes per second for transfers from this peer; 0 means no limit.
+  #       downloadLimit: 0
+  #       # Local time span transfers may run in, as HH:MM-HH:MM (may wrap past midnight); leave empty
+  #       # for any time.
+  #       # window:
+
 # Your indexer connections, one entry per name you choose (lower-case letters and digits).
 # indexers:
 #   <name>:
