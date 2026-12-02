@@ -42,6 +42,7 @@ func TestUnderComparesWholeComponents(t *testing.T) {
 		{"/media/tv/", "/media/tv/a.mkv", true},
 		{"/media/tv", "/media/tv2/a.mkv", false},
 		{"/media/tv", "/media/tv", false},
+		{"/media/tv", "/media", false},
 		{"/media/tv", "/media/a.mkv", false},
 		{"/media/tv", "/media/tv/../movies/a.mkv", false},
 		{"/media/tv", "relative/a.mkv", false},
@@ -65,8 +66,13 @@ func TestRootOfPicksTheLongestRoot(t *testing.T) {
 	if r, ok := RootOf([]string{"/media/tv", "/media"}, "/media/tv/a.mkv"); !ok || r != "/media/tv" {
 		t.Fatalf("order must not matter: %q %v", r, ok)
 	}
-	if _, ok := RootOf(roots, "/other/a.mkv"); ok {
-		t.Fatal("outside every root")
+	if r, ok := RootOf([]string{"/media/tv/"}, "/media/tv/a.mkv"); !ok || r != "/media/tv/" {
+		t.Fatalf("the configured spelling is kept: %q %v", r, ok)
+	}
+	for _, p := range []string{"/other/a.mkv", "/media/tv2/a.mkv", "relative/a.mkv", "/media"} {
+		if r, ok := RootOf(roots[1:], p); ok {
+			t.Fatalf("%s is outside every root, got %q", p, r)
+		}
 	}
 }
 

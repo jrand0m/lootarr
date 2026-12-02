@@ -25,6 +25,7 @@ type memLibrary struct {
 	links   map[int64][]domain.ItemRef
 	listErr error
 	relErr  error
+	moved   map[int64]bool // records whose path changed after the listing
 }
 
 func (m *memLibrary) Files(context.Context) ([]domain.LibraryFile, error) {
@@ -38,6 +39,9 @@ func (m *memLibrary) Release(_ context.Context, id int64, path string) ([]domain
 	defer m.mu.Unlock()
 	if m.relErr != nil {
 		return nil, false, m.relErr
+	}
+	if m.moved[id] {
+		return nil, false, nil
 	}
 	i := slices.IndexFunc(m.files, func(f domain.LibraryFile) bool { return f.ID == id && f.Path == path })
 	if i < 0 {
@@ -85,7 +89,7 @@ func newEnv(t *testing.T, rel ...string) *env {
 		e.track(t, int64(i+1), filepath.Join(root, r), domain.ItemRef{Kind: domain.KindMovie, ID: int64(i + 1)}, true)
 	}
 	e.d = Deps{Roots: func() []string { return []string{e.root} }, Files: e.lib, Pub: e.pub, Health: e.health,
-		OnReleased: func(context.Context) { e.released++ }, Log: slog.New(slog.DiscardHandler)}
+		OnReleased: func(context.Context) error { e.released++; return nil }, Log: slog.New(slog.DiscardHandler)}
 	return e
 }
 
@@ -199,6 +203,43 @@ func TestRootLostMidCheckReleasesNothing(t *testing.T) {
 	cnt := rep.Roots[e.root]
 	if len(e.lib.files) != 2 || cnt.Unavailable != "stale file handle" || cnt.Missing != 0 || cnt.Unchecked != 2 {
 		t.Fatalf("files %v count %+v", e.lib.files, cnt)
+	}
+}
+
+func TestRootLostAfterACleanCheckIsNotReported(t *testing.T) {
+	e := newEnv(t, "A/a.mkv")
+	calls := 0
+	e.d.Probe = func(string) error {
+		calls++
+		if calls > 1 {
+			return errors.New("stale file handle")
+		}
+		return nil
+	}
+	rep, err := e.checker().Folder(ctx, "")
+	must(t, err)
+	if cnt := rep.Roots[e.root]; cnt.Unavailable != "" || cnt.Unchecked != 0 || calls != 1 {
+		t.Fatalf("count %+v probes %d", cnt, calls)
+	}
+}
+
+func TestAMovedRecordIsNotReleased(t *testing.T) {
+	e := newEnv(t, "A/a.mkv")
+	e.rm(t, "A/a.mkv")
+	e.lib.moved = map[int64]bool{1: true}
+	rep, err := e.checker().Folder(ctx, "")
+	must(t, err)
+	if len(e.pub.events) != 0 || rep.Released() != 0 || e.released != 0 {
+		t.Fatalf("events %v report %+v", e.pub.events, rep)
+	}
+}
+
+func TestIndexRebuildErrorsAreReturned(t *testing.T) {
+	e := newEnv(t, "A/a.mkv")
+	e.rm(t, "A/a.mkv")
+	e.d.OnReleased = func(context.Context) error { return errors.New("index") }
+	if err := e.checker().Run(ctx); err == nil || e.lib.has(1) {
+		t.Fatalf("err %v", err)
 	}
 }
 

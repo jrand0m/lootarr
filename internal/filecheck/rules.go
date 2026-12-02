@@ -53,15 +53,23 @@ func Under(dir, path string) bool {
 	return rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
-// RootOf is the longest root folder that holds path.
+// RootOf is the deepest configured root folder that holds path, found by
+// walking up from the file's folder.
 func RootOf(roots []string, path string) (string, bool) {
-	best := ""
+	byClean := make(map[string]string, len(roots))
 	for _, r := range roots {
-		if Under(r, path) && len(r) > len(best) {
-			best = r
-		}
+		byClean[filepath.Clean(r)] = r
 	}
-	return best, best != ""
+	for d := filepath.Dir(filepath.Clean(path)); ; {
+		if r, ok := byClean[d]; ok {
+			return r, true
+		}
+		up := filepath.Dir(d)
+		if up == d {
+			return "", false
+		}
+		d = up
+	}
 }
 
 // Group sorts files by the root folder that holds them; every root gets an

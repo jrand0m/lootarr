@@ -26,11 +26,8 @@ func (a *App) rootPaths() []string {
 
 // rebuildWanted re-derives the wanted indexes after files were released: a
 // burst of file.deleted events may overflow the subscribers' buffers.
-func (a *App) rebuildWanted(ctx context.Context) {
-	err := errors.Join(a.Automation.Rebuild(ctx), a.TVAuto.Rebuild(ctx), a.MusicAuto.Rebuild(ctx))
-	if err != nil {
-		a.d.Log.Warn("rebuild wanted indexes", "err", err)
-	}
+func (a *App) rebuildWanted(ctx context.Context) error {
+	return errors.Join(a.Automation.Rebuild(ctx), a.TVAuto.Rebuild(ctx), a.MusicAuto.Rebuild(ctx))
 }
 
 // checkItemFiles checks the files of one item before rescan_item refreshes

@@ -37,6 +37,7 @@ func TestBacklogSearchesDueAlbumsOnce(t *testing.T) {
 func TestBacklogIdleWhenDisabledOrStatelessAndReportsStoreErrors(t *testing.T) {
 	f := newFixture(t)
 	f.mode = domain.ModeDisabled
+	f.svc.d.Searches = failingStates{} // a disabled kind does not even read its states
 	if err := f.svc.Backlog(ctx); err != nil || f.ix.count() != 0 {
 		t.Fatalf("disabled: %v %d", err, f.ix.count())
 	}

@@ -94,7 +94,7 @@ type Deps struct {
 	Active func(domain.MediaKind) bool
 	// OnReleased runs once after a check that released files (the wanted
 	// indexes are rebuilt from it); may be nil.
-	OnReleased func(ctx context.Context)
+	OnReleased func(ctx context.Context) error
 	Probe      func(root string) error // default ProbeRoot
 	Stat       func(path string) error // default os.Stat
 	Log        *slog.Logger
@@ -112,7 +112,7 @@ func New(d Deps) *Checker {
 		d.Active = func(domain.MediaKind) bool { return true }
 	}
 	if d.OnReleased == nil {
-		d.OnReleased = func(context.Context) {}
+		d.OnReleased = func(context.Context) error { return nil }
 	}
 	if d.Probe == nil {
 		d.Probe = ProbeRoot
@@ -175,7 +175,7 @@ func (c *Checker) check(ctx context.Context, dir string) (Report, error) {
 		rep.Roots[root], errs = cnt, append(errs, err)
 	}
 	if rep.Released() > 0 {
-		c.d.OnReleased(ctx)
+		errs = append(errs, c.d.OnReleased(ctx))
 	}
 	c.d.Log.Info("library files checked", "released", rep.Released(), "outside", outside)
 	return rep, errors.Join(errs...)

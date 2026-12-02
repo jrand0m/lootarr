@@ -42,6 +42,7 @@ func TestBacklogIdleWhenDisabledOrStatelessAndReportsStoreErrors(t *testing.T) {
 	e := newEnv(t)
 	e.add(t, false)
 	e.mode = domain.ModeDisabled
+	e.svc.d.Searches = failingStates{} // a disabled kind does not even read its states
 	if err := e.svc.Backlog(ctx); err != nil || len(e.ix.texts()) != 0 {
 		t.Fatalf("disabled: %v %q", err, e.ix.texts())
 	}
