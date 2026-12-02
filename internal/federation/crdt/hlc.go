@@ -17,11 +17,11 @@ type HLC struct {
 	Node    string
 }
 
-// nodePattern is the grammar of node ids.
-var nodePattern = regexp.MustCompile(`^[a-z][a-z0-9]*$`)
+// nodeGrammar is the grammar of node ids.
+const nodeGrammar = `[a-z][a-z0-9]*`
 
 // hlcPattern is the text form: 13 wall digits, 10 logical digits, the node.
-var hlcPattern = regexp.MustCompile(`^([0-9]{13})\.([0-9]{10})\.([a-z][a-z0-9]*)$`)
+var hlcPattern = regexp.MustCompile(`^([0-9]{13})\.([0-9]{10})\.(` + nodeGrammar + `)$`)
 
 // Compare orders by wall time, then logical counter, then node id.
 func (h HLC) Compare(o HLC) int {

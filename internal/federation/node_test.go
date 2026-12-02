@@ -8,6 +8,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/federation/crdt"
+	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
@@ -102,5 +103,42 @@ func TestClockStampSurvivesRestartWithWallClockBehind(t *testing.T) {
 	}
 	if next := restarted.clock.Tick(); next.Compare(last) <= 0 {
 		t.Fatalf("stamp after restart %s not after %s", next, last)
+	}
+}
+
+func TestTheIncarnationIsDrawnOnceAndAnEmptyStoreDrawsANewOne(t *testing.T) {
+	cfg := config.Federation{Node: config.FederationNode{ID: "sa"}, Mode: "observed-remove"}
+	now := wallAt(time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC))
+	repo := testkit.Store(t).Federation()
+	first, err := openNode(bg, repo, cfg, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row, _, _ := repo.Node(bg)
+	if row.Incarnation == "" || first.origin != crdt.OriginOf("sa", row.Incarnation) {
+		t.Fatalf("first enable: origin %q, stored incarnation %q", first.origin, row.Incarnation)
+	}
+	if _, err := crdt.ParseStream(first.origin + "/movie"); err != nil {
+		t.Fatalf("origin %q is not a stream origin: %v", first.origin, err)
+	}
+	again, err := openNode(bg, repo, cfg, now)
+	if err != nil || again.origin != first.origin {
+		t.Fatalf("restart changed the origin %q to %q (%v)", first.origin, again.origin, err)
+	}
+	lost, err := openNode(bg, testkit.Store(t).Federation(), cfg, now)
+	if err != nil || lost.origin == first.origin || crdt.NodeOf(lost.origin) != "sa" {
+		t.Fatalf("an empty store of the same node got origin %q after %q (%v)", lost.origin, first.origin, err)
+	}
+}
+
+func TestAStoreEnabledBeforeIncarnationsWritesUnderTheNodeID(t *testing.T) {
+	repo := testkit.Store(t).Federation()
+	join := crdt.HLC{Wall: 1000, Node: "sa"}.String()
+	if err := repo.SaveNode(bg, store.FedNode{NodeID: "sa", Mode: "observed-remove", HLC: join, JoinStamp: join}); err != nil {
+		t.Fatal(err)
+	}
+	id, err := openNode(bg, repo, config.Federation{Node: config.FederationNode{ID: "sa"}, Mode: "observed-remove"}, wallAt(time.Now()))
+	if err != nil || id.origin != "sa" {
+		t.Fatalf("origin %q, %v", id.origin, err)
 	}
 }

@@ -129,12 +129,11 @@ func (s *Service) pushTo(ctx context.Context, p config.FederationPeer) (bool, er
 // it shares that it is not known to hold.
 func (s *Service) unsent(ctx context.Context, peer string, limit int) (crdt.VersionVector, []store.FedChange, error) {
 	kinds := s.sharedWith(peer)
-	stored, err := s.d.Store.Vector(ctx, peer)
+	floor, acked, err := s.unsentFloor(ctx, peer, kinds)
 	if err != nil {
 		return nil, nil, err
 	}
-	acked := vectorOf(stored).Only(kinds...)
-	rows, err := s.d.Store.ChangesAfter(ctx, storedVector(pushFloor(acked, peer, kinds)), kindStrings(kinds), limit)
+	rows, err := s.d.Store.ChangesAfter(ctx, storedVector(floor), kindStrings(kinds), limit)
 	return acked, rows, err
 }
 

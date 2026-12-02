@@ -107,7 +107,7 @@ func (n *node) own() []crdt.Delta {
 	}
 	var out []crdt.Delta
 	for _, r := range rows {
-		if r.Origin != "sa" {
+		if crdt.NodeOf(r.Origin) != "sa" {
 			continue
 		}
 		var d crdt.Delta
@@ -150,7 +150,8 @@ func key2(t *testing.T, s string) crdt.ItemKey {
 func (n *node) from(origin string) *crdt.Writer {
 	w, ok := n.remote[origin]
 	if !ok {
-		w = crdt.NewWriter(origin, crdt.ObservedRemove, crdt.NewClock(origin, crdt.HLC{}, func() int64 { return n.clock.Now().UnixMilli() }), nil)
+		clock := crdt.NewClock(crdt.NodeOf(origin), crdt.HLC{}, func() int64 { return n.clock.Now().UnixMilli() })
+		w = crdt.NewWriter(origin, crdt.ObservedRemove, clock, nil)
 		n.remote[origin] = w
 	}
 	return w

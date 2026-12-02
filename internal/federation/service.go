@@ -109,7 +109,7 @@ func (s *Service) Start(ctx context.Context) error {
 		return err
 	}
 	s.node, s.saved = node, node.clock.Last()
-	s.writer = crdt.NewWriter(node.id, node.mode, node.clock, vectorOf(seen))
+	s.writer = crdt.NewWriter(node.origin, node.mode, node.clock, vectorOf(seen))
 	s.d.Health.OK(ConfigRef)
 	wctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	s.cancel, s.life = cancel, wctx

@@ -21,9 +21,10 @@ func withPeer(cfg config.Federation, id string, kinds ...domain.MediaKind) confi
 	return cfg
 }
 
-// remoteWriter issues changes as node id would.
-func remoteWriter(id string, wall int64) *crdt.Writer {
-	return crdt.NewWriter(id, crdt.ObservedRemove, crdt.NewClock(id, crdt.HLC{}, func() int64 { return wall }), nil)
+// remoteWriter issues changes as the store of origin would.
+func remoteWriter(origin string, wall int64) *crdt.Writer {
+	clock := crdt.NewClock(crdt.NodeOf(origin), crdt.HLC{}, func() int64 { return wall })
+	return crdt.NewWriter(origin, crdt.ObservedRemove, clock, nil)
 }
 
 func mustKey(t *testing.T, s string) crdt.ItemKey {

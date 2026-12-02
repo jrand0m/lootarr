@@ -23,7 +23,12 @@ func TestStreamTextRoundTrip(t *testing.T) {
 	if err != nil || s != (Stream{Origin: "ee2", Kind: domain.KindTV}) {
 		t.Fatalf("ParseStream = %v, %v", s, err)
 	}
-	for _, bad := range []string{"", "sa", "sa/", "/music", "sa/book", "sa/films", "Sa/music", "sa/music/1", "s a/music"} {
+	s, err = ParseStream("sa~k2x9/movie")
+	if err != nil || s != (Stream{Origin: "sa~k2x9", Kind: domain.KindMovie}) {
+		t.Fatalf("ParseStream of an incarnation = %v, %v", s, err)
+	}
+	for _, bad := range []string{"", "sa", "sa/", "/music", "sa/book", "sa/films", "Sa/music", "sa/music/1", "s a/music",
+		"sa~/music", "~k2/music", "sa~K2/music", "sa~k2~k3/music", "sa~k-2/music", "2a~k2/music"} {
 		if s, err := ParseStream(bad); err == nil {
 			t.Errorf("ParseStream(%q) = %v, want an error", bad, s)
 		}
@@ -51,6 +56,32 @@ func TestDotJSONIsAnObject(t *testing.T) {
 		if err := json.Unmarshal([]byte(bad), &back); err == nil {
 			t.Errorf("Unmarshal(%s) accepted", bad)
 		}
+	}
+}
+
+func TestOriginNamesTheNodeAndItsIncarnation(t *testing.T) {
+	if got := OriginOf("sa", "k2x9"); got != "sa~k2x9" {
+		t.Fatalf("OriginOf = %q", got)
+	}
+	if got := OriginOf("sa", ""); got != "sa" {
+		t.Fatalf("OriginOf without an incarnation = %q", got)
+	}
+	for origin, node := range map[string]string{"sa~k2x9": "sa", "sa": "sa", "ee2~0": "ee2"} {
+		if got := NodeOf(origin); got != node {
+			t.Errorf("NodeOf(%q) = %q, want %q", origin, got, node)
+		}
+		if got := (Stream{Origin: origin, Kind: domain.KindTV}).Node(); got != node {
+			t.Errorf("Stream %q Node() = %q, want %q", origin, got, node)
+		}
+	}
+}
+
+func TestDotJSONKeepsTheIncarnation(t *testing.T) {
+	d := Dot{Stream: Stream{Origin: "sa~k2x9", Kind: domain.KindMovie}, Counter: 3}
+	b, _ := json.Marshal(d)
+	var back Dot
+	if err := json.Unmarshal(b, &back); err != nil || back != d {
+		t.Fatalf("%s: Unmarshal = %v, %v", b, back, err)
 	}
 }
 

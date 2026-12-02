@@ -22,7 +22,7 @@ func statusNode(t *testing.T) (*Service, *Deps) {
 		d.HTTP = func(string) Doer { return offline{} }
 		d.Health = health.New(nil, nil, nil)
 	})
-	w := remoteWriter("sa", 1_700_000_000_000)
+	w := remoteWriter(s.node.origin, 1_700_000_000_000)
 	if _, err := s.mergeLocalForTest(w.Add(mustKey(t, "movie:tmdb:1")), w.Add(mustKey(t, "movie:tmdb:2"))); err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func statusNode(t *testing.T) (*Service, *Deps) {
 		}
 	}
 	d.Health.OK(PeerRef("ee"))
-	if err := d.Store.SetVector(bg, "ee", store.FedVector{{Origin: "sa", Kind: "movie"}: 1}); err != nil {
+	if err := d.Store.SetVector(bg, "ee", store.FedVector{{Origin: s.node.origin, Kind: "movie"}: 1}); err != nil {
 		t.Fatal(err)
 	}
 	if err := d.Store.PutObserved(bg, store.FedObserved{ItemKey: "movie:tmdb:2", LocalKind: "movie", ApplyError: "metadata down",
@@ -94,9 +94,9 @@ func TestAFailingPeerIsBackingOff(t *testing.T) {
 func TestChangesAreListedNewestFirstWithTheirOriginAndOperation(t *testing.T) {
 	s, d := statusNode(t)
 	clock := d.Clock.(*manualClock)
-	w := remoteWriter("ee", 1_700_000_000_000)
+	w := remoteWriter("ee~k1", 1_700_000_000_000)
 	k := mustKey(t, "movie:tmdb:1")
-	rm, _ := w.Remove(k, []crdt.Dot{{Stream: crdt.Stream{Origin: "sa", Kind: domain.KindMovie}, Counter: 1}})
+	rm, _ := w.Remove(k, []crdt.Dot{{Stream: crdt.Stream{Origin: s.node.origin, Kind: domain.KindMovie}, Counter: 1}})
 	for _, ds := range []crdt.Delta{mustSet(t, w, k, "monitored", "false"), rm} {
 		clock.fire(clock.Now().Add(time.Second))
 		if _, err := s.Merge(bg, "ee", []crdt.Delta{ds}); err != nil {
@@ -122,6 +122,24 @@ func TestChangesAreListedNewestFirstWithTheirOriginAndOperation(t *testing.T) {
 	}
 	if _, err := s.Changes(bg, "x", 10); err == nil {
 		t.Fatal("a malformed cursor was accepted")
+	}
+}
+
+// A change of this node's earlier store names this node, but it is applied
+// only if the library holds the item.
+func TestAChangeOfAnEarlierIncarnationNamesThisNode(t *testing.T) {
+	s, d := statusNode(t)
+	clock := d.Clock.(*manualClock)
+	clock.fire(clock.Now().Add(time.Second))
+	if _, err := s.Merge(bg, "ee", []crdt.Delta{remoteWriter("sa~k0", 1_700_000_000_000).Add(mustKey(t, "movie:tmdb:7"))}); err != nil {
+		t.Fatal(err)
+	}
+	page, err := s.Changes(bg, "", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := page.Items[0]; c.Origin != "sa" || c.OriginName != "SA" || c.Applied || c.ItemKey != "movie:tmdb:7" {
+		t.Fatalf("change %+v", c)
 	}
 }
 

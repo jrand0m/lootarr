@@ -168,3 +168,45 @@ func TestRestartMidSyncConverges(t *testing.T) {
 		t.Fatalf("a holds %d movies", n)
 	}
 }
+
+// moviesOf lists the TMDB ids of the node's movies.
+func moviesOf(n *fedtest.Node) []int64 {
+	var ids []int64
+	_ = n.Lib.Movies().Each(bg, func(m domain.Movie) error { ids = append(ids, m.TMDBID); return nil })
+	slices.Sort(ids)
+	return ids
+}
+
+func TestANodeThatLostItsDatabaseRejoinsAndItsNewAddsReachEveryPeer(t *testing.T) {
+	h := fedtest.New(t)
+	for _, id := range []string{"a", "b", "c"} {
+		h.Node(id)
+	}
+	h.Link("a", "b", domain.KindMovie)
+	h.Link("a", "c", domain.KindMovie)
+	h.Link("b", "c", domain.KindMovie)
+	h.Start()
+	for _, id := range []int64{1, 2, 3} {
+		_, _, _ = h.N("a").Lib.Movies().Add(bg, movies.AddRequest{TMDBID: id})
+	}
+	h.Advance(30 * time.Second)
+	h.Lose("a")
+	for _, other := range []string{"b", "c"} {
+		h.Partition("a", other, true)
+	}
+	h.Up("a")
+	for _, id := range []int64{4, 5} { // before a has synced with anyone
+		_, _, _ = h.N("a").Lib.Movies().Add(bg, movies.AddRequest{TMDBID: id})
+	}
+	h.Settle()
+	for _, other := range []string{"b", "c"} {
+		h.Partition("a", other, false)
+	}
+	h.Advance(2 * 5 * time.Minute)
+	for _, id := range []string{"a", "b", "c"} {
+		if got := moviesOf(h.N(id)); !slices.Equal(got, []int64{1, 2, 3, 4, 5}) {
+			t.Fatalf("%s holds movies %v, want 1 to 5", id, got)
+		}
+	}
+	sameDumps(t, h, "a", "b", "c")
+}

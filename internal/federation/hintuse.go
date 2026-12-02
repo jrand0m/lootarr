@@ -63,7 +63,7 @@ func (s *Service) checkedItem(it crdt.Item) crdt.Item {
 func (s *Service) hintsArrived(ctx context.Context, deltas []crdt.Delta) error {
 	moved := false
 	for _, d := range deltas {
-		if len(d.Item.Hints) == 0 || d.Dot.Stream.Origin == s.node.id {
+		if len(d.Item.Hints) == 0 || d.Dot.Stream.Origin == s.node.origin {
 			continue
 		}
 		queued, err := s.d.Store.SearchQueued(ctx, d.Item.Key.String())

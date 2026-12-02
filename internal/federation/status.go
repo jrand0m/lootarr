@@ -125,12 +125,12 @@ func (s *Service) peerStatus(ctx context.Context, p config.FederationPeer, row s
 // lag is how many logged changes of the kinds shared with peer it is not
 // known to hold.
 func (s *Service) lag(ctx context.Context, peer string) (int, error) {
-	stored, err := s.d.Store.Vector(ctx, peer)
+	kinds := s.sharedWith(peer)
+	floor, _, err := s.unsentFloor(ctx, peer, kinds)
 	if err != nil {
 		return 0, err
 	}
-	kinds := s.sharedWith(peer)
-	return s.d.Store.CountChangesAfter(ctx, storedVector(pushFloor(vectorOf(stored).Only(kinds...), peer, kinds)), kindStrings(kinds))
+	return s.d.Store.CountChangesAfter(ctx, storedVector(floor), kindStrings(kinds))
 }
 
 // runState is what the node is doing with a peer.
@@ -281,8 +281,9 @@ func (s *Service) changeView(ctx context.Context, r store.FedChange) (ChangeView
 		return ChangeView{}, err
 	}
 	title, inLibrary, err := s.describe(ctx, d.Item.Key)
-	return ChangeView{At: r.ReceivedAt, Origin: r.Origin, OriginName: s.nodeName(r.Origin), Kind: d.Item.Key.Kind(),
-		ItemKey: r.ItemKey, Title: title, Op: opOf(d.Item), Applied: r.Origin == s.node.id || inLibrary}, err
+	node := crdt.NodeOf(r.Origin)
+	return ChangeView{At: r.ReceivedAt, Origin: node, OriginName: s.nodeName(node), Kind: d.Item.Key.Kind(),
+		ItemKey: r.ItemKey, Title: title, Op: opOf(d.Item), Applied: r.Origin == s.node.origin || inLibrary}, err
 }
 
 // opOf names what a change does.

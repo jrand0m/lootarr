@@ -38,28 +38,29 @@ type FedVector map[FedStream]uint64
 
 // FedNode is this node's single identity row.
 type FedNode struct {
-	NodeID, Mode, HLC, JoinStamp string
-	EnabledAt                    time.Time
+	NodeID, Incarnation, Mode, HLC, JoinStamp string
+	EnabledAt                                 time.Time
 }
 
 // Node returns the identity row, if the node was ever enabled.
 func (f Federation) Node(ctx context.Context) (FedNode, bool, error) {
 	var n FedNode
 	var at int64
-	err := f.s.R().QueryRowContext(ctx, "SELECT node_id, mode, hlc, join_stamp, enabled_at FROM fed_node WHERE id = 1").
-		Scan(&n.NodeID, &n.Mode, &n.HLC, &n.JoinStamp, &at)
+	err := f.s.R().QueryRowContext(ctx, "SELECT node_id, incarnation, mode, hlc, join_stamp, enabled_at FROM fed_node WHERE id = 1").
+		Scan(&n.NodeID, &n.Incarnation, &n.Mode, &n.HLC, &n.JoinStamp, &at)
 	n.EnabledAt = fromMS(at)
 	ok, err := found(err)
 	return n, ok, err
 }
 
 // SaveNode creates the identity row. Afterwards only the mode and the last
-// issued HLC change; the node id, join stamp and enable time stay.
+// issued HLC change; the node id, incarnation, join stamp and enable time
+// stay.
 func (f Federation) SaveNode(ctx context.Context, n FedNode) error {
 	return f.write(ctx, func(tx sqlRunner) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO fed_node (id, node_id, mode, hlc, join_stamp, enabled_at) VALUES (1, ?, ?, ?, ?, ?)
+		_, err := tx.ExecContext(ctx, `INSERT INTO fed_node (id, node_id, incarnation, mode, hlc, join_stamp, enabled_at) VALUES (1, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT (id) DO UPDATE SET mode = excluded.mode, hlc = excluded.hlc`,
-			n.NodeID, n.Mode, n.HLC, n.JoinStamp, ms(n.EnabledAt))
+			n.NodeID, n.Incarnation, n.Mode, n.HLC, n.JoinStamp, ms(n.EnabledAt))
 		return err
 	})
 }

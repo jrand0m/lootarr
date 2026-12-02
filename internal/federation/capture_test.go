@@ -30,7 +30,7 @@ func TestALocalAddBecomesAnAddWithItsFieldsReadLive(t *testing.T) {
 	_, _ = n.lib.Movies().Update(bg, m.ID, movies.Patch{ProfileKey: &uhd}) // later than the add event
 	n.deliver()
 	sameOps(t, n.own(), "add movie:tmdb:603", `set monitored=true`, `set profile="uhd"`, `set minAvailability="released"`)
-	if o := observed(t, n, "movie:tmdb:603"); o.LocalID != m.ID || o.LocalKind != "movie" || !strings.Contains(o.Dots, `"origin":"sa"`) {
+	if o := observed(t, n, "movie:tmdb:603"); o.LocalID != m.ID || o.LocalKind != "movie" || !strings.Contains(o.Dots, `"origin":"sa~`) {
 		t.Fatalf("baseline %+v", o)
 	}
 	if !n.doc("movie:tmdb:603").Present() {

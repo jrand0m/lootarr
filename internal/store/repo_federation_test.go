@@ -50,18 +50,18 @@ func TestFederationNodeIsKeptAcrossSaves(t *testing.T) {
 		t.Fatalf("empty: %v %v", ok, err)
 	}
 	at := time.UnixMilli(1000)
-	n := FedNode{NodeID: "a", Mode: "observed-remove", HLC: "h1", JoinStamp: "j1", EnabledAt: at}
+	n := FedNode{NodeID: "a", Incarnation: "k1", Mode: "observed-remove", HLC: "h1", JoinStamp: "j1", EnabledAt: at}
 	if err := f.SaveNode(ctx, n); err != nil {
 		t.Fatal(err)
 	}
-	n2 := FedNode{NodeID: "zzz", Mode: "grow-only", HLC: "h2", JoinStamp: "other", EnabledAt: at.Add(time.Hour)}
+	n2 := FedNode{NodeID: "zzz", Incarnation: "k9", Mode: "grow-only", HLC: "h2", JoinStamp: "other", EnabledAt: at.Add(time.Hour)}
 	if err := f.SaveNode(ctx, n2); err != nil {
 		t.Fatal(err)
 	}
 	got, ok, err := f.Node(ctx)
-	want := FedNode{NodeID: "a", Mode: "grow-only", HLC: "h2", JoinStamp: "j1", EnabledAt: at}
-	if !ok || err != nil || got.NodeID != want.NodeID || got.Mode != want.Mode || got.HLC != want.HLC ||
-		got.JoinStamp != want.JoinStamp || !got.EnabledAt.Equal(want.EnabledAt) {
+	want := FedNode{NodeID: "a", Incarnation: "k1", Mode: "grow-only", HLC: "h2", JoinStamp: "j1", EnabledAt: at}
+	if !ok || err != nil || got.NodeID != want.NodeID || got.Incarnation != want.Incarnation || got.Mode != want.Mode ||
+		got.HLC != want.HLC || got.JoinStamp != want.JoinStamp || !got.EnabledAt.Equal(want.EnabledAt) {
 		t.Fatalf("%+v %v %v", got, ok, err)
 	}
 	if err := f.SaveNode(ctx, FedNode{NodeID: "a", Mode: "bogus"}); err == nil {

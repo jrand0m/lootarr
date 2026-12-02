@@ -4,18 +4,50 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 )
 
-// Stream is one counter sequence: the changes one origin node made to items
-// of one media kind.
+// Stream is one counter sequence: the changes one origin made to items of
+// one media kind.
 type Stream struct {
 	Origin string
 	Kind   domain.MediaKind
 }
+
+// An origin is a node id and the incarnation of that node's store,
+// "node~incarnation". A node that loses its store comes back as a new
+// incarnation, so its new changes never reuse the dots of its earlier ones.
+// A store first enabled before incarnations existed writes under the bare
+// node id. Dots, vectors, floors and the change log use the whole origin;
+// everything that asks which node wrote a change uses NodeOf.
+
+// incarnationMark separates the node id from the incarnation in an origin.
+const incarnationMark = "~"
+
+// originPattern is the grammar of origins.
+var originPattern = regexp.MustCompile(`^` + nodeGrammar + `(` + incarnationMark + `[a-z0-9]+)?$`)
+
+// OriginOf is the origin of node's store incarnation ("" for a store
+// enabled before incarnations existed).
+func OriginOf(node, incarnation string) string {
+	if incarnation == "" {
+		return node
+	}
+	return node + incarnationMark + incarnation
+}
+
+// NodeOf is the node id of an origin.
+func NodeOf(origin string) string {
+	node, _, _ := strings.Cut(origin, incarnationMark)
+	return node
+}
+
+// Node is the id of the node that writes the stream.
+func (s Stream) Node() string { return NodeOf(s.Origin) }
 
 func (s Stream) String() string { return s.Origin + "/" + string(s.Kind) }
 
@@ -30,8 +62,8 @@ func ParseStream(text string) (Stream, error) {
 }
 
 func (s Stream) check() error {
-	if !nodePattern.MatchString(s.Origin) {
-		return fmt.Errorf("malformed node id %q", s.Origin)
+	if !originPattern.MatchString(s.Origin) {
+		return fmt.Errorf("malformed origin %q", s.Origin)
 	}
 	if _, ok := keyForms[s.Kind]; !ok {
 		return fmt.Errorf("media kind %q is not replicated", s.Kind)

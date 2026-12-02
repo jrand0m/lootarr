@@ -2,8 +2,11 @@ package federation
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base32"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/config"
@@ -15,13 +18,16 @@ import (
 // database was first enabled with; the id is permanent.
 var ErrNodeChanged = errors.New("federation node id changed")
 
-// identity is this node as stored: its permanent id, its membership mode,
-// the stamp of its first enable (its join) and its clock.
+// identity is this node as stored: its permanent id, the origin of the
+// changes it writes with this store (the id and the store's incarnation),
+// its membership mode, the stamp of its first enable (its join) and its
+// clock.
 type identity struct {
-	id    string
-	mode  crdt.Mode
-	join  crdt.HLC
-	clock *crdt.Clock
+	id     string
+	origin string
+	mode   crdt.Mode
+	join   crdt.HLC
+	clock  *crdt.Clock
 }
 
 // openNode loads this node's identity, creating it on the first enable. A
@@ -47,11 +53,21 @@ func openNode(ctx context.Context, repo store.Federation, cfg config.Federation,
 	return resume(ctx, repo, row, mode, wall)
 }
 
+// firstEnable creates the identity with a new incarnation: an empty store,
+// also one that replaced a lost database, never continues earlier streams.
 func firstEnable(ctx context.Context, repo store.Federation, node string, mode crdt.Mode, at time.Time, wall func() int64) (identity, error) {
-	id := identity{id: node, mode: mode, clock: crdt.NewClock(node, crdt.HLC{}, wall)}
+	incarnation := newIncarnation()
+	id := identity{id: node, origin: crdt.OriginOf(node, incarnation), mode: mode, clock: crdt.NewClock(node, crdt.HLC{}, wall)}
 	id.join = id.clock.Tick()
-	return id, repo.SaveNode(ctx, store.FedNode{NodeID: node, Mode: string(mode), HLC: id.join.String(),
-		JoinStamp: id.join.String(), EnabledAt: at})
+	return id, repo.SaveNode(ctx, store.FedNode{NodeID: node, Incarnation: incarnation, Mode: string(mode),
+		HLC: id.join.String(), JoinStamp: id.join.String(), EnabledAt: at})
+}
+
+// newIncarnation draws 40 random bits as 8 lower-case base32 letters.
+func newIncarnation() string {
+	b := make([]byte, 5)
+	_, _ = rand.Read(b) // never fails
+	return strings.ToLower(base32.StdEncoding.EncodeToString(b))
 }
 
 func resume(ctx context.Context, repo store.Federation, row store.FedNode, mode crdt.Mode, wall func() int64) (identity, error) {
@@ -63,7 +79,8 @@ func resume(ctx context.Context, repo store.Federation, row store.FedNode, mode 
 	if err != nil {
 		return identity{}, err
 	}
-	id := identity{id: row.NodeID, mode: mode, join: join, clock: crdt.NewClock(row.NodeID, last, wall)}
+	id := identity{id: row.NodeID, origin: crdt.OriginOf(row.NodeID, row.Incarnation), mode: mode, join: join,
+		clock: crdt.NewClock(row.NodeID, last, wall)}
 	return id, id.save(ctx, repo)
 }
 
