@@ -117,18 +117,11 @@ func captured(ev domain.Event) bool {
 func (s *Service) OnDropped(context.Context) { s.reconcileSoon() }
 
 func (s *Service) reconcileSoon() {
-	if !s.running() {
-		return
-	}
-	s.bgMu.Lock()
-	s.bg.Add(1)
-	s.bgMu.Unlock()
-	go func() {
-		defer s.bg.Done()
-		if err := s.Reconcile(s.life); err != nil && s.running() {
+	s.goBackground(func(ctx context.Context) {
+		if err := s.Reconcile(ctx); err != nil && s.running() {
 			s.d.Log.Warn("federation: reconcile", "err", err)
 		}
-	}()
+	})
 }
 
 // captures reports whether kind is shared with some peer.

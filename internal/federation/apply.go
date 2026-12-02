@@ -396,7 +396,7 @@ func (s *Service) ApplyPending(ctx context.Context) error {
 	}
 	for _, o := range rows {
 		k, err := crdt.ParseItemKey(o.ItemKey)
-		if err != nil || o.ApplyError == "" && o.Pending == "{}" {
+		if err != nil || !waiting(o) {
 			continue
 		}
 		err = s.do(ctx, CmdApplyPending, func(ctx context.Context) error { return s.process(ctx, k, nil) })

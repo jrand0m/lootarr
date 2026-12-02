@@ -18,6 +18,7 @@ const baseBackoff = 30 * time.Second
 type peerState struct {
 	failures int
 	retry    Timer
+	syncing  bool // a round is in flight
 }
 
 // PeerRef is a peer's health record.

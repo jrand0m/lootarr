@@ -33,6 +33,8 @@ func (s *Service) SyncAll(ctx context.Context) error {
 }
 
 func (s *Service) syncPeer(ctx context.Context, p config.FederationPeer) {
+	s.setSyncing(p.ID, true)
+	defer s.setSyncing(p.ID, false)
 	s.outcome(ctx, p.ID, s.round(ctx, p))
 }
 

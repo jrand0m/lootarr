@@ -61,11 +61,13 @@ func (f *fedRuntime) serve(w http.ResponseWriter, r *http.Request, _ api.KeyScop
 	svc.Handler().ServeHTTP(w, r)
 }
 
-// mountFederation registers the peer API; it does its own authentication.
+// mountFederation registers the peer API, which does its own
+// authentication, and the owner's federation API.
 func (a *App) mountFederation(m api.Mounter) {
 	if sm, ok := m.(api.ScopedMounter); ok {
 		sm.HandleScoped("/federation/v1/", a.fed.serve)
 	}
+	federation.UI{Current: a.fed.current, Config: func() config.Federation { return a.d.Config().Federation }}.Mount(m)
 }
 
 // applyFederation starts, stops or restarts the federation for cfg.

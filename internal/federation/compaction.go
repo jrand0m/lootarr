@@ -50,7 +50,11 @@ func (s *Service) compact(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	raised := raisedFloors(vectorOf(stored), crdt.Meet(append([]crdt.VersionVector{seen}, acked...)...))
+	vs := []crdt.VersionVector{seen}
+	for _, a := range acked {
+		vs = append(vs, a.vector)
+	}
+	raised := raisedFloors(vectorOf(stored), crdt.Meet(vs...))
 	if len(raised) == 0 {
 		return nil
 	}
@@ -62,7 +66,7 @@ func (s *Service) compact(ctx context.Context) error {
 	if _, err := s.d.Store.Prune(ctx); err != nil {
 		return err
 	}
-	return s.compactItems(ctx, seen, acked)
+	return s.compactItems(ctx, seen, vs[1:])
 }
 
 // raisedFloors lists the streams whose agreed counter is above the floor
@@ -77,10 +81,16 @@ func raisedFloors(floor, agreed crdt.VersionVector) crdt.VersionVector {
 	return out
 }
 
+// ackedBy is what a peer acknowledged.
+type ackedBy struct {
+	peer   string
+	vector crdt.VersionVector
+}
+
 // acknowledged is this node's seen vector and, per peer that holds
 // compaction back, what it acknowledged, completed with this node's
 // counters for the kinds it does not share (it never sees those).
-func (s *Service) acknowledged(ctx context.Context) (crdt.VersionVector, []crdt.VersionVector, error) {
+func (s *Service) acknowledged(ctx context.Context) (crdt.VersionVector, []ackedBy, error) {
 	stored, err := s.d.Store.Vector(ctx, "")
 	if err != nil {
 		return nil, nil, err
@@ -90,13 +100,13 @@ func (s *Service) acknowledged(ctx context.Context) (crdt.VersionVector, []crdt.
 	if err != nil {
 		return nil, nil, err
 	}
-	var acked []crdt.VersionVector
+	var acked []ackedBy
 	for _, p := range holding {
 		v, err := s.d.Store.Vector(ctx, p.ID)
 		if err != nil {
 			return nil, nil, err
 		}
-		acked = append(acked, scoped(vectorOf(v), seen, p.Kinds))
+		acked = append(acked, ackedBy{p.ID, scoped(vectorOf(v), seen, p.Kinds)})
 	}
 	return seen, acked, nil
 }
