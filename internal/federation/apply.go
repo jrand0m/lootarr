@@ -20,7 +20,8 @@ import (
 // apply brings the library to the replicated state of an item, only
 // through the media services and never by deleting anything: a new item is
 // added (and queued for its first search), changed fields are written, a
-// replicated removal unmonitors. Every write runs under a federation change
+// replicated removal unmonitors (in grow-only mode removals stay where they
+// were made: one received is merged but not applied). Every write runs under a federation change
 // origin naming the node the change came from. It returns the new
 // baseline: the values written, never a re-read (worker).
 func (s *Service) apply(ctx context.Context, lib library, key crdt.ItemKey, b baseline, cur Projection, doc crdt.Item) baseline {
@@ -42,7 +43,7 @@ func (s *Service) apply(ctx context.Context, lib library, key crdt.ItemKey, b ba
 		return a.add(ctx, next)
 	case want.Present && cur.Present:
 		return a.fields(next, cur, false)
-	case !want.Present && cur.Present && len(b.dots) > 0:
+	case !want.Present && cur.Present && len(b.dots) > 0 && s.node.mode == crdt.ObservedRemove:
 		return a.removal(ctx, next, cur)
 	}
 	return next
