@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -24,7 +25,7 @@ type fileEnv struct {
 	a                     *App
 	st                    *store.Store
 	health                *health.Registry
-	cfg                   *config.Config
+	cfg                   atomic.Pointer[config.Config]
 	episode               domain.Episode
 	movies, tv, music     string
 	movie                 domain.Movie
@@ -62,7 +63,7 @@ func newFileEnv(t *testing.T) *fileEnv {
 	t.Cleanup(bus.Close)
 	e.health = health.New(bus, nil, nil)
 	cfg := testConfig(e.movies)
-	e.cfg = cfg
+	e.cfg.Store(cfg)
 	cfg.RootFolders = []config.RootFolder{{Path: e.movies, Kind: domain.KindMovie}, {Path: e.tv, Kind: domain.KindTV},
 		{Path: e.music, Kind: domain.KindMusic}}
 	jobs := scheduler.New(scheduler.Options{})
@@ -88,7 +89,7 @@ func newFileEnv(t *testing.T) *fileEnv {
 	e.artist, _, err = e.st.Music().AddArtist(ctx, domain.Artist{MBID: "a", Name: "Band", RootFolder: e.music, Path: filepath.Join(e.music, "Band"),
 		ProfileKey: "lossless", MetadataProfile: "standard", MonitorNew: domain.MonitorNewItemsNew, AddedAt: time.Now()}, nil)
 	check(t, err)
-	e.a, err = New(ctx, Deps{Config: func() *config.Config { return cfg }, Store: e.st, Bus: bus, Health: e.health, Jobs: jobs,
+	e.a, err = New(ctx, Deps{Config: e.cfg.Load, Store: e.st, Bus: bus, Health: e.health, Jobs: jobs,
 		HTTP: httpFor{}, Plugins: registry(), UIClients: func() int { return 0 }, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	check(t, err)
 	jobs.Start(ctx)
@@ -184,12 +185,15 @@ func TestBacklogSearchesWantedEpisodesUnlessTheKindIsDisabled(t *testing.T) {
 	if searched() {
 		t.Fatal("searched before the backlog")
 	}
-	e.cfg.MediaKinds = map[domain.MediaKind]domain.KindMode{domain.KindTV: domain.ModeDisabled}
+	base := e.cfg.Load()
+	disabled := *base // config values are replaced, never mutated in place
+	disabled.MediaKinds = map[domain.MediaKind]domain.KindMode{domain.KindTV: domain.ModeDisabled}
+	e.cfg.Store(&disabled)
 	check(t, e.a.backlog(ctx))
 	if searched() {
 		t.Fatal("a disabled kind's backlog searched")
 	}
-	e.cfg.MediaKinds = nil
+	e.cfg.Store(base)
 	check(t, e.a.backlog(ctx))
 	if !searched() {
 		t.Fatal("the backlog did not search the wanted episode")
