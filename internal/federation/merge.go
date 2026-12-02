@@ -43,10 +43,11 @@ func (s *Service) Merge(ctx context.Context, peer string, deltas []crdt.Delta) (
 		if len(touched) > 0 {
 			s.schedulePush() // relay what is new here
 		}
+		writers := newestWriters(deltas)
 		for _, k := range touched {
 			// The changes are stored; an item the library cannot take now is
 			// retried with the pending ones, never by the sender.
-			if err := s.process(ctx, k, nil); err != nil {
+			if err := s.process(withWriter(ctx, writers[k]), k, nil); err != nil {
 				s.d.Log.Warn("federation: apply", "item", k.String(), "err", err)
 			}
 		}
@@ -55,6 +56,29 @@ func (s *Service) Merge(ctx context.Context, peer string, deltas []crdt.Delta) (
 		return err
 	})
 	return ack, err
+}
+
+// newestWriters names, per item, the node that wrote the newest of the
+// received changes: History credits it, also for a removal, which leaves no
+// stamp of its own in the document.
+func newestWriters(deltas []crdt.Delta) map[crdt.ItemKey]string {
+	at := map[crdt.ItemKey]crdt.HLC{}
+	writers := map[crdt.ItemKey]string{}
+	for _, d := range deltas {
+		k := d.Item.Key
+		if prev, ok := at[k]; !ok || d.Stamp.Compare(prev) > 0 {
+			at[k], writers[k] = d.Stamp, d.Dot.Stream.Node()
+		}
+	}
+	return writers
+}
+
+type writerKey struct{}
+
+// withWriter carries the node whose change is being applied; "" leaves the
+// document's newest stamp to name it.
+func withWriter(ctx context.Context, node string) context.Context {
+	return context.WithValue(ctx, writerKey{}, node)
 }
 
 // sharedWith lists the kinds this node shares with peer.
