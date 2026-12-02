@@ -113,3 +113,25 @@ func TestWindowWait(t *testing.T) {
 		}
 	}
 }
+
+func TestSystemClockSleepsAndStops(t *testing.T) {
+	var c Clock = SystemClock{}
+	before := c.Now()
+	if err := c.Sleep(context.Background(), time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	if c.Now().Before(before) {
+		t.Fatal("time went backwards")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := c.Sleep(ctx, time.Hour); err == nil {
+		t.Fatal("a cancelled sleep must return at once")
+	}
+}
+
+func TestFailureReadsAsItsReason(t *testing.T) {
+	if got := (&Failure{Reason: "disk full"}).Error(); got != "disk full" {
+		t.Fatal(got)
+	}
+}
