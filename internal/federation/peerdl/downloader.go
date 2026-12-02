@@ -56,6 +56,8 @@ type DownloaderConfig struct {
 	Clock Clock
 	// Health hears why the downloader refuses to run (nil when it runs).
 	Health func(error)
+	// Staging opens a job's folder; nil writes to disk.
+	Staging func(folder string) Staging
 }
 
 // Downloader is the peer download client.
@@ -76,6 +78,9 @@ var allStates = []string{string(StateQueued), string(StateDownloading), string(S
 func NewDownloader(c DownloaderConfig) *Downloader {
 	if c.Clock == nil {
 		c.Clock = SystemClock{}
+	}
+	if c.Staging == nil {
+		c.Staging = func(folder string) Staging { return NewDirStaging(folder) }
 	}
 	return &Downloader{c: c, running: map[string]context.CancelFunc{}}
 }
@@ -132,7 +137,7 @@ func (d *Downloader) transfer(ctx context.Context, t store.FedTransfer) {
 		sink.Report(ctx, Status{State: StateStalled, Reason: err.Error()})
 		return
 	}
-	_ = Transfer{Source: p.Open(t.ItemKey, t.Unit), Staging: NewDirStaging(t.Folder), Sink: sink, Clock: d.c.Clock,
+	_ = Transfer{Source: p.Open(t.ItemKey, t.Unit), Staging: d.c.Staging(t.Folder), Sink: sink, Clock: d.c.Clock,
 		Limit: NewBucket(p.Rate, d.c.Clock), Window: p.Window}.Run(ctx)
 }
 

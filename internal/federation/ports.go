@@ -57,6 +57,8 @@ type Deps struct {
 	Roots func(domain.MediaKind) []string
 	// TransferClock paces uploads and peer downloads; nil uses the system clock.
 	TransferClock peerdl.Clock
+	// TransferStaging opens a peer download's folder; nil writes to disk.
+	TransferStaging func(folder string) peerdl.Staging
 	// Rules runs the rule that removes a stalled download once a peer's
 	// copy is imported (see PeerFallbackRule); nil leaves it in place.
 	Rules Rules

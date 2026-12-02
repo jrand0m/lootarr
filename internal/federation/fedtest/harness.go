@@ -36,6 +36,7 @@ type Harness struct {
 	lastSync time.Time
 	base     config.Federation
 	wire     wire
+	fallback config.PeerFallback
 }
 
 // Node is one federation node with its own store, bus and library.
@@ -47,6 +48,8 @@ type Node struct {
 	Queue    *Queue
 	Indexers *Indexers
 	Search   *Searcher
+	Files    *Files
+	xfer     transferRig
 	Bus      *events.Bus
 	Modes    map[domain.MediaKind]domain.KindMode
 	h        *Harness
@@ -76,6 +79,8 @@ func (h *Harness) Node(id string) *Node {
 	n.Lib = NewLibrary(bus)
 	n.Queue, n.Indexers = NewQueue(), NewIndexers()
 	n.Search = NewSearcher(n.Lib, n.Queue)
+	n.Files = NewFiles()
+	n.xfer = newTransferRig(h.t, n)
 	n.feed = bus.Subscribe(4096, func(t domain.EventType) bool {
 		return slices.Contains([]domain.EventType{domain.EvItemAdded, domain.EvItemUpdated, domain.EvItemDeleted, domain.EvMigrationComplete}, t) ||
 			slices.Contains(queueEvents, t)
@@ -139,6 +144,7 @@ func (h *Harness) Start() {
 func (n *Node) config() config.Federation {
 	cfg := n.h.base
 	cfg.Node = config.FederationNode{ID: n.ID, Name: n.Name}
+	cfg.Transfers.StagingDir = n.xfer.staging
 	cfg.Peers = map[string]config.FederationPeer{}
 	for p, kinds := range n.h.links {
 		other := p[0]
@@ -149,7 +155,7 @@ func (n *Node) config() config.Federation {
 		}
 		o := n.h.nodes[other]
 		cfg.Peers[other] = config.FederationPeer{ID: other, Name: o.Name, URL: o.srv.URL, InsecureLan: true,
-			Token: config.NewSecret("token-" + p[0] + "-" + p[1]), Kinds: kinds}
+			Token: config.NewSecret("token-" + p[0] + "-" + p[1]), Kinds: kinds, Fallback: n.h.fallback}
 	}
 	return cfg
 }

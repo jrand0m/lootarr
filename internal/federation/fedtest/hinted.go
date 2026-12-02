@@ -27,6 +27,8 @@ type Searcher struct {
 	reject   func(domain.Release) string
 	grabbed  []Grabbed
 	asked    int
+	// addPeer sends a peer release to the peer download client.
+	addPeer func(context.Context, federation.Target, federation.HintedRelease) (int64, error)
 }
 
 // Grabbed is one accepted hinted grab.
@@ -107,18 +109,28 @@ func (s *Searcher) GrabHinted(_ context.Context, t federation.Target, h federati
 	if !d.Accepted {
 		return d, nil
 	}
+	if h.Payload != nil && h.Payload.Kind == "peer" && s.addPeer != nil {
+		id, err := s.addPeer(context.Background(), t, h)
+		s.record(t, h, id)
+		return d, err
+	}
 	id := s.queue.Put(store.StoredDownload{Download: domain.Download{Protocol: h.Release.Protocol, Title: h.Release.Title,
 		Downloader: h.Downloader, State: domain.StateQueued, Links: []domain.DownloadLink{{Item: t.Item, Status: domain.LinkPending}}}},
 		domain.Grab{ItemRefs: []domain.ItemRef{t.Item}, Release: h.Release, Downloader: h.Downloader, Replaces: h.Replaces})
+	s.record(t, h, id)
+	return d, nil
+}
+
+func (s *Searcher) record(t federation.Target, h federation.HintedRelease, id int64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.grabbed = append(s.grabbed, Grabbed{Target: t, Hinted: h, Download: id})
-	return d, nil
 }
 
 // extend gives the node's service its queue, indexers and automation.
 func (n *Node) extend(d *federation.Deps) {
 	d.Queue, d.Indexers, d.Search = n.Queue, n.Indexers, n.Search
+	n.extendTransfers(d)
 }
 
 // Import records that the node imported rel for items from a download sent
@@ -142,8 +154,11 @@ var queueEvents = []domain.EventType{domain.EvImportCompleted, domain.EvSearchCo
 
 // wire records every byte the nodes send each other, decompressed.
 type wire struct {
-	mu  sync.Mutex
-	buf bytes.Buffer
+	mu      sync.Mutex
+	buf     bytes.Buffer
+	cuts    []int // file range answers dropped after so many bytes
+	corrupt int   // file range answers with a flipped byte
+	ranged  int64 // file bytes received
 }
 
 // Wire is everything the nodes sent each other so far.
@@ -166,7 +181,7 @@ func (w *wire) roundTrip(r *http.Request) (*http.Response, error) {
 	body, _ := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
 	w.record(body, resp.Header.Get("Content-Encoding") == "gzip")
-	resp.Body = io.NopCloser(bytes.NewReader(body))
+	resp.Body = w.faulted(r.URL.Path, body)
 	return resp, nil
 }
 

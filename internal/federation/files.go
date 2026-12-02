@@ -74,7 +74,7 @@ func (s *Service) peerDownloader() *peerdl.Downloader {
 	defer f.dlMu.Unlock()
 	if f.dl == nil {
 		f.dl = peerdl.NewDownloader(peerdl.DownloaderConfig{Repo: s.d.Store, Dir: s.d.Config().Transfers.StagingDir,
-			Peer: s.peerSource, Clock: s.transferClock(), Health: s.stagingHealth})
+			Peer: s.peerSource, Clock: s.transferClock(), Health: s.stagingHealth, Staging: s.d.TransferStaging})
 		s.warnErr("resume peer downloads", f.dl.Start(s.life))
 	}
 	return f.dl
