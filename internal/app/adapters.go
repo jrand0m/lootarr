@@ -13,8 +13,10 @@ import (
 	"github.com/jrand0m/lootarr/internal/naming"
 	"github.com/jrand0m/lootarr/internal/notify"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/plugins/declarative"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/rootfolders"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // usable drops instances whose health needs user action (no blind calls).
@@ -178,4 +180,41 @@ func (a *App) naming(k domain.MediaKind) naming.Scheme { return a.d.Config().Nam
 // namingOf binds naming to one kind.
 func (a *App) namingOf(k domain.MediaKind) func() naming.Scheme {
 	return func() naming.Scheme { return a.naming(k) }
+}
+
+// fedQueue is the queue as the federation reads it: downloads, the grabs
+// that sent them, and removal on behalf of automation.
+type fedQueue struct{ a *App }
+
+func (q fedQueue) Get(ctx context.Context, id int64) (store.StoredDownload, error) {
+	return q.a.Queue.Get(ctx, id)
+}
+
+func (q fedQueue) Grab(ctx context.Context, id int64) (domain.Grab, bool, error) {
+	return q.a.d.Store.Queue().Grab(ctx, id)
+}
+
+func (q fedQueue) Remove(ctx context.Context, id int64, cause string, deleteFiles, blocklist bool) error {
+	return q.a.Queue.RemoveAs(ctx, id, domain.ActorAutomation, "replaced by a copy from a peer", cause,
+		queue.RemoveOptions{DeleteFiles: deleteFiles, Blocklist: blocklist})
+}
+
+// fedLibrary reads imported files: an album's tracks, else the item's files.
+type fedLibrary struct{ a *App }
+
+func (l fedLibrary) FilesOf(ctx context.Context, item domain.ItemRef) ([]domain.LibraryFile, error) {
+	if item.Kind == domain.KindMusic {
+		return l.a.Music.AlbumFiles(ctx, item.ID)
+	}
+	return l.a.d.Store.Library().FilesOf(ctx, item)
+}
+
+func (l fedLibrary) File(ctx context.Context, id int64) (domain.LibraryFile, bool, error) {
+	return l.a.d.Store.Library().File(ctx, id)
+}
+
+// fedIndexersOf names the running indexers from the definition catalogue.
+func (a *App) fedIndexersOf() fedIndexers {
+	return fedIndexers{running: func() []instances.Running { return a.Instances.All(plugin.KindIndexer) },
+		definition: declarative.Default.Definition}
 }

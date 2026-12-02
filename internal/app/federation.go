@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"sync"
 
@@ -124,7 +123,8 @@ func (a *App) closeFederation() {
 // reconcile scan when the subscription lost events.
 func (a *App) listenFederation(ctx context.Context, svc *federation.Service) context.CancelFunc {
 	ctx, cancel := context.WithCancel(ctx)
-	sub := a.d.Bus.Subscribe(256, typeIn(domain.EvItemAdded, domain.EvItemUpdated, domain.EvItemDeleted, domain.EvMigrationComplete))
+	sub := a.d.Bus.Subscribe(256, typeIn(domain.EvItemAdded, domain.EvItemUpdated, domain.EvItemDeleted, domain.EvMigrationComplete,
+		domain.EvImportCompleted, domain.EvSearchCompleted))
 	a.goRun(func() {
 		defer sub.Close()
 		var dropped int64
@@ -134,6 +134,7 @@ func (a *App) listenFederation(ctx context.Context, svc *federation.Service) con
 				return
 			}
 			svc.OnEvent(ctx, ev)
+			svc.OnQueueEvent(ctx, ev)
 			if n := sub.Dropped(); n > dropped {
 				dropped = n
 				svc.OnDropped(ctx)
@@ -152,7 +153,8 @@ func (a *App) warn(what string, err error) {
 func (a *App) federationDeps() federation.Deps {
 	return federation.Deps{Config: func() config.Federation { return a.d.Config().Federation }, Store: a.d.Store.Federation(),
 		Bus: a.d.Bus, Health: a.d.Health, HTTP: func(peer string) federation.Doer { return a.d.HTTP.For(federation.PeerRef(peer)) },
-		Movies: a.Movies, TV: fedTV{a.TV, a}, Music: a.Music, Profiles: fedProfiles{a}, Modes: a.mode, Search: fedSearch{a}, Log: a.d.Log}
+		Movies: a.Movies, TV: fedTV{a.TV, a}, Music: a.Music, Profiles: fedProfiles{a}, Modes: a.mode, Search: fedSearch{a}, Log: a.d.Log,
+		Indexers: a.fedIndexersOf(), Queue: fedQueue{a}, Library: fedLibrary{a}, Searches: a.d.Store.Searches()}
 }
 
 // fedTV adds the seasons read to the TV service.
@@ -175,11 +177,6 @@ func (p fedProfiles) Known(kind domain.MediaKind, key string) bool {
 
 func (p fedProfiles) Default(kind domain.MediaKind) string { return p.a.defaultProfile(kind)() }
 
-// errNoHintedGrabs is the answer of the hinted search entry points, which
-// the kinds' automation does not offer: the federation falls back to the
-// normal search.
-var errNoHintedGrabs = errors.New("hinted grabs are not available")
-
 // fedSearch runs the kinds' automatic searches for the federation.
 type fedSearch struct{ a *App }
 
@@ -195,16 +192,4 @@ func (s fedSearch) Search(ctx context.Context, item domain.ItemRef) error {
 		return err
 	}
 	return nil
-}
-
-func (fedSearch) SearchOne(context.Context, federation.Target, domain.ObjectKey) ([]domain.Release, error) {
-	return nil, errNoHintedGrabs
-}
-
-func (fedSearch) GrabHinted(context.Context, federation.Target, federation.HintedRelease) (federation.Decision, error) {
-	return federation.Decision{}, errNoHintedGrabs
-}
-
-func (fedSearch) DecideHinted(context.Context, federation.Target, federation.HintedRelease) (federation.Decision, error) {
-	return federation.Decision{}, errNoHintedGrabs
 }
