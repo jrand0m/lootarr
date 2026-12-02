@@ -55,7 +55,9 @@ var errDown = errors.New("library down")
 // unreadableMovies lists its movies but cannot read one by id.
 type unreadableMovies struct{ federation.Movies }
 
-func (unreadableMovies) Get(context.Context, int64) (domain.Movie, error) { return domain.Movie{}, errDown }
+func (unreadableMovies) Get(context.Context, int64) (domain.Movie, error) {
+	return domain.Movie{}, errDown
+}
 
 func TestAPeerValueForAFieldNeverSeenHereWinsOverALocalAdd(t *testing.T) {
 	n := newNode(t, nil).start()
