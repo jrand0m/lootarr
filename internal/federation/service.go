@@ -68,16 +68,19 @@ type Service struct {
 	life     context.Context
 
 	// Timer and background work.
-	timersMu  sync.Mutex
-	pushTimer Timer
-	peers     map[string]*peerState
-	bgMu      sync.Mutex
-	bg        sync.WaitGroup
+	timersMu    sync.Mutex
+	pushTimer   Timer
+	searchTimer Timer
+	peers       map[string]*peerState
+	bgMu        sync.Mutex
+	bg          sync.WaitGroup
 
 	// Owned by the worker goroutine.
 	node   identity
 	writer *crdt.Writer
 	saved  crdt.HLC
+	// released are the times of the searches released within the last hour.
+	released []time.Time
 }
 
 // New builds a stopped service.
@@ -109,7 +112,7 @@ func (s *Service) Start(ctx context.Context) error {
 	s.cancel, s.life = cancel, wctx
 	go s.loop(wctx)
 	s.state.Store(stateRunning)
-	return nil
+	return s.do(ctx, CmdDrainSearch, s.armSearch)
 }
 
 // Stop ends the worker after the command it is running and stores the clock.

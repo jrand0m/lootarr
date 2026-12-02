@@ -132,3 +132,34 @@ func (s *Service) mergeLocalForTest(ds ...crdt.Delta) ([]crdt.ItemKey, error) {
 	})
 	return keys, err
 }
+
+// searchLog is a Searcher that records normal search requests.
+type searchLog struct {
+	mu   sync.Mutex
+	refs []domain.ItemRef
+}
+
+func (l *searchLog) Search(_ context.Context, ref domain.ItemRef) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.refs = append(l.refs, ref)
+	return nil
+}
+
+func (l *searchLog) searched() []domain.ItemRef {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return append([]domain.ItemRef{}, l.refs...)
+}
+
+func (l *searchLog) SearchOne(context.Context, Target, domain.ObjectKey) ([]domain.Release, error) {
+	return nil, nil
+}
+
+func (l *searchLog) GrabHinted(context.Context, Target, HintedRelease) (Decision, error) {
+	return Decision{}, nil
+}
+
+func (l *searchLog) DecideHinted(context.Context, Target, HintedRelease) (Decision, error) {
+	return Decision{}, nil
+}

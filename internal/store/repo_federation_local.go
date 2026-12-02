@@ -114,6 +114,24 @@ func (f Federation) DueSearches(ctx context.Context, now time.Time, limit int) (
 	})
 }
 
+// NextSearch returns the entry due first, if any.
+func (f Federation) NextSearch(ctx context.Context) (FedSearch, bool, error) {
+	var q FedSearch
+	var at int64
+	err := f.s.R().QueryRowContext(ctx, "SELECT item_key, due_at, reason FROM fed_search_queue ORDER BY due_at, item_key LIMIT 1").
+		Scan(&q.ItemKey, &at, &q.Reason)
+	q.Due = fromMS(at)
+	ok, err := found(err)
+	return q, ok, err
+}
+
+// SearchQueued reports whether an item has an entry.
+func (f Federation) SearchQueued(ctx context.Context, key string) (bool, error) {
+	var n int
+	err := f.s.R().QueryRowContext(ctx, "SELECT count(*) FROM fed_search_queue WHERE item_key = ?", key).Scan(&n)
+	return n > 0, err
+}
+
 // DequeueSearch removes an item's entry.
 func (f Federation) DequeueSearch(ctx context.Context, key string) error {
 	return f.exec(ctx, "DELETE FROM fed_search_queue WHERE item_key = ?", key)

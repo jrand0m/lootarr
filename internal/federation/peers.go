@@ -129,9 +129,11 @@ func (s *Service) waitPush() { s.bg.Wait() }
 func (s *Service) stopTimers() {
 	s.timersMu.Lock()
 	defer s.timersMu.Unlock()
-	if s.pushTimer != nil {
-		s.pushTimer.Stop()
-		s.pushTimer = nil
+	for _, t := range []*Timer{&s.pushTimer, &s.searchTimer} {
+		if *t != nil {
+			(*t).Stop()
+			*t = nil
+		}
 	}
 	for _, st := range s.peers {
 		if st.retry != nil {

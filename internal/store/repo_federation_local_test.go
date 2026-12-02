@@ -193,3 +193,21 @@ func TestFederationOffers(t *testing.T) {
 		t.Fatal("unknown reason must be rejected")
 	}
 }
+
+func TestFederationSearchQueuedAndNextDue(t *testing.T) {
+	f, ctx := fedStore(t)
+	if _, ok, err := f.NextSearch(ctx); ok || err != nil {
+		t.Fatalf("empty queue: %v %v", ok, err)
+	}
+	t0 := time.UnixMilli(50_000)
+	_ = f.QueueSearch(ctx, FedSearch{ItemKey: "movie:x:b", Due: t0.Add(time.Hour), Reason: "hint-wait"})
+	_ = f.QueueSearch(ctx, FedSearch{ItemKey: "movie:x:a", Due: t0, Reason: "bootstrap"})
+	if next, ok, err := f.NextSearch(ctx); !ok || err != nil || next.ItemKey != "movie:x:a" || !next.Due.Equal(t0) {
+		t.Fatalf("next %+v %v %v", next, ok, err)
+	}
+	for key, want := range map[string]bool{"movie:x:a": true, "movie:x:b": true, "movie:x:c": false} {
+		if got, err := f.SearchQueued(ctx, key); err != nil || got != want {
+			t.Errorf("%s: %v %v", key, got, err)
+		}
+	}
+}
