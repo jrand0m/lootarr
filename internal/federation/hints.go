@@ -53,8 +53,8 @@ func (s *Service) sourceOf(ctx context.Context, out domain.ImportOutcome) (hintS
 	if err != nil || dl.Protocol == domain.ProtoPeer || dl.Protocol == domain.ProtoSource {
 		return hintSource{}, false, err
 	}
-	g, ok, err := s.d.Queue.Grab(ctx, dl.GrabID)
-	if err != nil || !ok || len(g.Release.Indexers) == 0 {
+	g, _, err := s.d.Queue.Grab(ctx, dl.GrabID) // none found names no indexer
+	if err != nil || len(g.Release.Indexers) == 0 {
 		return hintSource{}, false, err
 	}
 	ix, ok := s.identity(g.Release.Indexers[0].Key)

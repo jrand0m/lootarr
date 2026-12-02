@@ -118,10 +118,7 @@ func (s *Service) hintsOf(doc crdt.Item) []receivedHint {
 // for a normal search.
 func (s *Service) useHints(ctx context.Context, e dueSearch) bool {
 	doc, err := loadItem(ctx, s.d.Store, e.key)
-	if err != nil {
-		s.warnErr("hinted search", err)
-		return false
-	}
+	s.warnErr("hinted search", err) // a document that cannot be read has no hints
 	grabbed := map[string]bool{}
 	for _, rh := range s.hintsOf(doc) {
 		if grabbed[rh.unit] {
