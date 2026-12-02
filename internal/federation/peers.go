@@ -18,6 +18,8 @@ const baseBackoff = 30 * time.Second
 type peerState struct {
 	failures int
 	retry    Timer
+	syncing  bool      // a round is in flight
+	down     time.Time // first failure of the current outage
 }
 
 // PeerRef is a peer's health record.
@@ -33,33 +35,38 @@ func retryDelay(cfg config.Federation, failures int) time.Duration {
 // outcome records the result of talking to a peer: health, the peer row,
 // and a retry with backoff after a failure.
 func (s *Service) outcome(ctx context.Context, peer string, err error) {
-	failures := s.countFailure(peer, err)
 	at := s.clock.Now()
+	failures, down := s.countFailure(peer, err, at)
 	_ = s.do(ctx, CmdSyncRound, func(ctx context.Context) error { return s.recordOutcome(ctx, peer, at, err) })
 	if err == nil {
 		s.d.Health.OK(PeerRef(peer))
 		return
 	}
-	s.d.Health.Fail(PeerRef(peer), classOf(err), err.Error())
-	s.armRetry(peer, retryDelay(s.d.Config(), failures))
+	s.reportFailure(ctx, peer, err, at.Sub(down))
+	if _, paused := pauseOf(err); !paused {
+		s.armRetry(peer, retryDelay(s.d.Config(), failures))
+	}
 }
 
-// countFailure updates the failure count and returns it; success clears it
-// and disarms the retry.
-func (s *Service) countFailure(peer string, err error) int {
+// countFailure updates the failure count and returns it with the start of
+// the outage; success clears both and disarms the retry.
+func (s *Service) countFailure(peer string, err error, at time.Time) (int, time.Time) {
 	s.timersMu.Lock()
 	defer s.timersMu.Unlock()
 	st := s.peerState(peer)
 	if err == nil {
-		st.failures = 0
+		st.failures, st.down = 0, time.Time{}
 		if st.retry != nil {
 			st.retry.Stop()
 			st.retry = nil
 		}
-		return 0
+		return 0, at
+	}
+	if st.failures == 0 {
+		st.down = at
 	}
 	st.failures++
-	return st.failures
+	return st.failures, st.down
 }
 
 func (s *Service) peerState(peer string) *peerState {
@@ -101,6 +108,9 @@ func (s *Service) recordOutcome(ctx context.Context, peer string, at time.Time, 
 		return rerr
 	}
 	row.LastError = ""
+	if p, ok := pauseOf(err); ok {
+		row.Paused = p.reason
+	}
 	if err != nil {
 		row.LastError = err.Error()
 	} else {

@@ -1,0 +1,41 @@
+package store
+
+import (
+	"testing"
+	"time"
+)
+
+func TestFederationCountChangesAfterVectorAndKinds(t *testing.T) {
+	f, ctx := fedStore(t)
+	for _, c := range []FedChange{chg("a", "movie", 1), chg("a", "movie", 2), chg("b", "movie", 1), chg("a", "tv", 1)} {
+		if _, err := f.AppendChange(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n, err := f.CountChangesAfter(ctx, FedVector{{"a", "movie"}: 1}, []string{"movie"})
+	if err != nil || n != 2 {
+		t.Fatalf("%d %v", n, err)
+	}
+	if n, _ := f.CountChangesAfter(ctx, nil, nil); n != 4 {
+		t.Fatalf("everything: %d", n)
+	}
+}
+
+func TestFederationRecentChangesNewestFirstWithOffset(t *testing.T) {
+	f, ctx := fedStore(t)
+	base := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
+	for i, c := range []FedChange{chg("a", "movie", 1), chg("a", "movie", 2), chg("b", "tv", 1)} {
+		c.ReceivedAt = base.Add(time.Duration(i) * time.Minute)
+		if _, err := f.AppendChange(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := f.RecentChanges(ctx, 0, 2)
+	if err != nil || len(got) != 2 || got[0].Origin != "b" || got[1].Counter != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	got, _ = f.RecentChanges(ctx, 2, 2)
+	if len(got) != 1 || got[0].Counter != 1 || got[0].Origin != "a" {
+		t.Fatalf("second page %+v", got)
+	}
+}

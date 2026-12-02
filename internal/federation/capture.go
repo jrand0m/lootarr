@@ -117,18 +117,11 @@ func captured(ev domain.Event) bool {
 func (s *Service) OnDropped(context.Context) { s.reconcileSoon() }
 
 func (s *Service) reconcileSoon() {
-	if !s.running() {
-		return
-	}
-	s.bgMu.Lock()
-	s.bg.Add(1)
-	s.bgMu.Unlock()
-	go func() {
-		defer s.bg.Done()
-		if err := s.Reconcile(s.life); err != nil && s.running() {
+	s.goBackground(func(ctx context.Context) {
+		if err := s.Reconcile(ctx); err != nil && s.running() {
 			s.d.Log.Warn("federation: reconcile", "err", err)
 		}
-	}()
+	})
 }
 
 // captures reports whether kind is shared with some peer.
@@ -219,8 +212,30 @@ func (s *Service) reconcileGone(ctx context.Context, seen map[string]bool) error
 // process brings one item up to date (worker): first the local changes
 // against the baseline become changes of this node, then the replicated
 // state is applied to the library, and the values written become the new
-// baseline. live is the item's projection when the caller just read it.
+// baseline. live is the item's projection when the caller just read it. An
+// item that fails is left pending and retried on the next sync.
 func (s *Service) process(ctx context.Context, key crdt.ItemKey, live *Projection) error {
+	err := s.processItem(ctx, key, live)
+	if err != nil {
+		s.markPending(ctx, key, err)
+	}
+	return err
+}
+
+// markPending keeps the item's baseline and records why it failed (worker).
+func (s *Service) markPending(ctx context.Context, key crdt.ItemKey, cause error) {
+	obs, ok, err := s.d.Store.Observed(ctx, key.String())
+	if err == nil {
+		b := baselineOf(obs, ok)
+		b.applyErr = cause.Error()
+		err = s.d.Store.PutObserved(ctx, b.row(key))
+	}
+	if err != nil {
+		s.d.Log.Warn("federation: mark pending", "item", key.String(), "err", err)
+	}
+}
+
+func (s *Service) processItem(ctx context.Context, key crdt.ItemKey, live *Projection) error {
 	lib := s.lib(key.Kind())
 	if lib == nil {
 		return nil

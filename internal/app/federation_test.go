@@ -2,10 +2,12 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -191,5 +193,51 @@ func TestAChangedNodeIDTurnsFederationOffWithAConfigError(t *testing.T) {
 	}
 	if h, ok := f.a.d.Health.Get(federation.ConfigRef); !ok || h.Status == domain.HealthOK {
 		t.Fatalf("health %+v", h)
+	}
+}
+
+// routeRecorder records which routes a module mounts authenticated and
+// which it mounts with its own refusal.
+type routeRecorder struct{ authed, scoped []string }
+
+func (r *routeRecorder) Handle(pattern string, _ http.HandlerFunc) {
+	r.authed = append(r.authed, pattern)
+}
+
+func (r *routeRecorder) HandleScoped(pattern string, _ func(http.ResponseWriter, *http.Request, api.KeyScope)) {
+	r.scoped = append(r.scoped, pattern)
+}
+
+func TestTheFederationPageAPIIsMountedBehindAuthentication(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), true))
+	rec := &routeRecorder{}
+	f.a.mountFederation(rec)
+	for _, want := range []string{"GET /api/v1/federation", "GET /api/v1/federation/changes", "POST /api/v1/federation/sync",
+		"POST /api/v1/federation/peers/{id}/forget", "POST /api/v1/federation/offers/accept"} {
+		if !slices.Contains(rec.authed, want) {
+			t.Fatalf("%s is not mounted authenticated: %v", want, rec.authed)
+		}
+	}
+	if slices.ContainsFunc(rec.scoped, func(p string) bool { return strings.HasPrefix(p, "/api/") }) {
+		t.Fatalf("an owner route does its own refusal: %v", rec.scoped)
+	}
+	status := func() federation.Status {
+		resp, err := f.srv.Client().Get(f.srv.URL + "/api/v1/federation")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var st federation.Status
+		if err := json.NewDecoder(resp.Body).Decode(&st); err != nil {
+			t.Fatal(err)
+		}
+		return st
+	}
+	if st := status(); !st.Enabled || len(st.Peers) != 1 || st.Peers[0].ID != "ee" {
+		t.Fatalf("status %+v", st)
+	}
+	f.reconfigure(func(c *config.Config) { c.Federation.Enabled = false })
+	if st := status(); st.Enabled || st.Node.ID != "sa" {
+		t.Fatalf("status while off %+v", st)
 	}
 }

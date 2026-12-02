@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 	"strconv"
@@ -19,10 +20,24 @@ import (
 // apply brings the library to the replicated state of an item, only
 // through the media services and never by deleting anything: a new item is
 // added (and queued for its first search), changed fields are written, a
-// replicated removal unmonitors. Every write runs under a federation change
+// replicated removal unmonitors (in grow-only mode removals stay where they
+// were made: one received is merged but not applied). Every write runs under a federation change
 // origin naming the node the change came from. It returns the new
 // baseline: the values written, never a re-read (worker).
 func (s *Service) apply(ctx context.Context, lib library, key crdt.ItemKey, b baseline, cur Projection, doc crdt.Item) baseline {
+	next := s.carry(b, cur)
+	want, ok := Desire(doc, s.rules(key.Kind()))
+	if !ok || !cur.Present && s.leftOut(doc) {
+		return next
+	}
+	a := applier{s: s, lib: lib, key: key, doc: doc, want: want}
+	a.ctx, a.origin = s.originCtx(ctx, doc)
+	removable := len(b.dots) > 0 && s.node.mode == crdt.ObservedRemove
+	return a.act(ctx, next, removable, cur)
+}
+
+// carry is the baseline before anything is written: the live library item.
+func (s *Service) carry(b baseline, cur Projection) baseline {
 	next := b
 	next.suppressed = s.suppressed(b, cur)
 	if cur.Present {
@@ -30,18 +45,19 @@ func (s *Service) apply(ctx context.Context, lib library, key crdt.ItemKey, b ba
 	} else {
 		next.localID, next.dots = 0, nil
 	}
-	want, ok := Desire(doc, s.rules(key.Kind()))
-	if !ok {
-		return next
-	}
-	a := applier{s: s, lib: lib, key: key, doc: doc, want: want}
-	a.ctx, a.origin = s.originCtx(ctx, doc)
+	return next
+}
+
+// act adds, edits or unmonitors the item; removable says a replicated
+// removal may unmonitor it (the library reflected some add of it and
+// removals replicate).
+func (a applier) act(ctx context.Context, next baseline, removable bool, cur Projection) baseline {
 	switch {
-	case want.Present && !cur.Present && !next.suppressed:
+	case a.want.Present && !cur.Present && !next.suppressed:
 		return a.add(ctx, next)
-	case want.Present && cur.Present:
+	case a.want.Present && cur.Present:
 		return a.fields(next, cur, false)
-	case !want.Present && cur.Present && len(b.dots) > 0:
+	case !a.want.Present && cur.Present && removable:
 		return a.removal(ctx, next, cur)
 	}
 	return next
@@ -77,7 +93,7 @@ func (a applier) add(ctx context.Context, next baseline) baseline {
 		return next
 	}
 	next.localID, next.fields, next.applyErr = added.LocalID, added.Fields, ""
-	if err := a.s.queueSearch(ctx, a.key, reasonHintWait); err != nil {
+	if err := a.s.queueFirstSearch(ctx, a.key, a.doc); err != nil {
 		a.s.d.Log.Warn("federation: queue search", "item", a.key.String(), "err", err)
 	}
 	return a.fields(next, added, true)
@@ -158,13 +174,7 @@ func (s *Service) rules(kind domain.MediaKind) ApplyRules {
 // originCtx carries the federation change origin of the newest change of
 // the document: History names that node.
 func (s *Service) originCtx(ctx context.Context, doc crdt.Item) (context.Context, string) {
-	var newest crdt.HLC
-	for _, at := range doc.Adds {
-		newest = later(newest, at)
-	}
-	for _, r := range doc.Fields {
-		newest = later(newest, r.Stamp)
-	}
+	newest := newestStamp(doc)
 	o := domain.ChangeOrigin{Actor: "federation:" + s.nodeName(newest.Node), Origin: originFederation, Node: newest.Node}
 	return domain.WithChangeOrigin(ctx, o), newest.Node
 }
@@ -391,7 +401,8 @@ func (l musicLib) editions(ctx context.Context, have Projection, changes, writte
 }
 
 // ApplyPending retries the items the library could not take: failed adds
-// and fields waiting for seasons, episodes or albums.
+// and fields waiting for seasons, episodes or albums. An item that still
+// fails stays pending and does not hold back the others.
 func (s *Service) ApplyPending(ctx context.Context) error {
 	rows, err := s.d.Store.ObservedAll(ctx)
 	if err != nil {
@@ -399,11 +410,15 @@ func (s *Service) ApplyPending(ctx context.Context) error {
 	}
 	for _, o := range rows {
 		k, err := crdt.ParseItemKey(o.ItemKey)
-		if err != nil || o.ApplyError == "" && o.Pending == "{}" {
+		if err != nil || !waiting(o) {
 			continue
 		}
-		if err := s.do(ctx, CmdApplyPending, func(ctx context.Context) error { return s.process(ctx, k, nil) }); err != nil {
+		err = s.do(ctx, CmdApplyPending, func(ctx context.Context) error { return s.process(ctx, k, nil) })
+		switch {
+		case errors.Is(err, ErrStopped) || ctx.Err() != nil:
 			return err
+		case err != nil:
+			s.d.Log.Warn("federation: retry", "item", o.ItemKey, "err", err)
 		}
 	}
 	return nil

@@ -33,8 +33,14 @@ func (s *Service) Merge(ctx context.Context, peer string, deltas []crdt.Delta) (
 	var ack crdt.VersionVector
 	err := s.do(ctx, CmdMergeDeltas, func(ctx context.Context) error {
 		touched, err := s.mergeDeltas(ctx, deltas)
+		if err == nil {
+			err = s.heldBy(ctx, peer, deltas)
+		}
 		if err != nil {
 			return err
+		}
+		if len(touched) > 0 {
+			s.schedulePush() // relay what is new here
 		}
 		for _, k := range touched {
 			// The changes are stored; an item the library cannot take now is
@@ -122,11 +128,7 @@ func (m *merger) one(ctx context.Context, d crdt.Delta) error {
 	if d.Dot.Stream.Origin != m.s.node.id {
 		m.s.node.clock.Observe(d.Stamp)
 	}
-	it, err := loadItem(ctx, m.tx, d.Item.Key)
-	if err != nil {
-		return err
-	}
-	if err := putItem(ctx, m.tx, crdt.Join(it, m.causal, d.Item)); err != nil {
+	if err := m.join(ctx, d); err != nil {
 		return err
 	}
 	m.seen.Advance(d.Dot.Stream, func(n uint64) bool {
@@ -137,6 +139,15 @@ func (m *merger) one(ctx context.Context, d crdt.Delta) error {
 		m.touched = append(m.touched, d.Item.Key)
 	}
 	return nil
+}
+
+// join merges a change into its item's document.
+func (m *merger) join(ctx context.Context, d crdt.Delta) error {
+	it, err := loadItem(ctx, m.tx, d.Item.Key)
+	if err != nil {
+		return err
+	}
+	return putItem(ctx, m.tx, crdt.Join(it, m.causal, d.Item))
 }
 
 // itemReader reads documents (the store, or a merge transaction).
@@ -157,7 +168,12 @@ func loadItem(ctx context.Context, r itemReader, key crdt.ItemKey) (crdt.Item, e
 	return it, nil
 }
 
-func putItem(ctx context.Context, tx store.FedTx, it crdt.Item) error {
+// itemWriter stores documents (the store, or a merge transaction).
+type itemWriter interface {
+	PutItem(ctx context.Context, it store.FedItem) error
+}
+
+func putItem(ctx context.Context, tx itemWriter, it crdt.Item) error {
 	doc, err := json.Marshal(it)
 	if err != nil {
 		return err
@@ -169,15 +185,7 @@ func putItem(ctx context.Context, tx store.FedTx, it crdt.Item) error {
 // intentOf is the newest stamp of a user's intent about the item: its add
 // tags and top-level fields ("" when there is none).
 func intentOf(it crdt.Item) string {
-	var newest crdt.HLC
-	for _, at := range it.Adds {
-		newest = later(newest, at)
-	}
-	for _, f := range topLevel {
-		if r, ok := it.Fields[f]; ok {
-			newest = later(newest, r.Stamp)
-		}
-	}
+	newest := intentStamp(it)
 	if newest.IsZero() {
 		return ""
 	}

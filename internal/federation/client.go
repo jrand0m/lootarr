@@ -31,6 +31,9 @@ func classOf(err error) string {
 	if errors.As(err, &pe) {
 		return pe.class
 	}
+	if p, ok := pauseOf(err); ok {
+		return p.class()
+	}
 	return health.ClassServerError
 }
 
@@ -70,7 +73,8 @@ func (s *Service) lookup() func(string) ([]net.IP, error) {
 	return net.LookupIP
 }
 
-// request posts in to a peer's path and decodes the answer into out.
+// request posts in to a peer's path (gets it when in is nil) and decodes
+// the answer into out.
 func (s *Service) request(ctx context.Context, p config.FederationPeer, path string, in, out any) error {
 	base, err := peerBase(p, s.lookup())
 	if err != nil {
@@ -94,6 +98,9 @@ func (s *Service) request(ctx context.Context, p config.FederationPeer, path str
 }
 
 func newPeerRequest(ctx context.Context, target string, in any) (*http.Request, error) {
+	if in == nil {
+		return http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	}
 	var body bytes.Buffer
 	zw := gzip.NewWriter(&body)
 	if err := json.NewEncoder(zw).Encode(in); err != nil {
@@ -127,6 +134,9 @@ func answerError(resp *http.Response) error {
 	}
 	var b errorBody
 	_ = json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&b)
+	if p, ok := refusal(resp.StatusCode, b); ok {
+		return p
+	}
 	return peerError{health.ClassServerError, fmt.Sprintf("peer answered %d %s: %s", resp.StatusCode, b.Error.Code, b.Error.Message)}
 }
 

@@ -80,6 +80,7 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("POST /federation/v1/hello", s.peerRoute(s.serveHello))
 	mux.HandleFunc("POST /federation/v1/deltas", s.peerRoute(s.serveDeltas))
 	mux.HandleFunc("POST /federation/v1/sync", s.peerRoute(s.serveSync))
+	mux.HandleFunc("GET /federation/v1/state", s.peerRoute(s.serveState))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.running() {
 			http.NotFound(w, r)
@@ -96,6 +97,10 @@ func (s *Service) serveHello(w http.ResponseWriter, r *http.Request, peer string
 	}
 	if in.Node != peer {
 		writeError(w, badRequest(errors.New("the body names another node than the "+HeaderNode+" header")))
+		return
+	}
+	if p := incompatible(Hello{Node: s.node.id, Protocol: Protocol, Mode: s.node.mode}, in); p != nil {
+		s.refuse(w, r, peer, *p)
 		return
 	}
 	kinds := s.sharedWith(peer)
@@ -138,8 +143,12 @@ func (s *Service) recordHello(ctx context.Context, peer string, in Hello, kinds 
 	if row.FirstHello == "" {
 		row.FirstHello = s.clock.Now().UTC().Format(time.RFC3339)
 	}
+	if row.Paused != "" {
+		s.d.Health.OK(PeerRef(peer)) // the hello resolved the pause
+	}
 	kindsJSON, _ := json.Marshal(in.Kinds)
-	row.Mode, row.Protocol, row.Kinds = string(in.Mode), in.Protocol, string(kindsJSON)
+	row.Mode, row.Protocol, row.Kinds, row.Paused = string(in.Mode), in.Protocol, string(kindsJSON), ""
+	row.Forgotten = false // a forgotten peer that says hello is a peer again
 	if err := s.d.Store.PutPeer(ctx, row); err != nil {
 		return err
 	}
@@ -167,7 +176,7 @@ func (s *Service) acknowledge(ctx context.Context, peer string, v crdt.VersionVe
 
 func (s *Service) serveDeltas(w http.ResponseWriter, r *http.Request, peer string) {
 	var in deltasRequest
-	if !readJSON(w, r, &in) {
+	if s.refusedPaused(w, r, peer) || !readJSON(w, r, &in) {
 		return
 	}
 	if len(in.Deltas) > pageSize {
@@ -184,7 +193,7 @@ func (s *Service) serveDeltas(w http.ResponseWriter, r *http.Request, peer strin
 
 func (s *Service) serveSync(w http.ResponseWriter, r *http.Request, peer string) {
 	var in vectorBody
-	if !readJSON(w, r, &in) {
+	if s.refusedPaused(w, r, peer) || !readJSON(w, r, &in) {
 		return
 	}
 	kinds := s.sharedWith(peer)
@@ -209,13 +218,9 @@ func (s *Service) changesFor(ctx context.Context, caller crdt.VersionVector, kin
 	if err != nil {
 		return syncResponse{}, err
 	}
-	out := syncResponse{More: len(rows) > pageSize, Deltas: []crdt.Delta{}}
-	for _, c := range rows[:min(len(rows), pageSize)] {
-		var d crdt.Delta
-		if err := json.Unmarshal([]byte(c.Delta), &d); err != nil {
-			return syncResponse{}, err
-		}
-		out.Deltas = append(out.Deltas, d)
+	out := syncResponse{More: len(rows) > pageSize}
+	if out.Deltas, err = deltasOf(rows[:min(len(rows), pageSize)]); err != nil {
+		return syncResponse{}, err
 	}
 	floor, err := s.d.Store.Floor(ctx)
 	if err != nil {
@@ -224,6 +229,17 @@ func (s *Service) changesFor(ctx context.Context, caller crdt.VersionVector, kin
 	out.Snapshot = belowFloor(caller, vectorOf(floor).Only(kinds...))
 	out.Vector, err = s.seen(ctx, kinds)
 	return out, err
+}
+
+// deltasOf reads logged changes.
+func deltasOf(rows []store.FedChange) ([]crdt.Delta, error) {
+	out := make([]crdt.Delta, len(rows))
+	for i, c := range rows {
+		if err := json.Unmarshal([]byte(c.Delta), &out[i]); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // belowFloor lists, in order, the kinds with a stream the caller has seen

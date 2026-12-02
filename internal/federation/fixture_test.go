@@ -42,6 +42,7 @@ type node struct {
 	delivered int
 	remote    map[string]*crdt.Writer
 	modes     domain.Modes
+	movies    federation.Movies // nil: the fake library's movies
 }
 
 func newNode(t *testing.T, tweak func(*config.Federation)) *node {
@@ -61,8 +62,11 @@ func newNode(t *testing.T, tweak func(*config.Federation)) *node {
 
 func (n *node) start() *node {
 	n.t.Helper()
+	if n.movies == nil {
+		n.movies = n.lib.Movies()
+	}
 	n.s = federation.New(federation.Deps{Config: func() config.Federation { return n.cfg }, Store: n.st, Bus: n.events,
-		Health: quietHealth{}, Clock: n.clock, Movies: n.lib.Movies(), TV: n.lib.TV(), Music: n.lib.Music(),
+		Health: quietHealth{}, Clock: n.clock, Movies: n.movies, TV: n.lib.TV(), Music: n.lib.Music(),
 		Profiles: n.lib, Search: n.lib, Modes: n.modes, HTTP: func(string) federation.Doer { return failingDoer{} },
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	if err := n.s.Start(bg); err != nil {
