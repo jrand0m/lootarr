@@ -266,3 +266,25 @@ func TestFederationPeersUpsertAndList(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+func TestFederationTxHasChangeSeesLoggedCounters(t *testing.T) {
+	f, ctx := fedStore(t)
+	err := f.MergeTx(ctx, func(tx FedTx) error {
+		if _, err := tx.AppendChange(ctx, chg("a", "movie", 2)); err != nil {
+			return err
+		}
+		for _, c := range []struct {
+			origin, kind string
+			n            uint64
+			want         bool
+		}{{"a", "movie", 2, true}, {"a", "movie", 1, false}, {"a", "tv", 2, false}, {"b", "movie", 2, false}} {
+			if got, err := tx.HasChange(ctx, c.origin, c.kind, c.n); err != nil || got != c.want {
+				t.Errorf("%s/%s/%d: %v %v", c.origin, c.kind, c.n, got, err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

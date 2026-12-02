@@ -306,6 +306,14 @@ func (t FedTx) AppendChange(ctx context.Context, c FedChange) (bool, error) {
 	return appendChange(ctx, t.q, c)
 }
 
+// HasChange reports whether the log holds the delta (origin, kind, counter).
+func (t FedTx) HasChange(ctx context.Context, origin, kind string, counter uint64) (bool, error) {
+	var n int
+	err := t.q.QueryRowContext(ctx, "SELECT count(*) FROM fed_changes WHERE origin = ? AND kind = ? AND counter = ?",
+		origin, kind, int64(counter)).Scan(&n)
+	return n > 0, err
+}
+
 // PutItem inserts or replaces a document.
 func (t FedTx) PutItem(ctx context.Context, it FedItem) error { return putItem(ctx, t.q, it) }
 
