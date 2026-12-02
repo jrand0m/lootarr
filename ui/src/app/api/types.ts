@@ -744,3 +744,69 @@ export interface ProviderOfferCatalogue {
 }
 export interface ProviderOffer { show: boolean; showOnEmpty: boolean; installed: ProviderOfferInstalled[]; catalogue: ProviderOfferCatalogue[] }
 export interface DefaultProfiles { tv: string; movie: string; managed?: ManagedRef }
+
+// ── federation (System › Federation) ────────────────────────────────────────
+
+/** Why a peer is paused; empty while it syncs. */
+export type FederationPause = '' | 'mode_mismatch' | 'version' | 'identity';
+export interface FederationNode { id: string; name: string; mode: string; protocol: string }
+export interface FederationPeer {
+  id: string;
+  name: string;
+  url: string;
+  /** Media kinds shared with this peer. */
+  kinds: string[];
+  status: 'idle' | 'syncing' | 'backing_off' | 'paused' | 'forgotten';
+  health: HealthStatus;
+  lastSyncAt?: string;
+  /** Changes the peer has that this node has not applied yet. */
+  lag: number;
+  mode: string;
+  protocol: string;
+  paused: FederationPause;
+  forgotten: boolean;
+  /** This node falls back to normal searching while the peer is out of reach. */
+  fallback: boolean;
+}
+export interface FederationStatus {
+  enabled: boolean;
+  node: FederationNode;
+  peers: FederationPeer[];
+  /** Changes waiting to be sent or applied. */
+  pending: number;
+  /** Peers whose lag keeps old changes from being compacted away. */
+  compactionHeldBy: string[];
+}
+export interface FederationChange {
+  at: string;
+  origin: string;
+  originName: string;
+  kind: string;
+  itemKey: string;
+  title: string;
+  op: string;
+  applied: boolean;
+}
+export interface FederationChanges { items: FederationChange[]; next?: string }
+export type FederationTransferState = 'queued' | 'downloading' | 'stalled' | 'completed' | 'failed';
+export interface FederationTransfer {
+  downloadId: number;
+  itemKey: string;
+  title: string;
+  peer: string;
+  state: FederationTransferState;
+  size: number;
+  done: number;
+  /** Bytes per second. */
+  rate: number;
+  error?: string;
+}
+export interface FederationOffer {
+  itemKey: string;
+  unit: string;
+  title: string;
+  peer: string;
+  reason: string;
+  quality?: string;
+  createdAt: string;
+}

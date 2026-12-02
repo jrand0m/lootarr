@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actorLabel, availableAt, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
+import { integrationType, actorLabel, availableAt, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
 import { applyList, facetCounts } from './list';
 import type { Download, IntegrationHealth, Movie } from './api/types';
 import { instanceView, toSchemaField } from './screens/settings/plugin-form';
@@ -304,5 +304,12 @@ describe('nothingAdded', () => {
     expect(nothingAdded('  Are you sure?  ')).toBe('Are you sure? Nothing was added.');
     expect(nothingAdded('set metadata.<name>.type: musicbrainz')).toBe('Set metadata.<name>.type: musicbrainz. Nothing was added.');
     expect(nothingAdded('')).toBe('Nothing was added.');
+  });
+});
+
+describe('peer integrations', () => {
+  it('names the type and links its settings to System › Federation', () => {
+    expect(integrationType('peer')).toBe('Peer');
+    expect(settingsFor('peer')).toBe('#/system/federation');
   });
 });
