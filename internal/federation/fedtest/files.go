@@ -39,15 +39,11 @@ func (f *Files) Add(item domain.ItemRef, path, quality string) domain.LibraryFil
 
 // FilesOf lists an item's files.
 func (f *Files) FilesOf(_ context.Context, item domain.ItemRef) ([]domain.LibraryFile, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return slices.Clone(f.byItem[item]), nil
+	return guard1(&f.mu, func() []domain.LibraryFile { return slices.Clone(f.byItem[item]) }), nil
 }
 
 // File finds a file by id.
 func (f *Files) File(_ context.Context, id int64) (domain.LibraryFile, bool, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	lf, ok := f.byID[id]
+	lf, ok := guard(&f.mu, func() (domain.LibraryFile, bool) { lf, ok := f.byID[id]; return lf, ok })
 	return lf, ok, nil
 }

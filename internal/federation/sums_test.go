@@ -69,7 +69,10 @@ func TestChecksumsAreHashedOneAtATime(t *testing.T) {
 		writeFile(t, p, []byte{byte(i)}, time.Now())
 		_, _, _ = s.fileSum(bg, i, p)
 	}
-	if n := s.files.sums.maxRunning(); n > 1 {
+	s.files.sums.mu.Lock()
+	n := s.files.sums.peak
+	s.files.sums.mu.Unlock()
+	if n > 1 {
 		t.Fatalf("%d hashing goroutines ran at once", n)
 	}
 	s.Settle()

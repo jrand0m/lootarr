@@ -66,13 +66,6 @@ func (c *sumCache) enqueue(s *Service, j sumJob) {
 	}
 }
 
-// maxRunning is the most hashing goroutines that ran at once.
-func (c *sumCache) maxRunning() int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.peak
-}
-
 func (c *sumCache) drain(ctx context.Context, s *Service) {
 	for j, ok := c.next(); ok; j, ok = c.next() {
 		s.warnErr("checksum", c.hash(ctx, s.d.Store, s.clock, j))

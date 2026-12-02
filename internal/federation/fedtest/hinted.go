@@ -26,7 +26,6 @@ type Searcher struct {
 	releases map[domain.ObjectKey][]domain.Release
 	reject   func(domain.Release) string
 	grabbed  []Grabbed
-	asked    int
 	// addPeer sends a peer release to the peer download client.
 	addPeer func(context.Context, federation.Target, federation.HintedRelease) (int64, error)
 }
@@ -45,31 +44,18 @@ func NewSearcher(lib *Library, q *Queue) *Searcher {
 
 // Answer makes the indexer with key answer rels to every search.
 func (s *Searcher) Answer(key domain.ObjectKey, rels ...domain.Release) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.releases[key] = rels
+	with(&s.mu, func() { s.releases[key] = rels })
 }
 
 // Reject makes the profile reject a release with the reason fn returns
 // ("" accepts).
 func (s *Searcher) Reject(fn func(domain.Release) string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.reject = fn
+	with(&s.mu, func() { s.reject = fn })
 }
 
 // Grabbed lists the accepted hinted grabs.
 func (s *Searcher) Grabbed() []Grabbed {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return slices.Clone(s.grabbed)
-}
-
-// Asked is how many one-indexer searches ran.
-func (s *Searcher) Asked() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.asked
+	return guard1(&s.mu, func() []Grabbed { return slices.Clone(s.grabbed) })
 }
 
 // Search records a normal search.
@@ -79,10 +65,7 @@ func (s *Searcher) Search(ctx context.Context, item domain.ItemRef) error {
 
 // SearchOne answers the indexer's releases.
 func (s *Searcher) SearchOne(_ context.Context, _ federation.Target, ix domain.ObjectKey) ([]domain.Release, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.asked++
-	return slices.Clone(s.releases[ix]), nil
+	return guard1(&s.mu, func() []domain.Release { return slices.Clone(s.releases[ix]) }), nil
 }
 
 func (s *Searcher) decide(h federation.HintedRelease) federation.Decision {
@@ -96,9 +79,7 @@ func (s *Searcher) decide(h federation.HintedRelease) federation.Decision {
 
 // DecideHinted decides by the profile.
 func (s *Searcher) DecideHinted(_ context.Context, _ federation.Target, h federation.HintedRelease) (federation.Decision, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.decide(h), nil
+	return guard1(&s.mu, func() federation.Decision { return s.decide(h) }), nil
 }
 
 // GrabHinted decides by the profile and queues an accepted release.

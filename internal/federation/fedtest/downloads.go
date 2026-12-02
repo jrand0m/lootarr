@@ -45,9 +45,7 @@ func (q *Queue) Put(d store.StoredDownload, g domain.Grab) int64 {
 
 // Update replaces a download as its client would report it.
 func (q *Queue) Update(d store.StoredDownload) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	q.downloads[d.ID] = d
+	with(&q.mu, func() { q.downloads[d.ID] = d })
 }
 
 // Get returns a download.
@@ -63,9 +61,7 @@ func (q *Queue) Get(_ context.Context, id int64) (store.StoredDownload, error) {
 
 // Grab returns a grab.
 func (q *Queue) Grab(_ context.Context, id int64) (domain.Grab, bool, error) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	g, ok := q.grabs[id]
+	g, ok := guard(&q.mu, func() (domain.Grab, bool) { g, ok := q.grabs[id]; return g, ok })
 	return g, ok, nil
 }
 
@@ -83,9 +79,7 @@ func (q *Queue) Remove(_ context.Context, id int64, cause string, deleteFiles, b
 
 // Removed lists the removals so far.
 func (q *Queue) Removed() []Removal {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	return slices.Clone(q.removed)
+	return guard1(&q.mu, func() []Removal { return slices.Clone(q.removed) })
 }
 
 // Indexers is a node's fake set of running indexers.
@@ -116,21 +110,36 @@ func (x *Indexers) Run(id federation.IndexerIdentity) {
 
 // Know makes a public definition's trackers known without running it.
 func (x *Indexers) Know(def string, trackers ...string) {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	x.trackers[def] = trackers
+	with(&x.mu, func() { x.trackers[def] = trackers })
 }
 
 // Identities lists the running indexers.
 func (x *Indexers) Identities() []federation.IndexerIdentity {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	return slices.Clone(x.ids)
+	return guard1(&x.mu, func() []federation.IndexerIdentity { return slices.Clone(x.ids) })
 }
 
 // Trackers lists a public definition's trackers.
 func (x *Indexers) Trackers(def string) []string {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	return x.trackers[def]
+	return guard1(&x.mu, func() []string { return x.trackers[def] })
+}
+
+// with runs f holding mu.
+func with(mu *sync.Mutex, f func()) {
+	mu.Lock()
+	defer mu.Unlock()
+	f()
+}
+
+// guard1 is f's result, read holding mu.
+func guard1[T any](mu *sync.Mutex, f func() T) T {
+	mu.Lock()
+	defer mu.Unlock()
+	return f()
+}
+
+// guard is f's results, read holding mu.
+func guard[T, U any](mu *sync.Mutex, f func() (T, U)) (T, U) {
+	mu.Lock()
+	defer mu.Unlock()
+	return f()
 }

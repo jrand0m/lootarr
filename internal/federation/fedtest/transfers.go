@@ -199,9 +199,7 @@ func (m *Misses) Set(item domain.ItemRef, n int) { m.mu.Lock(); defer m.mu.Unloc
 
 // State is the item's search state.
 func (m *Misses) State(_ context.Context, item domain.ItemRef) (domain.SearchState, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return domain.SearchState{Item: item, Misses: m.n[item]}, nil
+	return domain.SearchState{Item: item, Misses: guard1(&m.mu, func() int { return m.n[item] })}, nil
 }
 
 // sleepClock paces transfers without waiting.
