@@ -63,6 +63,7 @@ func Parse(data []byte) (*Definition, error) {
 	if err := dec.Decode(&d); err != nil {
 		return nil, &Invalid{Problems: []Problem{yamlProblem(err)}}
 	}
+	d.PrivacyDeclared = d.Privacy != ""
 	d.normalize()
 	if probs := d.Validate(); len(probs) > 0 {
 		for i := range probs {

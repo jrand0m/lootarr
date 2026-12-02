@@ -53,14 +53,17 @@ const (
 
 // Definition is one tracker described as data.
 type Definition struct {
-	Schema      int      `yaml:"schema" json:"schema"`
-	ID          string   `yaml:"id" json:"id"`
-	Version     string   `yaml:"version" json:"version"`
-	Name        string   `yaml:"name" json:"name"`
-	Description string   `yaml:"description" json:"description"`
-	Language    string   `yaml:"language" json:"language"`
-	Privacy     Privacy  `yaml:"privacy" json:"privacy"`
-	Links       []string `yaml:"links" json:"links"`
+	Schema      int     `yaml:"schema" json:"schema"`
+	ID          string  `yaml:"id" json:"id"`
+	Version     string  `yaml:"version" json:"version"`
+	Name        string  `yaml:"name" json:"name"`
+	Description string  `yaml:"description" json:"description"`
+	Language    string  `yaml:"language" json:"language"`
+	Privacy     Privacy `yaml:"privacy" json:"privacy"`
+	// PrivacyDeclared tells that the file sets privacy itself; Privacy is
+	// public otherwise, which is a default, not a statement about the tracker.
+	PrivacyDeclared bool     `yaml:"-" json:"-"`
+	Links           []string `yaml:"links" json:"links"`
 	// Encoding is the site's text encoding (for example windows-1251) used to
 	// read its pages and to write queries and forms; empty means the response
 	// Content-Type or the page's own declaration, else UTF-8.
