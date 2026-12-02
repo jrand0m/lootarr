@@ -43,6 +43,9 @@ func statusNode(t *testing.T) (*Service, *Deps) {
 		Projection: "{}", Dots: "[]", Pending: "{}"}); err != nil {
 		t.Fatal(err)
 	}
+	// The scan at start has ended: tests may swap a library in without a scan
+	// reaching the items they store.
+	s.Settle()
 	return s, d
 }
 
