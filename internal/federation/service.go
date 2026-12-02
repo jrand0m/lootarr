@@ -1,0 +1,178 @@
+package federation
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"time"
+
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/federation/crdt"
+	"github.com/jrand0m/lootarr/internal/health"
+)
+
+// Command names one kind of work the worker runs. Every write to the
+// replication tables (except peer transfers and the checksum cache, which
+// have their own single writers) is one of these, run on the one worker
+// goroutine.
+type Command string
+
+// The worker's commands.
+const (
+	CmdCaptureItem   Command = "capture item"     // compare one library item with its baseline
+	CmdReconcile     Command = "reconcile scan"   // capture every library item
+	CmdMergeDeltas   Command = "merge deltas"     // join received changes and apply them
+	CmdMergeState    Command = "merge state page" // join a page of full documents
+	CmdApplyPending  Command = "apply pending"    // retry items the library could not take
+	CmdSyncRound     Command = "sync round"       // record a peer's hello, acknowledgements and errors
+	CmdCompact       Command = "compact"          // drop tombstones every peer has seen
+	CmdForgetPeer    Command = "forget peer"      // stop a lost peer from holding compaction back
+	CmdEnqueueSearch Command = "enqueue search"   // queue a first search of a replicated item
+	CmdDrainSearch   Command = "drain search"     // release due searches within the pace
+	CmdRecordOffer   Command = "record offer"     // keep a "get from peer" offer
+	CmdPublishHint   Command = "publish hint"     // replicate where an import came from
+)
+
+// ErrStopped is returned for work handed to a service that is not running.
+var ErrStopped = errors.New("federation is not running")
+
+// ConfigRef is the health record of the federation's own configuration.
+var ConfigRef = domain.IntegrationRef{Type: health.ClassConfig, Key: "federation"}
+
+type job struct {
+	cmd  Command
+	fn   func(context.Context) error
+	done chan error // nil for posted work
+}
+
+// Service is the federation of this node with its peers.
+type Service struct {
+	d     Deps
+	clock Clock
+
+	jobs     chan job
+	quit     chan struct{} // closed when the service is not running
+	done     chan struct{} // closed when the worker has exited
+	cancel   context.CancelFunc
+	stopOnce sync.Once
+
+	// Owned by the worker goroutine.
+	node   identity
+	writer *crdt.Writer
+	saved  crdt.HLC
+}
+
+// New builds a stopped service.
+func New(d Deps) *Service {
+	s := &Service{d: d, clock: d.Clock, jobs: make(chan job, 256), quit: make(chan struct{}), done: make(chan struct{})}
+	if s.clock == nil {
+		s.clock = wallClock{}
+	}
+	close(s.quit)
+	return s
+}
+
+// Start opens this node's identity and starts the worker. A configured node
+// id that differs from the stored one is refused with a config health error.
+func (s *Service) Start(ctx context.Context) error {
+	cfg := s.d.Config()
+	node, err := openNode(ctx, s.d.Store, cfg, s.clock.Now)
+	if err != nil {
+		s.d.Health.Fail(ConfigRef, health.ClassConfig, err.Error())
+		return err
+	}
+	seen, err := s.d.Store.Vector(ctx, "")
+	if err != nil {
+		return err
+	}
+	s.node, s.saved = node, node.clock.Last()
+	s.writer = crdt.NewWriter(node.id, node.mode, node.clock, vectorOf(seen))
+	s.d.Health.OK(ConfigRef)
+	wctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	s.cancel, s.quit, s.done = cancel, make(chan struct{}), make(chan struct{})
+	go s.loop(wctx)
+	return nil
+}
+
+// Stop ends the worker after the command it is running and stores the clock.
+func (s *Service) Stop() {
+	s.stopOnce.Do(func() {
+		if s.cancel == nil {
+			return
+		}
+		close(s.quit)
+		s.cancel()
+		<-s.done
+		s.saveClock(context.Background())
+	})
+}
+
+func (s *Service) loop(ctx context.Context) {
+	defer close(s.done)
+	for {
+		select {
+		case j := <-s.jobs:
+			s.run(ctx, j)
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+func (s *Service) run(ctx context.Context, j job) {
+	err := j.fn(ctx)
+	s.saveClock(ctx)
+	if j.done != nil {
+		j.done <- err
+		return
+	}
+	if err != nil {
+		s.d.Log.Warn("federation", "command", string(j.cmd), "err", err)
+	}
+}
+
+// saveClock stores the last stamp issued when it moved.
+func (s *Service) saveClock(ctx context.Context) {
+	if last := s.node.clock.Last(); last != s.saved {
+		if err := s.node.save(ctx, s.d.Store); err != nil {
+			s.d.Log.Warn("federation: store clock", "err", err)
+			return
+		}
+		s.saved = last
+	}
+}
+
+// do runs fn on the worker and waits for its result.
+func (s *Service) do(ctx context.Context, cmd Command, fn func(context.Context) error) error {
+	j := job{cmd: cmd, fn: fn, done: make(chan error, 1)}
+	select {
+	case <-s.quit:
+		return ErrStopped
+	case <-ctx.Done():
+		return ctx.Err()
+	case s.jobs <- j:
+	}
+	select {
+	case err := <-j.done:
+		return err
+	case <-s.quit:
+		return ErrStopped
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// post hands fn to the worker without waiting; errors are logged.
+func (s *Service) post(cmd Command, fn func(context.Context) error) {
+	select {
+	case <-s.quit:
+	case s.jobs <- job{cmd: cmd, fn: fn}:
+	}
+}
+
+// wallClock is the real clock.
+type wallClock struct{}
+
+func (wallClock) Now() time.Time { return time.Now() }
+
+func (wallClock) AfterFunc(d time.Duration, f func()) Timer { return time.AfterFunc(d, f) }
