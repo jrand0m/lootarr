@@ -140,3 +140,25 @@ func TestQueuedQualitiesExceptKeepsEverythingWhenTheGrabIsGone(t *testing.T) {
 		t.Fatalf("a download whose grab is gone leaves nothing out: %v %v", rest, err)
 	}
 }
+
+func TestQueuedQualitiesExceptIgnoresADownloadOfAnotherItem(t *testing.T) {
+	e := newEnv(t)
+	e.grab(t, "c1")
+	other := domain.EventItem{Ref: domain.ItemRef{Kind: domain.KindMovie, ID: 2}, Title: "Other"}
+	g, err := e.svc.Grab(ctx, GrabRequest{Kind: domain.KindMovie, Items: []domain.EventItem{other}, Release: release("c2"),
+		Decision: domain.Decision{Accepted: true, Quality: "WEBDL-1080p"}, Origin: domain.OriginAutomatic})
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, _ := e.st.Queue().Downloads(ctx, domain.StateQueued)
+	var otherID int64
+	for _, d := range list {
+		if d.GrabID == g.ID {
+			otherID = d.ID
+		}
+	}
+	rest, err := e.svc.QueuedQualitiesExcept(ctx, movie.Ref, otherID)
+	if err != nil || len(rest) != 1 {
+		t.Fatalf("a download of another item leaves the list as it is: %v %v", rest, err)
+	}
+}
