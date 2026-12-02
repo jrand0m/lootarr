@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,18 +43,12 @@ func TestAPeerMustSendTheConfiguredTokenAsABearer(t *testing.T) {
 	ff.Token = config.NewSecret("")
 	cfg.Peers["ff"] = ff
 	s, _ := started(t, cfg, nil)
-	srv := peerServer(t, s)
 	for node, auth := range map[string]string{"ee": "token-ee", "ff": "Bearer "} {
-		req, _ := http.NewRequest(http.MethodPost, srv.URL+"/federation/v1/sync", strings.NewReader(`{}`))
+		req := httptest.NewRequest(http.MethodPost, "/federation/v1/sync", strings.NewReader(`{}`))
 		req.Header.Set(HeaderNode, node)
 		req.Header.Set("Authorization", auth)
-		resp, err := srv.Client().Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = resp.Body.Close()
-		if resp.StatusCode != http.StatusUnauthorized {
-			t.Errorf("%s with %q: %d", node, auth, resp.StatusCode)
+		if _, ok := s.authenticate(req); ok {
+			t.Errorf("%s with %q accepted", node, auth)
 		}
 	}
 }
@@ -68,6 +63,9 @@ func TestTheLimiterSaysHowLongUntilTheNextToken(t *testing.T) {
 	}
 	if ok, wait := l.allow("ee", now); ok || wait != 100*time.Millisecond {
 		t.Fatalf("over the burst: %v %v", ok, wait)
+	}
+	if ok, wait := l.allow("ee", now.Add(50*time.Millisecond)); ok || wait < 49*time.Millisecond || wait > 51*time.Millisecond {
+		t.Fatalf("half a token in: %v %v", ok, wait)
 	}
 	if retryAfter(0) != "1" || retryAfter(1500*time.Millisecond) != "2" {
 		t.Fatalf("retry after %q %q", retryAfter(0), retryAfter(1500*time.Millisecond))
