@@ -222,4 +222,3 @@ func TestTransferInsideTheWindowIsNeverQueued(t *testing.T) {
 		t.Fatal("an open window must not wait")
 	}
 }
-
