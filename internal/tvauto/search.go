@@ -92,18 +92,13 @@ func (s *Service) context(ctx context.Context, e domain.Episode, p decide.Qualit
 }
 
 func (s *Service) queuedEqualOrBetter(ctx context.Context, e domain.Episode, p decide.QualityProfile, rel domain.Release) (bool, error) {
-	queued, err := s.d.Queue.QueuedQualities(ctx, e.Ref())
+	queued, err := automation.QueuedQualities(ctx, s.d.Queue, e.Ref())
 	if err != nil || len(queued) == 0 {
 		return false, err
 	}
 	cand, _ := decide.QualityOf(parse.ParseRelease(rel.Title))
 	candRank, _ := p.Rank(cand.ID)
-	for _, name := range queued {
-		if rank, ok := automation.RankByName(p, name); !ok || rank >= candRank {
-			return true, nil
-		}
-	}
-	return false, nil
+	return automation.QueuedAtLeast(p, queued, candRank), nil
 }
 
 // decideOne decides a release for the episodes of the scope it covers.
@@ -182,6 +177,12 @@ func (s *Service) items(sc scope, refs []domain.ItemRef) []domain.EventItem {
 // grab sends a decided release to the queue linked to every covered
 // episode; in shadow mode it records decision.shadowed instead.
 func (s *Service) grab(ctx context.Context, sc scope, d automation.Decided, origin domain.SearchOrigin, override bool, to domain.ObjectKey) (domain.Grab, error) {
+	return s.grabWith(ctx, sc, d, origin, override, automation.HintGrab{Downloader: to})
+}
+
+// grabWith is grab with what a hinted grab adds.
+func (s *Service) grabWith(ctx context.Context, sc scope, d automation.Decided, origin domain.SearchOrigin, override bool, h automation.HintGrab) (domain.Grab, error) {
+	to := h.Downloader
 	items := s.items(sc, d.Decision.ItemRefs)
 	switch mode := s.d.Modes.Of(domain.KindTV); mode {
 	case domain.ModeShadow:
@@ -195,7 +196,7 @@ func (s *Service) grab(ctx context.Context, sc scope, d automation.Decided, orig
 		return domain.Grab{}, errors.New("release covers no episode of " + sc.series.Title)
 	}
 	g, err := s.d.Queue.Grab(ctx, queue.GrabRequest{Kind: domain.KindTV, Items: items, Release: d.Release,
-		Decision: d.Decision, Origin: origin, Override: override, Downloader: to})
+		Decision: d.Decision, Origin: origin, Override: override, Downloader: to, Payload: h.Payload, Replaces: h.Replaces})
 	if err == nil {
 		for _, it := range items {
 			s.refreshEpisode(ctx, it.Ref.ID)
