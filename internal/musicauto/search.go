@@ -64,18 +64,13 @@ func (s *Service) context(ctx context.Context, sc scope, p decide.QualityProfile
 }
 
 func (s *Service) queuedEqualOrBetter(ctx context.Context, ref domain.ItemRef, p decide.QualityProfile, rel domain.Release) (bool, error) {
-	queued, err := s.d.Queue.QueuedQualities(ctx, ref)
+	queued, err := automation.QueuedQualities(ctx, s.d.Queue, ref)
 	if err != nil || len(queued) == 0 {
 		return false, err
 	}
 	cand, _ := decide.AudioQualityOf(parse.ParseMusic(rel.Title))
 	candRank, _ := p.Rank(cand.ID)
-	for _, name := range queued {
-		if rank, ok := automation.RankByName(p, name); !ok || rank >= candRank {
-			return true, nil
-		}
-	}
-	return false, nil
+	return automation.QueuedAtLeast(p, queued, candRank), nil
 }
 
 // decideOne decides a release for the album of the scope.
@@ -135,6 +130,12 @@ func (s *Service) run(ctx context.Context, sc scope, origin domain.SearchOrigin)
 // grab sends a decided release to the queue linked to the album; in shadow
 // mode it records decision.shadowed instead.
 func (s *Service) grab(ctx context.Context, sc scope, d automation.Decided, origin domain.SearchOrigin, override bool, to domain.ObjectKey) (domain.Grab, error) {
+	return s.grabWith(ctx, sc, d, origin, override, automation.HintGrab{Downloader: to})
+}
+
+// grabWith is grab with what a hinted grab adds.
+func (s *Service) grabWith(ctx context.Context, sc scope, d automation.Decided, origin domain.SearchOrigin, override bool, h automation.HintGrab) (domain.Grab, error) {
+	to := h.Downloader
 	items := []domain.EventItem{sc.album.EventItem(sc.artist.Name)}
 	switch mode := s.d.Modes.Of(domain.KindMusic); mode {
 	case domain.ModeShadow:
@@ -145,7 +146,7 @@ func (s *Service) grab(ctx context.Context, sc scope, d automation.Decided, orig
 		return domain.Grab{}, domain.ModeError{Kind: domain.KindMusic, Mode: mode}
 	}
 	g, err := s.d.Queue.Grab(ctx, queue.GrabRequest{Kind: domain.KindMusic, Items: items, Release: d.Release,
-		Decision: d.Decision, Origin: origin, Override: override, Downloader: to})
+		Decision: d.Decision, Origin: origin, Override: override, Downloader: to, Payload: h.Payload, Replaces: h.Replaces})
 	if err == nil {
 		s.refreshAlbum(ctx, sc.album.ID)
 	}
