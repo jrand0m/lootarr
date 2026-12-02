@@ -57,6 +57,10 @@ func incompatible(mine, theirs Hello) *pause {
 		return &pause{pauseVersion, fmt.Sprintf("%s speaks protocol %q, %s speaks %s: sync paused",
 			theirs.Node, theirs.Protocol, mine.Node, mine.Protocol)}
 	}
+	if theirs.Mode != mine.Mode {
+		return &pause{pauseMode, fmt.Sprintf("%s runs %s, %s runs %s: sync paused until both run the same membership mode",
+			theirs.Node, theirs.Mode, mine.Node, mine.Mode)}
+	}
 	return nil
 }
 
