@@ -1,6 +1,7 @@
 package federation
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"maps"
@@ -84,7 +85,7 @@ func (a applier) add(ctx context.Context, next baseline) baseline {
 
 func (a applier) fields(next baseline, cur Projection, added bool) baseline {
 	changes, pending := Plan(a.want, cur)
-	written, err := a.lib.write(a.ctx, cur, changes)
+	written, err := a.lib.write(a.ctx, cur, changes, a.want.Fields)
 	next.fields, next.pending, next.dots, next.applyErr = overlay(cur.Fields, written), pending, liveDots(a.doc), errText(err)
 	ops := slices.Sorted(maps.Keys(written))
 	if added {
@@ -98,8 +99,9 @@ func (a applier) fields(next baseline, cur Projection, added bool) baseline {
 }
 
 func (a applier) removal(ctx context.Context, next baseline, cur Projection) baseline {
-	changes, _ := Plan(Desired{Fields: Fields{fMonitored: jsonOf(false)}}, cur)
-	written, err := a.lib.write(a.ctx, cur, changes)
+	off := Desired{Fields: Fields{fMonitored: jsonOf(false)}}
+	changes, _ := Plan(off, cur)
+	written, err := a.lib.write(a.ctx, cur, changes, off.Fields)
 	next.fields, next.dots, next.applyErr = overlay(cur.Fields, written), nil, errText(err)
 	if err := a.s.dropSearch(ctx, a.key); err != nil {
 		a.s.d.Log.Warn("federation: drop search", "item", a.key.String(), "err", err)
@@ -242,7 +244,7 @@ func (l movieLib) add(ctx context.Context, key crdt.ItemKey, want Desired) (Proj
 	return movieProjection(m), nil
 }
 
-func (l movieLib) write(ctx context.Context, have Projection, changes Fields) (Fields, error) {
+func (l movieLib) write(ctx context.Context, have Projection, changes, _ Fields) (Fields, error) {
 	var p movies.Patch
 	written := Fields{}
 	take(changes, written, fMonitored, &p.Monitored)
@@ -268,7 +270,7 @@ func (l tvLib) add(ctx context.Context, key crdt.ItemKey, want Desired) (Project
 	return l.read(ctx, s.ID)
 }
 
-func (l tvLib) write(ctx context.Context, have Projection, changes Fields) (Fields, error) {
+func (l tvLib) write(ctx context.Context, have Projection, changes, want Fields) (Fields, error) {
 	var p tv.Patch
 	written := Fields{}
 	take(changes, written, fMonitored, &p.Monitored)
@@ -279,15 +281,22 @@ func (l tvLib) write(ctx context.Context, have Projection, changes Fields) (Fiel
 			return nil, err
 		}
 	}
-	if err := l.seasons(ctx, have, changes, written); err != nil {
+	eps := Fields{}
+	for f, v := range changes {
+		if strings.HasPrefix(f, "episode.") {
+			eps[f] = v
+		}
+	}
+	if err := l.seasons(ctx, have, changes, want, written, eps); err != nil {
 		return written, err
 	}
-	return written, l.episodes(ctx, have, changes, written)
+	return written, l.episodes(ctx, have, eps, written)
 }
 
-// seasons sets each changed season; the service sets every episode of the
-// season with it, so those are written too.
-func (l tvLib) seasons(ctx context.Context, have Projection, changes, written Fields) error {
+// seasons sets each changed season. The service sets every episode of the
+// season with it: those are written too, and the ones that should differ
+// from their season are set again afterwards (added to eps).
+func (l tvLib) seasons(ctx context.Context, have Projection, changes, want, written, eps Fields) error {
 	for on, fields := range childrenSet(changes, "season.", ".monitored") {
 		for _, f := range fields {
 			n := have.refs[f]
@@ -295,7 +304,12 @@ func (l tvLib) seasons(ctx context.Context, have Projection, changes, written Fi
 				return err
 			}
 			written[f] = changes[f]
-			markAll(written, episodesOf(have, int(n)), jsonOf(on))
+			for _, e := range episodesOf(have, int(n)) {
+				written[e] = jsonOf(on)
+				if w, ok := want[e]; ok && !bytes.Equal(w, written[e]) {
+					eps[e] = w
+				}
+			}
 		}
 	}
 	return nil
@@ -339,7 +353,7 @@ func (l musicLib) add(ctx context.Context, key crdt.ItemKey, want Desired) (Proj
 	return l.read(ctx, a.ID)
 }
 
-func (l musicLib) write(ctx context.Context, have Projection, changes Fields) (Fields, error) {
+func (l musicLib) write(ctx context.Context, have Projection, changes, _ Fields) (Fields, error) {
 	var p music.Patch
 	written := Fields{}
 	take(changes, written, fMonitored, &p.Monitored)
@@ -372,6 +386,25 @@ func (l musicLib) editions(ctx context.Context, have Projection, changes, writte
 			return err
 		}
 		written[f] = changes[f]
+	}
+	return nil
+}
+
+// ApplyPending retries the items the library could not take: failed adds
+// and fields waiting for seasons, episodes or albums.
+func (s *Service) ApplyPending(ctx context.Context) error {
+	rows, err := s.d.Store.ObservedAll(ctx)
+	if err != nil {
+		return err
+	}
+	for _, o := range rows {
+		k, err := crdt.ParseItemKey(o.ItemKey)
+		if err != nil || o.ApplyError == "" && o.Pending == "{}" {
+			continue
+		}
+		if err := s.do(ctx, CmdApplyPending, func(ctx context.Context) error { return s.process(ctx, k, nil) }); err != nil {
+			return err
+		}
 	}
 	return nil
 }

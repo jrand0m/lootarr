@@ -13,9 +13,13 @@ import (
 // SyncJob is the anti-entropy job, run once per sync interval.
 const SyncJob = "federation.sync"
 
-// SyncAll runs one anti-entropy round with every configured peer. A peer
-// that fails is reported and retried with backoff; it never fails the job.
+// SyncAll retries what the library could not take yet, then runs one
+// anti-entropy round with every configured peer. A peer that fails is
+// reported and retried with backoff; it never fails the job.
 func (s *Service) SyncAll(ctx context.Context) error {
+	if err := s.ApplyPending(ctx); err != nil {
+		s.d.Log.Warn("federation: retry pending", "err", err)
+	}
 	cfg := s.d.Config()
 	for _, id := range slices.Sorted(maps.Keys(cfg.Peers)) {
 		s.syncPeer(ctx, cfg.Peers[id])

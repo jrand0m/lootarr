@@ -212,8 +212,9 @@ type library interface {
 	owner(ctx context.Context, ref domain.ItemRef) (int64, bool)
 	// add puts a replicated item into the library and projects it.
 	add(ctx context.Context, key crdt.ItemKey, want Desired) (Projection, error)
-	// write applies field changes and returns the values written.
-	write(ctx context.Context, have Projection, changes Fields) (Fields, error)
+	// write applies field changes and returns the values written; want is
+	// the whole desired state, for writes that change more than they name.
+	write(ctx context.Context, have Projection, changes, want Fields) (Fields, error)
 }
 
 // gone maps a kind's not-found error to errGone.
