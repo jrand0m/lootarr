@@ -33,7 +33,8 @@ header() { printf '\n  lootarr %s - Proxmox VE LXC\n\n' "$VERSION"; }
 
 # install_script: the installer next to this file, or the published one
 install_script() {
-  local here; here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+  local here
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || here=""
   if [ -n "$here" ] && [ -f "$here/lootarr-install.sh" ]; then
     cp "$here/lootarr-install.sh" "$1"
   else

@@ -10,6 +10,9 @@ platforms:
     pre_build_image: true
 provisioner:
   name: ansible
+  env:
+    # the role is this directory: let converge find it by name
+    ANSIBLE_ROLES_PATH: "${MOLECULE_PROJECT_DIRECTORY}/.."
   inventory:
     host_vars:
       lootarr-debian:

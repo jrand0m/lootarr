@@ -69,10 +69,14 @@ jobs:
         run: |
           set -euo pipefail
           r() { for i in 1 2 3 4 5; do "$@" && return 0; sleep $((i*5)); done; return 1; }
-          r pipx install --include-deps ansible-lint
-          r pipx install --include-deps molecule
-          r pipx inject molecule 'molecule-plugins[docker]'
+          # one environment for ansible, molecule and the docker driver's python libraries
+          # (requests, docker): the playbooks molecule runs must import them
+          venv="$HOME/.venvs/molecule"
+          python3 -m venv "$venv"
+          r "$venv/bin/pip" install -q ansible-core ansible-lint molecule 'molecule-plugins[docker]' requests docker
+          export PATH="$venv/bin:$PATH"
           r ansible-galaxy collection install -r deploy/ansible/requirements.yml
+          r ansible-galaxy collection install ansible.posix  # the docker driver's create playbook uses it
           MOLECULE=1 STRICT=1 scripts/deploy-samples.sh validate ansible
 
   validate-macos:
@@ -125,6 +129,8 @@ jobs:
           & $exe service stop; if ($LASTEXITCODE) { exit 1 }
           & $exe service uninstall; if ($LASTEXITCODE) { exit 1 }
           & $exe service status; if ($LASTEXITCODE -ne 4) { throw 'service still installed' }
+          # status 4 (not installed) is the expected answer; do not let it become the step's exit code
+          exit 0
 
   image:
     runs-on: ubuntu-24.04

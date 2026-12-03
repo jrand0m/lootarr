@@ -120,8 +120,11 @@ v_systemd() {
   [ -x "$exe" ] || exe="$(command -v true)"
   sed "s#^ExecStart=/usr/bin/lootarr#ExecStart=$exe#" "$dep/systemd/lootarr.service" > "$unit"
   check "systemd-analyze verify" systemd-analyze verify "$unit"
-  check "systemd-analyze security (exposure <= ${SYSTEMD_EXPOSURE:-2.5})" \
-    systemd-analyze security --offline=true --threshold="${SYSTEMD_EXPOSURE:-2.5}" "$unit"
+  # --threshold takes whole tenths of the printed exposure score: 2.5 is 25
+  local exposure="${SYSTEMD_EXPOSURE:-2.5}" tenths
+  tenths="$(awk -v e="$exposure" 'BEGIN { printf "%d", e * 10 + 0.5 }')"
+  check "systemd-analyze security (exposure <= $exposure)" \
+    systemd-analyze security --offline=true --threshold="$tenths" "$unit"
   if has systemd-sysusers; then
     check "sysusers syntax" systemd-sysusers --dry-run "$dep/systemd/lootarr.sysusers"
   fi
@@ -429,7 +432,8 @@ s_podman() {
   local ref; ref="$(pinned_image)"
   if [ -n "${SMOKE_IMAGE:-}" ]; then docker save "$SMOKE_IMAGE" | podman load && podman tag "$SMOKE_IMAGE" "$ref"
   else retry podman pull -q "$ref" >/dev/null; fi
-  local units="$HOME/.config/containers/systemd"
+  # global, not local: the EXIT trap runs after this function has returned
+  units="$HOME/.config/containers/systemd"
   mkdir -p "$units" "$HOME/.config/lootarr" "$HOME/media"
   cp "$dep/podman/lootarr.container" "$dep/podman/lootarr-data.volume" "$units/"
   cp "$dep/podman/lootarr.yml" "$HOME/.config/lootarr/"
