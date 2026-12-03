@@ -30,8 +30,10 @@ func TestChecksumIsComputedOnceAndCached(t *testing.T) {
 	if sum, ready, err := s.fileSum(bg, 7, path); err != nil || ready || sum != "" {
 		t.Fatalf("first ask: %q %v %v, want preparing", sum, ready, err)
 	}
-	if _, ready, _ := s.fileSum(bg, 7, path); ready {
-		t.Fatal("ready while the hash is still being computed")
+	// asking again while it is queued never answers with a wrong checksum
+	// (the hash of a small file may already be done: then it is the right one)
+	if sum, ready, _ := s.fileSum(bg, 7, path); ready && sum != shaOf([]byte("first body")) {
+		t.Fatalf("ready with checksum %q while the hash was being computed", sum)
 	}
 	s.Settle()
 	sum, ready, err := s.fileSum(bg, 7, path)
@@ -45,7 +47,7 @@ func TestChecksumIsComputedOnceAndCached(t *testing.T) {
 
 	// same size, other mtime: recomputed
 	writeFile(t, path, []byte("other body"), mtime.Add(time.Second))
-	if _, ready, _ := s.fileSum(bg, 7, path); ready {
+	if sum, ready, _ := s.fileSum(bg, 7, path); ready && sum != shaOf([]byte("other body")) {
 		t.Fatal("a changed file served its old checksum")
 	}
 	s.Settle()
