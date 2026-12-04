@@ -175,6 +175,11 @@ func TestProvisionInstallsFromTheCatalogue(t *testing.T) {
 	keys := catalogueKeys
 	catalogueKeys = func() []catalogue.Key { return []catalogue.Key{{ID: catalogue.KeyID(pub), Public: pub}} }
 	defer func() { catalogueKeys = keys; plugin.Default.Unregister("exampledl") }()
+	// compiling the module under the race detector on a small machine can
+	// take longer than the production bound
+	timeout := provisionTimeout
+	provisionTimeout = 10 * time.Minute
+	defer func() { provisionTimeout = timeout }()
 
 	var errs bytes.Buffer
 	c := parse([]string{"--data.dir=" + t.TempDir(), "--plugins.catalogue.url=" + srv.URL + "/plugins-index.json",

@@ -169,7 +169,8 @@ func TestMusicPipelineEndToEnd(t *testing.T) {
 	if code, resp := s.call(t, "POST", "/api/v1/artists", body); code != 201 {
 		t.Fatalf("add artist: %d %s", code, resp)
 	}
-	testkit.Eventually(t, 20*time.Second, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
+	// the longest chain in the suite (lookup, search, grab, completion, import): give it room under the race detector
+	testkit.Eventually(t, 60*time.Second, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
 
 	album := filepath.Join(s.music, artistName, "First Album (2020)")
 	for src, name := range map[string]string{

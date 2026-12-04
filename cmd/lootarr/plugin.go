@@ -88,7 +88,7 @@ func (c cli) openModules(b config.Bootstrap) error {
 var catalogueKeys = catalogue.Trusted
 
 // provisionTimeout bounds the catalogue installs made at start.
-const provisionTimeout = 60 * time.Second
+var provisionTimeout = 60 * time.Second
 
 // provision installs the plugins.install entries from the catalogue before
 // the configuration is validated, so instances of those modules validate

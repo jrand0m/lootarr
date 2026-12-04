@@ -54,7 +54,26 @@ wait_healthy() {
   done
   echo "not healthy; logs:" >&2
   "$engine" logs "$name" >&2 || true
+  diagnose "$name"
   return 1
+}
+
+# diagnose <name> — the same user and volumes in a helper: ids, ownership, and
+# whether that user can write there without lootarr involved
+diagnose() {
+  local name="$1" user vols
+  user="$("$engine" inspect -f '{{.Config.User}}' "$name" 2>/dev/null)" || return 0
+  vols="$("$engine" inspect -f '{{range .Mounts}}{{if .Name}}-v {{.Name}}:{{.Destination}} {{end}}{{end}}' "$name" 2>/dev/null)" || return 0
+  echo "diagnosis ($engine, user ${user:-image default}):" >&2
+  # shellcheck disable=SC2086,SC2016 # vols is a list of -v arguments; the probe expands in the helper
+  "$engine" run --rm ${user:+--user "$user"} $vols "$helper" sh -c \
+    'id; for d in /data /media; do [ -e "$d" ] && ls -ldn "$d"; done; touch /data/.probe && echo "/data is writable for this user"' >&2 || true
+  if [ "$engine" = podman ]; then
+    for v in $("$engine" inspect -f '{{range .Mounts}}{{.Name}} {{end}}' "$name" 2>/dev/null); do
+      podman unshare ls -ldn "$(podman volume inspect -f '{{.Mountpoint}}' "$v")" >&2 || true
+    done
+    grep -E "^$(id -un):" /etc/subuid /etc/subgid >&2 || true
+  fi
 }
 
 # expect <text> <command…> — the command succeeds and its output contains text
