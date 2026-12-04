@@ -30,7 +30,9 @@ func (s *Service) Scrape(ctx context.Context) error {
 			}
 		}
 	}
-	return s.storeCounts(ctx, hashOf, s.d.Scraper.Counts(ctx, byTracker))
+	counts := s.d.Scraper.Counts(ctx, byTracker)
+	s.d.Log.Info("rotation: scraped", "torrents", len(hashOf), "trackers", len(byTracker), "answered", len(counts))
+	return s.storeCounts(ctx, hashOf, counts)
 }
 
 func addTargets(byTracker map[string][]string, urls []string, h string) {

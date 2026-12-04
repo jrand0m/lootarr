@@ -222,6 +222,9 @@ func TestScrapeStoresCounts(t *testing.T) {
 	if got := e.sc.asked; len(got["udp://t/announce"]) != 2 || len(got["http://h/announce"]) != 2 || len(got) != 2 {
 		t.Fatalf("%v", got)
 	}
+	if !strings.Contains(e.logs.String(), "rotation: scraped\" torrents=3 trackers=2 answered=1") {
+		t.Fatalf("summary: %s", e.logs.String())
+	}
 	if r := e.st.recs[1]; r.ScrapeSeeds != 3 || r.ScrapePeers != 4 || r.ScrapedAt != t0 || r.Phase != rotation.Waiting {
 		t.Fatalf("%+v", r)
 	}

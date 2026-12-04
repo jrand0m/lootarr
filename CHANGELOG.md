@@ -5,6 +5,7 @@ Short notes per release. Each release's assets, checksums and how to verify them
 ## v0.11.1
 
 - Queue rotation no longer parks a well-running torrent and resumes it in the same minute when extra trials fill free slots. That churn also kept resetting the torrent's 15-minute check, so a slow torrent in a main slot could stay there.
+- Each tracker scrape logs one summary line: how many torrents were asked, over how many trackers, and how many got an answer.
 
 ## v0.11.0
 
