@@ -476,7 +476,11 @@ func TestProbeRoomCountsOnlyWaiting(t *testing.T) {
 	// a running trial is not a candidate for more room
 	running := probe(1, time.Minute, 0, 0)
 	cands := []Candidate{running, main_(2, 1e6, 0), main_(3, 9e5, 0), main_(4, 8e5, 0), main_(5, 7e5, 0), cand(6, mib, 5)}
-	p := phases(Plan(now, Config{Band: 6, ProbeShare: 0.5}, cands))
+	r := Plan(now, Config{Band: 6, ProbeShare: 0.5}, cands)
+	if len(r.Changes) != 1 || r.Changes[0].DownloadID != 6 {
+		t.Fatalf("only the new trial: %+v", r.Changes)
+	}
+	p := phases(r)
 	for id := int64(2); id <= 5; id++ {
 		if p[id] != Main {
 			t.Fatalf("%d parked: %v", id, p)
@@ -490,16 +494,20 @@ func TestProbeRoomCountsOnlyWaiting(t *testing.T) {
 func TestProbeRoomIsQuotaMinusRunning(t *testing.T) {
 	running := probe(1, time.Minute, 0, 0)
 	cands := []Candidate{running, main_(2, 1e6, 0), main_(3, 9e5, 0), main_(4, 8e5, 0), cand(5, mib, 5), cand(6, mib, 5), cand(7, mib, 5)}
-	p := phases(Plan(now, Config{Band: 4, ProbeShare: 0.5}, cands))
+	r := Plan(now, Config{Band: 4, ProbeShare: 0.5}, cands)
+	p := phases(r)
 	if p[2] != Main || p[3] != Main || p[4] != Waiting {
 		t.Fatalf("one probe slot is free: park one main only: %v", p)
+	}
+	if len(r.Changes) != 2 || r.Changes[0].DownloadID != 4 || r.Changes[0].Reason != ReasonParked || r.Changes[1].DownloadID != 5 {
+		t.Fatalf("park one, try one, nothing else: %+v", r.Changes)
 	}
 }
 
 func TestFullProbeSlotsParkNothing(t *testing.T) {
 	running := probe(1, time.Minute, 0, 0)
-	p := phases(Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{running, main_(2, 1e6, 0), cand(3, mib, 5)}))
-	if p[2] != Main || p[3] != Waiting {
-		t.Fatalf("%v", p)
+	r := Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{running, main_(2, 1e6, 0), cand(3, mib, 5)})
+	if p := phases(r); p[2] != Main || p[3] != Waiting || len(r.Changes) != 0 {
+		t.Fatalf("%v %+v", p, r.Changes)
 	}
 }
