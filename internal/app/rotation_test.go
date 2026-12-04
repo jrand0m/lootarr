@@ -71,10 +71,13 @@ func TestGiveUpRemovesBlocklistsAndSearchesAgain(t *testing.T) {
 	ref := domain.ItemRef{Kind: domain.KindMovie, ID: 1}
 	_, d, err := f.a.d.Store.Queue().CreateGrab(ctx, domain.Grab{Kind: domain.KindMovie, ItemRefs: []domain.ItemRef{ref}, Downloader: "a", DownloadID: "h"},
 		domain.Download{Downloader: "a", DownloadID: "h", Kind: domain.KindMovie, State: domain.StateStalled, Protocol: domain.ProtoTorrent,
-			Links: []domain.DownloadLink{{Item: ref, Status: domain.LinkPending}}})
+			AddedAt: time.Now(), Links: []domain.DownloadLink{{Item: ref, Status: domain.LinkPending}}})
 	if err != nil {
 		t.Fatal(err)
 	}
+	// the poller runs on its own; a just-added download the client does not
+	// list yet is not taken as removed in the client
+	_ = f.a.Queue.Poll(ctx)
 	if err := f.a.giveUp(ctx, d.ID, "no seeders"); err != nil {
 		t.Fatal(err)
 	}

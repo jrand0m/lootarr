@@ -99,13 +99,19 @@ func TestStatSigFollowsSymlinkSwap(t *testing.T) {
 func TestWatchFileAppliesLiveChangesAndFlagsBootstrap(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "lootarr.yml")
+	// Each version appears at once, as a rename: the watcher never sees a
+	// truncated or half-written file, nor the content before its new mtime.
 	write := func(s string) {
 		t.Helper()
-		if err := os.WriteFile(p, []byte(s), 0o600); err != nil {
+		tmp := p + ".tmp"
+		if err := os.WriteFile(tmp, []byte(s), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		future := time.Now().Add(time.Duration(len(s)) * time.Second)
-		_ = os.Chtimes(p, future, future)
+		_ = os.Chtimes(tmp, future, future)
+		if err := os.Rename(tmp, p); err != nil {
+			t.Fatal(err)
+		}
 	}
 	write("log:\n  level: info\n")
 	in := OSInputs([]string{"--configFile=" + p})

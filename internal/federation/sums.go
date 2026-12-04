@@ -115,14 +115,11 @@ func (c *sumCache) hash(ctx context.Context, repo store.Federation, clock Clock,
 // spawn runs fn on its own goroutine while the service runs; Stop and
 // Settle wait for it. It reports whether fn was started.
 func (s *Service) spawn(fn func(context.Context)) bool {
-	s.bgMu.Lock()
-	defer s.bgMu.Unlock()
-	if !s.running() {
+	if !s.enter() {
 		return false
 	}
-	s.bg.Add(1)
 	go func() {
-		defer s.bg.Done()
+		defer s.leave()
 		fn(s.life)
 	}()
 	return true
