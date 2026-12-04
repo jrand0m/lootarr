@@ -243,7 +243,7 @@ breaking changes to the configuration and database until 1.0.
 Thanks to everyone who has contributed to lootarr:
 
 - [fossilized](https://github.com/fossilized)
-- Maksym Lynnyk
+- [maksymx](https://github.com/maksymx)
 - L. Shapirov
 - [ITProfeska](https://github.com/ITProfeska)
 
