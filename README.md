@@ -245,6 +245,7 @@ Thanks to everyone who has contributed to lootarr:
 - Antonina Cherenkova
 - Maksym Lynnyk
 - L. Shapirov
+- [ITProfeska](https://github.com/ITProfeska)
 
 ## License
 
