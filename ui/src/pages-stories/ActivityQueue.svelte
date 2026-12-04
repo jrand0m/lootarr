@@ -1,6 +1,6 @@
 <!-- Page composition (story only): Activity › Queue. Table on desktop, queue cards on phones;
      kill → confirm → toast with undo; rows in client queue order, "Downplay the stalled" → result
-     toast, downplayed badge and the new order. -->
+     toast, downplayed badge and the new order; the State column sorts A to Z, Z to A, or grouped. -->
 <script lang="ts">
   import Shell from './Shell.svelte';
   import ListPage from '../lib/components/templates/ListPage/ListPage.svelte';
@@ -19,7 +19,8 @@
   import { ToastQueue } from '../lib/toast/toasts.svelte';
   import { formatDuration } from '../lib/format/quantity';
   import { downloads as fixture, NOW } from '../lib/storybook/fixtures';
-  import { downplayBlocked, downplayNotice, withOrder } from '../app/downplay';
+  import { downplayBlocked, downplayNotice } from '../app/downplay';
+  import { queueRows } from '../app/queuesort';
   import type { DownplayResult, QueueOrder } from '../app/api/types';
 
   interface Props {
@@ -30,25 +31,35 @@
     downplayed?: boolean;
     /** No download client keeps a queue lootarr can reorder. */
     noQueue?: boolean;
+    /** Open sorted by State in this mode, with a few more downloads (failed, waiting, completed). */
+    stateSort?: SortState['direction'];
   }
-  let { empty = false, killOpen = false, toastShown = false, downplayed = false, noQueue = false }: Props = $props();
+  let { empty = false, killOpen = false, toastShown = false, downplayed = false, noQueue = false, stateSort }: Props = $props();
 
   const toasts = new ToastQueue();
   const waiting: QueueCardData = { id: 'q6', title: 'Low Tide', kind: 'tv', subtitle: 'S01E04 · Slack Water', state: 'queued', progress: 0, size: 1.4e9, downloaded: 0, href: '#/activity/queue/harbourbox/q6' };
   const positionsBefore: QueueOrder = { clients: [{ downloader: 'harbourbox', queue: true }],
-    items: [{ id: 'q1', position: 1 }, { id: 'q2', position: 2 }, { id: 'q6', position: 3 }, { id: 'q4', position: 4 }] as unknown as QueueOrder['items'] };
+    items: [{ id: 'q1', position: 1 }, { id: 'q2', position: 2 }, { id: 'q6', position: 3 }, { id: 'q4', position: 4 },
+      { id: 'q10', position: 5 }, { id: 'q8', position: 6 }] as unknown as QueueOrder['items'] };
   const positionsAfter: QueueOrder = { clients: positionsBefore.clients,
     items: [{ id: 'q6', position: 1 }, { id: 'q1', position: 2 }, { id: 'q4', position: 3 }, { id: 'q2', position: 187, downplayed: true }] as unknown as QueueOrder['items'] };
   const ran: DownplayResult = { dryRun: false, thresholdKiB: 500, downplayed: 1, promoted: 1, clients: [{ downloader: 'harbourbox',
     downplayed: [{ id: 2, title: 'The Long Haul', speed: 0, position: 2 }], promoted: [{ id: 6, title: 'Low Tide', speed: 0, position: 3 }] }] };
 
+  const more: QueueCardData[] = [
+    { id: 'q7', title: 'Northern Pier', kind: 'movie', subtitle: '2023 · WEB-DL 2160p', state: 'failed', reason: 'client removed it', progress: 0.12, size: 9.8e9 },
+    { id: 'q8', title: 'Saltmarsh', kind: 'tv', subtitle: 'S03E01 · Low Water', state: 'queued', progress: 0, size: 2.2e9, downloaded: 0 },
+    { id: 'q9', title: 'Tidewater', kind: 'music', subtitle: 'Album · 9 tracks · FLAC', state: 'completed', progress: 1, size: 4.1e8 },
+    { id: 'q10', title: 'Breakwater', kind: 'movie', subtitle: '2025 · WEB-DL 1080p', state: 'downloading', progress: 0.64, size: 5.6e9, speed: 3.4e6, eta: 520 },
+  ];
   // svelte-ignore state_referenced_locally
-  let rows = $state<QueueCardData[]>(empty ? [] : [...fixture, waiting].map((d) => ({ ...d })));
+  let rows = $state<QueueCardData[]>(empty ? [] : [...fixture, waiting, ...(stateSort ? more : [])].map((d) => ({ ...d })));
   // svelte-ignore state_referenced_locally
   let order = $state<QueueOrder>(noQueue ? { items: [], clients: [{ downloader: 'harbourbox', queue: false, reason: 'no queue' }] } : positionsBefore);
-  let sort = $state<SortState>({ column: 'position', direction: 'asc' });
+  // svelte-ignore state_referenced_locally
+  let sort = $state<SortState>(stateSort ? { column: 'state', direction: stateSort } : { column: 'position', direction: 'asc' });
   let downplaying = $state(false);
-  const shown = $derived(withOrder(rows, order, () => 'harbourbox', sort.direction));
+  const shown = $derived(queueRows(rows, order, () => 'harbourbox', sort));
   const blocked = $derived(downplayBlocked(order));
 
   function runDownplay(keep = false) {
@@ -104,7 +115,7 @@
   const columns: Column<QueueCardData>[] = [
     { id: 'position', label: 'Queue', width: '4.5rem', align: 'end', sortable: true, value: (r) => (r.position ? `#${r.position}` : '—'), phone: 'hidden' },
     { id: 'title', label: 'Title', value: (r) => r.title, phone: 'title' },
-    { id: 'state', label: 'State', width: '13rem', value: (r) => r.state },
+    { id: 'state', label: 'State', width: '13rem', sortable: true, natural: 'grouped', value: (r) => r.state },
     { id: 'progress', label: 'Progress', width: '8rem', value: (r) => r.progress },
     { id: 'size', label: 'Size', width: '5rem', align: 'end', value: (r) => r.size },
     { id: 'speed', label: 'Speed · left', width: '8rem', align: 'end', value: (r) => r.speed },
