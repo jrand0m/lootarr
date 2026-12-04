@@ -215,7 +215,9 @@ func Plan(now time.Time, cfg Config, cands []Candidate) Result {
 	p.demoteStalled()
 	probes := p.count(Probe)
 	wantProbes := min(max(probeQuota-probes, 0), p.countIf(func(c Candidate) bool { return c.Phase == Waiting && p.probeable(c) }))
-	p.park(band - probes - wantProbes)
+	// park only into the probe quota: extra trials using free main slots never
+	// push a main out, or the main fill would take it straight back
+	p.park(max(band-probes-wantProbes, mainQuota))
 	p.fill(mainQuota-p.count(Main), p.proven, Main, ReasonResumed)
 	p.fill(band-p.count(Main)-p.count(Probe), p.probeable, Probe, ReasonTrial)
 	p.fill(band-p.count(Main)-p.count(Probe), p.proven, Main, ReasonResumed)

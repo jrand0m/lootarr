@@ -1,6 +1,7 @@
 package rotation
 
 import (
+	"math/rand/v2"
 	"testing"
 	"time"
 )
@@ -509,5 +510,50 @@ func TestFullProbeSlotsParkNothing(t *testing.T) {
 	r := Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{running, main_(2, 1e6, 0), cand(3, mib, 5)})
 	if p := phases(r); p[2] != Main || p[3] != Waiting || len(r.Changes) != 0 {
 		t.Fatalf("%v %+v", p, r.Changes)
+	}
+}
+
+func TestExtraTrialsDoNotChurnMains(t *testing.T) {
+	cands := []Candidate{probe(1, time.Minute, 0, 0), probe(2, time.Minute, 0, 0)}
+	for id := int64(3); id <= 11; id++ {
+		cands = append(cands, main_(id, 1e5*float64(id), time.Hour))
+	}
+	cands = append(cands, cand(12, mib, 5))
+	r := Plan(now, Config{Band: 10, ProbeShare: 0.1}, cands)
+	if len(r.Changes) != 0 {
+		t.Fatalf("an over-full band settles without parking a main: %+v", r.Changes)
+	}
+}
+
+// TestNoRoundTrips runs the planner over generated bands and checks it never
+// moves a download away and back within one tick (churn).
+func TestNoRoundTrips(t *testing.T) {
+	rng := rand.New(rand.NewPCG(1, 2))
+	phases := []Phase{Waiting, Probe, Main}
+	for round := 0; round < 3000; round++ {
+		var cands []Candidate
+		for id := int64(1); id <= int64(1+rng.IntN(20)); id++ {
+			c := cand(id, int64(1+rng.IntN(1000))*mib, rng.IntN(50))
+			c.Phase = phases[rng.IntN(3)]
+			c.Measured, c.Rate = rng.IntN(2) == 0, float64(rng.IntN(8000))
+			c.TrialStart = ago(time.Duration(rng.IntN(30)) * time.Minute)
+			c.Downloaded = int64(rng.IntN(5)) * mib
+			c.Running = rng.IntN(5) != 0
+			if rng.IntN(3) == 0 {
+				c.Trials, c.WaitUntil, c.SeedsAtTrial = 1+rng.IntN(5), now.Add(time.Duration(rng.IntN(120)-60)*time.Minute), rng.IntN(50)
+			}
+			cands = append(cands, c)
+		}
+		cfg := Config{Band: 1 + rng.IntN(12), ProbeShare: float64(rng.IntN(6)) / 10}
+		first := map[int64]Phase{}
+		r := Plan(now, cfg, cands)
+		for _, ch := range r.Changes {
+			if from, ok := first[ch.DownloadID]; ok && from == ch.To {
+				t.Fatalf("round %d: %d went back to %s (%+v): %+v", round, ch.DownloadID, ch.To, cfg, r.Changes)
+			}
+			if _, ok := first[ch.DownloadID]; !ok {
+				first[ch.DownloadID] = ch.From
+			}
+		}
 	}
 }

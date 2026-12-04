@@ -2,6 +2,10 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.11.1
+
+- Queue rotation no longer parks a well-running torrent and resumes it in the same minute when extra trials fill free slots. That churn also kept resetting the torrent's 15-minute check, so a slow torrent in a main slot could stay there.
+
 ## v0.11.0
 
 - **Queue rotation.** lootarr can order your torrent client's queue so its download slots go to torrents that actually download. Most of the slots (the band, normally your client's active-download limit) run torrents proven fast; a share of them keeps trying waiting torrents, the most promising first, for a 10-minute trial (20 minutes for a magnet still fetching its metadata). A torrent below 2 KiB/s in its trial, or a running one that stays below it for 15 minutes, goes to the bottom of the queue and waits 1, 2, 4, 8, 16, then 24 hours before its next trial; a bigger swarm since its last trial ends the wait early. When every waiting torrent is in its wait, all slots run proven torrents until something new arrives. Turn it on with `automation.rotation.mode: live` (or `dry-run` to only log the moves); `band` and `probeShare` size it. Held, paused and erroring torrents, other kinds' shadow mode and torrents lootarr did not grab are never moved.
