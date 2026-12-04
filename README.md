@@ -238,6 +238,14 @@ Early. The movie pipeline works end to end. TV, music and books, migration from 
 installations, and a compatibility API for third-party tools are in progress. Expect
 breaking changes to the configuration and database until 1.0.
 
+## Contributors
+
+Thanks to everyone who has contributed to lootarr:
+
+- Antonina Cherenkova
+- Maksym Lynnyk
+- L. Shapirov
+
 ## License
 
 lootarr is free software, licensed under the GNU Affero General Public License v3.0 or
