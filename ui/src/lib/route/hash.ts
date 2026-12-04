@@ -39,12 +39,12 @@ export function listStateToParams(state: ListState, base?: URLSearchParams): URL
 
 export function listStateFromParams(params: URLSearchParams, facets: FilterFacet[], fallback: Partial<ListState> = {}): ListState {
   const s = params.get('sort');
-  const [column, dir] = (s ?? '').split(':');
+  const [column, dir] = (s || '').split(':');
   const view = params.get('view');
   return {
     filter: filterFromParams(params, facets),
     sort: column ? { column, direction: dir === 'desc' || dir === 'natural' ? dir : 'asc' } : fallback.sort,
-    view: view === 'posters' || view === 'table' ? view : (fallback.view ?? 'table'),
+    view: view === 'posters' || view === 'table' ? view : (fallback.view || 'table'),
   };
 }
 

@@ -18,13 +18,13 @@ const markers = ['paused', 'held', 'downplayed'] as const;
 
 /** The activity group: errors whatever their markers; paused or held otherwise count as other. */
 export function stateGroup(r: StateRow): StateGroup {
-  const g = groupOfState.get(r.state) ?? 'other';
+  const g = groupOfState.get(r.state) || 'other';
   return g !== 'errors' && (r.paused || r.held) ? 'other' : g;
 }
 
 /** The State cell as read: the state label (the raw value when unknown), then its markers in shown order. */
 export const stateText = (r: StateRow) =>
-  [stateLabels.get(r.state) ?? r.state, ...markers.filter((m) => r[m]).map((m) => vocabulary.downloadModifier[m].label)].join(' ');
+  [stateLabels.get(r.state) || r.state, ...markers.filter((m) => r[m]).map((m) => vocabulary.downloadModifier[m].label)].join(' ');
 
 /** Rows in client queue order (reversed for the Queue column descending), then sorted by State when that is the column. */
 export function queueRows<T extends StateRow>(rows: T[], order: QueueOrder | undefined, clientOf: (r: T) => string, sort: SortState): (T & Ordered)[] {
