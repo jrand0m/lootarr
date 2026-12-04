@@ -1,28 +1,70 @@
 # Changelog
 
-Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
+Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
 ## v0.13.0
+
+### What's new
+
+- Sort the download queue by status: one click on the State column lines up your downloads from A to Z, from Z to A, or grouped by what they are doing right now.
+- The grouped view puts active downloads on top, then the ones waiting their turn, then anything that needs a look.
+- The queue still opens in its familiar order, ready to go.
+
+### Details
 
 - The Queue table sorts by State: click the State header to order the downloads by state from A to Z, then from Z to A, then grouped by what they are doing (downloading, then queued, then errors, then everything else, paused and held included); a fourth click starts over. Downloads with the same state keep their place in the client queue, and the header shows which order is on ("State · grouped" for the grouped one). The Queue still opens sorted by queue position.
 
 ## v0.12.0
+
+### What's new
+
+- Clear a jammed queue in one click: the new Downplay stalled button sends slow and stuck downloads to the back of the line and hands their slots to the next ones waiting.
+- Fresh downloads get ten minutes to warm up first, and a short notice tells you exactly what moved.
+- The queue now shows each download's place in line, with a badge on the ones that stepped back.
+- Works hand in hand with queue rotation and your assistant, and every run is recorded in History.
+
+### Details
 
 - **Downplay the stalled.** A new button on the Queue screen sends every download that holds one of the download client's active slots but gets less than 500 KiB/s (stalled torrents and magnets stuck fetching metadata included) to the bottom of the client queue, and moves as many downloads next in line to the top so they take the freed slots. Downloads that started in the last 10 minutes keep their chance, and torrents lootarr did not grab, held, paused and erroring ones and other kinds' shadow mode are never moved. A notice says how many moved and which clients were skipped. With queue rotation on, rotation keeps the result: the downplayed downloads wait their turn (1, 2, 4… hours, as after a slow trial) and the promoted ones count as running downloads. Also `POST /api/v1/queue/downplay` (`dryRun`, `thresholdKiB`) and the MCP tool `downplay_stalled`; History records each run.
 - The Queue shows each download's place in its client queue and is sorted by it; downloads sent down by the button carry a "Downplayed" badge until they run again or you move them (`GET /api/v1/queue/order`).
 
 ## v0.11.1
 
+### What's new
+
+- Smoother queue rotation: downloads that run well keep their slot, and slow ones make room sooner.
+- Tidier logs: each round of tracker checks reports in one clear summary line.
+
+### Details
+
 - Queue rotation no longer parks a well-running torrent and resumes it in the same minute when extra trials fill free slots. That churn also kept resetting the torrent's 15-minute check, so a slow torrent in a main slot could stay there.
 - Each tracker scrape logs one summary line: how many torrents were asked, over how many trackers, and how many got an answer.
 
 ## v0.11.0
+
+### What's new
+
+- Queue rotation keeps your download slots busy with downloads that are really moving, while waiting ones get a fair trial.
+- Waiting downloads are ranked by how many people share them, so the most promising start first.
+- Optional cleanup for releases that stay dead for days: lootarr hands them to a partner instance or finds a fresh copy.
+
+### Details
 
 - **Queue rotation.** lootarr can order your torrent client's queue so its download slots go to torrents that actually download. Most of the slots (the band, normally your client's active-download limit) run torrents proven fast; a share of them keeps trying waiting torrents, the most promising first, for a 10-minute trial (20 minutes for a magnet still fetching its metadata). A torrent below 2 KiB/s in its trial, or a running one that stays below it for 15 minutes, goes to the bottom of the queue and waits 1, 2, 4, 8, 16, then 24 hours before its next trial; a bigger swarm since its last trial ends the wait early. When every waiting torrent is in its wait, all slots run proven torrents until something new arrives. Turn it on with `automation.rotation.mode: live` (or `dry-run` to only log the moves); `band` and `probeShare` size it. Held, paused and erroring torrents, other kinds' shadow mode and torrents lootarr did not grab are never moved.
 - lootarr asks the trackers of public torrents how many seeders their swarms have (every 30 minutes, standard UDP and HTTP scrape), so queued torrents rank by real swarm size. Tracker addresses are kept in memory only; private torrents are never scraped.
 - A new rule, `deadrelease` (dry-run by default), gives up a torrent that failed four trials, has not progressed for two days and whose trackers report no seeder: it is first offered to a federation peer, otherwise removed with its files, its release blocklisted and the item searched again. Set `automation.rules.deadrelease.mode: live` to let it act.
 
 ## v0.10.0
+
+### What's new
+
+- Federation: connect several lootarr instances and share wanted lists, choosing per partner which kinds of media to share.
+- Changes reach every instance within seconds, and an instance that was offline catches up as soon as it returns.
+- Instances tell each other which release worked, so the others pick the right one the first time.
+- A partner can supply the files directly when a download stalls or no indexer has them.
+- New status views show partners, sync progress and transfers.
+
+### Details
 
 - **Federation.** Several lootarr instances can share their wanted lists, each for the kinds you choose per peer (for example movies with one instance, music with two). Adding, editing or removing an item on one instance reaches the others within seconds; an instance that was offline catches up when it returns, and any instance relays changes for the others. Each instance keeps its own root folders, indexers, quality profiles and media server. Set it up under `federation:` in the config (one token per pair of instances, https between them); `docs/federation.md` walks through it, and System › Federation shows peers, lag, recent changes and transfers.
 - One switch, `federation.mode`, chooses how removals travel: `observed-remove` (the default; a removal reaches the peers, and an add made at the same time wins) or `grow-only` (items are only ever added). A removal that arrives from a peer stops monitoring the item and never deletes files. Instances in different modes pause their link and say so in Health.
@@ -32,24 +74,60 @@ Short notes per release. Each release's assets, checksums and how to verify them
 
 ## v0.9.0
 
+### What's new
+
+- lootarr notices when library files disappear from disk and puts the missing items back on the wanted list.
+- Built-in safeguards keep your library intact when a disk is unplugged or unmounted.
+- The hourly catch-up search now covers TV episodes and music albums as well as movies.
+
+### Details
+
 - lootarr notices library files that are gone from disk. Every hour (job `library.verify`, also runnable from System › Tasks or `POST /api/v1/jobs/library.verify/run`), and for one item when an assistant calls `rescan_item`, each tracked file is checked; a file the disk reports as not existing loses its record, its movie, episodes or tracks no longer count as having a file, History records it (`file.deleted`, reason `missing`), and monitored items are wanted again so the backlog searches them. Unmonitored items only lose the file.
 - A root folder that is missing, not a directory, unreadable or empty while files are tracked in it (an unmounted disk usually leaves an empty folder behind) is never read as "everything was deleted": nothing in it changes and Health › Library files says why it was not checked. Files that cannot be checked for any other reason (permission, I/O errors) are left alone too. When more than half of a folder's files (at least 10) vanish at once they are still released, and Health shows how many.
 - The hourly backlog search now covers TV episodes (several due episodes of one season are searched as the season) and music albums, each with its own budget of 30 searches per run, like movies.
 
 ## v0.8.4
 
+### What's new
+
+- Lists keep titles in view on narrower windows.
+- Series show accurate episode counts.
+
+### Details
+
 - Lists keep the title readable on narrower windows: optional columns such as the next airing date and size are left out first.
 - A series' episode total now includes every episode on disk, so a show with unmonitored episodes no longer reads "226 of 0".
 
 ## v0.8.3
 
+### What's new
+
+- Repeated searches treat slow indexers more fairly, so every search keeps its place in line.
+
+### Details
+
 - A search that skips an indexer because its next request slot opens after the search deadline no longer takes that slot, so repeated searches stop pushing a slow indexer further away.
 
 ## v0.8.2 — 2026-11-30
 
+### What's new
+
+- A new admin command resets learned rate limits for a quick fresh start after upgrading.
+
+### Details
+
 - `lootarr admin reset-limits [key…]` forgets learned rate limits (all, or the named services); restart lootarr afterwards. Use it after v0.8.1 to clear paces that v0.8.0 slowed down by mistake.
 
 ## v0.8.1 — 2026-11-30
+
+### What's new
+
+- Searches always finish promptly: indexers are searched in parallel, with a clear "Queued until" time when one needs a pause.
+- Friendlier status for integrations that are pacing themselves.
+- Title searches understand years, as in "Dune (2021)".
+- Polish across profiles and add dialogs.
+
+### Details
 
 - Searches always finish: indexers are searched in parallel (20 s each, 45 s in all), a rate-limit wait that would outlast the search shows as "Queued until HH:MM" instead of hanging, and lootarr's own pacing is no longer mistaken for the indexer throttling it.
 - A rate-limited integration shows as "Waiting until HH:MM" without a URL/DNS hint and no longer counts as needing attention.
@@ -58,6 +136,15 @@ Short notes per release. Each release's assets, checksums and how to verify them
 - Add dialogs say which setting adds a missing metadata source; the migration plan summary counts lootarr's own entries.
 
 ## v0.8.0 — 2026-11-30
+
+### What's new
+
+- Telegram bot: search, add and remove movies, series and music from your phone, check downloads and health, and get alerts, all limited to the accounts you pair.
+- Built for spotty connections: every command runs once and replies arrive as soon as the connection is back.
+- Smoother moves from Radarr and Sonarr, with migration sources you set once in the config.
+- See every torrent in your download clients at a glance.
+
+### Details
 
 - Migration: a Radarr or Sonarr profile that lists two qualities sharing one lootarr rung (DVD and DVD-R) comes across with them merged, instead of being refused as "DVD is listed twice"; the plan notes the merge.
 - Telegram bot, an optional plugin module: search movies, series and music and add them with a profile choice, remove items with an expiring confirmation (keep or delete files), see a brief download status with a refresh button, and check health, from your phone. Only paired accounts may use it: lootarr shows a one-time code (Settings › Plugins & integrations › Telegram › Pair a phone, or in the log on first start) that you send as `/pair CODE`; codes expire after 10 minutes and survive restarts. Optional alerts for grabbed, imported, failed downloads and integrations that stop working.
@@ -69,6 +156,15 @@ Short notes per release. Each release's assets, checksums and how to verify them
 - Migration sources can be named in the config: `migration.sources.<name>` with `type` (sonarr, radarr, lidarr or prowlarr), `url` and `apiKey`, usually as a reference such as `${env:SONARR_API_KEY}` (env form `LOOTARR_MIGRATION_SOURCES_<NAME>_TYPE|URL|APIKEY`). System › Migration lists them first with the address and "Set from config", checks them on the server with the configured key, and sends only their names; sources typed by hand still work beside them. `lootarr migrate plan|run --source=<name>` uses them from the command line. The key never appears in answers, reports, logs, exports or health.
 
 ## v0.7.0 — 2026-11-29
+
+### What's new
+
+- A new name: corsarr is now lootarr, with a step-by-step guide to carry an existing install across.
+- Direct-play profiles: pick the devices you watch on and lootarr grabs files that play smoothly on all of them.
+- Plugins can provide ready-made quality profiles that stay up to date for you.
+- A new project website with quick setup for Docker, Podman, Linux, Windows, macOS and NAS.
+
+### Details
 
 - The project is renamed from corsarr to lootarr, everywhere and without aliases: binary and command `lootarr`, image `ghcr.io/jrand0m/lootarr`, Helm chart `oci://ghcr.io/jrand0m/charts/lootarr`, deb/rpm/apk packages `lootarr`, archives `lootarr-<os>-<arch>`, repository `github.com/jrand0m/lootarr` (the old URL redirects), Go module `github.com/jrand0m/lootarr`. Releases up to v0.6.0 and the `ghcr.io/jrand0m/corsarr` image stay published under the old name.
 - Nothing reads the old names: a lootarr started on an existing install sees an empty data dir and leaves the old files untouched. To carry an install over:
