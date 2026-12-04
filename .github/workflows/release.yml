@@ -375,10 +375,16 @@ jobs:
           set -euo pipefail
           repo="ghcr.io/${GITHUB_REPOSITORY,,}"
           buildkit=$(sed -n 's/^BUILDKIT=//p' build/build.env)
+          # This release's section of CHANGELOG.md, without its heading. The heading is the tag
+          # alone or followed by a space ("## v1.2.0" or "## v1.2.0 — date"). A section opens with
+          # its "What's new" summary, so the notes do too; the details follow it.
+          section=$(awk -v h="## ${GITHUB_REF_NAME}" '$0 == h || index($0, h " ") == 1 {on=1; next} /^## / {on=0} on' CHANGELOG.md | sed '/./,$!d')
+          if [[ "$GITHUB_REF_NAME" != *-* ]]; then
+            [ -n "$section" ] || echo "::warning::CHANGELOG.md has no section for $GITHUB_REF_NAME: the notes start with the verification steps"
+            [ -z "$section" ] || grep -q "^### What's new" <<<"$section" || echo "::warning::the CHANGELOG.md section for $GITHUB_REF_NAME has no What's new summary"
+          fi
           {
-            # This release's section of CHANGELOG.md, without its heading.
-            awk -v h="## ${GITHUB_REF_NAME} " 'index($0, h) == 1 {on=1; next} /^## / {on=0} on' CHANGELOG.md | sed '/./,$!d'
-            echo
+            [ -z "$section" ] || printf '%s\n\n' "$section"
             echo "## Verify this release"
             echo
             echo "Rebuilt twice on independent runners (amd64 and arm64) with identical results."
