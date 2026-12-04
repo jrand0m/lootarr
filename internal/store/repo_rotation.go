@@ -84,12 +84,5 @@ func scanRotation(rows *sql.Rows) (rotation.Record, error) {
 
 // Delete drops the records of the given downloads.
 func (r Rotation) Delete(ctx context.Context, ids []int64) error {
-	return r.s.Write(ctx, func(tx *sql.Tx) error {
-		for _, id := range ids {
-			if _, err := tx.ExecContext(ctx, `DELETE FROM download_rotation WHERE download_id = ?`, id); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	return r.s.execEach(ctx, `DELETE FROM download_rotation WHERE download_id = ?`, ids)
 }

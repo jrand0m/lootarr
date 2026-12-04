@@ -245,14 +245,7 @@ func (r Music) PendingAvailability(ctx context.Context, fn func(domain.Album) er
 
 // MarkAvailable records item.available as published for albums.
 func (r Music) MarkAvailable(ctx context.Context, ids []int64) error {
-	return r.s.Write(ctx, func(tx *sql.Tx) error {
-		for _, id := range ids {
-			if _, err := tx.ExecContext(ctx, "UPDATE albums SET available_published = 1 WHERE id = ?", id); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	return r.s.execEach(ctx, "UPDATE albums SET available_published = 1 WHERE id = ?", ids)
 }
 
 // AlbumMBIDs lists the MusicBrainz id of every album in the library.

@@ -141,6 +141,18 @@ func (r Movies) exec(ctx context.Context, q string, args ...any) error {
 }
 
 // exec runs one statement on the writer.
+// execEach runs q once per id in one transaction.
+func (s *Store) execEach(ctx context.Context, q string, ids []int64) error {
+	return s.Write(ctx, func(tx *sql.Tx) error {
+		for _, id := range ids {
+			if _, err := tx.ExecContext(ctx, q, id); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func (s *Store) exec(ctx context.Context, q string, args ...any) error {
 	return s.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, q, args...)

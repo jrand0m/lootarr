@@ -224,14 +224,7 @@ func (r TV) SetAvailablePublished(ctx context.Context, id int64, published bool)
 // MarkAvailable records item.available as published for many episodes in
 // one transaction (episodes already aired when their series is added).
 func (r TV) MarkAvailable(ctx context.Context, ids []int64) error {
-	return r.s.Write(ctx, func(tx *sql.Tx) error {
-		for _, id := range ids {
-			if _, err := tx.ExecContext(ctx, "UPDATE episodes SET available_published = 1 WHERE id = ?", id); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	return r.s.execEach(ctx, "UPDATE episodes SET available_published = 1 WHERE id = ?", ids)
 }
 
 // SetMonitored sets the monitored flag of episodes of one series; it returns

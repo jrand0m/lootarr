@@ -365,26 +365,11 @@ func checkBasePath(s string) error {
 	return nil
 }
 
-func checkHeadroom(s string) error {
-	if v, err := strconv.ParseFloat(s, 64); err != nil || v < 0.1 || v > 1 {
-		return fmt.Errorf("must be a number between 0.1 and 1")
-	}
-	return nil
-}
-
-func checkBand(s string) error {
-	if v, err := strconv.Atoi(s); err != nil || v < 1 || v > 100 {
-		return fmt.Errorf("must be a whole number between 1 and 100")
-	}
-	return nil
-}
-
-func checkProbeShare(s string) error {
-	if v, err := strconv.ParseFloat(s, 64); err != nil || v < 0 || v > 0.5 {
-		return fmt.Errorf("must be a number between 0 and 0.5")
-	}
-	return nil
-}
+var (
+	checkHeadroom   = between(0.1, 1)
+	checkBand       = between(1, 100)
+	checkProbeShare = between(0, 0.5)
+)
 
 func nonNegative(s string) error {
 	if strings.HasPrefix(strings.TrimSpace(s), "-") {

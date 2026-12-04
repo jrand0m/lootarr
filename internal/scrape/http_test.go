@@ -16,7 +16,7 @@ func TestParseScrape(t *testing.T) {
 		{"d5:filesi1ee", map[hash]Count{}},
 		{"d5:filesd20:" + a + "d8:completei3e10:incompletei4eeee", map[hash]Count{hash([]byte(a)): {3, 4}}},
 		{"d5:filesd20:" + a + "i5e20:" + b + "de3:abcdeee", map[hash]Count{hash([]byte(b)): {}}},
-		{"d5:filesd20:" + a + "d8:complete1:x10:incompletei-2eeee", map[hash]Count{hash([]byte(a)): {0, -2}}},
+		{"d5:filesd20:" + a + "d8:complete1:x10:incompletei-2eeee", map[hash]Count{hash([]byte(a)): {0, 0}}}, // a non-number and a negative count read as 0
 	} {
 		got, err := parseScrape([]byte(tc.body))
 		if err != nil || !reflect.DeepEqual(got, tc.want) {
