@@ -94,6 +94,7 @@ type Record struct {
 	ScrapeSeeds  int
 	ScrapePeers  int
 	ScrapedAt    time.Time // last scrape attempt; 0 seeders when no tracker answered
+	DownplayedAt time.Time // when the user downplayed it; cleared on its next phase change
 }
 
 // Live is what the client reports now.
@@ -104,6 +105,7 @@ type Live struct {
 	Swarm      int  // best known seeder count of the whole swarm
 	Running    bool // the client is working on it (not queued, not paused)
 	QueuePos   int
+	Speed      int64 // the client's current download rate (B/s)
 }
 
 // Candidate is one download with its record and live state.
@@ -233,7 +235,7 @@ type planner struct {
 
 func (p *planner) set(c *Candidate, to Phase, reason string) {
 	p.changes = append(p.changes, Change{DownloadID: c.DownloadID, From: c.Phase, To: to, Reason: reason, Rate: c.Rate})
-	c.Phase = to
+	c.Phase, c.DownplayedAt = to, time.Time{}
 }
 
 func (p *planner) judgeTrials() {

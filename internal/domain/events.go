@@ -48,6 +48,7 @@ const (
 	EvQualityChanged    EventType = "quality.changed" // a custom format or quality profile was created, changed or deleted
 	EvFederationHint    EventType = "federation.hint"
 	EvFederationApplied EventType = "federation.applied" // a peer's change was applied to the library
+	EvQueueDownplayed   EventType = "queue.downplayed"   // the user sent stalled downloads to the bottom of their client queue
 )
 
 // eventFlags records which events go to History (H) and SSE (S).
@@ -66,7 +67,7 @@ var eventFlags = map[EventType]struct{ History, Stream bool }{
 	EvJobUpdated: {false, true}, EvCommandUpdated: {false, true},
 	EvMigrationProgress: {false, true}, EvMigrationComplete: {true, true},
 	EvMCPCalled: {true, false}, EvQualityChanged: {true, true},
-	EvFederationHint: {true, true}, EvFederationApplied: {true, true},
+	EvFederationHint: {true, true}, EvFederationApplied: {true, true}, EvQueueDownplayed: {true, true},
 }
 
 // Persisted reports whether the event belongs in History.

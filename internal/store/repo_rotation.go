@@ -35,11 +35,11 @@ func (r Rotation) Save(ctx context.Context, recs []rotation.Record) error {
 		for _, x := range recs {
 			if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO download_rotation (download_id, phase, trials,
 				trial_start, trial_bytes, rate, measured, last_bytes, last_seen, first_seen, progress_at, wait_until,
-				seeds_at_trial, scrape_seeds, scrape_peers, scraped_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				seeds_at_trial, scrape_seeds, scrape_peers, scraped_at, downplayed_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				x.DownloadID, string(x.Phase), x.Trials, msOrZero(x.TrialStart), x.TrialBytes, x.Rate, x.Measured,
 				x.LastBytes, msOrZero(x.LastSeen), msOrZero(x.FirstSeen), msOrZero(x.ProgressAt), msOrZero(x.WaitUntil),
-				x.SeedsAtTrial, x.ScrapeSeeds, x.ScrapePeers, msOrZero(x.ScrapedAt)); err != nil {
+				x.SeedsAtTrial, x.ScrapeSeeds, x.ScrapePeers, msOrZero(x.ScrapedAt), msOrZero(x.DownplayedAt)); err != nil {
 				return err
 			}
 		}
@@ -51,7 +51,7 @@ func (r Rotation) Save(ctx context.Context, recs []rotation.Record) error {
 func (r Rotation) All(ctx context.Context) (map[int64]rotation.Record, error) {
 	rows, err := r.s.R().QueryContext(ctx, `SELECT download_id, phase, trials, trial_start, trial_bytes, rate, measured,
 		last_bytes, last_seen, first_seen, progress_at, wait_until, seeds_at_trial, scrape_seeds, scrape_peers,
-		scraped_at FROM download_rotation`)
+		scraped_at, downplayed_at FROM download_rotation`)
 	if err != nil {
 		return nil, err
 	}
@@ -70,15 +70,16 @@ func (r Rotation) All(ctx context.Context) (map[int64]rotation.Record, error) {
 func scanRotation(rows *sql.Rows) (rotation.Record, error) {
 	var x rotation.Record
 	var phase string
-	var start, seen, first, progress, wait, scraped int64
+	var start, seen, first, progress, wait, scraped, downplayed int64
 	if err := rows.Scan(&x.DownloadID, &phase, &x.Trials, &start, &x.TrialBytes, &x.Rate, &x.Measured,
 		&x.LastBytes, &seen, &first, &progress, &wait, &x.SeedsAtTrial, &x.ScrapeSeeds, &x.ScrapePeers,
-		&scraped); err != nil {
+		&scraped, &downplayed); err != nil {
 		return x, err
 	}
 	x.Phase = rotation.Phase(phase)
 	x.TrialStart, x.LastSeen, x.FirstSeen = fromMSOrZero(start), fromMSOrZero(seen), fromMSOrZero(first)
 	x.ProgressAt, x.WaitUntil, x.ScrapedAt = fromMSOrZero(progress), fromMSOrZero(wait), fromMSOrZero(scraped)
+	x.DownplayedAt = fromMSOrZero(downplayed)
 	return x, nil
 }
 

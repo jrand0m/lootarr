@@ -17,7 +17,7 @@ func TestRotationRoundTripDeleteAndReopen(t *testing.T) {
 	full := rotation.Record{DownloadID: 7, Phase: rotation.Probe, Trials: 2, TrialStart: at, TrialBytes: 10,
 		Rate: 2.5, Measured: true, LastBytes: 11, LastSeen: at.Add(time.Second), FirstSeen: at.Add(2 * time.Second),
 		ProgressAt: at.Add(3 * time.Second), WaitUntil: at.Add(4 * time.Second), SeedsAtTrial: 3, ScrapeSeeds: 4,
-		ScrapePeers: 5, ScrapedAt: at.Add(5 * time.Second)}
+		ScrapePeers: 5, ScrapedAt: at.Add(5 * time.Second), DownplayedAt: at.Add(6 * time.Second)}
 	empty := rotation.Record{DownloadID: 8, Phase: rotation.Waiting}
 	if err := s.Rotation().Save(ctx, []rotation.Record{full, empty}); err != nil {
 		t.Fatal(err)

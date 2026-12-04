@@ -73,7 +73,7 @@ func liveOf(sn plugin.Snapshot, r rotation.Record) rotation.Live {
 	}
 	return rotation.Live{Size: size, Downloaded: sn.Downloaded, Seeders: max(sn.Seeders, 0),
 		Swarm:   max(sn.Seeders, sn.SwarmSeeders, r.ScrapeSeeds),
-		Running: sn.State == domain.StateDownloading || sn.State == domain.StateStalled, QueuePos: sn.QueuePos}
+		Running: sn.State == domain.StateDownloading || sn.State == domain.StateStalled, QueuePos: sn.QueuePos, Speed: sn.Speed}
 }
 
 func ids(order []int64, clientIDs map[int64]string) []string {
@@ -90,18 +90,20 @@ func ids(order []int64, clientIDs map[int64]string) []string {
 func (s *Service) apply(ctx context.Context, v clientView, top, bottom []string) {
 	if !onTop(v, top) {
 		for _, id := range slices.Backward(top) {
-			s.move(ctx, v.dl, id, plugin.PrioTop)
+			_ = s.move(ctx, v.dl, id, plugin.PrioTop)
 		}
 	}
 	for _, id := range bottom {
-		s.move(ctx, v.dl, id, plugin.PrioBottom)
+		_ = s.move(ctx, v.dl, id, plugin.PrioBottom)
 	}
 }
 
-func (s *Service) move(ctx context.Context, dl plugin.Downloader, id string, p plugin.Priority) {
-	if err := dl.SetPriority(ctx, id, p); err != nil {
+func (s *Service) move(ctx context.Context, dl plugin.Downloader, id string, p plugin.Priority) error {
+	err := dl.SetPriority(ctx, id, p)
+	if err != nil {
 		s.d.Log.Warn("rotation: queue move failed", "torrent", id, "to", string(p), "err", err)
 	}
+	return err
 }
 
 // onTop reports whether the torrents at queue positions 1..len(top) are

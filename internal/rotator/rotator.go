@@ -64,6 +64,11 @@ type Fallback interface {
 	Replacing(ctx context.Context, download int64) bool
 }
 
+// Publisher sends domain events (the event bus).
+type Publisher interface {
+	Publish(domain.Event) (domain.Event, error)
+}
+
 // Deps wires the rotator.
 type Deps struct {
 	Active     func(ctx context.Context) ([]store.StoredDownload, error)
@@ -76,6 +81,7 @@ type Deps struct {
 	// blocklisted and its items searched again.
 	Remove   func(ctx context.Context, id int64, reason string) error
 	Fallback func() Fallback // nil or returning nil: no peer fallback
+	Pub      Publisher       // nil: events are dropped
 	Now      func() time.Time
 	Log      *slog.Logger
 }
@@ -97,6 +103,9 @@ func New(d Deps) *Service {
 	}
 	if d.Fallback == nil {
 		d.Fallback = func() Fallback { return nil }
+	}
+	if d.Pub == nil {
+		d.Pub = dropEvents{}
 	}
 	return &Service{d: d}
 }
@@ -137,14 +146,26 @@ func (s *Service) views(ctx context.Context, list []store.StoredDownload) []clie
 }
 
 func (s *Service) view(ctx context.Context, key domain.ObjectKey, group []store.StoredDownload) (clientView, bool) {
+	v, why := s.probe(ctx, key, group)
+	return v, why == ""
+}
+
+// Reasons a client is left out.
+const (
+	SkipUnreachable = "unreachable" // gone from the configuration, or listing failed
+	SkipNoQueue     = "no queue"    // no download has a queue position
+)
+
+// probe lists one client for its downloads, or says why it is left out.
+func (s *Service) probe(ctx context.Context, key domain.ObjectKey, group []store.StoredDownload) (clientView, string) {
 	dl, ok := s.d.Downloader(key)
 	if !ok {
-		return clientView{}, false
+		return clientView{}, SkipUnreachable
 	}
 	snaps, err := dl.List(ctx, categoriesOf(group))
 	if err != nil {
 		s.d.Log.Warn("rotation: list failed", "downloader", key, "err", err)
-		return clientView{}, false
+		return clientView{}, SkipUnreachable
 	}
 	v := clientView{dl: dl, snaps: map[string]plugin.Snapshot{}, group: group}
 	queued := false
@@ -152,7 +173,10 @@ func (s *Service) view(ctx context.Context, key domain.ObjectKey, group []store.
 		v.snaps[lower(sn.DownloadID)] = sn
 		queued = queued || sn.QueuePos > 0
 	}
-	return v, queued
+	if !queued {
+		return v, SkipNoQueue
+	}
+	return v, ""
 }
 
 func categoriesOf(list []store.StoredDownload) []string {

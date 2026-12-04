@@ -23,8 +23,12 @@ func (a *App) newRotator() *rotator.Service {
 			return st.Queue().Downloads(ctx, domain.StateQueued, domain.StateDownloading, domain.StateStalled)
 		},
 		Downloader: a.downloaderOf, Store: st.Rotation(), Settings: a.rotationSettings, Modes: domain.Modes(a.mode),
-		Scraper: &scrape.Scraper{}, Remove: a.giveUp, Fallback: a.peerFallback, Log: a.d.Log})
+		Scraper: &scrape.Scraper{}, Remove: a.giveUp, Fallback: a.peerFallback, Pub: a.d.Bus, Log: a.d.Log})
 }
+
+// unmark drops a download's downplay mark when the user moves it in its
+// client queue (the rotator is built after the queue).
+func (a *App) unmark(ctx context.Context, id int64) { a.Rotator.Unmark(ctx, id) }
 
 func (a *App) rotationSettings() rotator.Settings {
 	r := a.d.Config().Rotation
