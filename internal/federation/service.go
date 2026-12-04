@@ -73,7 +73,8 @@ type Service struct {
 	searchTimer Timer
 	peers       map[string]*peerState
 	bgMu        sync.Mutex
-	bg          sync.WaitGroup
+	bgIdle      *sync.Cond // on bgMu, broadcast when bgN drops to zero
+	bgN         int        // background work in flight
 
 	// Owned by the worker goroutine.
 	node   identity
@@ -89,6 +90,7 @@ type Service struct {
 // New builds a stopped service.
 func New(d Deps) *Service {
 	s := &Service{d: d, clock: d.Clock, jobs: make(chan job, 256), quit: make(chan struct{}), done: make(chan struct{})}
+	s.bgIdle = sync.NewCond(&s.bgMu)
 	if s.clock == nil {
 		s.clock = wallClock{}
 	}
@@ -125,13 +127,11 @@ func (s *Service) Stop() {
 		if !s.state.CompareAndSwap(stateRunning, stateStopped) {
 			return
 		}
-		s.bgMu.Lock() // no new background work after this
-		s.bgMu.Unlock()
 		s.stopTimers()
 		close(s.quit)
 		s.cancel()
 		<-s.done
-		s.bg.Wait()
+		s.Settle() // no new background work starts once stopped
 		s.files.stopDownloader()
 		s.saveClock(context.Background())
 	})

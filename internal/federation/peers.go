@@ -121,19 +121,42 @@ func (s *Service) recordOutcome(ctx context.Context, peer string, at time.Time, 
 
 // background runs fn for a timer while the service runs; Stop waits for it.
 func (s *Service) background(fn func(context.Context)) {
-	s.bgMu.Lock()
-	if !s.running() {
-		s.bgMu.Unlock()
+	if !s.enter() {
 		return
 	}
-	s.bg.Add(1)
-	s.bgMu.Unlock()
-	defer s.bg.Done()
+	defer s.leave()
 	fn(s.life)
 }
 
-// Settle waits for background work in flight (shutdown and tests).
-func (s *Service) Settle() { s.bg.Wait() }
+// enter counts new background work; it reports false once the service
+// stopped running. Work may start at any time, also while Settle waits.
+func (s *Service) enter() bool {
+	s.bgMu.Lock()
+	defer s.bgMu.Unlock()
+	if !s.running() {
+		return false
+	}
+	s.bgN++
+	return true
+}
+
+// leave ends background work counted by enter.
+func (s *Service) leave() {
+	s.bgMu.Lock()
+	defer s.bgMu.Unlock()
+	if s.bgN--; s.bgN == 0 {
+		s.bgIdle.Broadcast()
+	}
+}
+
+// Settle waits until no background work is in flight (shutdown and tests).
+func (s *Service) Settle() {
+	s.bgMu.Lock()
+	defer s.bgMu.Unlock()
+	for s.bgN > 0 {
+		s.bgIdle.Wait()
+	}
+}
 
 // stopTimers disarms every timer.
 func (s *Service) stopTimers() {

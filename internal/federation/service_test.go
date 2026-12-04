@@ -113,3 +113,27 @@ func TestDoGivesUpWhenTheCallerContextEnds(t *testing.T) {
 	}
 	close(release)
 }
+
+// Background work may start at any time (a peer request hashes a file), also
+// while a caller waits in Settle; Settle returns once none is in flight.
+func TestSettleWhileBackgroundWorkStarts(t *testing.T) {
+	s, _ := started(t, nodeConfig("sa"), nil)
+	var ran atomic.Int32
+	var settlers sync.WaitGroup
+	for range 4 {
+		settlers.Go(func() {
+			for range 200 {
+				s.Settle()
+			}
+		})
+	}
+	for range 400 {
+		s.spawn(func(context.Context) { ran.Add(1) })
+		s.background(func(context.Context) { ran.Add(1) })
+	}
+	settlers.Wait()
+	s.Settle()
+	if got := ran.Load(); got != 800 {
+		t.Fatalf("settled with %d of 800 runs done", got)
+	}
+}
