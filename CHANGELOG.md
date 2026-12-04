@@ -2,7 +2,7 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
-## Unreleased
+## v0.12.0
 
 - **Downplay the stalled.** A new button on the Queue screen sends every download that holds one of the download client's active slots but gets less than 500 KiB/s (stalled torrents and magnets stuck fetching metadata included) to the bottom of the client queue, and moves as many downloads next in line to the top so they take the freed slots. Downloads that started in the last 10 minutes keep their chance, and torrents lootarr did not grab, held, paused and erroring ones and other kinds' shadow mode are never moved. A notice says how many moved and which clients were skipped. With queue rotation on, rotation keeps the result: the downplayed downloads wait their turn (1, 2, 4… hours, as after a slow trial) and the promoted ones count as running downloads. Also `POST /api/v1/queue/downplay` (`dryRun`, `thresholdKiB`) and the MCP tool `downplay_stalled`; History records each run.
 - The Queue shows each download's place in its client queue and is sorted by it; downloads sent down by the button carry a "Downplayed" badge until they run again or you move them (`GET /api/v1/queue/order`).
