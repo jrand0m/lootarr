@@ -517,3 +517,37 @@ func TestHashHelpers(t *testing.T) {
 		t.Errorf("nested containers: %v", err)
 	}
 }
+
+func TestListQueuePositionAndPaused(t *testing.T) {
+	f := newFake(t, "v5.0.1")
+	c := newClient(t, f, nil)
+	inner := f.srv.Config.Handler
+	f.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "torrents/info") {
+			_, _ = w.Write([]byte(`[{"hash":"a","state":"queuedDL","priority":3},{"hash":"b","state":"stoppedDL","priority":1},
+				{"hash":"c","state":"pausedDL","priority":2},{"hash":"d","state":"stoppedUP","priority":-1},{"hash":"e","state":"downloading","priority":0,
+				"num_complete":12,"infohash_v1":"v1","has_metadata":false,"private":true}]`))
+			return
+		}
+		inner.ServeHTTP(w, r)
+	})
+	snaps, err := c.List(t.Context(), nil)
+	if err != nil || len(snaps) != 5 {
+		t.Fatalf("%v %v", snaps, err)
+	}
+	want := []struct {
+		pos    int
+		paused bool
+	}{{3, false}, {1, true}, {2, true}, {0, false}, {0, false}}
+	for i, w := range want {
+		if snaps[i].QueuePos != w.pos || snaps[i].Paused != w.paused {
+			t.Errorf("%s: %d %v", snaps[i].DownloadID, snaps[i].QueuePos, snaps[i].Paused)
+		}
+	}
+	if e := snaps[4]; e.SwarmSeeders != 12 || e.InfoHashV1 != "v1" || !e.NoMetadata || !e.Private {
+		t.Errorf("%+v", e)
+	}
+	if a := snaps[0]; a.NoMetadata || a.Private {
+		t.Errorf("unknown metadata and privacy read as known and public: %+v", a)
+	}
+}

@@ -120,6 +120,14 @@ func NewSchema(reg *plugin.Registry) *Schema {
 		Field{Name: "rules", Node: &Node{Kind: KindMap, Doc: "One entry per rule, keyed by rule id (upgradereplace, itemdelete, recyclepurge, …).",
 			Elem: obj("", Field{Name: "mode", Node: &Node{Kind: KindEnum, Enum: RuleModes,
 				Doc: "off never runs the rule, dry-run only records what it would do, live acts; leave unset to keep the rule's own default. Try dry-run first."}})}},
+		Field{Name: "rotation", Node: obj("Queue rotation: lootarr orders the torrent client's queue so its download slots go to torrents that deliver. Most slots run torrents proven fast; a share keeps trying waiting torrents, most promising first, judging each in a short trial and waiting longer after every slow one. Swarm sizes come from asking the trackers of public torrents.",
+			Field{Name: "mode", Node: &Node{Kind: KindEnum, Enum: RuleModes, Default: "off",
+				Doc: "off leaves the queue alone, dry-run logs what it would move, live moves torrents in the client queue."}},
+			Field{Name: "band", Node: &Node{Kind: KindInt, Default: "10", Check: checkBand,
+				Doc: "How many torrents the client downloads at once; set it to the client's own active-download limit."}},
+			Field{Name: "probeShare", Node: &Node{Kind: KindNumber, Default: "0.1", Check: checkProbeShare,
+				Doc: "Part of the band kept for trials of waiting torrents (at least one slot)."}},
+		)},
 	)})
 	fields = append(fields, Field{Name: "legacy", Live: true, Node: obj(
 		"Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>; each app is off until enabled.",
@@ -360,6 +368,20 @@ func checkBasePath(s string) error {
 func checkHeadroom(s string) error {
 	if v, err := strconv.ParseFloat(s, 64); err != nil || v < 0.1 || v > 1 {
 		return fmt.Errorf("must be a number between 0.1 and 1")
+	}
+	return nil
+}
+
+func checkBand(s string) error {
+	if v, err := strconv.Atoi(s); err != nil || v < 1 || v > 100 {
+		return fmt.Errorf("must be a whole number between 1 and 100")
+	}
+	return nil
+}
+
+func checkProbeShare(s string) error {
+	if v, err := strconv.ParseFloat(s, 64); err != nil || v < 0 || v > 0.5 {
+		return fmt.Errorf("must be a number between 0 and 0.5")
 	}
 	return nil
 }

@@ -29,6 +29,11 @@ type torrentInfo struct {
 	SavePath     string  `json:"save_path"`
 	ContentPath  string  `json:"content_path"`
 	LastActivity int64   `json:"last_activity"`
+	Priority     int     `json:"priority"` // queue position; 0 or -1 outside the queue
+	NumComplete  int     `json:"num_complete"`
+	InfoHashV1   string  `json:"infohash_v1"`
+	HasMetadata  *bool   `json:"has_metadata"`
+	Private      *bool   `json:"private"`
 }
 
 // etaInfinity is qBittorrent's "no estimate" value.
@@ -53,6 +58,9 @@ var warnings = map[string]string{
 	"error":        "qBittorrent reports an error for this torrent (often a full disk or a permission problem); fix it and resume the torrent in qBittorrent",
 	"missingFiles": "qBittorrent cannot find the files of this torrent (often an unmounted drive); fix it and recheck the torrent in qBittorrent",
 }
+
+// paused are the states of a torrent stopped by hand.
+var paused = map[string]bool{"pausedDL": true, "stoppedDL": true}
 
 // mapState translates a qBittorrent state; unknown states count as queued.
 func mapState(s string) domain.DownloadState {
@@ -109,7 +117,9 @@ func (c *Client) snapshot(ti torrentInfo) plugin.Snapshot {
 		Progress: ti.Progress, Size: ti.Size, Downloaded: ti.Downloaded, Speed: ti.DLSpeed,
 		UpSpeed: ti.UPSpeed, Ratio: ti.Ratio,
 		Seeders: ti.NumSeeds, Peers: ti.NumLeechs, SavePath: c.local(ti.SavePath), ContentPath: c.local(ti.ContentPath),
-		Error: warnings[ti.State],
+		Error: warnings[ti.State], QueuePos: max(ti.Priority, 0), Paused: paused[ti.State],
+		SwarmSeeders: ti.NumComplete, InfoHashV1: ti.InfoHashV1, Private: ti.Private != nil && *ti.Private,
+		NoMetadata: ti.HasMetadata != nil && !*ti.HasMetadata,
 	}
 	if ti.ETA > 0 && ti.ETA < etaInfinity {
 		s.ETASeconds = ti.ETA

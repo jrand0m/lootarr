@@ -68,6 +68,12 @@ type Snapshot struct {
 	Files          []string
 	LastActivityAt *time.Time
 	Error          string
+	QueuePos       int  // position in the client queue, 1 = top; 0 when the client has none
+	Paused         bool // stopped by hand in the client
+	SwarmSeeders   int    // seeders the trackers last reported for the whole swarm
+	InfoHashV1     string // the torrent's v1 info hash when it has one
+	Private        bool   // a private torrent (its trackers are never asked by lootarr)
+	NoMetadata     bool   // a magnet whose metadata has not arrived
 }
 
 // AddRequest asks a downloader to start a payload.
@@ -202,6 +208,13 @@ type Tracker struct {
 	Message string `json:"message,omitempty"`
 	Seeds   int    `json:"seeds"`
 	Peers   int    `json:"peers"`
+}
+
+// AnnounceLister is an optional downloader capability: a download's full
+// announce addresses, for scraping swarm counts. They may hold credentials:
+// never show, log or store them.
+type AnnounceLister interface {
+	Announces(ctx context.Context, downloadID string) ([]string, error)
 }
 
 // TrackerLister is an optional downloader capability: a download's trackers.

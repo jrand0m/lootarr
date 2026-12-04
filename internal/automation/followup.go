@@ -34,6 +34,10 @@ func failureOf(ev domain.Event) (failure, bool) {
 	return failure{}, false
 }
 
+// CauseDeadRelease is the removal cause of a release the queue rotation
+// proved dead: blocklisted and searched again.
+const CauseDeadRelease = "dead_release"
+
 // A removal with cause peer_fallback (the dead download replaced by a peer copy)
 // matches no case below on purpose: nothing is blocklisted or searched again.
 func downloadFailure(t domain.EventType, d domain.DownloadEventData) (failure, bool) {
@@ -44,6 +48,8 @@ func downloadFailure(t domain.EventType, d domain.DownloadEventData) (failure, b
 		return failure{release: d.Release, source: "downloader", reason: d.Reason, block: true, research: true}, true
 	case t == domain.EvDownloadRemoved && d.Cause == "unsafe_payload":
 		return failure{release: d.Release, research: true}, true // blocklisted on payload.rejected
+	case t == domain.EvDownloadRemoved && d.Cause == CauseDeadRelease:
+		return failure{release: d.Release, source: "rotation", reason: d.Reason, block: true, research: true}, true
 	case t == domain.EvDownloadRemoved && d.Cause == "user":
 		return failure{release: d.Release, source: "user", reason: "removed from the queue", block: d.Blocklist, research: d.Research},
 			d.Blocklist || d.Research

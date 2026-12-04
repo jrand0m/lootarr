@@ -1,0 +1,338 @@
+package rotator
+
+import (
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/rotation"
+	"github.com/jrand0m/lootarr/internal/rules"
+	"github.com/jrand0m/lootarr/internal/scrape"
+	"github.com/jrand0m/lootarr/internal/store"
+)
+
+const mib = 1 << 20
+
+// deadTop: two dead torrents on top, two healthy ones queued below.
+func deadTop(e *env) {
+	e.list = []store.StoredDownload{dl(1, "a"), dl(2, "b"), dl(3, "c"), dl(4, "d")}
+	e.client.snaps = []plugin.Snapshot{
+		snap("a", 1, domain.StateStalled, 100*mib, 0, 0), snap("b", 2, domain.StateStalled, 100*mib, 0, 0),
+		snap("c", 3, domain.StateQueued, 100*mib, 0, 50), snap("d", 4, domain.StateQueued, 100*mib, 0, 900)}
+}
+
+func TestOffDoesNothing(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	e.set.Mode = ModeOff
+	if err := e.svc.Tick(t.Context()); err != nil || len(e.client.moves) != 0 || len(e.st.recs) != 0 {
+		t.Fatalf("%v %v %v", err, e.client.moves, e.st.recs)
+	}
+	if err := e.svc.Scrape(t.Context()); err != nil || e.sc.asked != nil {
+		t.Fatal("scrape off")
+	}
+}
+
+func TestFirstTickProbesBestCandidates(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	if err := e.svc.Tick(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	// band 2, nothing proven: both slots run trials, most seeders first
+	if want := []string{"top:c", "top:d"}; !slices.Equal(e.client.moves, want) {
+		t.Fatalf("%v", e.client.moves)
+	}
+	if e.st.recs[4].Phase != rotation.Probe || e.st.recs[3].Phase != rotation.Probe || e.st.recs[1].Phase != rotation.Waiting {
+		t.Fatalf("%+v", e.st.recs)
+	}
+	if !slices.Equal(e.client.cats, []string{"music"}) {
+		t.Fatalf("categories %v", e.client.cats)
+	}
+}
+
+func TestDryRunPlansWithoutMoving(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	e.set.Mode = ModeDryRun
+	if err := e.svc.Tick(t.Context()); err != nil || len(e.client.moves) != 0 || e.st.recs[4].Phase != rotation.Probe {
+		t.Fatalf("%v %v %+v", err, e.client.moves, e.st.recs[4])
+	}
+}
+
+func TestNoMoveWhenTopAlreadyPlanned(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	_ = e.svc.Tick(t.Context())
+	e.client.moves = nil
+	e.client.snaps[0].QueuePos, e.client.snaps[2].QueuePos = 3, 2
+	e.client.snaps[1].QueuePos, e.client.snaps[3].QueuePos = 4, 1
+	e.now = e.now.Add(time.Minute)
+	if err := e.svc.Tick(t.Context()); err != nil || len(e.client.moves) != 0 {
+		t.Fatalf("%v %v", err, e.client.moves)
+	}
+}
+
+func TestSlowTrialGoesToBottom(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	_ = e.svc.Tick(t.Context())
+	e.client.snaps[2].State, e.client.snaps[3].State = domain.StateDownloading, domain.StateDownloading
+	e.client.snaps[3].Downloaded = 50 * mib
+	e.now = e.now.Add(11 * time.Minute)
+	e.client.moves = nil
+	if err := e.svc.Tick(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if e.st.recs[3].Phase != rotation.Waiting || e.st.recs[4].Phase != rotation.Main {
+		t.Fatalf("%+v %+v", e.st.recs[3], e.st.recs[4])
+	}
+	if !slices.Contains(e.client.moves, "bottom:c") {
+		t.Fatalf("%v", e.client.moves)
+	}
+}
+
+func TestSkipsWhatItMustNotTouch(t *testing.T) {
+	e := newEnv()
+	held := dl(1, "a")
+	held.Held = true
+	usenet := dl(2, "b")
+	usenet.Protocol = domain.ProtoUsenet
+	shadow := dl(3, "c")
+	shadow.Kind = domain.KindMovie
+	e.modes = func(k domain.MediaKind) domain.KindMode {
+		if k == domain.KindMovie {
+			return domain.ModeShadow
+		}
+		return domain.ModeActive
+	}
+	paused, failing, missing := dl(4, "d"), dl(5, "e"), dl(6, "f")
+	e.list = []store.StoredDownload{held, usenet, shadow, paused, failing, missing}
+	ps := snap("d", 1, domain.StateQueued, mib, 0, 9)
+	ps.Paused = true
+	es := snap("e", 2, domain.StateStalled, mib, 0, 9)
+	es.Error = "disk full"
+	e.client.snaps = []plugin.Snapshot{snap("a", 3, domain.StateQueued, mib, 0, 9), ps, es}
+	if err := e.svc.Tick(t.Context()); err != nil || len(e.client.moves) != 0 || len(e.st.recs) != 0 {
+		t.Fatalf("%v %v %+v", err, e.client.moves, e.st.recs)
+	}
+}
+
+func TestClientWithoutQueueOrListingIsSkipped(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	for i := range e.client.snaps {
+		e.client.snaps[i].QueuePos = 0
+	}
+	_ = e.svc.Tick(t.Context())
+	if len(e.client.moves) != 0 || len(e.st.recs) != 0 {
+		t.Fatal("no queue positions: no rotation")
+	}
+	deadTop(e)
+	e.client.listErr = errBoom
+	_ = e.svc.Tick(t.Context())
+	e.noClient = true
+	_ = e.svc.Tick(t.Context())
+	if len(e.client.moves) != 0 || len(e.st.recs) != 0 {
+		t.Fatal("listing failed or client gone")
+	}
+}
+
+func TestMoveErrorsAreLoggedNotFatal(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	e.client.moveErr = errBoom
+	if err := e.svc.Tick(t.Context()); err != nil || len(e.client.moves) != 2 {
+		t.Fatalf("%v %v", err, e.client.moves)
+	}
+}
+
+func TestStoreAndListErrors(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	e.st.allErr = errBoom
+	if err := e.svc.Tick(t.Context()); err == nil {
+		t.Fatal("records unreadable")
+	}
+	e.st.allErr, e.listErr = nil, errBoom
+	if err := e.svc.Tick(t.Context()); err == nil {
+		t.Fatal("downloads unreadable")
+	}
+	e.listErr, e.st.saveErr = nil, errBoom
+	if err := e.svc.Tick(t.Context()); err == nil {
+		t.Fatal("save failed")
+	}
+}
+
+func TestStaleRecordsDropped(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	e.st.recs[99] = rotation.Record{DownloadID: 99}
+	_ = e.svc.Tick(t.Context())
+	if _, ok := e.st.recs[99]; ok || !slices.Equal(e.st.deleted, []int64{99}) {
+		t.Fatalf("%v", e.st.deleted)
+	}
+}
+
+func TestLiveOf(t *testing.T) {
+	r := rotation.Record{ScrapeSeeds: 30}
+	sn := plugin.Snapshot{Size: 100, Downloaded: 10, Seeders: 2, SwarmSeeders: 5, State: domain.StateStalled, QueuePos: 4}
+	l := liveOf(sn, r)
+	if l.Size != 100 || l.Downloaded != 10 || l.Seeders != 2 || l.Swarm != 30 || !l.Running || l.QueuePos != 4 {
+		t.Fatalf("%+v", l)
+	}
+	sn.NoMetadata, sn.State, sn.Seeders = true, domain.StateQueued, -1
+	if l := liveOf(sn, rotation.Record{}); l.Size != 0 || l.Running || l.Seeders != 0 || l.Swarm != 5 {
+		t.Fatalf("%+v", l)
+	}
+	if l := liveOf(plugin.Snapshot{State: domain.StateDownloading}, r); !l.Running {
+		t.Fatal("downloading runs")
+	}
+}
+
+func TestScrapeStoresCounts(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	priv := snap("p", 5, domain.StateQueued, mib, 0, 0)
+	priv.Private = true
+	short := snap("s", 6, domain.StateQueued, mib, 0, 0)
+	short.InfoHashV1 = "abc"
+	e.list = append(e.list, dl(5, "p"), dl(6, "s"), dl(7, "x"))
+	e.client.snaps = append(e.client.snaps, priv, short, snap("x", 7, domain.StateQueued, mib, 0, 0))
+	e.client.announces = map[string][]string{"a": {"udp://t/announce"}, "b": {"udp://t/announce", "http://h/announce"},
+		"c": {"http://h/announce"}, "d": {}, "p": {"udp://t/announce"}, "s": {"udp://t/announce"}}
+	e.sc.counts = map[string]scrape.Count{hash40("a"): {Seeders: 3, Leechers: 4}}
+	if err := e.svc.Scrape(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.sc.asked; len(got["udp://t/announce"]) != 2 || len(got["http://h/announce"]) != 2 || len(got) != 2 {
+		t.Fatalf("%v", got)
+	}
+	if r := e.st.recs[1]; r.ScrapeSeeds != 3 || r.ScrapePeers != 4 || r.ScrapedAt != t0 || r.Phase != rotation.Waiting {
+		t.Fatalf("%+v", r)
+	}
+	if r, ok := e.st.recs[2]; !ok || r.ScrapeSeeds != 0 || r.ScrapedAt != t0 {
+		t.Fatalf("no answer counts 0: %+v", r)
+	}
+	for _, id := range []int64{4, 5, 6, 7} {
+		if _, ok := e.st.recs[id]; ok {
+			t.Errorf("%d: not scraped", id)
+		}
+	}
+	calls := e.client.annCalls
+	_ = e.svc.Scrape(t.Context())
+	if e.client.annCalls != calls {
+		t.Fatal("announce addresses are remembered")
+	}
+}
+
+func TestScrapeWithoutAnnounceCapabilityOrOnErrors(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	e.announce = false
+	if err := e.svc.Scrape(t.Context()); err != nil || len(e.sc.asked) != 0 {
+		t.Fatalf("%v %v", err, e.sc.asked)
+	}
+	e.announce, e.client.annErr = true, errBoom
+	e.client.announces = map[string][]string{"a": {"udp://t/announce"}}
+	if err := e.svc.Scrape(t.Context()); err != nil || len(e.sc.asked) != 0 {
+		t.Fatalf("%v %v", err, e.sc.asked)
+	}
+	e.listErr = errBoom
+	if err := e.svc.Scrape(t.Context()); err == nil {
+		t.Fatal("downloads unreadable")
+	}
+	e.listErr, e.st.allErr = nil, errBoom
+	if err := e.svc.Scrape(t.Context()); err == nil {
+		t.Fatal("records unreadable")
+	}
+}
+
+func deadRecord(id int64) rotation.Record {
+	return rotation.Record{DownloadID: id, Phase: rotation.Waiting, Trials: 4, FirstSeen: t0.Add(-72 * time.Hour),
+		ScrapedAt: t0.Add(-time.Hour)}
+}
+
+func TestDeadReleaseRule(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	e.st.recs[1], e.st.recs[3] = deadRecord(1), rotation.Record{DownloadID: 3, Phase: rotation.Waiting}
+	rule := e.svc.DeadReleaseRule()
+	if rule.ID != RuleDeadRelease || rule.Mode != rules.ModeDryRun || rule.Cap != 5 {
+		t.Fatalf("%+v", rule)
+	}
+	cands, err := rule.Find(t.Context())
+	if err != nil || len(cands) != 1 || cands[0].Key != "1" || cands[0].Evidence["trials"] != 4 {
+		t.Fatalf("%v %+v", err, cands)
+	}
+	if ok, err := rule.Recheck(t.Context(), cands[0]); !ok || err != nil {
+		t.Fatalf("%v %v", ok, err)
+	}
+	if _, err := rule.Act(t.Context(), cands[0]); err != nil || !slices.Equal(e.removed, []int64{1}) {
+		t.Fatalf("%v %v", err, e.removed)
+	}
+}
+
+func TestDeadReleaseOffersPeerFirst(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	e.withFallback()
+	e.st.recs[1] = deadRecord(1)
+	rule := e.svc.DeadReleaseRule()
+	e.fb.took = true
+	if _, err := rule.Act(t.Context(), rules.Candidate{Key: "1"}); err != nil || len(e.removed) != 0 || !slices.Equal(e.fb.offered, []int64{1}) {
+		t.Fatalf("%v %v %v", err, e.removed, e.fb.offered)
+	}
+	e.fb.took = false
+	if _, _ = rule.Act(t.Context(), rules.Candidate{Key: "1"}); !slices.Equal(e.removed, []int64{1}) {
+		t.Fatalf("%v", e.removed)
+	}
+	e.fb.replacing = true
+	if cands, _ := rule.Find(t.Context()); len(cands) != 0 {
+		t.Fatal("a peer transfer already stands in")
+	}
+}
+
+func TestDeadReleaseRecheckMisses(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	rule := e.svc.DeadReleaseRule()
+	if _, err := rule.Recheck(t.Context(), rules.Candidate{Key: "x"}); err == nil {
+		t.Fatal("bad key")
+	}
+	if ok, err := rule.Recheck(t.Context(), rules.Candidate{Key: "1"}); ok || err != nil {
+		t.Fatal("no record")
+	}
+	e.st.recs[1] = deadRecord(1)
+	e.list[0].Seeders = 2
+	if ok, _ := rule.Recheck(t.Context(), rules.Candidate{Key: "1"}); ok {
+		t.Fatal("seeders connected since")
+	}
+	if _, err := rule.Act(t.Context(), rules.Candidate{Key: "1"}); err != nil || len(e.removed) != 0 {
+		t.Fatal("act re-checks")
+	}
+	e.listErr = errBoom
+	if _, err := rule.Find(t.Context()); err == nil {
+		t.Fatal("downloads unreadable")
+	}
+	if _, err := rule.Recheck(t.Context(), rules.Candidate{Key: "1"}); err == nil {
+		t.Fatal("downloads unreadable")
+	}
+	e.listErr, e.st.allErr = nil, errBoom
+	if _, err := rule.Find(t.Context()); err == nil {
+		t.Fatal("records unreadable")
+	}
+}
+
+
+func TestNewDefaults(t *testing.T) {
+	s := New(Deps{})
+	if s.d.Now == nil || s.d.Log == nil || s.d.Fallback() != nil {
+		t.Fatal("defaults")
+	}
+	if got := s.d.Now(); time.Since(got) > time.Minute {
+		t.Fatal("clock")
+	}
+}

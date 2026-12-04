@@ -84,6 +84,14 @@ func TestStatsAndTrackers(t *testing.T) {
 	if err != nil || len(tr) != 1 || tr[0].URL != "https://tracker.example" || tr[0].Status != "not_working" || tr[0].Seeds != 3 {
 		t.Fatalf("%+v %v", tr, err)
 	}
+	an, err := c.Announces(ctx, magnetHex)
+	if err != nil || len(an) != 1 || an[0] != "https://tracker.example/announce/SECRETPASSKEY?x=1" {
+		t.Fatalf("%v %v", an, err)
+	}
+	f.trackers[magnetHex] = nil
+	if _, err := c.Announces(ctx, "bad"); err != nil {
+		t.Fatal(err)
+	}
 	if trackerOrigin("::") == "" {
 		t.Fatal("unparsable address must still say something")
 	}

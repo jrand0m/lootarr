@@ -321,13 +321,26 @@ naming:
     trackFile: '{Artist Name} - {Album Title} - {Track} - {Track Title}'
 
 # Automatic clean-up and upgrade rules.
-# automation:
-#   # One entry per rule, keyed by rule id (upgradereplace, itemdelete, recyclepurge, …).
-#   rules:
-#     <name>:
-#       # off never runs the rule, dry-run only records what it would do, live acts; leave unset to
-#       # keep the rule's own default. Try dry-run first. One of: off, dry-run, live.
-#       mode:
+automation:
+  # One entry per rule, keyed by rule id (upgradereplace, itemdelete, recyclepurge, …).
+  # rules:
+  #   <name>:
+  #     # off never runs the rule, dry-run only records what it would do, live acts; leave unset to
+  #     # keep the rule's own default. Try dry-run first. One of: off, dry-run, live.
+  #     mode:
+  # Queue rotation: lootarr orders the torrent client's queue so its download slots go to
+  # torrents that deliver. Most slots run torrents proven fast; a share keeps trying waiting
+  # torrents, most promising first, judging each in a short trial and waiting longer after every
+  # slow one. Swarm sizes come from asking the trackers of public torrents.
+  rotation:
+    # off leaves the queue alone, dry-run logs what it would move, live moves torrents in the
+    # client queue. One of: off, dry-run, live.
+    mode: "off"
+    # How many torrents the client downloads at once; set it to the client's own active-download
+    # limit.
+    band: 10
+    # Part of the band kept for trials of waiting torrents (at least one slot).
+    probeShare: 0.1
 
 # Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>;
 # each app is off until enabled.

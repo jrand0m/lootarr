@@ -327,6 +327,8 @@ func TestFailureFollowUpBlocklistsThenResearches(t *testing.T) {
 		{domain.Event{Type: domain.EvDownloadRemoved, Data: domain.DownloadEventData{Cause: "user", Blocklist: true, Release: domain.ReleaseIdentity{Title: "d"}}}, false},
 		{domain.Event{Type: domain.EvDownloadRemoved, Data: domain.DownloadEventData{Cause: "user", Research: true}}, true},
 		{domain.Event{Type: domain.EvDownloadRemoved, Data: domain.DownloadEventData{Cause: "unsafe_payload"}}, true},
+		{domain.Event{Type: domain.EvDownloadRemoved, Data: domain.DownloadEventData{Cause: CauseDeadRelease, Release: domain.ReleaseIdentity{Title: "dead"}}}, true},
+		{domain.Event{Type: domain.EvDownloadRemoved, Data: domain.DownloadEventData{Cause: "peer_fallback", Release: domain.ReleaseIdentity{Title: "peer"}}}, false},
 		{domain.Event{Type: domain.EvDownloadState, Data: domain.DownloadEventData{}}, false},
 		{domain.Event{Type: domain.EvGrabSent, Data: "junk"}, false},
 	}
@@ -340,7 +342,7 @@ func TestFailureFollowUpBlocklistsThenResearches(t *testing.T) {
 		}
 	}
 	list, _, _ := e.st.Blocklist().List(ctx, 0, 50)
-	if len(list) != 4 {
+	if len(list) != 5 || list[0].Source != "rotation" {
 		t.Fatalf("blocklist %+v", list)
 	}
 }

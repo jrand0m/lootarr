@@ -78,3 +78,33 @@ func TestRateLearningDefaultsAndOverrides(t *testing.T) {
 		}
 	}
 }
+
+func TestRotationDefaultsAndOverrides(t *testing.T) {
+	reg := testRegistry(t)
+	c, err := Load(inputs(nil, nil, nil), reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (Rotation{Mode: "off", Band: 10, ProbeShare: 0.1}); c.Rotation != want {
+		t.Fatalf("defaults %+v", c.Rotation)
+	}
+	c, err = Load(inputs([]string{"--automation.rotation.mode=live", "--automation.rotation.band=1",
+		"--automation.rotation.probeShare=0.5"}, nil, nil), reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (Rotation{Mode: "live", Band: 1, ProbeShare: 0.5}); c.Rotation != want {
+		t.Fatalf("overrides %+v", c.Rotation)
+	}
+	if c, err = Load(inputs([]string{"--automation.rotation.band=100", "--automation.rotation.probeShare=0"}, nil, nil), reg); err != nil ||
+		c.Rotation.Band != 100 || c.Rotation.ProbeShare != 0 {
+		t.Fatalf("bounds %v %+v", err, c.Rotation)
+	}
+	for _, bad := range []string{"--automation.rotation.band=0", "--automation.rotation.band=101", "--automation.rotation.band=x",
+		"--automation.rotation.probeShare=0.51", "--automation.rotation.probeShare=-0.1", "--automation.rotation.probeShare=x",
+		"--automation.rotation.mode=on"} {
+		if _, err := Load(inputs([]string{bad}, nil, nil), reg); err == nil {
+			t.Errorf("%s accepted", bad)
+		}
+	}
+}

@@ -1,0 +1,385 @@
+package rotation
+
+import (
+	"testing"
+	"time"
+)
+
+var now = time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)
+
+const mib = 1 << 20
+
+func ago(d time.Duration) time.Time { return now.Add(-d) }
+
+// cand is a waiting, never-tried torrent with size and swarm seeders.
+func cand(id int64, size int64, swarm int) Candidate {
+	return Candidate{Record: Record{DownloadID: id, Phase: Waiting, FirstSeen: ago(time.Hour)},
+		Live: Live{Size: size, Swarm: swarm, Running: true}}
+}
+
+func main_(id int64, rate float64, since time.Duration) Candidate {
+	c := cand(id, 100*mib, 10)
+	c.Phase, c.Rate, c.Measured, c.TrialStart = Main, rate, true, ago(since)
+	return c
+}
+
+func probe(id int64, started time.Duration, startBytes, nowBytes int64) Candidate {
+	c := cand(id, 100*mib, 10)
+	c.Phase, c.TrialStart, c.TrialBytes, c.Downloaded = Probe, ago(started), startBytes, nowBytes
+	return c
+}
+
+func phases(r Result) map[int64]Phase {
+	out := map[int64]Phase{}
+	for _, rec := range r.Records {
+		out[rec.DownloadID] = rec.Phase
+	}
+	return out
+}
+
+func record(r Result, id int64) Record {
+	for _, rec := range r.Records {
+		if rec.DownloadID == id {
+			return rec
+		}
+	}
+	return Record{}
+}
+
+func TestSlots(t *testing.T) {
+	for _, tc := range []struct {
+		c           Config
+		main, probe int
+	}{
+		{Config{Band: 10, ProbeShare: 0.1}, 9, 1},
+		{Config{Band: 10, ProbeShare: 0.25}, 7, 3},
+		{Config{Band: 10, ProbeShare: 0}, 9, 1},
+		{Config{Band: 1, ProbeShare: 0.1}, 0, 1},
+		{Config{Band: 0, ProbeShare: 0.1}, 9, 1},
+		{Config{Band: 20, ProbeShare: 0.04}, 19, 1},
+	} {
+		m, p := tc.c.Slots()
+		if m != tc.main || p != tc.probe {
+			t.Errorf("%+v: got %d/%d, want %d/%d", tc.c, m, p, tc.main, tc.probe)
+		}
+	}
+}
+
+func TestExpectedRate(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		c    Candidate
+		want float64
+	}{
+		{"measured", Candidate{Record: Record{Measured: true, Rate: 5000}}, 5000},
+		{"measured zero floors at 1", Candidate{Record: Record{Measured: true}}, 1},
+		{"no seeders", Candidate{}, 1024},
+		{"seeders", Candidate{Live: Live{Swarm: 4}}, 4 * 25 * 1024},
+		{"capped", Candidate{Live: Live{Swarm: 1000}}, 5 * mib},
+	} {
+		if got := ExpectedRate(tc.c); got != tc.want {
+			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestLeft(t *testing.T) {
+	if got := Left(Live{}); got != 1<<30 {
+		t.Errorf("no metadata: %d", got)
+	}
+	if got := Left(Live{Size: 100, Downloaded: 40}); got != 60 {
+		t.Errorf("partial: %d", got)
+	}
+	if got := Left(Live{Size: 100, Downloaded: 140}); got != 0 {
+		t.Errorf("over: %d", got)
+	}
+}
+
+func TestETAOrdersShorterFirst(t *testing.T) {
+	small, big := cand(1, 10*mib, 10), cand(2, 1000*mib, 10)
+	if !(ETA(small) < ETA(big)) {
+		t.Fatal("smaller remaining should finish first")
+	}
+	many := cand(3, 1000*mib, 200)
+	if !(ETA(many) < ETA(big)) {
+		t.Fatal("more seeders should finish first")
+	}
+}
+
+func TestWaitFor(t *testing.T) {
+	want := []time.Duration{time.Hour, time.Hour, 2 * time.Hour, 4 * time.Hour, 8 * time.Hour, 16 * time.Hour, 24 * time.Hour, 24 * time.Hour}
+	for trials, w := range want {
+		if got := WaitFor(trials); got != w {
+			t.Errorf("trials %d: %v, want %v", trials, got, w)
+		}
+	}
+}
+
+func TestObserve(t *testing.T) {
+	r := Record{LastBytes: 1000, LastSeen: ago(time.Minute)}
+	got := Observe(r, Live{Downloaded: 1000 + 60*1000, Running: true}, now)
+	if got.Rate != 1000 || !got.Measured || got.ProgressAt != now || got.LastBytes != 61000 || got.LastSeen != now {
+		t.Fatalf("first measure: %+v", got)
+	}
+	again := Observe(got, Live{Downloaded: 61000, Running: true}, now.Add(time.Minute))
+	if again.Rate != 700 || again.ProgressAt != now {
+		t.Fatalf("average and progress: %+v", again)
+	}
+	queued := Observe(got, Live{Downloaded: 61000}, now.Add(time.Minute))
+	if queued.Rate != 1000 || queued.LastSeen != now.Add(time.Minute) {
+		t.Fatalf("a queued torrent keeps its rate: %+v", queued)
+	}
+	first := Observe(Record{}, Live{Downloaded: 500, Running: true}, now)
+	if first.Measured || first.LastBytes != 500 || first.FirstSeen != now || !first.ProgressAt.IsZero() {
+		t.Fatalf("first sight only remembers: %+v", first)
+	}
+	same := Observe(Record{LastBytes: 5, LastSeen: now}, Live{Downloaded: 9, Running: true}, now)
+	if same.Measured {
+		t.Fatalf("no time passed: %+v", same)
+	}
+	gap := Observe(Record{LastBytes: 5, LastSeen: ago(6 * time.Minute)}, Live{Downloaded: 9, Running: true}, now)
+	if gap.Measured || gap.LastBytes != 9 {
+		t.Fatalf("a long gap only re-anchors: %+v", gap)
+	}
+	edge := Observe(Record{LastBytes: 0, LastSeen: ago(5 * time.Minute)}, Live{Downloaded: 300, Running: true}, now)
+	if !edge.Measured || edge.Rate != 1 {
+		t.Fatalf("five minutes still measures: %+v", edge)
+	}
+	grew := Observe(Record{LastBytes: 5, LastSeen: ago(time.Minute)}, Live{Downloaded: 9}, now)
+	if grew.ProgressAt != now || grew.Measured {
+		t.Fatalf("queued but grew: %+v", grew)
+	}
+}
+
+func TestProbePromotedWhenFast(t *testing.T) {
+	c := probe(1, 11*time.Minute, 0, 11*60*4096)
+	r := Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{c})
+	got := record(r, 1)
+	if got.Phase != Main || !got.Measured || got.Rate != 4096 || got.ProgressAt != now {
+		t.Fatalf("%+v", got)
+	}
+	if r.Changes[0].Reason != ReasonProven {
+		t.Fatalf("%+v", r.Changes)
+	}
+}
+
+func TestProbeDemotedWhenSlow(t *testing.T) {
+	c := probe(1, 11*time.Minute, 0, 100)
+	c.Swarm = 3
+	r := Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{c})
+	got := record(r, 1)
+	if got.Phase != Waiting || got.Trials != 1 || got.WaitUntil != now.Add(time.Hour) || got.SeedsAtTrial != 3 {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestProbeKeepsRunningDuringTrial(t *testing.T) {
+	c := probe(1, 5*time.Minute, 0, 0)
+	r := Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{c})
+	if phases(r)[1] != Probe || len(r.Changes) != 0 || r.Order[0] != 1 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestMagnetTrialIsLonger(t *testing.T) {
+	c := probe(1, 15*time.Minute, 0, 0)
+	c.Size = 0
+	if phases(Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{c}))[1] != Probe {
+		t.Fatal("a magnet gets 20 minutes")
+	}
+	c.TrialStart = ago(21 * time.Minute)
+	if phases(Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{c}))[1] != Waiting {
+		t.Fatal("after 20 minutes without bytes it waits")
+	}
+}
+
+func TestMainDemotedAfterGraceBelowFloor(t *testing.T) {
+	slow := main_(1, 100, 16*time.Minute)
+	young := main_(2, 100, 14*time.Minute)
+	fast := main_(3, 1e6, time.Hour)
+	idle := main_(4, 0, time.Hour)
+	idle.Running = false
+	r := Plan(now, Config{Band: 10, ProbeShare: 0.1}, []Candidate{slow, young, fast, idle})
+	p := phases(r)
+	if p[1] != Waiting || p[2] != Main || p[3] != Main || p[4] != Main {
+		t.Fatalf("%v", p)
+	}
+	if got := record(r, 1); got.Trials != 1 || got.WaitUntil != now.Add(time.Hour) {
+		t.Fatalf("%+v", got)
+	}
+	if len(r.Bottom) != 1 || r.Bottom[0] != 1 {
+		t.Fatalf("a stalled main goes to the bottom: %v", r.Bottom)
+	}
+}
+
+func TestIdleProbeTrialRestarts(t *testing.T) {
+	c := probe(1, time.Hour, 0, 50)
+	c.Running = false
+	r := Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{c})
+	got := record(r, 1)
+	if got.Phase != Probe || got.TrialStart != now || got.TrialBytes != 50 || len(r.Changes) != 0 {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestPromotionStartsMainClock(t *testing.T) {
+	c := probe(1, 11*time.Minute, 0, 11*60*4096)
+	if got := record(Plan(now, Config{Band: 2}, []Candidate{c}), 1); got.TrialStart != now {
+		t.Fatalf("%+v", got)
+	}
+	parked := cand(2, mib, 5)
+	parked.Measured, parked.Rate, parked.TrialStart = true, 1e6, ago(time.Hour)
+	if got := record(Plan(now, Config{Band: 2}, []Candidate{parked}), 2); got.Phase != Main || got.TrialStart != now {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestSlowTrialGoesToBottom(t *testing.T) {
+	r := Plan(now, Config{Band: 2}, []Candidate{probe(1, 11*time.Minute, 0, 0)})
+	if len(r.Bottom) != 1 || r.Bottom[0] != 1 {
+		t.Fatalf("%v", r.Bottom)
+	}
+}
+
+func TestProbeFillsBestCandidateFirst(t *testing.T) {
+	cands := []Candidate{cand(1, 4000*mib, 2), cand(2, 100*mib, 50), cand(3, 100*mib, 5)}
+	r := Plan(now, Config{Band: 1, ProbeShare: 0.1}, cands)
+	if p := phases(r); p[2] != Probe || p[1] != Waiting || p[3] != Waiting {
+		t.Fatalf("%v", p)
+	}
+	got := record(r, 2)
+	if got.TrialStart != now || got.SeedsAtTrial != 50 {
+		t.Fatalf("%+v", got)
+	}
+	if len(r.Order) != 1 || r.Order[0] != 2 {
+		t.Fatalf("%v", r.Order)
+	}
+}
+
+func TestProbeTrialRemembersBytes(t *testing.T) {
+	c := cand(1, 100*mib, 5)
+	c.Downloaded = 77
+	if got := record(Plan(now, Config{Band: 1}, []Candidate{c}), 1); got.TrialBytes != 77 {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestFreeMainSlotsAreProbedToo(t *testing.T) {
+	cands := []Candidate{cand(1, mib, 5), cand(2, mib, 5), cand(3, mib, 5)}
+	r := Plan(now, Config{Band: 10, ProbeShare: 0.1}, cands)
+	for id, ph := range phases(r) {
+		if ph != Probe {
+			t.Fatalf("%d: %s", id, ph)
+		}
+	}
+	if len(r.Order) != 3 {
+		t.Fatalf("%v", r.Order)
+	}
+}
+
+func TestWaitingInWaitIsNotProbed(t *testing.T) {
+	c := cand(1, mib, 5)
+	c.Trials, c.WaitUntil, c.SeedsAtTrial = 1, now.Add(time.Minute), 5
+	if phases(Plan(now, Config{Band: 2}, []Candidate{c}))[1] != Waiting {
+		t.Fatal("still waiting")
+	}
+	c.Swarm = 6
+	if phases(Plan(now, Config{Band: 2}, []Candidate{c}))[1] != Waiting {
+		t.Fatal("one more seeder is noise")
+	}
+	c.Swarm = 7
+	if phases(Plan(now, Config{Band: 2}, []Candidate{c}))[1] != Probe {
+		t.Fatal("more seeders than at its last trial clears the wait")
+	}
+	c.Swarm, c.WaitUntil = 5, now
+	if phases(Plan(now, Config{Band: 2}, []Candidate{c}))[1] != Probe {
+		t.Fatal("wait over")
+	}
+}
+
+func TestParkedProvenFastFillsMainBeforeProbes(t *testing.T) {
+	parked := cand(1, 100*mib, 1)
+	parked.Measured, parked.Rate = true, 1e6
+	slow := cand(2, 100*mib, 1)
+	slow.Measured, slow.Rate = true, 10
+	fresh := cand(3, 100*mib, 1)
+	r := Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{parked, slow, fresh})
+	p := phases(r)
+	if p[1] != Main || p[3] != Probe || p[2] != Waiting {
+		t.Fatalf("%v", p)
+	}
+	if r.Order[0] != 1 || r.Order[1] != 3 {
+		t.Fatalf("main first, then probes: %v", r.Order)
+	}
+}
+
+func TestFullMainParksSlowestForProbe(t *testing.T) {
+	a, b := main_(1, 1e6, 0), main_(2, 1e4, 0)
+	r := Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{a, b, cand(3, mib, 5)})
+	p := phases(r)
+	if p[1] != Main || p[2] != Waiting || p[3] != Probe {
+		t.Fatalf("%v", p)
+	}
+	if got := record(r, 2); got.Trials != 0 || !got.WaitUntil.IsZero() {
+		t.Fatalf("parking carries no wait: %+v", got)
+	}
+}
+
+func TestFullMainKeepsSlotsWhenNothingToProbe(t *testing.T) {
+	a, b := main_(1, 1e6, 0), main_(2, 1e4, 0)
+	waiting := cand(3, mib, 5)
+	waiting.Trials, waiting.WaitUntil, waiting.SeedsAtTrial = 2, now.Add(time.Hour), 5
+	p := phases(Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{a, b, waiting}))
+	if p[1] != Main || p[2] != Main || p[3] != Waiting {
+		t.Fatalf("exhausted queue: probe slots serve main: %v", p)
+	}
+}
+
+func TestExhaustedQueueFillsWithParkedMain(t *testing.T) {
+	a := main_(1, 1e6, 0)
+	parked := cand(2, mib, 5)
+	parked.Measured, parked.Rate = true, 5000
+	parked2 := cand(3, mib, 5)
+	parked2.Measured, parked2.Rate = true, 4000
+	r := Plan(now, Config{Band: 3, ProbeShare: 0.34}, []Candidate{a, parked, parked2})
+	if p := phases(r); p[2] != Main || p[3] != Main {
+		t.Fatalf("%v", p)
+	}
+}
+
+func TestOrderMainByETA(t *testing.T) {
+	slow, fast := main_(1, 1e4, 0), main_(2, 1e6, 0)
+	r := Plan(now, Config{Band: 5}, []Candidate{slow, fast})
+	if r.Order[0] != 2 || r.Order[1] != 1 {
+		t.Fatalf("%v", r.Order)
+	}
+}
+
+func TestDead(t *testing.T) {
+	base := cand(1, mib, 0)
+	base.Trials, base.ProgressAt, base.ScrapedAt = 4, ago(49*time.Hour), ago(time.Hour)
+	if !Dead(base, now) {
+		t.Fatal("proven dead")
+	}
+	for name, mut := range map[string]func(*Candidate){
+		"few trials":     func(c *Candidate) { c.Trials = 3 },
+		"recent bytes":   func(c *Candidate) { c.ProgressAt = ago(47 * time.Hour) },
+		"seeders":        func(c *Candidate) { c.ScrapeSeeds = 1 },
+		"connected seed": func(c *Candidate) { c.Seeders = 1 },
+		"old scrape":     func(c *Candidate) { c.ScrapedAt = ago(3 * time.Hour) },
+		"never scraped":  func(c *Candidate) { c.ScrapedAt = time.Time{} },
+		"in band":        func(c *Candidate) { c.Phase = Probe },
+		"young":          func(c *Candidate) { c.ProgressAt, c.FirstSeen = time.Time{}, ago(time.Hour) },
+	} {
+		c := base
+		mut(&c)
+		if Dead(c, now) {
+			t.Errorf("%s: not dead", name)
+		}
+	}
+	never := base
+	never.ProgressAt, never.FirstSeen = time.Time{}, ago(49*time.Hour)
+	if !Dead(never, now) {
+		t.Fatal("no progress since first seen 49 h ago")
+	}
+}

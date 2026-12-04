@@ -7,6 +7,7 @@ package app
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -38,6 +39,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/providers"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/rootfolders"
+	"github.com/jrand0m/lootarr/internal/rotator"
 	"github.com/jrand0m/lootarr/internal/rules"
 	"github.com/jrand0m/lootarr/internal/scheduler"
 	"github.com/jrand0m/lootarr/internal/store"
@@ -88,6 +90,7 @@ type App struct {
 	Rules      *rules.Runner
 	Movies     *movies.Service
 	Queue      *queue.Service
+	Rotator    *rotator.Service
 	Importer   *importer.Service
 	Automation *automation.Service
 	Notify     *notify.Service
@@ -166,6 +169,8 @@ func (a *App) build() {
 	a.Queue = queue.New(queue.Deps{Repo: st.Queue(), Plugins: plugins{a}, Pub: d.Bus, Jobs: d.Jobs, UIClients: d.UIClients,
 		ItemTitles: a.itemTitles, Payload: decide.PayloadPolicy{}, Modes: modes, Clients: a.downloadClients, TestClient: a.testDownloader,
 		FastPoll: d.Options.FastPoll, SlowPoll: d.Options.SlowPoll, AfterPoll: a.fed.afterPoll, Log: d.Log})
+	a.Rotator = a.newRotator()
+	a.warn("register dead release rule", a.Rules.Register(a.Rotator.DeadReleaseRule()))
 	a.TV = a.newTV()
 	a.Music = a.newMusic()
 	a.Importer = importer.New(importer.Deps{Queue: a.Queue, Movies: a.Movies, TV: a.TV, Music: a.Music, Library: st.Library(), Rules: a.Rules,
@@ -239,7 +244,7 @@ func (a *App) registerJobs(ctx context.Context) error {
 			return err
 		}},
 	}
-	for _, j := range append(append(jobs, a.tvJobs()...), a.musicJobs()...) {
+	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs()) {
 		if err := a.d.Jobs.Register(ctx, j); err != nil {
 			return err
 		}

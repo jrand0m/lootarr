@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -155,6 +156,17 @@ var trackerStatus = map[int]string{0: "disabled", 1: "not_contacted", 2: "workin
 // Trackers lists a torrent's trackers; the DHT, PeX and LSD pseudo entries
 // are left out.
 func (c *Client) Trackers(ctx context.Context, id string) ([]plugin.Tracker, error) {
+	infos, err := c.trackerInfos(ctx, id)
+	out := []plugin.Tracker{}
+	for _, t := range infos {
+		out = append(out, plugin.Tracker{URL: trackerOrigin(t.URL), Status: trackerStatus[t.Status], Message: t.Msg,
+			Seeds: t.NumSeeds, Peers: t.NumPeers})
+	}
+	return out, err
+}
+
+// trackerInfos reads a torrent's real trackers (no DHT, PeX, LSD entries).
+func (c *Client) trackerInfos(ctx context.Context, id string) ([]trackerInfo, error) {
 	resp, err := c.get(ctx, "torrents/trackers", url.Values{"hash": {strings.ToLower(id)}}, maxList)
 	if err != nil {
 		return nil, err
@@ -163,15 +175,18 @@ func (c *Client) Trackers(ctx context.Context, id string) ([]plugin.Tracker, err
 	if err := json.Unmarshal(resp.Body, &infos); err != nil {
 		return nil, plugin.Wrap(plugin.ClassParse, "torrents/trackers", err)
 	}
-	out := []plugin.Tracker{}
+	return slices.DeleteFunc(infos, func(t trackerInfo) bool { return strings.HasPrefix(t.URL, "** [") }), nil
+}
+
+// Announces lists a torrent's full announce addresses (pseudo entries left
+// out); they are used to ask the trackers for swarm counts and never shown.
+func (c *Client) Announces(ctx context.Context, id string) ([]string, error) {
+	infos, err := c.trackerInfos(ctx, id)
+	out := []string{}
 	for _, t := range infos {
-		if strings.HasPrefix(t.URL, "** [") {
-			continue
-		}
-		out = append(out, plugin.Tracker{URL: trackerOrigin(t.URL), Status: trackerStatus[t.Status], Message: t.Msg,
-			Seeds: t.NumSeeds, Peers: t.NumPeers})
+		out = append(out, t.URL)
 	}
-	return out, nil
+	return out, err
 }
 
 // trackerOrigin keeps only scheme and host: private trackers put the user's

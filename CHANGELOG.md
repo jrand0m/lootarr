@@ -2,6 +2,12 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.11.0
+
+- **Queue rotation.** lootarr can order your torrent client's queue so its download slots go to torrents that actually download. Most of the slots (the band, normally your client's active-download limit) run torrents proven fast; a share of them keeps trying waiting torrents, the most promising first, for a 10-minute trial (20 minutes for a magnet still fetching its metadata). A torrent below 2 KiB/s in its trial, or a running one that stays below it for 15 minutes, goes to the bottom of the queue and waits 1, 2, 4, 8, 16, then 24 hours before its next trial; a bigger swarm since its last trial ends the wait early. When every waiting torrent is in its wait, all slots run proven torrents until something new arrives. Turn it on with `automation.rotation.mode: live` (or `dry-run` to only log the moves); `band` and `probeShare` size it. Held, paused and erroring torrents, other kinds' shadow mode and torrents lootarr did not grab are never moved.
+- lootarr asks the trackers of public torrents how many seeders their swarms have (every 30 minutes, standard UDP and HTTP scrape), so queued torrents rank by real swarm size. Tracker addresses are kept in memory only; private torrents are never scraped.
+- A new rule, `deadrelease` (dry-run by default), gives up a torrent that failed four trials, has not progressed for two days and whose trackers report no seeder: it is first offered to a federation peer, otherwise removed with its files, its release blocklisted and the item searched again. Set `automation.rules.deadrelease.mode: live` to let it act.
+
 ## v0.10.0
 
 - **Federation.** Several lootarr instances can share their wanted lists, each for the kinds you choose per peer (for example movies with one instance, music with two). Adding, editing or removing an item on one instance reaches the others within seconds; an instance that was offline catches up when it returns, and any instance relays changes for the others. Each instance keeps its own root folders, indexers, quality profiles and media server. Set it up under `federation:` in the config (one token per pair of instances, https between them); `docs/federation.md` walks through it, and System › Federation shows peers, lag, recent changes and transfers.

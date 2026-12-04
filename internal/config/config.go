@@ -84,6 +84,8 @@ type Config struct {
 	RootFolders []RootFolder
 	// RuleModes maps rule id → configured mode (automation.rules.<id>.mode).
 	RuleModes map[string]string
+	// Rotation is automation.rotation: the download queue rotation.
+	Rotation Rotation
 	// Legacy maps a compatibility API app (sonarr, radarr, …) → enabled.
 	Legacy map[string]bool
 	// MCP is the assistant endpoint's settings.
@@ -324,6 +326,7 @@ func build(s *Schema, t tree) *Config {
 		c.Instances[k.Section()] = instances(k.Section(), t[k.Section()].(tree))
 	}
 	c.RuleModes = ruleModes(t)
+	c.Rotation = rotationOf(t)
 	c.Legacy = legacyApps(t)
 	c.MCP = mcpOf(t)
 	c.Cache = cacheOf(t)
@@ -385,6 +388,19 @@ func ruleModes(t tree) map[string]string {
 		}
 	}
 	return out
+}
+
+// Rotation is automation.rotation: which downloads hold the client's
+// download slots.
+type Rotation struct {
+	Mode       string // off | dry-run | live
+	Band       int
+	ProbeShare float64
+}
+
+func rotationOf(t tree) Rotation {
+	r, _ := t["automation"].(tree)["rotation"].(tree)
+	return Rotation{Mode: strOf(r["mode"]), Band: intOf(r["band"]), ProbeShare: floatOf(r["probeShare"])}
 }
 
 func legacyApps(t tree) map[string]bool {
