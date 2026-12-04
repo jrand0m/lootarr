@@ -1,5 +1,6 @@
 <!-- Page composition (story only): Activity › Queue. Table on desktop, queue cards on phones;
-     kill → confirm → toast with undo. -->
+     kill → confirm → toast with undo; rows in client queue order, "Downplay the stalled" → result
+     toast, downplayed badge and the new order. -->
 <script lang="ts">
   import Shell from './Shell.svelte';
   import ListPage from '../lib/components/templates/ListPage/ListPage.svelte';
@@ -13,22 +14,53 @@
   import EmptyState from '../lib/components/molecules/EmptyState/EmptyState.svelte';
   import QueueCard, { type QueueAction, type QueueCardData } from '../lib/components/molecules/QueueCard/QueueCard.svelte';
   import ConfirmDialog, { type ConfirmChoice } from '../lib/components/organisms/ConfirmDialog/ConfirmDialog.svelte';
-  import type { Column } from '../lib/components/organisms/DataTable/DataTable.svelte';
+  import type { Column, SortState } from '../lib/components/organisms/DataTable/DataTable.svelte';
   import type { ActionItem } from '../lib/components/molecules/ActionMenu/ActionMenu.svelte';
   import { ToastQueue } from '../lib/toast/toasts.svelte';
   import { formatDuration } from '../lib/format/quantity';
   import { downloads as fixture, NOW } from '../lib/storybook/fixtures';
+  import { downplayBlocked, downplayNotice, withOrder } from '../app/downplay';
+  import type { DownplayResult, QueueOrder } from '../app/api/types';
 
   interface Props {
     empty?: boolean;
     killOpen?: boolean;
     toastShown?: boolean;
+    /** Show the screen right after "Downplay the stalled" ran. */
+    downplayed?: boolean;
+    /** No download client keeps a queue lootarr can reorder. */
+    noQueue?: boolean;
   }
-  let { empty = false, killOpen = false, toastShown = false }: Props = $props();
+  let { empty = false, killOpen = false, toastShown = false, downplayed = false, noQueue = false }: Props = $props();
 
   const toasts = new ToastQueue();
+  const waiting: QueueCardData = { id: 'q6', title: 'Low Tide', kind: 'tv', subtitle: 'S01E04 · Slack Water', state: 'queued', progress: 0, size: 1.4e9, downloaded: 0, href: '#/activity/queue/harbourbox/q6' };
+  const positionsBefore: QueueOrder = { clients: [{ downloader: 'harbourbox', queue: true }],
+    items: [{ id: 'q1', position: 1 }, { id: 'q2', position: 2 }, { id: 'q6', position: 3 }, { id: 'q4', position: 4 }] as unknown as QueueOrder['items'] };
+  const positionsAfter: QueueOrder = { clients: positionsBefore.clients,
+    items: [{ id: 'q6', position: 1 }, { id: 'q1', position: 2 }, { id: 'q4', position: 3 }, { id: 'q2', position: 187, downplayed: true }] as unknown as QueueOrder['items'] };
+  const ran: DownplayResult = { dryRun: false, thresholdKiB: 500, downplayed: 1, promoted: 1, clients: [{ downloader: 'harbourbox',
+    downplayed: [{ id: 2, title: 'The Long Haul', speed: 0, position: 2 }], promoted: [{ id: 6, title: 'Low Tide', speed: 0, position: 3 }] }] };
+
   // svelte-ignore state_referenced_locally
-  let rows = $state<QueueCardData[]>(empty ? [] : fixture.map((d) => ({ ...d })));
+  let rows = $state<QueueCardData[]>(empty ? [] : [...fixture, waiting].map((d) => ({ ...d })));
+  // svelte-ignore state_referenced_locally
+  let order = $state<QueueOrder>(noQueue ? { items: [], clients: [{ downloader: 'harbourbox', queue: false, reason: 'no queue' }] } : positionsBefore);
+  let sort = $state<SortState>({ column: 'position', direction: 'asc' });
+  let downplaying = $state(false);
+  const shown = $derived(withOrder(rows, order, () => 'harbourbox', sort.direction));
+  const blocked = $derived(downplayBlocked(order));
+
+  function runDownplay(keep = false) {
+    order = positionsAfter;
+    const low = rows.find((r) => r.id === 'q6');
+    if (low) { low.state = 'downloading'; low.speed = 2.1e6; low.eta = 650; }
+    const stalled = rows.find((r) => r.id === 'q2');
+    if (stalled) { stalled.state = 'queued'; stalled.reason = undefined; stalled.rule = undefined; }
+    toasts.push({ ...downplayNotice(ran), duration: keep ? 0 : 6_000 });
+  }
+  // svelte-ignore state_referenced_locally
+  if (downplayed) runDownplay(true);
   // svelte-ignore state_referenced_locally
   let target = $state<QueueCardData | undefined>(killOpen ? fixture[1] : undefined);
   // svelte-ignore state_referenced_locally
@@ -70,8 +102,9 @@
   }
 
   const columns: Column<QueueCardData>[] = [
+    { id: 'position', label: 'Queue', width: '4.5rem', align: 'end', sortable: true, value: (r) => (r.position ? `#${r.position}` : '—'), phone: 'hidden' },
     { id: 'title', label: 'Title', value: (r) => r.title, phone: 'title' },
-    { id: 'state', label: 'State', width: '11.5rem', value: (r) => r.state },
+    { id: 'state', label: 'State', width: '13rem', value: (r) => r.state },
     { id: 'progress', label: 'Progress', width: '8rem', value: (r) => r.progress },
     { id: 'size', label: 'Size', width: '5rem', align: 'end', value: (r) => r.size },
     { id: 'speed', label: 'Speed · left', width: '8rem', align: 'end', value: (r) => r.speed },
@@ -88,10 +121,11 @@
 </script>
 
 {#snippet cell(r: QueueCardData, c: Column<QueueCardData>)}
-  {#if c.id === 'title'}
+  {#if c.id === 'position'}<span class="num">{r.position ? `#${r.position}` : '—'}</span>
+  {:else if c.id === 'title'}
     <span class="title"><MediaKindIcon kind={r.kind} /><span class="t"><a href={r.href}>{r.title}</a>{#if r.subtitle}<span class="sub">{r.subtitle}</span>{/if}</span></span>
   {:else if c.id === 'state'}
-    <span class="state"><StatusBadge family="download" value={r.state} detail={r.reason} size="sm" />{#if r.paused}<StatusBadge family="downloadModifier" value="paused" size="sm" />{/if}</span>
+    <span class="state"><StatusBadge family="download" value={r.state} detail={r.reason} size="sm" />{#if r.paused}<StatusBadge family="downloadModifier" value="paused" size="sm" />{/if}{#if r.downplayed}<StatusBadge family="downloadModifier" value="downplayed" size="sm" />{/if}</span>
   {:else if c.id === 'progress'}
     {#if r.progress !== undefined}<Progress label="Progress of {r.title}" value={r.progress} size="sm" showValue tone={tone(r)} />{:else}—{/if}
   {:else if c.id === 'size'}{#if r.size}<Quantity kind="bytes" value={r.size} />{:else}—{/if}
@@ -99,6 +133,13 @@
   {:else if c.id === 'rule'}
     {#if r.rule}<Countdown to={r.rule.at} action={r.rule.dryRun ? `Dry run: ${r.rule.action}` : r.rule.action} tone="warn" now={NOW} />{:else}—{/if}
   {/if}
+{/snippet}
+
+{#snippet downplayButton()}
+  <span class="downplay">
+    <Button icon="sort" loading={downplaying} disabled={!!blocked} aria-describedby={blocked ? 'downplay-why' : undefined} onclick={() => runDownplay()}>Downplay the stalled</Button>
+    {#if blocked}<span class="why" id="downplay-why">{blocked}</span>{/if}
+  </span>
 {/snippet}
 
 {#snippet emptyQueue()}
@@ -111,17 +152,17 @@
 <Shell path="/activity/queue" {toasts}>
   {#if narrow}
     <div class="phone">
-      <header class="head"><h1>Queue</h1><p class="desc">{rows.length} downloads · 12.4 MB/s</p></header>
+      <header class="head"><h1>Queue</h1><p class="desc">{rows.length} downloads · 12.4 MB/s</p>{#if rows.length}{@render downplayButton()}{/if}</header>
       {#if rows.length}
-        <div class="cards">{#each rows as d (d.id)}<QueueCard download={d} onaction={act} now={NOW} />{/each}</div>
+        <div class="cards">{#each shown as d (d.id)}<QueueCard download={d} onaction={act} now={NOW} />{/each}</div>
       {:else}
         {@render emptyQueue()}
       {/if}
     </div>
   {:else}
-    <ListPage title="Queue" description="{rows.length} downloads · 12.4 MB/s" {rows} {columns} rowKey={(r) => r.id} {cell} {rowActions}
-      onaction={(a, r) => act(a, r.id)} noun="download" selectable empty={emptyQueue}>
-      {#snippet actions()}<Button icon="pause">Pause all</Button>{/snippet}
+    <ListPage title="Queue" description="{rows.length} downloads · 12.4 MB/s" rows={shown} {columns} rowKey={(r) => r.id} {cell} {rowActions}
+      onaction={(a, r) => act(a, r.id)} noun="download" selectable bind:sort empty={emptyQueue}>
+      {#snippet actions()}{#if rows.length}{@render downplayButton()}{/if}<Button icon="pause">Pause all</Button>{/snippet}
       {#snippet bulkActions(keys)}
         <Button size="sm" icon="pause">Pause {keys.length}</Button>
         <Button size="sm" icon="trash">Kill {keys.length}…</Button>
@@ -153,4 +194,6 @@
   h1 { font-size: var(--text-xl); line-height: var(--leading-tight); }
   .desc { color: var(--ink-muted); font-size: var(--text-md); }
   .cards { display: grid; gap: var(--space-3); }
+  .downplay { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+  .why { max-width: 24rem; font-size: var(--text-sm); color: var(--ink-muted); }
 </style>

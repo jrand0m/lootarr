@@ -1,7 +1,9 @@
 <!--
   Activity › Queue: every download, live over SSE (download.progress patches rows in place;
   state changes refetch). Pause, resume, priority, and remove with the blocklist choice through
-  ConfirmDialog, ending in a toast. Table on desktop, queue cards on phones.
+  ConfirmDialog, ending in a toast. Rows follow the download client's queue (position column, the
+  default sort); "Downplay the stalled" sends downloads that hold a slot without delivering to the
+  bottom of the client queue and moves the next in line up. Table on desktop, queue cards on phones.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -17,7 +19,7 @@
   import ErrorState from '../../../lib/components/molecules/ErrorState/ErrorState.svelte';
   import QueueCard, { type QueueAction, type QueueCardData } from '../../../lib/components/molecules/QueueCard/QueueCard.svelte';
   import ConfirmDialog, { type ConfirmChoice } from '../../../lib/components/organisms/ConfirmDialog/ConfirmDialog.svelte';
-  import type { Column } from '../../../lib/components/organisms/DataTable/DataTable.svelte';
+  import type { Column, SortState } from '../../../lib/components/organisms/DataTable/DataTable.svelte';
   import type { ActionItem } from '../../../lib/components/molecules/ActionMenu/ActionMenu.svelte';
   import { formatDuration, formatSpeed } from '../../../lib/format/quantity';
   import { app } from '../../context.svelte';
@@ -27,13 +29,17 @@
   import type { Download, JobState } from '../../api/types';
   import { isActiveDownload, toQueueCard } from '../../model';
   import { actionDone, pausedIds, queueAction, removeDownload } from '../../queue.svelte';
+  import { downplay, downplayBlocked, downplayNotice, loadOrder, withOrder } from '../../downplay';
 
   const { api, live, movies, toasts } = app();
 
   const queue = new Resource((s) => api.list<Download>('queue', { limit: 200 }, s));
   const jobs = new Resource((s) => api.list<JobState>('jobs', undefined, s));
+  const order = new Resource((s) => loadOrder(api, s));
+  const reload = () => { void queue.load(true); void order.load(true); };
   onMount(() => {
     void queue.load();
+    void order.load();
     void jobs.load();
     movies.ensure();
     const offs = [
@@ -45,7 +51,7 @@
         row.speed = d.speed ?? 0;
         row.eta = d.eta ?? 0;
       }),
-      refetchOn(live, ['download.state_changed', 'download.completed', 'download.failed', 'download.removed', 'grab.sent', 'import.*', 'payload.rejected'], () => void queue.load(true), 400),
+      refetchOn(live, ['download.state_changed', 'download.completed', 'download.failed', 'download.removed', 'grab.sent', 'import.*', 'payload.rejected', 'queue.downplayed'], reload, 400),
     ];
     return () => offs.forEach((off) => off());
   });
@@ -59,7 +65,24 @@
   });
 
   const downloads = $derived((queue.data ?? []).filter(isActiveDownload));
-  const rows = $derived<QueueCardData[]>(downloads.map((d) => ({ ...toQueueCard(d, movies.title), paused: pausedIds.has(String(d.id)) })));
+  const clientOf = $derived(new Map(downloads.map((d) => [String(d.id), d.downloader])));
+  let sort = $state<SortState>({ column: 'position', direction: 'asc' });
+  const rows = $derived<QueueCardData[]>(withOrder(downloads.map((d) => ({ ...toQueueCard(d, movies.title), paused: pausedIds.has(String(d.id)) })),
+    order.data, (r) => clientOf.get(r.id) ?? '', sort.direction));
+  const blocked = $derived(downplayBlocked(order.data));
+  let downplaying = $state(false);
+
+  async function runDownplay() {
+    downplaying = true;
+    try {
+      toasts.push(downplayNotice(await downplay(api)));
+      reload();
+    } catch (e) {
+      toasts.push({ message: 'The stalled downloads were not downplayed', detail: toApiError(e).message, tone: 'error' });
+    } finally {
+      downplaying = false;
+    }
+  }
   const speed = $derived(downloads.reduce((n, d) => n + (d.speed || 0), 0));
   const description = $derived(downloads.length ? `${downloads.length} ${downloads.length === 1 ? 'download' : 'downloads'}${speed ? ` · ${formatSpeed(speed)}` : ''}` : undefined);
   const sweep = $derived(jobs.data?.find((j) => j.name === 'automation.rss'));
@@ -86,7 +109,7 @@
     try {
       await queueAction(api, id, action);
       toasts.push({ message: `${actionDone[action]}: ${d.title}`, tone: 'ok' });
-      void queue.load(true);
+      reload();
     } catch (e) {
       toasts.push({ message: 'The download client did not take that', detail: toApiError(e).message, tone: 'error' });
     }
@@ -103,7 +126,7 @@
         detail: choice === 'research' ? 'Searching for another release now.' : deleteFiles ? 'Downloaded files deleted.' : 'Downloaded files kept.',
         tone: 'ok', ...(blocklist ? { actionLabel: 'Open blocklist', onaction: () => (location.hash = '#/activity/blocklist') } : {}),
       });
-      void queue.load(true);
+      reload();
     } catch (e) {
       toasts.push({ message: `${d.title} was not removed`, detail: toApiError(e).message, tone: 'error' });
     } finally {
@@ -115,12 +138,13 @@
     const r = await Promise.allSettled(keys.map((k) => queueAction(api, k, action)));
     const failed = r.filter((x) => x.status === 'rejected').length;
     toasts.push({ message: `${actionDone[action]} ${keys.length - failed} of ${keys.length}`, tone: failed ? 'warn' : 'ok' });
-    void queue.load(true);
+    reload();
   }
 
   const columns: Column<QueueCardData>[] = [
+    { id: 'position', label: 'Queue', width: '4.5rem', align: 'end', sortable: true, value: (r) => (r.position ? `#${r.position}` : '—'), phone: 'hidden' },
     { id: 'title', label: 'Title', value: (r) => r.title, phone: 'title' },
-    { id: 'state', label: 'State', width: '10.5rem', value: (r) => r.state, phone: 'trailing' },
+    { id: 'state', label: 'State', width: '13rem', value: (r) => r.state, phone: 'trailing' },
     { id: 'progress', label: 'Progress', width: '7.5rem', value: (r) => (r.progress !== undefined ? `${Math.round(r.progress * 100)}%` : '—') },
     { id: 'size', label: 'Size', width: '5rem', align: 'end', value: (r) => r.size, phone: 'hidden' },
     { id: 'speed', label: 'Speed · left', width: '8.5rem', align: 'end', value: (r) => r.speed, phone: 'hidden' },
@@ -138,15 +162,23 @@
 </script>
 
 {#snippet cell(r: QueueCardData, c: Column<QueueCardData>)}
-  {#if c.id === 'title'}
+  {#if c.id === 'position'}<span class="num">{r.position ? `#${r.position}` : '—'}</span>
+  {:else if c.id === 'title'}
     <span class="title"><MediaKindIcon kind={r.kind} /><span class="t">{#if r.href}<a href={r.href}>{r.title}</a>{:else}<span class="name">{r.title}</span>{/if}{#if r.subtitle}<span class="sub">{r.subtitle}</span>{/if}</span></span>
   {:else if c.id === 'state'}
-    <span class="state"><StatusBadge family="download" value={r.state} detail={r.reason} size="sm" />{#if r.paused}<StatusBadge family="downloadModifier" value="paused" size="sm" />{/if}{#if r.held}<StatusBadge family="downloadModifier" value="held" size="sm" />{/if}</span>
+    <span class="state"><StatusBadge family="download" value={r.state} detail={r.reason} size="sm" />{#if r.paused}<StatusBadge family="downloadModifier" value="paused" size="sm" />{/if}{#if r.held}<StatusBadge family="downloadModifier" value="held" size="sm" />{/if}{#if r.downplayed}<StatusBadge family="downloadModifier" value="downplayed" size="sm" />{/if}</span>
   {:else if c.id === 'progress'}
     {#if r.progress !== undefined}<Progress label="Progress of {r.title}" value={r.progress} size="sm" showValue tone={tone(r)} />{:else}<Progress label="Progress of {r.title}" size="sm" />{/if}
   {:else if c.id === 'size'}{#if r.size}<Quantity kind="bytes" value={r.size} />{:else}—{/if}
   {:else if c.id === 'speed'}{#if r.speed && !r.paused}<Quantity kind="speed" value={r.speed} />{#if r.eta !== undefined && r.state === 'downloading'}<span class="eta">{` · ${formatDuration(r.eta)}`}</span>{/if}{:else}—{/if}
   {/if}
+{/snippet}
+
+{#snippet downplayButton()}
+  <span class="downplay">
+    <Button icon="sort" loading={downplaying} disabled={!!blocked} aria-describedby={blocked ? 'downplay-why' : undefined} onclick={runDownplay}>Downplay the stalled</Button>
+    {#if blocked}<span class="why" id="downplay-why">{blocked}</span>{/if}
+  </span>
 {/snippet}
 
 {#snippet emptyQueue()}
@@ -158,7 +190,7 @@
 
 {#if narrow}
   <div class="phone">
-    <header class="head"><h1>Queue</h1>{#if description}<p class="desc">{description}</p>{/if}</header>
+    <header class="head"><h1>Queue</h1>{#if description}<p class="desc">{description}</p>{/if}{#if rows.length}{@render downplayButton()}{/if}</header>
     {#if queue.loading && !queue.data}
       <div aria-busy="true"><Skeleton shape="block" height="7rem" /></div>
     {:else if queue.error && !queue.data}
@@ -171,7 +203,8 @@
   </div>
 {:else}
   <ListPage title="Queue" {description} {rows} {columns} rowKey={(r) => r.id} {cell} {rowActions} onaction={(a, r) => act(a, r.id)} noun="download" selectable
-    loading={queue.loading && !queue.data} error={queue.error?.message} errorCode={queue.error?.label} onretry={queue.retry} empty={emptyQueue}>
+    bind:sort loading={queue.loading && !queue.data} error={queue.error?.message} errorCode={queue.error?.label} onretry={queue.retry} empty={emptyQueue}>
+    {#snippet actions()}{#if rows.length}{@render downplayButton()}{/if}{/snippet}
     {#snippet bulkActions(keys)}
       <Button size="sm" icon="pause" onclick={() => bulk('pause', keys)}>Pause {keys.length}</Button>
       <Button size="sm" icon="play" onclick={() => bulk('resume', keys)}>Resume {keys.length}</Button>
@@ -202,4 +235,6 @@
   h1 { font-size: var(--text-xl); line-height: var(--leading-tight); }
   .desc { color: var(--ink-muted); font-size: var(--text-md); }
   .cards { display: grid; gap: var(--space-3); }
+  .downplay { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+  .why { max-width: 24rem; font-size: var(--text-sm); color: var(--ink-muted); }
 </style>

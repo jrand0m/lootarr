@@ -183,6 +183,17 @@ export interface Download {
   addedAt: string;
 }
 
+/** One download's place in its client queue (GET /queue/order). */
+export interface QueueOrderItem { id: number; position: number; downplayed?: boolean }
+/** Whether a client keeps a queue lootarr can reorder; reason is 'unreachable' or 'no queue' when not. */
+export interface QueueOrderClient { downloader: string; queue: boolean; reason?: string }
+export interface QueueOrder { items: QueueOrderItem[]; clients: QueueOrderClient[] }
+
+/** A download moved by "Downplay the stalled", as it was before the move. */
+export interface DownplayMoved { id: number; title: string; speed: number; position: number }
+export interface DownplayClient { downloader: string; downplayed: DownplayMoved[]; promoted: DownplayMoved[]; skipped?: string }
+export interface DownplayResult { dryRun: boolean; thresholdKiB: number; downplayed: number; promoted: number; clients: DownplayClient[] }
+
 export type ReasonCategory = 'safety' | 'permanent' | 'preference' | 'temporary';
 export interface Reason { ruleId: string; category: ReasonCategory; message: string; summary?: string }
 

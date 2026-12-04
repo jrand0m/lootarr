@@ -35,6 +35,7 @@ export const vocabulary = {
     paused: e('Paused', 'pause', 'neutral'),
     held: e('Held', 'pause', 'neutral'),
     shadow: e('Shadow', 'shadow', 'info'),
+    downplayed: { ...e('Downplayed', 'chevron-down', 'neutral'), hint: 'Sent to the bottom of the client queue because it held a download slot without delivering. It runs again when its turn comes or when you move it.' },
   },
   link: {
     pending: e('Pending', 'clock', 'neutral'),
