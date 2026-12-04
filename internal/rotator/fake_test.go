@@ -1,9 +1,9 @@
 package rotator
 
 import (
+	"bytes"
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"maps"
 	"time"
@@ -120,6 +120,7 @@ type env struct {
 	modes    domain.Modes
 	noClient bool
 	announce bool
+	logs     bytes.Buffer
 }
 
 func newEnv() *env {
@@ -142,7 +143,7 @@ func newEnv() *env {
 			return nil
 		},
 		Now: func() time.Time { return e.now },
-		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Log: slog.New(slog.NewTextHandler(&e.logs, nil)),
 	})
 	return e
 }

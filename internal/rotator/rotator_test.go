@@ -2,6 +2,7 @@ package rotator
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -69,6 +70,7 @@ func TestNoMoveWhenTopAlreadyPlanned(t *testing.T) {
 	e.client.moves = nil
 	e.client.snaps[0].QueuePos, e.client.snaps[2].QueuePos = 3, 2
 	e.client.snaps[1].QueuePos, e.client.snaps[3].QueuePos = 4, 1
+	e.client.snaps = append(e.client.snaps, snap("done", 0, domain.StateCompleted, mib, mib, 0))
 	e.now = e.now.Add(time.Minute)
 	if err := e.svc.Tick(t.Context()); err != nil || len(e.client.moves) != 0 {
 		t.Fatalf("%v %v", err, e.client.moves)
@@ -130,6 +132,11 @@ func TestClientWithoutQueueOrListingIsSkipped(t *testing.T) {
 	if len(e.client.moves) != 0 || len(e.st.recs) != 0 {
 		t.Fatal("no queue positions: no rotation")
 	}
+	e.client.snaps[0].QueuePos = 1
+	if _ = e.svc.Tick(t.Context()); len(e.st.recs) == 0 {
+		t.Fatal("one torrent at position 1 is a queue")
+	}
+	e.st.recs, e.client.moves = map[int64]rotation.Record{}, nil
 	deadTop(e)
 	e.client.listErr = errBoom
 	_ = e.svc.Tick(t.Context())
@@ -143,8 +150,13 @@ func TestClientWithoutQueueOrListingIsSkipped(t *testing.T) {
 func TestMoveErrorsAreLoggedNotFatal(t *testing.T) {
 	e := newEnv()
 	deadTop(e)
-	e.client.moveErr = errBoom
-	if err := e.svc.Tick(t.Context()); err != nil || len(e.client.moves) != 2 {
+	if _ = e.svc.Tick(t.Context()); strings.Contains(e.logs.String(), "queue move failed") {
+		t.Fatal("a move that worked is not a failure")
+	}
+	deadTop(e)
+	e.st.recs = map[int64]rotation.Record{}
+	e.client.moves, e.client.moveErr = nil, errBoom
+	if err := e.svc.Tick(t.Context()); err != nil || len(e.client.moves) != 2 || !strings.Contains(e.logs.String(), "queue move failed") {
 		t.Fatalf("%v %v", err, e.client.moves)
 	}
 }
@@ -299,9 +311,14 @@ func TestDeadReleaseRecheckMisses(t *testing.T) {
 	e := newEnv()
 	deadTop(e)
 	rule := e.svc.DeadReleaseRule()
-	if _, err := rule.Recheck(t.Context(), rules.Candidate{Key: "x"}); err == nil {
+	if ok, err := rule.Recheck(t.Context(), rules.Candidate{Key: "x"}); err == nil || ok {
 		t.Fatal("bad key")
 	}
+	e.st.recs[2] = deadRecord(2)
+	if ok, _ := rule.Recheck(t.Context(), rules.Candidate{Key: "1"}); ok {
+		t.Fatal("another download's record does not count")
+	}
+	delete(e.st.recs, 2)
 	if ok, err := rule.Recheck(t.Context(), rules.Candidate{Key: "1"}); ok || err != nil {
 		t.Fatal("no record")
 	}
@@ -317,7 +334,7 @@ func TestDeadReleaseRecheckMisses(t *testing.T) {
 	if _, err := rule.Find(t.Context()); err == nil {
 		t.Fatal("downloads unreadable")
 	}
-	if _, err := rule.Recheck(t.Context(), rules.Candidate{Key: "1"}); err == nil {
+	if ok, err := rule.Recheck(t.Context(), rules.Candidate{Key: "1"}); err == nil || ok {
 		t.Fatal("downloads unreadable")
 	}
 	e.listErr, e.st.allErr = nil, errBoom

@@ -383,3 +383,66 @@ func TestDead(t *testing.T) {
 		t.Fatal("no progress since first seen 49 h ago")
 	}
 }
+
+func TestBoundaries(t *testing.T) {
+	cfg := Config{Band: 2, ProbeShare: 0.5}
+	exact := probe(1, Trial, 10*mib, 10*mib+int64(Floor*Trial.Seconds()))
+	if got := record(Plan(now, cfg, []Candidate{exact}), 1); got.Phase != Main || got.Rate != Floor {
+		t.Fatalf("a trial of exactly 10 minutes at exactly the floor is proven: %+v", got)
+	}
+	slow := probe(1, Trial, 10*mib, 10*mib+100)
+	if got := record(Plan(now, cfg, []Candidate{slow}), 1); got.Phase != Waiting {
+		t.Fatalf("only the bytes of the trial count: %+v", got)
+	}
+	atFloor := main_(1, Floor, time.Hour)
+	if phases(Plan(now, cfg, []Candidate{atFloor}))[1] != Main {
+		t.Fatal("the floor itself is enough")
+	}
+	graceUp := main_(1, 10, MainGrace)
+	if phases(Plan(now, cfg, []Candidate{graceUp}))[1] != Waiting {
+		t.Fatal("demoted exactly when the grace ends")
+	}
+}
+
+func TestProvenAtFloorIsNotProbed(t *testing.T) {
+	c := cand(1, mib, 5)
+	c.Measured, c.Rate = true, Floor
+	r := Plan(now, Config{Band: 1}, []Candidate{c})
+	if p := phases(r)[1]; p != Main {
+		t.Fatalf("proven at the floor takes a main slot, not a trial: %s", p)
+	}
+}
+
+func TestMeasuredSlowIsProbedAgainAfterItsWait(t *testing.T) {
+	c := cand(1, mib, 5)
+	c.Measured, c.Rate, c.Trials = true, 10, 2
+	if p := phases(Plan(now, Config{Band: 1}, []Candidate{c}))[1]; p != Probe {
+		t.Fatalf("%s", p)
+	}
+}
+
+func TestZeroMainSlotsParkEveryMain(t *testing.T) {
+	fast := main_(1, 1e6, 0)
+	r := Plan(now, Config{Band: 1}, []Candidate{fast, cand(2, mib, 5)})
+	if p := phases(r); p[1] != Waiting || p[2] != Probe {
+		t.Fatalf("%v", p)
+	}
+}
+
+func TestParkingCountsRunningProbes(t *testing.T) {
+	running := probe(1, time.Minute, 0, 0)
+	cands := []Candidate{running, main_(2, 1e6, 0), main_(3, 5e5, 0), main_(4, 1e4, 0), cand(5, mib, 5)}
+	p := phases(Plan(now, Config{Band: 4, ProbeShare: 0.5}, cands))
+	if p[1] != Probe || p[2] != Main || p[3] != Main || p[4] != Waiting || p[5] != Probe {
+		t.Fatalf("%v", p)
+	}
+}
+
+func TestProbeFillCountsRunningProbes(t *testing.T) {
+	running := probe(1, time.Minute, 0, 0)
+	cands := []Candidate{running, main_(2, 1e6, 0), cand(3, mib, 9), cand(4, mib, 5)}
+	p := phases(Plan(now, Config{Band: 3, ProbeShare: 0.34}, cands))
+	if p[3] != Probe || p[4] != Waiting {
+		t.Fatalf("one free slot, one new trial: %v", p)
+	}
+}

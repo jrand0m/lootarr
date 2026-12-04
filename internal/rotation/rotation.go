@@ -214,7 +214,7 @@ func Plan(now time.Time, cfg Config, cands []Candidate) Result {
 	p.judgeTrials()
 	p.demoteStalled()
 	probes := p.count(Probe)
-	wantProbes := min(max(probeQuota-probes, 0), p.countIf(p.probeable))
+	wantProbes := min(max(probeQuota-probes, 0), p.countIf(func(c Candidate) bool { return c.Phase == Waiting && p.probeable(c) }))
 	p.park(band - probes - wantProbes)
 	p.fill(mainQuota-p.count(Main), p.proven, Main, ReasonResumed)
 	p.fill(band-p.count(Main)-p.count(Probe), p.probeable, Probe, ReasonTrial)
@@ -317,7 +317,7 @@ func (p *planner) probeable(c Candidate) bool {
 	if c.Measured && c.Rate >= Floor {
 		return false
 	}
-	return !c.WaitUntil.After(p.now) || (c.Trials > 0 && c.Swarm > c.SeedsAtTrial+1)
+	return !c.WaitUntil.After(p.now) || c.Swarm > c.SeedsAtTrial+1
 }
 
 // indexes lists the matching candidates, shortest expected finish first.

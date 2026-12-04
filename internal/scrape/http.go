@@ -107,8 +107,6 @@ func fileCounts(files map[string]any) map[hash]Count {
 
 // number reads a bencoded count; anything else or a negative count is 0.
 func number(v any) int {
-	if n, ok := v.(int64); ok && n > 0 {
-		return int(n)
-	}
-	return 0
+	n, _ := v.(int64)
+	return int(max(n, 0))
 }
