@@ -63,7 +63,7 @@ func savePaths(active []store.StoredDownload) []string {
 // peer transfer now replaces it.
 func (s *Service) TakeOver(ctx context.Context, d store.StoredDownload, _ automation.StallFinding) bool {
 	w, ok, err := s.wantedUnit(ctx, d.Kind, linkedRefs(d))
-	if err != nil || !ok || s.Replacing(ctx, d.ID) {
+	if err != nil || !ok || s.replacing(ctx, d.ID) {
 		s.warnErr("peer fallback", err)
 		return false
 	}
@@ -105,7 +105,10 @@ func (s *Service) wantedUnit(ctx context.Context, kind domain.MediaKind, refs []
 
 // Replacing reports whether a peer transfer already stands in for download
 // (or the transfers cannot be read).
-func (s *Service) Replacing(ctx context.Context, download int64) bool {
+func (s *Service) Replacing(ctx context.Context, download int64) bool { return s.replacing(ctx, download) }
+
+// replacing reports whether a peer transfer already stands in for download.
+func (s *Service) replacing(ctx context.Context, download int64) bool {
 	jobs, err := s.d.Store.TransfersIn(ctx, string(peerdl.StateQueued), string(peerdl.StateDownloading),
 		string(peerdl.StateStalled), string(peerdl.StateCompleted))
 	return err != nil || slices.ContainsFunc(jobs, func(t store.FedTransfer) bool { return t.Replaces == download })

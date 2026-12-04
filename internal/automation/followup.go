@@ -39,31 +39,29 @@ func failureOf(ev domain.Event) (failure, bool) {
 const CauseDeadRelease = "dead_release"
 
 func downloadFailure(t domain.EventType, d domain.DownloadEventData) (failure, bool) {
+	var f failure
 	switch {
-	case t == domain.EvDownloadFailed && d.Held:
-		return failure{}, false // held: automation leaves it alone
-	case t == domain.EvDownloadFailed:
-		return failure{release: d.Release, source: "downloader", reason: d.Reason, block: true, research: true}, true
+	case t == domain.EvDownloadFailed && !d.Held: // held: automation leaves it alone
+		f = failure{release: d.Release, source: "downloader", reason: d.Reason, block: true, research: true}
 	case t == domain.EvDownloadRemoved:
-		return removalFailure(d)
+		f = removalFailure(d)
 	}
-	return failure{}, false
+	return f, f.block || f.research
 }
 
 // removalFailure is the follow-up of a removal by its cause. A removal with
 // cause peer_fallback (the dead download replaced by a peer copy) matches no
 // case on purpose: nothing is blocklisted or searched again.
-func removalFailure(d domain.DownloadEventData) (failure, bool) {
+func removalFailure(d domain.DownloadEventData) failure {
 	switch d.Cause {
 	case "unsafe_payload":
-		return failure{release: d.Release, research: true}, true // blocklisted on payload.rejected
+		return failure{release: d.Release, research: true} // blocklisted on payload.rejected
 	case CauseDeadRelease:
-		return failure{release: d.Release, source: "rotation", reason: d.Reason, block: true, research: true}, true
+		return failure{release: d.Release, source: "rotation", reason: d.Reason, block: true, research: true}
 	case "user":
-		return failure{release: d.Release, source: "user", reason: "removed from the queue", block: d.Blocklist, research: d.Research},
-			d.Blocklist || d.Research
+		return failure{release: d.Release, source: "user", reason: "removed from the queue", block: d.Blocklist, research: d.Research}
 	}
-	return failure{}, false
+	return failure{}
 }
 
 func first(xs []string) string {

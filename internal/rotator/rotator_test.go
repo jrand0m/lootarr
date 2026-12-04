@@ -319,6 +319,11 @@ func TestDeadReleaseRecheckMisses(t *testing.T) {
 		t.Fatal("another download's record does not count")
 	}
 	delete(e.st.recs, 2)
+	e.st.recs[1] = deadRecord(1)
+	if ok, _ := rule.Recheck(t.Context(), rules.Candidate{Key: "2"}); ok {
+		t.Fatal("a download without a record is not dead")
+	}
+	delete(e.st.recs, 1)
 	if ok, err := rule.Recheck(t.Context(), rules.Candidate{Key: "1"}); ok || err != nil {
 		t.Fatal("no record")
 	}

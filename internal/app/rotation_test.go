@@ -4,8 +4,11 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"time"
 
+	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/rotator"
 	"github.com/jrand0m/lootarr/internal/rules"
 )
@@ -54,5 +57,32 @@ func TestPeerFallbackFollowsFederation(t *testing.T) {
 	f := startFedApp(t, federationConfig(t.TempDir(), true))
 	if f.a.peerFallback() == nil {
 		t.Fatal("federation on: fallback offered")
+	}
+}
+
+func TestGiveUpRemovesBlocklistsAndSearchesAgain(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), false))
+	ctx := context.Background()
+	rec := f.bus.Subscribe(16, func(et domain.EventType) bool { return et == domain.EvDownloadRemoved })
+	defer rec.Close()
+	ref := domain.ItemRef{Kind: domain.KindMovie, ID: 1}
+	_, d, err := f.a.d.Store.Queue().CreateGrab(ctx, domain.Grab{Kind: domain.KindMovie, ItemRefs: []domain.ItemRef{ref}, Downloader: "a", DownloadID: "h"},
+		domain.Download{Downloader: "a", DownloadID: "h", Kind: domain.KindMovie, State: domain.StateStalled, Protocol: domain.ProtoTorrent,
+			Links: []domain.DownloadLink{{Item: ref, Status: domain.LinkPending}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.a.giveUp(ctx, d.ID, "no seeders"); err != nil {
+		t.Fatal(err)
+	}
+	wait, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	ev, err := rec.Next(wait)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _ := ev.Data.(domain.DownloadEventData)
+	if !data.FilesDeleted || !data.Blocklist || !data.Research || data.Cause != automation.CauseDeadRelease || data.Reason != "no seeders" {
+		t.Fatalf("%+v", data)
 	}
 }

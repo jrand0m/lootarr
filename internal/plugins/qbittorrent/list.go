@@ -88,11 +88,20 @@ func (c *Client) List(ctx context.Context, categories []string) ([]plugin.Snapsh
 		for _, ti := range infos {
 			if !seen[ti.Hash] {
 				seen[ti.Hash] = true
-				out = append(out, c.snapshot(ti))
+				out = append(out, queueFields(c.snapshot(ti), ti))
 			}
 		}
 	}
 	return out, nil
+}
+
+// queueFields adds what queue rotation reads: queue position, paused,
+// the swarm's seeders, the v1 hash, privacy and metadata.
+func queueFields(s plugin.Snapshot, ti torrentInfo) plugin.Snapshot {
+	s.QueuePos, s.Paused, s.SwarmSeeders, s.InfoHashV1 = max(ti.Priority, 0), paused[ti.State], ti.NumComplete, ti.InfoHashV1
+	s.Private = ti.Private != nil && *ti.Private
+	s.NoMetadata = ti.HasMetadata != nil && !*ti.HasMetadata
+	return s
 }
 
 func (c *Client) info(ctx context.Context, category string) ([]torrentInfo, error) {
@@ -117,9 +126,7 @@ func (c *Client) snapshot(ti torrentInfo) plugin.Snapshot {
 		Progress: ti.Progress, Size: ti.Size, Downloaded: ti.Downloaded, Speed: ti.DLSpeed,
 		UpSpeed: ti.UPSpeed, Ratio: ti.Ratio,
 		Seeders: ti.NumSeeds, Peers: ti.NumLeechs, SavePath: c.local(ti.SavePath), ContentPath: c.local(ti.ContentPath),
-		Error: warnings[ti.State], QueuePos: max(ti.Priority, 0), Paused: paused[ti.State],
-		SwarmSeeders: ti.NumComplete, InfoHashV1: ti.InfoHashV1, Private: ti.Private != nil && *ti.Private,
-		NoMetadata: ti.HasMetadata != nil && !*ti.HasMetadata,
+		Error: warnings[ti.State],
 	}
 	if ti.ETA > 0 && ti.ETA < etaInfinity {
 		s.ETASeconds = ti.ETA

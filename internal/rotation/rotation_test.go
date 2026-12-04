@@ -446,3 +446,60 @@ func TestProbeFillCountsRunningProbes(t *testing.T) {
 		t.Fatalf("one free slot, one new trial: %v", p)
 	}
 }
+
+func TestObserveSmoothsAndMeasuresShortGaps(t *testing.T) {
+	r := Record{Rate: 1000, Measured: true, LastBytes: 0, LastSeen: ago(time.Minute)}
+	if got := Observe(r, Live{Downloaded: 60 * 3000, Running: true}, now); got.Rate != 0.7*1000+0.3*3000 {
+		t.Fatalf("%v", got.Rate)
+	}
+	half := Observe(Record{LastSeen: now.Add(-500 * time.Millisecond)}, Live{Downloaded: 100, Running: true}, now)
+	if !half.Measured || half.Rate != 200 {
+		t.Fatalf("half a second still measures: %+v", half)
+	}
+}
+
+func TestOneSeederGuess(t *testing.T) {
+	if got := ExpectedRate(Candidate{Live: Live{Swarm: 1}}); got != 25*1024 {
+		t.Fatalf("%v", got)
+	}
+}
+
+func TestDeadAtItsLimits(t *testing.T) {
+	c := cand(1, mib, 0)
+	c.Trials, c.ProgressAt, c.ScrapedAt = 4, ago(DeadAfter), ago(ScrapeFresh)
+	if !Dead(c, now) {
+		t.Fatal("exactly 48 h without progress and a scrape exactly 2 h old")
+	}
+}
+
+func TestProbeRoomCountsOnlyWaiting(t *testing.T) {
+	// a running trial is not a candidate for more room
+	running := probe(1, time.Minute, 0, 0)
+	cands := []Candidate{running, main_(2, 1e6, 0), main_(3, 9e5, 0), main_(4, 8e5, 0), main_(5, 7e5, 0), cand(6, mib, 5)}
+	p := phases(Plan(now, Config{Band: 6, ProbeShare: 0.5}, cands))
+	for id := int64(2); id <= 5; id++ {
+		if p[id] != Main {
+			t.Fatalf("%d parked: %v", id, p)
+		}
+	}
+	if p[6] != Probe {
+		t.Fatalf("%v", p)
+	}
+}
+
+func TestProbeRoomIsQuotaMinusRunning(t *testing.T) {
+	running := probe(1, time.Minute, 0, 0)
+	cands := []Candidate{running, main_(2, 1e6, 0), main_(3, 9e5, 0), main_(4, 8e5, 0), cand(5, mib, 5), cand(6, mib, 5), cand(7, mib, 5)}
+	p := phases(Plan(now, Config{Band: 4, ProbeShare: 0.5}, cands))
+	if p[2] != Main || p[3] != Main || p[4] != Waiting {
+		t.Fatalf("one probe slot is free: park one main only: %v", p)
+	}
+}
+
+func TestFullProbeSlotsParkNothing(t *testing.T) {
+	running := probe(1, time.Minute, 0, 0)
+	p := phases(Plan(now, Config{Band: 2, ProbeShare: 0.5}, []Candidate{running, main_(2, 1e6, 0), cand(3, mib, 5)}))
+	if p[2] != Main || p[3] != Waiting {
+		t.Fatalf("%v", p)
+	}
+}
