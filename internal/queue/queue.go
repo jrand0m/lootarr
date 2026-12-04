@@ -99,10 +99,13 @@ type Deps struct {
 	// downloads still active; it is not called when the poll leaves polling
 	// off (nothing active).
 	AfterPoll func(ctx context.Context, active []store.StoredDownload)
-	FastPoll  time.Duration
-	SlowPoll  time.Duration
-	Now       func() time.Time
-	Log       *slog.Logger
+	// Moved, when set, is told that the user moved a download in its
+	// client queue (top, up, down or bottom).
+	Moved    func(ctx context.Context, id int64)
+	FastPoll time.Duration
+	SlowPoll time.Duration
+	Now      func() time.Time
+	Log      *slog.Logger
 }
 
 // Service is the queue module.

@@ -83,8 +83,16 @@ func (s *Service) Resume(ctx context.Context, id int64) error {
 
 // SetPriority moves a download in its client's queue (top, up, down,
 // bottom) or sets its priority level (low, normal, high, force) where the
-// client has levels.
+// client has levels. A move that was sent is reported to Moved.
 func (s *Service) SetPriority(ctx context.Context, id int64, p plugin.Priority) error {
+	err := s.setPriority(ctx, id, p)
+	if err == nil && p.IsMove() && s.d.Moved != nil {
+		s.d.Moved(ctx, id)
+	}
+	return err
+}
+
+func (s *Service) setPriority(ctx context.Context, id int64, p plugin.Priority) error {
 	if !p.IsMove() && !p.IsLevel() {
 		return plugin.Errorf(plugin.ClassConfig, "unknown priority %q: use top, up, down, bottom, low, normal, high or force", p)
 	}

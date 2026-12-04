@@ -19,6 +19,18 @@ describe('QueueCard', () => {
     expect(container.querySelector('time')!.textContent).toBe('in 4:05');
   });
 
+  it('shows the client queue position and the downplay mark', () => {
+    const { container, getByText } = render(QueueCard, { download: { ...d, state: 'queued' as const, position: 187, downplayed: true }, now });
+    expect(container.querySelector('.pos')!.textContent).toBe('#187 in the queue');
+    expect(getByText('Downplayed')).toBeTruthy();
+  });
+
+  it('leaves out the position and mark when unknown', () => {
+    const { container, queryByText } = render(QueueCard, { download: d, now });
+    expect(container.querySelector('.pos')).toBeNull();
+    expect(queryByText('Downplayed')).toBeNull();
+  });
+
   it('offers Pause or Resume up front and the rest in the menu', async () => {
     const onaction = vi.fn();
     const { getByRole, getByText, rerender } = render(QueueCard, { download: d, now, onaction });

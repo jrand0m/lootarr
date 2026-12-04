@@ -102,6 +102,14 @@ describe('events', () => {
     expect(eventDetail(ev({ action: 'installed', id: 'x', version: '1.0.0', previous: '' }))).toBe('1.0.0');
     expect(eventDetail(ev({ action: 'installed', id: 'x', version: '1.0.0', previous: 1 }))).toBe('1.0.0');
   });
+  it('words a downplay', () => {
+    const ev = { eventId: 'd', type: 'queue.downplayed', occurredAt: '', actor: 'user',
+      data: { dryRun: false, thresholdKiB: 500, downplayed: 3, promoted: 2, clients: [],
+        title: 'Downplayed 3 · moved up 2', message: 'downplayed 3, moved up 2 (below 500 KiB/s)' } };
+    expect(eventView(ev)).toEqual({ label: 'Downplayed the stalled', family: 'downloadModifier', value: 'downplayed' });
+    expect(eventSubject(ev)).toBe('Downplayed 3 · moved up 2');
+    expect(eventDetail(ev)).toBe('downplayed 3, moved up 2 (below 500 KiB/s)');
+  });
   it('treats an empty subject like a missing one', () => {
     const ev = (type: string, data: Record<string, unknown>) => ({ eventId: 'e', type, occurredAt: '', actor: 'system', data });
     expect(eventSubject(ev('plugin.changed', { action: 'installed', id: '', version: '1.0.0' }))).toBe('plugin.changed');

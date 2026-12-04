@@ -2,13 +2,16 @@ package app
 
 import (
 	"context"
+	"net/http"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/rotation"
 	"github.com/jrand0m/lootarr/internal/rotator"
 	"github.com/jrand0m/lootarr/internal/rules"
 )
@@ -84,5 +87,34 @@ func TestGiveUpRemovesBlocklistsAndSearchesAgain(t *testing.T) {
 	data, _ := ev.Data.(domain.DownloadEventData)
 	if !data.FilesDeleted || !data.Blocklist || !data.Research || data.Cause != automation.CauseDeadRelease || data.Reason != "no seeders" {
 		t.Fatalf("%+v", data)
+	}
+}
+
+func TestDownplayIsWired(t *testing.T) {
+	f := startFedApp(t, federationConfig(t.TempDir(), false))
+	for _, p := range []string{"GET /api/v1/queue/order", "POST /api/v1/queue/downplay"} {
+		m, path, _ := strings.Cut(p, " ")
+		req, _ := http.NewRequest(m, f.srv.URL+path, nil)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			t.Errorf("%s: %d", p, res.StatusCode)
+		}
+	}
+	if f.a.MCP == nil || f.a.Rotator == nil {
+		t.Fatal("services")
+	}
+	// a user move reaches the rotator: the download's mark is dropped
+	ctx := context.Background()
+	st := f.a.d.Store.Rotation()
+	if err := st.Save(ctx, []rotation.Record{{DownloadID: 5, Phase: rotation.Waiting, DownplayedAt: time.Now()}}); err != nil {
+		t.Fatal(err)
+	}
+	f.a.unmark(ctx, 5)
+	if recs, _ := st.All(ctx); !recs[5].DownplayedAt.IsZero() {
+		t.Fatalf("%+v", recs[5])
 	}
 }

@@ -26,6 +26,11 @@
     id: 'd5', title: 'A Very Long Book Title About Container Shipping and the Ports That Changed Everything', kind: 'book',
     subtitle: 'EPUB', state: 'downloading', shadow: true, reason: 'fetching metadata',
   };
+  const downplayed: QueueCardData = {
+    id: 'd7', title: 'Quay Street', kind: 'movie', subtitle: '2025 · 1080p', state: 'queued', downplayed: true, position: 187,
+    progress: 0.02, size: 9.1e9, downloaded: 0.2e9,
+  };
+  const nextUp: QueueCardData = { ...downloading, id: 'd8', position: 1 };
   const done: QueueCardData = { id: 'd6', title: '港の灯り', kind: 'music', subtitle: 'Album · 9 tracks', state: 'imported', size: 98e6 };
   const { Story } = defineMeta({ title: 'Molecules/QueueCard', component: QueueCard, tags: ['autodocs'], args: { download: downloading, now } });
 </script>
@@ -41,6 +46,8 @@
     <Row label="Import blocked, dry-run rule, artwork fallback"><div class="w"><QueueCard download={season} {now} art={null} onaction={() => {}} /></div></Row>
     <Row label="Paused and held"><div class="w"><QueueCard download={paused} {now} onaction={() => {}} /></div></Row>
     <Row label="Shadow, metadata pending, long title"><div class="w"><QueueCard download={metadata} {now} onaction={() => {}} /></div></Row>
+    <Row label="Downplayed, at the bottom of the client queue"><div class="w"><QueueCard download={downplayed} {now} onaction={() => {}} /></div></Row>
+    <Row label="First in the client queue"><div class="w"><QueueCard download={nextUp} {now} onaction={() => {}} /></div></Row>
     <Row label="Imported (no actions), CJK title"><div class="w"><QueueCard download={done} {now} onaction={() => {}} /></div></Row>
     <Row label="Read-only (no handler, as in a Telegram widget)"><div class="w"><QueueCard download={stalled} {now} /></div></Row>
     <Row label="Limited actions"><div class="w"><QueueCard download={downloading} {now} actions={['pause', 'kill']} onaction={() => {}} /></div></Row>

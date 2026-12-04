@@ -25,6 +25,10 @@
     paused?: boolean;
     held?: boolean;
     shadow?: boolean;
+    /** Sent to the bottom of the client queue by "Downplay the stalled". */
+    downplayed?: boolean;
+    /** Place in the download client's queue, 1 = next to run; omit when the client keeps no queue. */
+    position?: number;
     /** 0–1; omit for unknown (metadata pending). */
     progress?: number;
     size?: number;
@@ -105,6 +109,8 @@
     {#if d.paused}<StatusBadge family="downloadModifier" value="paused" size="sm" />{/if}
     {#if d.held}<StatusBadge family="downloadModifier" value="held" size="sm" />{/if}
     {#if d.shadow}<StatusBadge family="downloadModifier" value="shadow" size="sm" />{/if}
+    {#if d.downplayed}<StatusBadge family="downloadModifier" value="downplayed" size="sm" />{/if}
+    {#if d.position}<span class="pos num">#{d.position} in the queue</span>{/if}
   </div>
 
   {#if !finished && (d.progress !== undefined || d.state === 'downloading')}
@@ -171,7 +177,8 @@
   .title a { color: inherit; text-decoration: none; }
   .title a:hover { text-decoration: underline; }
   .sub { font-size: var(--text-sm); color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .badges { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+  .pos { font-size: var(--text-xs); color: var(--ink-muted); }
   .progress { display: grid; gap: var(--space-1); }
   .facts { display: flex; flex-wrap: wrap; gap: var(--space-0-5) var(--space-3); font-size: var(--text-xs); color: var(--ink-muted); }
   .pct { color: var(--ink); font-weight: var(--weight-medium); }

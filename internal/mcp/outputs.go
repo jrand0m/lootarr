@@ -6,6 +6,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/music"
 	"github.com/jrand0m/lootarr/internal/musicauto"
 	"github.com/jrand0m/lootarr/internal/queue"
+	"github.com/jrand0m/lootarr/internal/rotator"
 	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/tv"
 	"github.com/jrand0m/lootarr/internal/tvauto"
@@ -144,6 +145,7 @@ func toolOutputs() map[string]schema {
 		"list_plugins":           outputOf[PluginsOut](),
 		"list_profile_providers": outputOf[ProvidersOut](),
 		"get_federation_status":  outputOf[FederationOut](),
+		"downplay_stalled":       outputOf[rotator.DownplayResult](),
 	}
 	for _, name := range []string{"set_download_priority", "set_download_category", "remove_download", "set_speed_limits",
 		"toggle_alt_speed", "pause_download", "resume_download", "recheck_download", "reannounce_download", "retry_import",

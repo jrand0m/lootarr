@@ -20,6 +20,7 @@ var wantHints = map[string]string{
 	"grab_release": "W--O", "add_download_url": "W--O", "pause_download": "W-I-", "resume_download": "W-I-",
 	"recheck_download": "W-I-", "reannounce_download": "W-I-", "retry_import": "W-I-",
 	"pause_all": "W-I-", "resume_all": "W-I-", "list_plugins": "----", "list_profile_providers": "----", "get_federation_status": "----",
+	"downplay_stalled": "W---",
 }
 
 func TestToolHintsAsListed(t *testing.T) {

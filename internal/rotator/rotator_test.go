@@ -190,9 +190,9 @@ func TestStaleRecordsDropped(t *testing.T) {
 
 func TestLiveOf(t *testing.T) {
 	r := rotation.Record{ScrapeSeeds: 30}
-	sn := plugin.Snapshot{Size: 100, Downloaded: 10, Seeders: 2, SwarmSeeders: 5, State: domain.StateStalled, QueuePos: 4}
+	sn := plugin.Snapshot{Size: 100, Downloaded: 10, Seeders: 2, SwarmSeeders: 5, State: domain.StateStalled, QueuePos: 4, Speed: 9}
 	l := liveOf(sn, r)
-	if l.Size != 100 || l.Downloaded != 10 || l.Seeders != 2 || l.Swarm != 30 || !l.Running || l.QueuePos != 4 {
+	if l.Size != 100 || l.Downloaded != 10 || l.Seeders != 2 || l.Swarm != 30 || !l.Running || l.QueuePos != 4 || l.Speed != 9 {
 		t.Fatalf("%+v", l)
 	}
 	sn.NoMetadata, sn.State, sn.Seeders = true, domain.StateQueued, -1
