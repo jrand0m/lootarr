@@ -322,3 +322,52 @@ func TestFromRequest(t *testing.T) {
 		}
 	}
 }
+
+// Every kept answer stays usable, not only the last one stored.
+func TestEveryAnswerIsKept(t *testing.T) {
+	f := &fakeIndexer{titles: showTitles}
+	ix, _, _ := newCaching(f, Defaults())
+	var logged bytes.Buffer
+	ix.Log = slog.New(slog.NewTextHandler(&logged, nil))
+	for range 2 {
+		search(t, context.Background(), ix, tvReq(1))
+		search(t, context.Background(), ix, tvReq(2))
+	}
+	if f.count() != 2 || logged.Len() != 0 {
+		t.Errorf("%d queries, log %q", f.count(), logged.String())
+	}
+}
+
+// An episode's answer never stands in for another episode of its season.
+func TestEpisodeAnswersStandInForNothing(t *testing.T) {
+	f := &fakeIndexer{titles: showTitles}
+	ix, _, _ := newCaching(pagingIndexer{f, true}, Defaults())
+	search(t, context.Background(), ix, tvReq(2, 1))
+	search(t, context.Background(), ix, tvReq(2, 2))
+	if f.count() != 2 {
+		t.Errorf("%d queries", f.count())
+	}
+}
+
+// A search that asks for a release cap is a series-level search: it would
+// not run without kept answers, so it is not counted as one.
+func TestCappedSearchesAreNotCounted(t *testing.T) {
+	f := &fakeIndexer{titles: showTitles}
+	ix, _, _ := newCaching(f, Defaults())
+	ctx, rep := WithReport(context.Background())
+	r := tvReq(0)
+	r.Limit = 1
+	search(t, ctx, ix, r)
+	if rep.Counts() != (Counts{Sent: 1}) {
+		t.Errorf("counts %+v", rep.Counts())
+	}
+}
+
+func TestStoreFailuresWithoutALogDoNotPanic(t *testing.T) {
+	f := &fakeIndexer{titles: showTitles}
+	ix, _, _ := newCaching(f, Defaults())
+	ix.Store = &brokenStore{}
+	if got := search(t, context.Background(), ix, tvReq(2)); len(got) != 2 {
+		t.Errorf("answer %v", got)
+	}
+}

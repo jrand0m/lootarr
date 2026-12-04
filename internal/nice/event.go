@@ -2,6 +2,7 @@ package nice
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -23,16 +24,23 @@ func message(d domain.SearchBundledData) string {
 		for i, n := range d.Seasons {
 			nums[i] = fmt.Sprint(n)
 		}
-		parts = append(parts, plural(len(d.Seasons), "Season", "Seasons")+" "+strings.Join(nums, ", "))
+		label := "Seasons "
+		if len(d.Seasons) == 1 {
+			label = "Season "
+		}
+		parts = append(parts, label+strings.Join(nums, ", "))
 	}
-	parts = append(parts, fmt.Sprintf("%d %s sent, %d answered from stored results (%d without)",
-		d.Sent, plural(d.Sent, "search", "searches"), d.Stored, d.WithoutStored))
+	sent := fmt.Sprintf("%d searches sent", d.Sent)
+	if d.Sent == 1 {
+		sent = "1 search sent"
+	}
+	parts = append(parts, fmt.Sprintf("%s, %d answered from stored results (%d without)", sent, d.Stored, d.WithoutStored))
 	return strings.Join(parts, " · ")
 }
 
-func plural(n int, one, many string) string {
-	if n == 1 {
-		return one
-	}
-	return many
+// MonitoringChange reports a monitoring change the user made by hand (the
+// only change that starts a bundled search).
+func MonitoringChange(ev domain.Event, data domain.ItemEventData) bool {
+	return ev.Type == domain.EvItemUpdated && ev.Actor == "user" &&
+		(slices.Contains(data.Changed, "monitored") || slices.Contains(data.Changed, "monitoring"))
 }

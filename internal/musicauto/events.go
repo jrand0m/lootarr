@@ -47,7 +47,7 @@ func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
 		return
 	}
 	data, _ := ev.Data.(domain.ItemEventData)
-	s.onMonitor(ev, data, r)
+	s.bundles.Monitor(ev, r.artists, r.albums, s.index.OfArtist, nice.GroupBy(s.index.Wanted, func(e Entry) int64 { return e.Artist.ID }))
 	switch {
 	case ev.Type == domain.EvItemAdded && data.SearchNow:
 		for _, id := range r.artists {

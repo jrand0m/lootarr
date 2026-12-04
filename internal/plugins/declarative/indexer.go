@@ -134,36 +134,34 @@ func (ix *Indexer) SearchCategories(ctx context.Context, req domain.SearchReques
 // is not used.
 func (ix *Indexer) SearchAll(ctx context.Context, req domain.SearchRequest) ([]domain.Release, bool, error) {
 	cats := ix.def.SiteCategories(req.Kind)
-	rels, rows, err := ix.queryRows(ctx, ix.def.Translate(req, cats, ix.settings))
-	size := ix.def.Search.PageSize
-	return rels, err == nil && size > 0 && rows < size, err
+	rows, err := ix.rows(ctx, ix.def.Translate(req, cats, ix.settings))
+	return ix.releases(rows), err == nil && len(rows) < ix.def.Search.PageSize, err
 }
 
 func (ix *Indexer) query(ctx context.Context, q definition.Query) ([]domain.Release, error) {
-	rels, _, err := ix.queryRows(ctx, q)
-	return rels, err
+	rows, err := ix.rows(ctx, q)
+	return ix.releases(rows), err
 }
 
-// queryRows runs a query and returns its releases and how many rows the
-// site answered with.
-func (ix *Indexer) queryRows(ctx context.Context, q definition.Query) ([]domain.Release, int, error) {
+// rows runs a query and returns the rows the site answered with.
+func (ix *Indexer) rows(ctx context.Context, q definition.Query) ([]definition.Row, error) {
 	r, ok := ix.def.Pick(q)
 	if !ok {
-		return nil, 0, plugin.Errorf(plugin.ClassConfig, "%s has no request for %s searches", ix.def.Name, q.Mode)
+		return nil, plugin.Errorf(plugin.ClassConfig, "%s has no request for %s searches", ix.def.Name, q.Mode)
 	}
 	hr, err := ix.def.Render(ix.base, r, q.Vars)
 	if err != nil {
-		return nil, 0, plugin.Wrap(plugin.ClassConfig, "rendering the search request", err)
+		return nil, plugin.Wrap(plugin.ClassConfig, "rendering the search request", err)
 	}
 	body, err := ix.page(ctx, hr)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	rows, err := ix.def.Rows(body)
 	if err != nil {
-		return nil, 0, plugin.Wrap(plugin.ClassParse, "results page could not be parsed", err)
+		return nil, plugin.Wrap(plugin.ClassParse, "results page could not be parsed", err)
 	}
-	return ix.releases(rows), len(rows), nil
+	return rows, nil
 }
 
 func (ix *Indexer) releases(rows []definition.Row) []domain.Release {

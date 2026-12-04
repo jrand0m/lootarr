@@ -22,60 +22,99 @@ func entry(ix domain.ObjectKey, key string, season int, complete, narrowed bool,
 	return e
 }
 
+// expect fails the test with msg unless ok.
+func expect(t *testing.T, ok bool, msg string, args ...any) {
+	t.Helper()
+	if !ok {
+		t.Errorf(msg, args...)
+	}
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// contract is a store under test with its helpers.
+type contract struct {
+	t    *testing.T
+	s    nice.Store
+	ctx  context.Context
+	hour time.Time
+}
+
+func (c contract) put(e nice.Entry) {
+	c.t.Helper()
+	must(c.t, c.s.Put(c.ctx, e, t0.Add(-24*time.Hour), 3))
+}
+
+func (c contract) found(_ nice.Entry, ok bool, err error) bool {
+	c.t.Helper()
+	must(c.t, err)
+	return ok
+}
+
+func (c contract) exact(key string, since time.Time) nice.Entry {
+	c.t.Helper()
+	e, _, err := c.s.Exact(c.ctx, "a", key, since)
+	must(c.t, err)
+	return e
+}
+
 // Contract checks a Store against the behaviour the caching indexer needs.
 func Contract(t *testing.T, s nice.Store) {
 	t.Helper()
-	ctx := context.Background()
-	put := func(e nice.Entry) {
-		t.Helper()
-		if err := s.Put(ctx, e, t0.Add(-24*time.Hour), 3); err != nil {
-			t.Fatal(err)
-		}
-	}
-	put(entry("a", "k1", 2, true, false, t0, "one", "two"))
-	got, ok, err := s.Exact(ctx, "a", "k1", t0.Add(-time.Hour))
-	if err != nil || !ok || len(got.Releases) != 2 || got.Releases[0].DownloadURL != "https://tracker.test/dl/one?passkey=secret" ||
-		!got.Complete || got.Season != 2 || got.Scope != "scope" || !got.StoredAt.Equal(t0) || !got.SwarmAt.Equal(t0) {
-		t.Fatalf("exact: %+v %v %v", got, ok, err)
-	}
-	if _, ok, _ := s.Exact(ctx, "b", "k1", t0.Add(-time.Hour)); ok {
-		t.Error("another indexer's answer")
-	}
-	if _, ok, _ := s.Exact(ctx, "a", "k1", t0.Add(time.Minute)); ok {
-		t.Error("an answer older than since")
-	}
-	if _, ok, _ := s.Wider(ctx, "a", "scope", 2, t0.Add(-time.Hour)); !ok {
-		t.Error("complete answer not found as wider")
-	}
-	put(entry("a", "k2", 3, false, false, t0.Add(-time.Minute), "x"))
-	put(entry("a", "k3", 4, true, true, t0, "y"))
+	c := contract{t: t, s: s, ctx: context.Background(), hour: t0.Add(-time.Hour)}
+	c.exactAnswers()
+	c.widerAnswers()
+	c.replaceAndSwarm()
+	c.capAndExpiry()
+}
+
+func (c contract) exactAnswers() {
+	c.t.Helper()
+	c.put(entry("a", "k1", 2, true, false, c.hour.Add(time.Hour), "one", "two"))
+	got := c.exact("k1", c.hour)
+	expect(c.t, len(got.Releases) == 2 && got.Releases[0].DownloadURL == "https://tracker.test/dl/one?passkey=secret", "exact releases: %+v", got)
+	expect(c.t, got.Complete && got.Season == 2 && got.Scope == "scope", "exact fields: %+v", got)
+	expect(c.t, got.StoredAt.Equal(t0) && got.SwarmAt.Equal(t0), "exact times: %+v", got)
+	expect(c.t, !c.found(c.s.Exact(c.ctx, "b", "k1", c.hour)), "another indexer's answer")
+	expect(c.t, !c.found(c.s.Exact(c.ctx, "a", "k1", t0.Add(time.Minute))), "an answer older than since")
+}
+
+func (c contract) widerAnswers() {
+	c.t.Helper()
+	expect(c.t, c.found(c.s.Wider(c.ctx, "a", "scope", 2, c.hour)), "complete answer not found as wider")
+	c.put(entry("a", "k2", 3, false, false, t0.Add(-time.Minute), "x"))
+	c.put(entry("a", "k3", 4, true, true, t0, "y"))
 	for _, season := range []int{3, 4, 5} {
-		if _, ok, _ := s.Wider(ctx, "a", "scope", season, t0.Add(-time.Hour)); ok {
-			t.Errorf("season %d: incomplete, narrowed or missing answers never stand in", season)
-		}
+		expect(c.t, !c.found(c.s.Wider(c.ctx, "a", "scope", season, c.hour)), "season %d: incomplete, narrowed or missing answers never stand in", season)
 	}
-	if _, ok, _ := s.Wider(ctx, "a", "other", 2, t0.Add(-time.Hour)); ok {
-		t.Error("another scope")
-	}
-	put(entry("a", "k1", 2, true, false, t0.Add(time.Minute), "three"))
-	if got, _, _ := s.Exact(ctx, "a", "k1", t0); len(got.Releases) != 1 || got.Releases[0].Title != "three" {
-		t.Errorf("replaced answer: %+v", got)
-	}
+	expect(c.t, !c.found(c.s.Wider(c.ctx, "a", "other", 2, c.hour)), "another scope")
+}
+
+func (c contract) replaceAndSwarm() {
+	c.t.Helper()
+	c.put(entry("b", "k1", 2, true, false, t0.Add(time.Minute), "other"))
+	c.put(entry("a", "k1", 2, true, false, t0.Add(time.Minute), "three"))
+	expect(c.t, c.found(c.s.Exact(c.ctx, "b", "k1", c.hour)), "replacing one indexer's answer dropped another indexer's")
+	got := c.exact("k1", t0)
+	expect(c.t, len(got.Releases) == 1 && got.Releases[0].Title == "three", "replaced answer: %+v", got)
 	fresh := []domain.Release{{ID: "three", Title: "three", Seeders: 99, DownloadURL: "magnet:?xt=urn:btih:1"}}
-	if err := s.Swarm(ctx, "a", "k1", fresh, t0.Add(2*time.Hour)); err != nil {
-		t.Fatal(err)
-	}
-	if got, _, _ := s.Exact(ctx, "a", "k1", t0); got.Releases[0].Seeders != 99 || !got.SwarmAt.Equal(t0.Add(2*time.Hour)) || !got.StoredAt.Equal(t0.Add(time.Minute)) {
-		t.Errorf("swarm refresh: %+v", got)
-	}
-	put(entry("a", "k4", 1, true, false, t0.Add(2*time.Minute), "z"))
-	if _, ok, _ := s.Exact(ctx, "a", "k2", t0.Add(-time.Hour)); ok {
-		t.Error("the oldest answer stays beyond the cap")
-	}
-	if err := s.Put(ctx, entry("a", "k5", 1, true, false, t0.Add(48*time.Hour), "late"), t0.Add(24*time.Hour), 10); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok, _ := s.Exact(ctx, "a", "k4", time.Time{}); ok {
-		t.Error("expired answers are dropped on put")
-	}
+	must(c.t, c.s.Swarm(c.ctx, "a", "k1", fresh, t0.Add(2*time.Hour)))
+	got = c.exact("k1", t0)
+	expect(c.t, got.Releases[0].Seeders == 99 && got.SwarmAt.Equal(t0.Add(2*time.Hour)), "swarm refresh: %+v", got)
+	expect(c.t, got.StoredAt.Equal(t0.Add(time.Minute)), "swarm refresh keeps the stored time: %+v", got)
+	other, _, _ := c.s.Exact(c.ctx, "b", "k1", c.hour)
+	expect(c.t, other.Releases[0].Seeders == 3, "swarm refresh changed another indexer's answer: %+v", other)
+}
+
+func (c contract) capAndExpiry() {
+	c.t.Helper()
+	c.put(entry("a", "k4", 1, true, false, t0.Add(2*time.Minute), "z"))
+	expect(c.t, !c.found(c.s.Exact(c.ctx, "a", "k2", c.hour)), "the oldest answer stays beyond the cap")
+	must(c.t, c.s.Put(c.ctx, entry("a", "k5", 1, true, false, t0.Add(48*time.Hour), "late"), t0.Add(24*time.Hour), 10))
+	expect(c.t, !c.found(c.s.Exact(c.ctx, "a", "k4", time.Time{})), "expired answers are dropped on put")
 }

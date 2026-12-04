@@ -19,6 +19,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/imagecache"
 	"github.com/jrand0m/lootarr/internal/importer"
 	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/nice"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/rootfolders"
@@ -136,6 +137,12 @@ func TestAppWiresModulesJobsAndAdapters(t *testing.T) {
 	p := plugins{a}
 	if _, ok := p.Indexer("a"); !ok || len(p.Downloaders()) != 1 || len(a.indexers()) != 1 {
 		t.Fatal("indexers and downloaders")
+	}
+	if ix := a.indexers()[0]; ix.Limit.Queries != 0 {
+		t.Fatalf("an indexer without a query limit got one: %+v", ix.Limit)
+	}
+	if _, ok := a.indexers()[0].Impl.(nice.Indexer); !ok {
+		t.Fatal("indexers keep their answers")
 	}
 	if _, ok := a.metadata(); !ok || len(a.mediaServers()) != 1 || a.connections()[0].Toggles[0] != "import" {
 		t.Fatal("metadata, media servers, connections")

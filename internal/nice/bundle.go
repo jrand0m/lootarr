@@ -2,6 +2,8 @@ package nice
 
 import (
 	"context"
+
+	"github.com/jrand0m/lootarr/internal/domain"
 	"slices"
 	"sync"
 	"time"
@@ -35,22 +37,30 @@ func minTime(a, b time.Time) time.Time {
 type Bundler[K comparable] struct {
 	Settings func() Settings
 	Now      func() time.Time
-	// Run searches a due bundle's items.
-	Run func(ctx context.Context, key K, items []int64)
+	// run searches a due bundle's items (set by Start).
+	run func(ctx context.Context, key K, items []int64)
 
 	mu      sync.Mutex
 	pending map[K]*Bundle[K]
 	ctx     context.Context // set by Start
 	running bool
-	wake    chan struct{}
 	wg      sync.WaitGroup
 }
 
-// Start lets bundles run with ctx; until then they only gather.
-func (b *Bundler[K]) Start(ctx context.Context) {
+// NewBundler returns a bundler; nil settings mean nice indexing is off.
+func NewBundler[K comparable](settings func() Settings, now func() time.Time) *Bundler[K] {
+	if settings == nil {
+		settings = func() Settings { return Settings{} }
+	}
+	return &Bundler[K]{Settings: settings, Now: now}
+}
+
+// Start lets due bundles run with ctx through run; until then they only
+// gather.
+func (b *Bundler[K]) Start(ctx context.Context, run func(ctx context.Context, key K, items []int64)) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.ctx = ctx
+	b.ctx, b.run = ctx, run
 	b.kick()
 }
 
@@ -99,6 +109,37 @@ func (b *Bundler[K]) Drop(key K) {
 	delete(b.pending, key)
 }
 
+// Monitor applies a monitoring change the user made by hand while nice
+// indexing is on (see Change); other events change nothing.
+func (b *Bundler[K]) Monitor(ev domain.Event, groups []K, items []int64, wantedOf func(K) []int64, groupOf func(int64) (K, bool)) {
+	data, _ := ev.Data.(domain.ItemEventData)
+	if MonitoringChange(ev, data) && b.Settings().Enabled {
+		b.Change(data.Monitored, groups, items, wantedOf, groupOf)
+	}
+}
+
+// Change applies a monitoring change. Turned on, each group's wanted items
+// (wantedOf) and each item still wanted (groupOf names its group) join their
+// group's bundle; turned off, the items leave every bundle and the groups'
+// bundles are dropped.
+func (b *Bundler[K]) Change(on bool, groups []K, items []int64, wantedOf func(K) []int64, groupOf func(int64) (K, bool)) {
+	if !on {
+		b.Remove(items...)
+		for _, g := range groups {
+			b.Drop(g)
+		}
+		return
+	}
+	for _, g := range groups {
+		b.Add(g, wantedOf(g)...)
+	}
+	for _, id := range items {
+		if g, ok := groupOf(id); ok {
+			b.Add(g, id)
+		}
+	}
+}
+
 // Pending returns the bundles waiting, earliest due first.
 func (b *Bundler[K]) Pending() []Bundle[K] {
 	b.mu.Lock()
@@ -136,55 +177,61 @@ func (b *Bundler[K]) take(now time.Time) ([]Bundle[K], time.Time, bool) {
 	return due, time.Time{}, false
 }
 
-// kick starts the goroutine or wakes it to look at a changed deadline.
-// The caller holds mu.
+// kick starts the goroutine unless it runs. A running goroutine needs no
+// wake-up: an addition only ever makes a bundle due later than the one it
+// sleeps for. The caller holds mu.
 func (b *Bundler[K]) kick() {
-	if b.ctx == nil || len(b.pending) == 0 {
-		return
-	}
-	if b.running {
-		select {
-		case b.wake <- struct{}{}:
-		default:
-		}
+	if b.ctx == nil || len(b.pending) == 0 || b.running {
 		return
 	}
 	b.running = true
-	b.wake = make(chan struct{}, 1)
 	b.wg.Add(1)
-	go b.loop(b.ctx, b.wake)
+	go b.loop(b.ctx)
 }
 
 // loop runs due bundles until none is pending or ctx ends.
-func (b *Bundler[K]) loop(ctx context.Context, wake <-chan struct{}) {
+func (b *Bundler[K]) loop(ctx context.Context) {
 	defer b.wg.Done()
 	for {
 		due, next, more := b.take(b.Now())
 		for _, bd := range due {
 			if ctx.Err() == nil {
-				b.Run(ctx, bd.Key, bd.Items)
+				b.run(ctx, bd.Key, bd.Items)
 			}
 		}
 		if len(due) > 0 {
 			continue // a bundle may have been added while these ran
 		}
-		if !more {
+		if !more || !b.sleep(ctx, next) {
 			return
 		}
-		t := time.NewTimer(next.Sub(b.Now()))
-		select {
-		case <-t.C:
-		case <-wake:
-		case <-ctx.Done():
-			t.Stop()
-			b.mu.Lock()
-			b.running = false
-			b.mu.Unlock()
-			return
-		}
-		t.Stop()
+	}
+}
+
+// sleep waits until next; false when ctx ended first (the goroutine then
+// stops and a later Start runs the pending bundles).
+func (b *Bundler[K]) sleep(ctx context.Context, next time.Time) bool {
+	t := time.NewTimer(next.Sub(b.Now()))
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return true
+	case <-ctx.Done():
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		b.running = false
+		return false
 	}
 }
 
 // Wait blocks until the goroutine has stopped (tests and shutdown).
 func (b *Bundler[K]) Wait() { b.wg.Wait() }
+
+// GroupBy names an item's group from a lookup of the item: the groupOf of
+// Change and Monitor.
+func GroupBy[E any, K comparable](lookup func(int64) (E, bool), group func(E) K) func(int64) (K, bool) {
+	return func(id int64) (K, bool) {
+		e, ok := lookup(id)
+		return group(e), ok
+	}
+}

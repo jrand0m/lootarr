@@ -1,6 +1,10 @@
 package nice
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/jrand0m/lootarr/internal/domain"
+)
 
 func TestBundleData(t *testing.T) {
 	d := BundleData(12, []int{19, 23, 30}, 6, 2, Counts{Searches: 12, Sent: 1, Stored: 11})
@@ -13,5 +17,24 @@ func TestBundleData(t *testing.T) {
 	}
 	if d := BundleData(2, nil, 2, 1, Counts{Searches: 2, Stored: 2}); d.Message != "0 searches sent, 2 answered from stored results (2 without)" {
 		t.Errorf("%q", d.Message)
+	}
+}
+
+func TestMonitoringChange(t *testing.T) {
+	user := domain.Event{Type: domain.EvItemUpdated, Actor: "user"}
+	for name, c := range map[string]struct {
+		ev      domain.Event
+		changed []string
+		want    bool
+	}{
+		"monitored":  {user, []string{"profile", "monitored"}, true},
+		"monitoring": {user, []string{"monitoring"}, true},
+		"other":      {user, []string{"metadata"}, false},
+		"system":     {domain.Event{Type: domain.EvItemUpdated, Actor: "system"}, []string{"monitored"}, false},
+		"added":      {domain.Event{Type: domain.EvItemAdded, Actor: "user"}, []string{"monitored"}, false},
+	} {
+		if got := MonitoringChange(c.ev, domain.ItemEventData{Changed: c.changed}); got != c.want {
+			t.Errorf("%s: %v", name, got)
+		}
 	}
 }

@@ -2,6 +2,8 @@ package musicauto
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"slices"
 	"testing"
 	"time"
@@ -21,6 +23,7 @@ func niceFixture(t *testing.T) (*fixture, *nice.Settings) {
 		Now: func() time.Time { return now }}
 	f.svc.d.Indexers = func() []automation.Indexer { return []automation.Indexer{{Key: "ix", Impl: cached}} }
 	f.svc.d.Nice = func() nice.Settings { return set }
+	f.svc.bundles.Settings = f.svc.d.Nice
 	return f, &set
 }
 
@@ -68,9 +71,13 @@ func TestAlbumMonitoringBundlesPerArtist(t *testing.T) {
 		t.Fatalf("%d searches, %d events", f.searches(), f.pub.count(domain.EvSearchBundled))
 	}
 	var last domain.SearchBundledData
+	ar, _ := f.mus.Artist(ctx, f.artID)
 	for _, ev := range f.pub.evs {
 		if ev.Type == domain.EvSearchBundled {
 			last = ev.Data.(domain.SearchBundledData)
+			if len(ev.Items) != 1 || ev.Items[0].Title != ar.Name {
+				t.Errorf("bundle event names %+v", ev.Items)
+			}
 		}
 	}
 	if last.Items != 2 || last.Searches != 2 || last.Sent != 0 || last.Stored != 2 || last.WithoutStored != 2 || last.Seasons != nil {
@@ -132,5 +139,30 @@ func TestMusicFailureResearchAsksAnew(t *testing.T) {
 		Data: domain.DownloadEventData{Reason: "stalled"}})
 	if f.searches() == asked {
 		t.Error("the re-search was answered from kept results")
+	}
+}
+
+func TestMusicBundleOfAGoneArtistRunsNothing(t *testing.T) {
+	f, _ := niceFixture(t)
+	albums, _ := f.mus.Albums(ctx, f.artID)
+	f.svc.runBundle(ctx, 999, []int64{albums[0].ID})
+	if f.searches() != 0 || f.pub.count(domain.EvSearchBundled) != 0 {
+		t.Errorf("%d searches", f.searches())
+	}
+}
+
+func TestMusicNewFillsDefaults(t *testing.T) {
+	s := New(Deps{})
+	if s.d.Now == nil || s.d.Log == nil {
+		t.Fatalf("defaults %+v", s.d)
+	}
+	s.bundles.Settings = nice.Defaults
+	s.bundles.Add(1, 2) // the bundler reads the clock
+	l := slog.New(slog.NewTextHandler(io.Discard, nil))
+	at := func() time.Time { return now }
+	s = New(Deps{Log: l, Now: at})
+	s.bundles.Add(1, 2)
+	if s.d.Log != l || s.bundles.Pending()[0].First != now {
+		t.Errorf("given values replaced: %+v", s.d)
 	}
 }

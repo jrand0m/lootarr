@@ -83,9 +83,7 @@ func New(d Deps) *Service {
 	if d.PackThreshold <= 0 {
 		d.PackThreshold = DefaultPackThreshold
 	}
-	s := &Service{d: d, index: NewIndex(), recent: automation.NewRecent(d.Recent, d.Now)}
-	s.bundles = &nice.Bundler[int64]{Settings: s.niceSettings, Now: d.Now, Run: s.runBundle}
-	return s
+	return &Service{d: d, index: NewIndex(), recent: automation.NewRecent(d.Recent, d.Now), bundles: nice.NewBundler[int64](d.Nice, d.Now)}
 }
 
 // Index exposes the wanted index (read-only use).

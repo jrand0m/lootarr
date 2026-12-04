@@ -31,15 +31,16 @@ func (ix Indexer) Search(ctx context.Context, req domain.SearchRequest) ([]domai
 	if !set.Enabled {
 		return ix.Indexer.Search(ctx, req)
 	}
-	count(ctx, func(c *Counts) { c.Searches += asked(req) })
+	rep := reportOf(ctx)
+	rep.searches.Add(asked(req))
 	if !Fresh(ctx) {
 		if hit, ok := ix.lookup(ctx, req, set); ok {
-			count(ctx, func(c *Counts) { c.Stored++ })
+			rep.stored.Add(1)
 			notice(ctx, hit.entry.StoredAt)
 			return ix.serve(ctx, hit, req, set), nil
 		}
 	}
-	count(ctx, func(c *Counts) { c.Sent++ })
+	rep.sent.Add(1)
 	rels, complete, err := ix.ask(ctx, req)
 	if err == nil {
 		ix.put(ctx, req, rels, complete, set)
@@ -60,7 +61,7 @@ func (ix Indexer) Answers(ctx context.Context, req domain.SearchRequest) bool {
 
 // asked counts a search toward Searches: a series-level search (one that
 // asks for more than a page) would not run without stored answers.
-func asked(req domain.SearchRequest) int {
+func asked(req domain.SearchRequest) int64 {
 	if req.Limit > 0 {
 		return 0
 	}

@@ -156,6 +156,9 @@ func (n *niceEnv) bundled(t *testing.T) domain.SearchBundledData {
 	defer n.pub.mu.Unlock()
 	for _, ev := range n.pub.evs {
 		if ev.Type == domain.EvSearchBundled {
+			if len(ev.Items) != 1 || ev.Items[0].Title != "Example Show" || ev.Actor != "automation" {
+				t.Errorf("bundle event names %+v by %s", ev.Items, ev.Actor)
+			}
 			return ev.Data.(domain.SearchBundledData)
 		}
 	}
@@ -375,5 +378,60 @@ func TestFailureResearchAsksAnew(t *testing.T) {
 		Data: domain.DownloadEventData{Reason: "stalled"}})
 	if n.tracker.count() == asked {
 		t.Error("the re-search was answered from kept results")
+	}
+}
+
+// Only indexers that vouch for complete answers get the series search.
+func TestSeriesSearchOnlyOnVouchingIndexers(t *testing.T) {
+	n := newNiceEnv(t, true)
+	plain := &trackerIndexer{titles: trackerTitles}
+	wrapped := &trackerIndexer{titles: trackerTitles}
+	n.svc.d.Indexers = func() []automation.Indexer {
+		return []automation.Indexer{{Key: "plain", Impl: plain},
+			{Key: "wrapped", Impl: nice.Indexer{Indexer: wrapped, Key: "wrapped", Store: n.store, Settings: func() nice.Settings { return n.set }, Now: func() time.Time { return day0 }}}}
+	}
+	n.monitorSeason(t, 19, true)
+	n.monitorSeason(t, 23, true)
+	n.runPending()
+	for _, ix := range []*trackerIndexer{plain, wrapped} {
+		for _, q := range ix.queries {
+			if q.Limit > 0 {
+				t.Fatalf("a series search went to an indexer that cannot vouch: %+v", q)
+			}
+		}
+		if ix.count() != 2 {
+			t.Errorf("%d queries, want the two season searches", ix.count())
+		}
+	}
+}
+
+func TestBundleOfAGoneSeriesRunsNothing(t *testing.T) {
+	n := newNiceEnv(t, true)
+	n.monitorSeason(t, 19, true)
+	n.svc.runBundle(ctx, 999, n.svc.Index().SeriesWanted(n.series.ID))
+	if n.tracker.count() != 0 || n.pub.has(domain.EvSearchBundled) {
+		t.Errorf("%d queries", n.tracker.count())
+	}
+}
+
+func TestBundleIsLogged(t *testing.T) {
+	n := newNiceEnv(t, true)
+	var logged strings.Builder
+	n.svc.d.Log = slog.New(slog.NewTextHandler(&logged, nil))
+	n.monitorSeason(t, 30, true)
+	n.runPending()
+	if !strings.Contains(logged.String(), `msg="bundled search" series="Example Show" episodes=3 seasons=[30] searches=1 sent=1 stored=0 withoutStored=1`) {
+		t.Errorf("log %q", logged.String())
+	}
+}
+
+func TestNewFillsDefaults(t *testing.T) {
+	s := New(Deps{})
+	if s.d.Now == nil || s.d.Log == nil || s.d.PackThreshold != DefaultPackThreshold || s.bundles.Settings().Enabled {
+		t.Errorf("defaults %+v", s.d)
+	}
+	l := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if s := New(Deps{Log: l, PackThreshold: 0.9}); s.d.Log != l || s.d.PackThreshold != 0.9 {
+		t.Errorf("given values replaced: %+v", s.d)
 	}
 }

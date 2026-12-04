@@ -33,3 +33,24 @@ func TestGatherStoredAnswers(t *testing.T) {
 		t.Errorf("a fresh search needs a query-limit slot: %+v, %d queries", sum, inner.searches)
 	}
 }
+
+// A queued search uses kept answers; one queued after a failure asks anew.
+func TestQueuedSearchesAndFreshOnes(t *testing.T) {
+	e := newEnv(t)
+	now := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
+	inner := &fakeIndexer{rels: []domain.Release{{ID: "r1", Title: "Film.2010.1080p.BluRay-G", Protocol: domain.ProtoTorrent}}}
+	cached := nice.Indexer{Indexer: inner, Key: "ix", Store: &nice.Memory{}, Settings: nice.Defaults, Now: func() time.Time { return now }}
+	e.svc.d.Indexers = func() []Indexer { return []Indexer{{Key: "ix", Impl: cached}} }
+	e.svc.Request(ctx, 1)
+	e.svc.Wait()
+	e.svc.Request(ctx, 1)
+	e.svc.Wait()
+	if inner.searches != 1 {
+		t.Fatalf("a queued repeat asked again: %d", inner.searches)
+	}
+	e.svc.RequestFresh(ctx, 1)
+	e.svc.Wait()
+	if inner.searches != 2 {
+		t.Fatalf("a fresh search used kept answers: %d", inner.searches)
+	}
+}

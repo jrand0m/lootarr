@@ -61,7 +61,6 @@ func (a *App) startTV(ctx context.Context) error {
 		domain.EvImportCompleted, domain.EvFileDeleted, domain.EvGrabSent, domain.EvDownloadFailed, domain.EvGrabFailed,
 		domain.EvPayloadRejected, domain.EvDownloadRemoved), a.tvEvent)
 	a.TV.Start(ctx)
-	a.TVAuto.StartBundles(ctx)
 	return nil
 }
 

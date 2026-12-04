@@ -60,38 +60,44 @@ func (ix *Indexer) pages(ctx context.Context, q url.Values, w window) ([]domain.
 	for off := 0; ; off += w.size {
 		q.Set("limit", strconv.Itoa(w.size))
 		q.Set("offset", strconv.Itoa(off))
-		items, total, err := ix.page(ctx, q)
+		p, err := ix.page(ctx, q)
 		if err != nil {
-			if off == 0 {
-				return nil, false, err
-			}
-			return out, false, nil
+			return failedPage(out, off, err)
 		}
 		added := 0
-		for _, rel := range ix.releases(items) {
+		for _, rel := range ix.releases(p.items) {
 			if !seen[rel.ID] {
 				seen[rel.ID] = true
 				out = append(out, rel)
 				added++
 			}
 		}
-		if done, complete := w.after(off, len(items), added, len(out), total); done {
+		if done, complete := w.after(off, len(p.items), added, len(out), p.total); done {
 			return out, complete, nil
 		}
 	}
+}
+
+// failedPage ends a search at a failed page: the first page fails the
+// search, a later one ends it with what came, not complete.
+func failedPage(out []domain.Release, off int, err error) (rels []domain.Release, complete bool, _ error) {
+	if off == 0 {
+		return nil, complete, err
+	}
+	return out, complete, nil
 }
 
 // after judges a page: whether to stop and whether the answer is complete.
 func (w window) after(off, items, added, have, total int) (done, complete bool) {
 	switch {
 	case off > 0 && added == 0:
-		return true, false
-	case total >= 0 && have >= total:
-		return true, true
+		done = true
+	case total != unknownTotal && have >= total:
+		done, complete = true, true
 	case items < w.size:
-		return true, w.known
+		done, complete = true, w.known
 	case have >= w.want, total > w.want:
-		return true, false
+		done = true
 	}
-	return false, false
+	return done, complete
 }

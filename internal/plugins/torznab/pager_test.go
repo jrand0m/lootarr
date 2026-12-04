@@ -118,6 +118,9 @@ func TestSearchAllPages(t *testing.T) {
 		{"limit 0 asks one page", pagedFake{have: 150, max: 100}, 0, 100, false, 1},
 		{"small caps max pages by it", pagedFake{have: 120, max: 50}, 300, 120, true, 3},
 		{"empty id answer tries text, both empty: complete", pagedFake{have: 0, max: 100}, 300, 0, true, 2},
+		{"empty answers with a total of 0 are complete without a caps max", pagedFake{have: 0, total: true}, 300, 0, true, 2},
+		{"total equal to the cap pages to the end", pagedFake{have: 300, max: 100, total: true}, 300, 300, true, 3},
+		{"offset ignored with pages of one", pagedFake{have: 3, max: 1, ignoreOffset: true}, 300, 1, false, 2},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -200,12 +203,48 @@ func TestSearchAllFirstPageFailureFails(t *testing.T) {
 }
 
 func TestParseTotal(t *testing.T) {
-	_, total, err := parsePage([]byte(`<rss><channel><newznab:response offset="0" total="1234"/></channel></rss>`), "")
-	if err != nil || total != 1234 {
-		t.Errorf("total %d %v", total, err)
+	for body, want := range map[string]int{
+		`<rss><channel><newznab:response offset="0" total="1234"/></channel></rss>`: 1234,
+		`<rss><channel><newznab:response offset="0" total="0"/></channel></rss>`:    0,
+		`<rss><channel><newznab:response offset="0" total="-3"/></channel></rss>`:   unknownTotal,
+		`<rss><channel><newznab:response offset="0" total="x"/></channel></rss>`:    unknownTotal,
+		`<rss><channel></channel></rss>`:                                            unknownTotal,
+	} {
+		p, err := parsePage([]byte(body), "")
+		if err != nil || p.total != want {
+			t.Errorf("%s: total %d %v", body, p.total, err)
+		}
 	}
-	_, total, _ = parsePage([]byte(`<rss><channel></channel></rss>`), "")
-	if total != -1 {
-		t.Errorf("absent total %d", total)
+	// a page read item by item reports no total
+	p, err := parsePage([]byte(feedOf(item("1", "a <b>c</i>"), item("2", "Good"))), "")
+	if err != nil || len(p.items) != 1 || p.total != unknownTotal {
+		t.Errorf("item by item: %+v %v", p, err)
+	}
+}
+
+func TestNewWindow(t *testing.T) {
+	for _, c := range []struct {
+		limit, capsMax int
+		want           window
+	}{
+		{0, 0, window{size: 100, want: 100}},
+		{300, 0, window{size: 100, want: 300}},
+		{300, 1, window{size: 1, want: 300, known: true}},
+		{0, 50, window{size: 50, want: 50, known: true}},
+		{300, 1000, window{size: 100, want: 300, known: true}},
+	} {
+		if got := newWindow(c.limit, c.capsMax); got != c.want {
+			t.Errorf("newWindow(%d, %d) = %+v, want %+v", c.limit, c.capsMax, got, c.want)
+		}
+	}
+}
+
+// An id search with exactly one release is used; text is not tried.
+func TestSearchAllOneIDResultIsEnough(t *testing.T) {
+	p := pagedFake{have: 1, max: 100}
+	ix := pagedIndexer(t, &p)
+	rels, _, err := ix.SearchAll(t.Context(), seriesReq(300))
+	if err != nil || len(rels) != 1 || len(p.searches()) != 1 {
+		t.Errorf("%d releases in %d queries (%v)", len(rels), len(p.searches()), err)
 	}
 }

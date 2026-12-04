@@ -3,7 +3,7 @@ package nice
 import (
 	"context"
 	"net/http"
-	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -41,8 +41,7 @@ type Counts struct {
 
 // Report collects Counts for the searches run with its context.
 type Report struct {
-	mu sync.Mutex
-	c  Counts
+	searches, sent, stored atomic.Int64
 }
 
 // WithReport returns a context whose searches are counted in the report.
@@ -53,17 +52,15 @@ func WithReport(ctx context.Context) (context.Context, *Report) {
 
 // Counts returns the counts so far.
 func (r *Report) Counts() Counts {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.c
+	return Counts{Searches: int(r.searches.Load()), Sent: int(r.sent.Load()), Stored: int(r.stored.Load())}
 }
 
-func count(ctx context.Context, f func(*Counts)) {
+// reportOf is the context's report; a report nobody reads when there is none.
+func reportOf(ctx context.Context) *Report {
 	if r, ok := ctx.Value(reportKey).(*Report); ok {
-		r.mu.Lock()
-		f(&r.c)
-		r.mu.Unlock()
+		return r
 	}
+	return &Report{}
 }
 
 // WithNotice returns a context whose searches tell fn when the answer they

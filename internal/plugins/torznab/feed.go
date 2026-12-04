@@ -39,50 +39,60 @@ type rssItem struct {
 
 // items runs a query and parses the RSS document.
 func (ix *Indexer) items(ctx context.Context, q url.Values) ([]rssItem, error) {
-	items, _, err := ix.page(ctx, q)
-	return items, err
+	p, err := ix.page(ctx, q)
+	return p.items, err
 }
 
-// page runs a query and parses the RSS document with the total the indexer
-// reports for the query (-1 when it reports none).
-func (ix *Indexer) page(ctx context.Context, q url.Values) ([]rssItem, int, error) {
+// resultPage is one results page and the total the indexer reports for the
+// query (-1 when it reports none).
+type resultPage struct {
+	items []rssItem
+	total int
+}
+
+// page runs a query and parses the results page.
+func (ix *Indexer) page(ctx context.Context, q url.Values) (resultPage, error) {
 	resp, err := ix.get(ctx, q, maxXML)
 	if err != nil {
-		return nil, -1, err
+		return resultPage{}, err
 	}
 	return parsePage(resp.Body, resp.Header.Get("Content-Type"))
 }
 
 // parseRSS reads a results page.
 func parseRSS(body []byte, contentType string) ([]rssItem, error) {
-	items, _, err := parsePage(body, contentType)
-	return items, err
+	p, err := parsePage(body, contentType)
+	return p.items, err
 }
 
-// parsePage reads a results page and its reported total (-1 when absent).
-// When the page as a whole does not parse, each item is read on its own and
-// the broken ones are dropped; the page fails only when no item can be read.
-func parsePage(body []byte, contentType string) ([]rssItem, int, error) {
+// parsePage reads a results page and its reported total. When the page as a
+// whole does not parse, each item is read on its own and the broken ones are
+// dropped (the total is then unknown); the page fails only when no item can
+// be read.
+func parsePage(body []byte, contentType string) (resultPage, error) {
 	body = cleanXML(body, contentType)
 	if err := serverError(body); err != nil {
-		return nil, -1, err
+		return resultPage{}, err
 	}
 	var d rssDoc
 	err := unmarshal(body, &d)
 	if err == nil {
-		return d.Items, totalOf(d.Response.Total), nil
+		return resultPage{d.Items, totalOf(d.Response.Total)}, nil
 	}
 	if items := itemsOneByOne(body); len(items) > 0 {
-		return items, -1, nil
+		return resultPage{items, unknownTotal}, nil
 	}
-	return nil, -1, plugin.Wrap(plugin.ClassParse, "results page", err)
+	return resultPage{}, plugin.Wrap(plugin.ClassParse, "results page", err)
 }
 
-// totalOf reads a reported total; -1 when absent or not a number.
+// unknownTotal is the total of a page that reports none.
+const unknownTotal = -1
+
+// totalOf reads a reported total; unknownTotal when absent or not a number.
 func totalOf(s string) int {
 	n, err := strconv.Atoi(strings.TrimSpace(s))
 	if err != nil || n < 0 {
-		return -1
+		return unknownTotal
 	}
 	return n
 }

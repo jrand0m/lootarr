@@ -273,6 +273,8 @@ func (a *App) Start(ctx context.Context) error {
 	if err := a.startMusic(ctx); err != nil {
 		return err
 	}
+	a.TVAuto.StartBundles(ctx) // searches asked for by monitoring
+	a.MusicAuto.StartBundles(ctx)
 	a.goRun(func() { a.Notify.Run(ctx) })
 	a.goRun(func() { a.MCP.Run(ctx) })
 	a.goRun(func() { _ = a.Instances.TestAll(ctx) })

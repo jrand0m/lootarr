@@ -60,7 +60,6 @@ func (a *App) startMusic(ctx context.Context) error {
 	a.listen(ctx, typeIn(domain.EvItemAdded, domain.EvItemUpdated, domain.EvItemDeleted, domain.EvItemAvailable,
 		domain.EvImportCompleted, domain.EvFileDeleted, domain.EvGrabSent, domain.EvDownloadFailed, domain.EvGrabFailed,
 		domain.EvPayloadRejected, domain.EvDownloadRemoved), a.musicEvent)
-	a.MusicAuto.StartBundles(ctx)
 	return nil
 }
 

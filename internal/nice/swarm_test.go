@@ -37,6 +37,7 @@ func TestSwarmRefresh(t *testing.T) {
 		{ID: "c", Protocol: domain.ProtoTorrent, Seeders: 3, DownloadURL: "https://site.test/c.torrent"},
 		{ID: "d", Protocol: domain.ProtoUsenet, InfoHash: hashA, Seeders: 4},
 		{ID: "e", Protocol: domain.ProtoTorrent, InfoHash: "not-a-hash", Seeders: 5},
+		{ID: "f", Protocol: domain.ProtoTorrent, InfoHash: hashA[:38], Seeders: 6},
 	}
 	f := &fakeScraper{counts: map[string]scrape.Count{hashA: {Seeders: 40, Leechers: 2}}}
 	got, changed := SwarmRefresh(f, []string{"udp://own.test:80"})(context.Background(), rels)
