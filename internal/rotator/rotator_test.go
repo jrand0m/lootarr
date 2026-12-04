@@ -326,7 +326,6 @@ func TestDeadReleaseRecheckMisses(t *testing.T) {
 	}
 }
 
-
 func TestNewDefaults(t *testing.T) {
 	s := New(Deps{})
 	if s.d.Now == nil || s.d.Log == nil || s.d.Fallback() != nil {
