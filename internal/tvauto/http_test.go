@@ -27,6 +27,9 @@ func TestHTTPEndpoints(t *testing.T) {
 		{"GET", "/api/v1/series/1/seasons/2/releases", "", 200, `"done":true`},
 		{"GET", "/api/v1/series/1/seasons/7/releases", "", 404, ""},
 		{"GET", "/api/v1/series/1/seasons/x/releases", "", 400, ""},
+		{"GET", "/api/v1/series/1/seasons/0/releases", "", 404, ""}, // season 0 (specials) is a valid number
+		{"GET", "/api/v1/series/0/seasons/1/releases", "", 400, ""},
+		{"GET", "/api/v1/episodes/0/releases", "", 400, ""},
 		{"GET", "/api/v1/series/x/seasons/1/releases", "", 400, ""},
 		{"POST", "/api/v1/series/1/grabs", `{"releaseId":"nope"}`, 404, `"field":"releaseId"`},
 		{"POST", "/api/v1/series/1/grabs", `{"releaseId":"Other.Show.S02E01.1080p.WEB-DL.x264-GRP","episodeId":5}`, 409, "confirm_required"},

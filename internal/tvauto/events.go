@@ -5,6 +5,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/nice"
 )
 
 // OnEvent keeps the wanted index current and runs the searches on add (when
@@ -21,6 +22,7 @@ func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
 		return
 	}
 	data, _ := ev.Data.(domain.ItemEventData)
+	s.bundles.Monitor(ev, series, episodes, s.index.SeriesWanted, nice.GroupBy(s.index.Wanted, func(e Entry) int64 { return e.Series.ID }))
 	switch {
 	case ev.Type == domain.EvItemAdded && data.SearchNow:
 		for _, id := range series {
@@ -42,12 +44,20 @@ func (s *Service) OnFailure(ctx context.Context, ev domain.Event) {
 	for _, id := range episodes {
 		s.refreshEpisode(ctx, id)
 	}
-	s.SearchWanted(ctx, episodes)
+	s.SearchWanted(nice.WithFresh(ctx, true), episodes) // the earlier pick went wrong: ask the indexers anew
 }
 
 // SearchWanted searches each still-wanted episode; several episodes of one
-// season are searched as that season.
+// season are searched as that season. A series with wanted episodes in two
+// or more seasons is first searched as a whole on the indexers that can
+// vouch for a complete answer, which then answers the season searches.
 func (s *Service) SearchWanted(ctx context.Context, ids []int64) {
+	s.searchWanted(ctx, ids)
+}
+
+func (s *Service) searchWanted(ctx context.Context, ids []int64) Summary {
+	s.prewarm(ctx, ids)
+	var sum Summary
 	done := map[[2]int64]bool{}
 	for _, id := range ids {
 		e, ok := s.index.Wanted(id)
@@ -60,13 +70,16 @@ func (s *Service) SearchWanted(ctx context.Context, ids []int64) {
 		}
 		if s.siblings(ids, e) > 1 {
 			done[key] = true
-			_, err := s.SearchSeason(ctx, e.Series.ID, e.Episode.Season, domain.OriginAutomatic)
+			got, err := s.SearchSeason(ctx, e.Series.ID, e.Episode.Season, domain.OriginAutomatic)
 			s.warn("season search", err, "series", e.Series.ID)
+			sum.merge(got)
 			continue
 		}
-		_, err := s.SearchEpisode(ctx, id, domain.OriginAutomatic)
+		got, err := s.SearchEpisode(ctx, id, domain.OriginAutomatic)
 		s.warn("episode search", err, "episode", id)
+		sum.merge(got)
 	}
+	return sum
 }
 
 func (s *Service) siblings(ids []int64, e Entry) int {

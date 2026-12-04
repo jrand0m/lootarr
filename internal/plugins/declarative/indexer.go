@@ -128,7 +128,23 @@ func (ix *Indexer) SearchCategories(ctx context.Context, req domain.SearchReques
 	return ix.query(ctx, ix.def.Translate(req, cats, ix.settings))
 }
 
+// SearchAll is Search that also tells whether the answer holds everything
+// the site has: only a definition that declares its page size can say so,
+// when fewer rows than that came back. Definitions cannot page, so req.Limit
+// is not used.
+func (ix *Indexer) SearchAll(ctx context.Context, req domain.SearchRequest) ([]domain.Release, bool, error) {
+	cats := ix.def.SiteCategories(req.Kind)
+	rows, err := ix.rows(ctx, ix.def.Translate(req, cats, ix.settings))
+	return ix.releases(rows), err == nil && len(rows) < ix.def.Search.PageSize, err
+}
+
 func (ix *Indexer) query(ctx context.Context, q definition.Query) ([]domain.Release, error) {
+	rows, err := ix.rows(ctx, q)
+	return ix.releases(rows), err
+}
+
+// rows runs a query and returns the rows the site answered with.
+func (ix *Indexer) rows(ctx context.Context, q definition.Query) ([]definition.Row, error) {
 	r, ok := ix.def.Pick(q)
 	if !ok {
 		return nil, plugin.Errorf(plugin.ClassConfig, "%s has no request for %s searches", ix.def.Name, q.Mode)
@@ -145,7 +161,7 @@ func (ix *Indexer) query(ctx context.Context, q definition.Query) ([]domain.Rele
 	if err != nil {
 		return nil, plugin.Wrap(plugin.ClassParse, "results page could not be parsed", err)
 	}
-	return ix.releases(rows), nil
+	return rows, nil
 }
 
 func (ix *Indexer) releases(rows []definition.Row) []domain.Release {

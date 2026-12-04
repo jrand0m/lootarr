@@ -49,6 +49,7 @@ const (
 	EvFederationHint    EventType = "federation.hint"
 	EvFederationApplied EventType = "federation.applied" // a peer's change was applied to the library
 	EvQueueDownplayed   EventType = "queue.downplayed"   // the user sent stalled downloads to the bottom of their client queue
+	EvSearchBundled     EventType = "search.bundled"     // searches asked for in quick succession ran as one bundle
 )
 
 // eventFlags records which events go to History (H) and SSE (S).
@@ -68,6 +69,7 @@ var eventFlags = map[EventType]struct{ History, Stream bool }{
 	EvMigrationProgress: {false, true}, EvMigrationComplete: {true, true},
 	EvMCPCalled: {true, false}, EvQualityChanged: {true, true},
 	EvFederationHint: {true, true}, EvFederationApplied: {true, true}, EvQueueDownplayed: {true, true},
+	EvSearchBundled: {true, true},
 }
 
 // Persisted reports whether the event belongs in History.

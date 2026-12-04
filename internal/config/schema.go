@@ -128,6 +128,22 @@ func NewSchema(reg *plugin.Registry) *Schema {
 			Field{Name: "probeShare", Node: &Node{Kind: KindNumber, Default: "0.1", Check: checkProbeShare,
 				Doc: "Part of the band kept for trials of waiting torrents (at least one slot)."}},
 		)},
+		Field{Name: "niceIndexing", Node: obj("Nice indexing: indexers are not asked the same thing twice. Turning monitoring on starts a search, gathered per series or artist while you keep clicking; a series wanted in several seasons is searched once as a whole on indexers that can vouch for a complete answer; every answer is kept for a while and answers the same search again, with fresh seeder counts from the trackers of public torrents.",
+			Field{Name: "enabled", Node: &Node{Kind: KindBool, Default: "true",
+				Doc: "Off: monitoring starts no search, answers are neither kept nor reused and series are not searched as a whole."}},
+			Field{Name: "quietFor", Node: &Node{Kind: KindDuration, Default: "30s", Check: positiveDuration,
+				Doc: "How long a search started by monitoring waits for more clicks on the same series or artist."}},
+			Field{Name: "waitAtMost", Node: &Node{Kind: KindDuration, Default: "2m", Check: positiveDuration,
+				Doc: "The longest a search started by monitoring waits after the first click."}},
+			Field{Name: "keepResults", Node: &Node{Kind: KindDuration, Default: "24h", Check: positiveDuration,
+				Doc: "How long an indexer's answer is kept and used instead of asking again; interactive search can always ask anew."}},
+			Field{Name: "maxResults", Node: &Node{Kind: KindInt, Default: "2000", Check: checkMaxResults,
+				Doc: "The most indexer answers kept; the oldest go first."}},
+			Field{Name: "seriesResults", Node: &Node{Kind: KindInt, Default: "300", Check: checkSeriesResults,
+				Doc: "The most releases a whole-series search asks for; a longer answer is not complete and the seasons are searched one by one."}},
+			Field{Name: "refreshSwarmAfter", Node: &Node{Kind: KindDuration, Default: "1h", Check: nonNegative,
+				Doc: "Age of a kept answer after which the seeders of its public torrents are asked from their trackers before it is used."}},
+		)},
 	)})
 	fields = append(fields, Field{Name: "legacy", Live: true, Node: obj(
 		"Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>; each app is off until enabled.",
@@ -366,9 +382,11 @@ func checkBasePath(s string) error {
 }
 
 var (
-	checkHeadroom   = between(0.1, 1)
-	checkBand       = between(1, 100)
-	checkProbeShare = between(0, 0.5)
+	checkHeadroom      = between(0.1, 1)
+	checkBand          = between(1, 100)
+	checkMaxResults    = between(1, 100000)
+	checkSeriesResults = between(1, 1000)
+	checkProbeShare    = between(0, 0.5)
 )
 
 func nonNegative(s string) error {

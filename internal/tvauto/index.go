@@ -5,6 +5,8 @@
 package tvauto
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -186,3 +188,10 @@ func (x *Index) Len() int {
 
 // IDs lists the wanted ids.
 func (x *Index) IDs() []int64 { return automation.LockedIDs(&x.mu, x.episodes) }
+
+// SeriesWanted lists the wanted episodes of a series, by id.
+func (x *Index) SeriesWanted(seriesID int64) []int64 {
+	x.mu.RLock()
+	defer x.mu.RUnlock()
+	return slices.Sorted(maps.Keys(x.bySeries[seriesID]))
+}

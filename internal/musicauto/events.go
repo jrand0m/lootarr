@@ -5,6 +5,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/nice"
 )
 
 // refs are the music item references of an event, by level.
@@ -46,6 +47,7 @@ func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
 		return
 	}
 	data, _ := ev.Data.(domain.ItemEventData)
+	s.bundles.Monitor(ev, r.artists, r.albums, s.index.OfArtist, nice.GroupBy(s.index.Wanted, func(e Entry) int64 { return e.Artist.ID }))
 	switch {
 	case ev.Type == domain.EvItemAdded && data.SearchNow:
 		for _, id := range r.artists {
@@ -67,15 +69,24 @@ func (s *Service) OnFailure(ctx context.Context, ev domain.Event) {
 	for _, id := range r.albums {
 		s.refreshAlbum(ctx, id)
 	}
-	s.SearchWanted(ctx, r.albums)
+	s.SearchWanted(nice.WithFresh(ctx, true), r.albums) // the earlier pick went wrong: ask the indexers anew
 }
 
 // SearchWanted searches each still-wanted album.
 func (s *Service) SearchWanted(ctx context.Context, ids []int64) {
+	s.searchWanted(ctx, ids)
+}
+
+func (s *Service) searchWanted(ctx context.Context, ids []int64) Summary {
+	var sum Summary
 	for _, id := range ids {
 		if _, ok := s.index.Wanted(id); ok {
-			_, err := s.SearchAlbum(ctx, id, domain.OriginAutomatic)
+			got, err := s.SearchAlbum(ctx, id, domain.OriginAutomatic)
 			s.warn("album search", err, "album", id)
+			if err == nil {
+				sum.add(got.Summary)
+			}
 		}
 	}
+	return sum
 }

@@ -118,6 +118,7 @@ const eventViews: Record<string, EventView> = {
   'migration.run_completed': { label: 'Migration applied', family: 'check', value: 'pass' },
   'mcp.called': { label: 'Assistant call', family: 'check', value: 'pass' },
   'queue.downplayed': { label: 'Downplayed the stalled', family: 'downloadModifier', value: 'downplayed' },
+  'search.bundled': { label: 'Searched together', family: 'source', value: 'ok' },
 };
 
 /** Label and badge for a History event; health changes take the new health state. */

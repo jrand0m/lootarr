@@ -86,6 +86,8 @@ type Config struct {
 	RuleModes map[string]string
 	// Rotation is automation.rotation: the download queue rotation.
 	Rotation Rotation
+	// NiceIndexing is automation.niceIndexing.
+	NiceIndexing NiceIndexing
 	// Legacy maps a compatibility API app (sonarr, radarr, …) → enabled.
 	Legacy map[string]bool
 	// MCP is the assistant endpoint's settings.
@@ -327,6 +329,7 @@ func build(s *Schema, t tree) *Config {
 	}
 	c.RuleModes = ruleModes(t)
 	c.Rotation = rotationOf(t)
+	c.NiceIndexing = niceIndexingOf(t)
 	c.Legacy = legacyApps(t)
 	c.MCP = mcpOf(t)
 	c.Cache = cacheOf(t)
@@ -411,6 +414,22 @@ func legacyApps(t tree) map[string]bool {
 		out[app] = on
 	}
 	return out
+}
+
+// NiceIndexing is automation.niceIndexing: searches gathered, answers kept.
+type NiceIndexing struct {
+	Enabled                        bool
+	QuietFor, WaitAtMost           time.Duration
+	KeepResults, RefreshSwarmAfter time.Duration
+	MaxResults, SeriesResults      int
+}
+
+func niceIndexingOf(t tree) NiceIndexing {
+	n, _ := t["automation"].(tree)["niceIndexing"].(tree)
+	dur := func(k string) time.Duration { d, _ := n[k].(time.Duration); return d }
+	return NiceIndexing{Enabled: boolOf(n["enabled"]), QuietFor: dur("quietFor"), WaitAtMost: dur("waitAtMost"),
+		KeepResults: dur("keepResults"), RefreshSwarmAfter: dur("refreshSwarmAfter"),
+		MaxResults: intOf(n["maxResults"]), SeriesResults: intOf(n["seriesResults"])}
 }
 
 // RateLearning is server.rateLearning: per-service rate-limit learning.

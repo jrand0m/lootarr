@@ -189,6 +189,9 @@ type SearchRequest struct {
 	ItemRefs []ItemRef         `json:"itemRefs"`
 	// MaxResolution is a one-off resolution cap for this search (0 = none).
 	MaxResolution int `json:"maxResolution,omitempty"`
+	// Limit is the most releases wanted across result pages; 0 asks for the
+	// indexer's first page only.
+	Limit int `json:"limit,omitempty"`
 }
 
 // ReasonCategory classifies a decision reason.

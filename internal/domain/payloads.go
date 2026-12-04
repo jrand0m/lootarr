@@ -116,6 +116,23 @@ type SearchEventData struct {
 	Rejections []ReasonCount `json:"rejections,omitempty"`
 }
 
+// SearchBundledData describes a bundle of searches: what was asked for and
+// how much the indexers were asked.
+type SearchBundledData struct {
+	Items   int   `json:"items"`             // episodes or albums asked for
+	Seasons []int `json:"seasons,omitempty"` // TV: the seasons they belong to
+	// Searches ran on Indexers indexers; without stored answers each would
+	// have sent one search to each indexer (WithoutStored).
+	Searches      int `json:"searches"`
+	Indexers      int `json:"indexers"`
+	WithoutStored int `json:"withoutStored"`
+	// Sent searches went to an indexer; Stored were answered from stored answers.
+	Sent   int `json:"sent"`
+	Stored int `json:"stored"`
+	// Message says it in one line for History.
+	Message string `json:"message"`
+}
+
 // ReasonCount is how many releases of one search a rule rejected, with
 // one of its messages as an example.
 type ReasonCount struct {

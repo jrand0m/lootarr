@@ -155,6 +155,9 @@ type Search struct {
 	// Requests are tried in order; the first whose modes and condition match runs.
 	Requests []Request `yaml:"requests" json:"requests"`
 	Response Response  `yaml:"response" json:"response"`
+	// PageSize is the most rows the site returns for one search (0 = not
+	// known); an answer with fewer rows holds everything the site has.
+	PageSize int `yaml:"pageSize" json:"pageSize,omitempty"`
 }
 
 // Request is one HTTP request template.

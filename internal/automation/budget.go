@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/nice"
 )
 
 // Backlog search: an hourly job searches wanted items that are due, least
@@ -130,11 +131,17 @@ func (s *Service) record(ctx context.Context, m domain.Movie, res domain.SearchE
 }
 
 // Request queues an automatic search for a movie (on add, on availability,
-// after a failure, backlog). Searches run one at a time in the background;
-// a movie already waiting is not queued twice.
-func (s *Service) Request(ctx context.Context, movieID int64) {
-	s.queue.add(ctx, movieID, func(ctx context.Context, id int64) {
-		_, err := s.Search(ctx, id, domain.OriginAutomatic)
+// backlog). Searches run one at a time in the background; a movie already
+// waiting is not queued twice.
+func (s *Service) Request(ctx context.Context, movieID int64) { s.request(ctx, movieID, false) }
+
+// RequestFresh is Request for a search that must ask the indexers anew
+// instead of using kept answers (after a failed download).
+func (s *Service) RequestFresh(ctx context.Context, movieID int64) { s.request(ctx, movieID, true) }
+
+func (s *Service) request(ctx context.Context, movieID int64, fresh bool) {
+	s.queue.add(ctx, movieID, fresh, func(ctx context.Context, id int64, fresh bool) {
+		_, err := s.Search(nice.WithFresh(ctx, fresh), id, domain.OriginAutomatic)
 		s.warn("search", err, "movie", id)
 	})
 }
@@ -180,14 +187,18 @@ type searchQueue struct {
 	mu      sync.Mutex
 	pending []int64
 	waiting map[int64]bool
+	fresh   map[int64]bool // waiting ids whose search must ask the indexers anew
 	wg      sync.WaitGroup
 }
 
-func newSearchQueue() *searchQueue { return &searchQueue{waiting: map[int64]bool{}} }
+func newSearchQueue() *searchQueue {
+	return &searchQueue{waiting: map[int64]bool{}, fresh: map[int64]bool{}}
+}
 
-func (q *searchQueue) add(ctx context.Context, id int64, run func(context.Context, int64)) {
+func (q *searchQueue) add(ctx context.Context, id int64, fresh bool, run func(context.Context, int64, bool)) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
+	q.fresh[id] = q.fresh[id] || fresh
 	if q.waiting[id] {
 		return
 	}
@@ -199,7 +210,7 @@ func (q *searchQueue) add(ctx context.Context, id int64, run func(context.Contex
 	}
 }
 
-func (q *searchQueue) drain(ctx context.Context, run func(context.Context, int64)) {
+func (q *searchQueue) drain(ctx context.Context, run func(context.Context, int64, bool)) {
 	defer q.wg.Done()
 	for {
 		q.mu.Lock()
@@ -208,10 +219,12 @@ func (q *searchQueue) drain(ctx context.Context, run func(context.Context, int64
 			return
 		}
 		id := q.pending[0]
+		fresh := q.fresh[id]
 		delete(q.waiting, id)
+		delete(q.fresh, id)
 		q.mu.Unlock()
 		if ctx.Err() == nil {
-			run(ctx, id)
+			run(ctx, id, fresh)
 		}
 		q.mu.Lock()
 		q.pending = q.pending[1:]

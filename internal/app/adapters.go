@@ -77,7 +77,8 @@ func (a *App) indexers() []automation.Indexer {
 		throttle = t.Throttled
 	}
 	for _, n := range append(usable[plugin.Indexer](a, plugin.KindIndexer), sources[plugin.Indexer](a)...) {
-		out = append(out, automation.Indexer{Key: n.Key, Impl: reporting{Indexer: n.Impl, ref: n.Ref(), health: a.d.Health, throttle: throttle},
+		impl := reported(n.Impl, reporting{Indexer: n.Impl, ref: n.Ref(), health: a.d.Health, throttle: throttle})
+		out = append(out, automation.Indexer{Key: n.Key, Impl: a.cached(n.Running, impl),
 			Limit: automation.ParseLimit(n.Settings.Int("queryLimit", 0), first(n.Settings.Strings("queryLimitPer")))})
 	}
 	return out

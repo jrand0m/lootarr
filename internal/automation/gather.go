@@ -8,6 +8,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/httpx"
+	"github.com/jrand0m/lootarr/internal/nice"
 	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
@@ -40,6 +41,9 @@ type SourceProgress struct {
 	Until   *time.Time       `json:"until,omitempty"`
 	Message string           `json:"message,omitempty"`
 	Final   bool             `json:"final"` // the indexer is done; a queued one was not asked
+	// CachedAt is when the answer was stored, for an answer taken from the
+	// stored answers instead of asking the indexer.
+	CachedAt *time.Time `json:"cachedAt,omitempty"`
 }
 
 // Progress receives per-indexer progress; an Emitter may implement it.
@@ -63,7 +67,8 @@ type gatherEvent struct {
 	rels  []domain.Release
 	err   error
 	ms    int64
-	late  bool // the budget ran out
+	late  bool      // the budget ran out
+	at    time.Time // when a stored answer was stored (zero: the indexer answered)
 }
 
 // Gather searches every indexer in parallel, each within the budget, and
@@ -81,7 +86,7 @@ func (g Gatherer) Gather(ctx context.Context, ixs []Indexer, req domain.SearchRe
 	sem := make(chan struct{}, gatherLimit)
 	pending := 0
 	for i, ix := range ixs {
-		if g.Allow != nil {
+		if g.Allow != nil && !answersStored(ctx, ix, req) {
 			if err := g.Allow(ctx, ix); err != nil {
 				sum.Skipped++
 				g.finish(em, ix, SourceProgress{State: SourceSkipped, Message: err.Error(), Final: true}, err)
@@ -148,11 +153,13 @@ func (g Gatherer) search(caller, ctx context.Context, i int, ix Indexer, req dom
 	type answer struct {
 		rels []domain.Release
 		err  error
+		at   time.Time
 	}
 	got := make(chan answer, 1)
 	go func() {
-		rels, err := ix.Impl.Search(ictx, req)
-		got <- answer{rels, err}
+		var at time.Time
+		rels, err := ix.Impl.Search(nice.WithNotice(ictx, func(t time.Time) { at = t }), req)
+		got <- answer{rels, err, at}
 	}()
 	var a answer
 	select {
@@ -161,7 +168,16 @@ func (g Gatherer) search(caller, ctx context.Context, i int, ix Indexer, req dom
 		a = answer{err: ictx.Err()}
 	}
 	late := a.err != nil && errors.Is(ictx.Err(), context.DeadlineExceeded) && caller.Err() == nil
-	send(gatherEvent{i: i, done: true, rels: a.rels, err: a.err, ms: time.Since(started).Milliseconds(), late: late})
+	send(gatherEvent{i: i, done: true, rels: a.rels, err: a.err, ms: time.Since(started).Milliseconds(), late: late, at: a.at})
+}
+
+// answersStored reports whether an indexer answers the request from a stored
+// answer, which sends no query and so needs no query-limit slot.
+func answersStored(ctx context.Context, ix Indexer, req domain.SearchRequest) bool {
+	a, ok := ix.Impl.(interface {
+		Answers(context.Context, domain.SearchRequest) bool
+	})
+	return ok && a.Answers(ctx, req)
 }
 
 // outcome is an indexer's final state from its answer.
@@ -170,6 +186,9 @@ func (g Gatherer) outcome(ev gatherEvent) SourceProgress {
 	switch {
 	case ev.err == nil:
 		p.State, p.Count = SourceOK, len(ev.rels)
+		if !ev.at.IsZero() {
+			p.CachedAt = &ev.at
+		}
 	case plugin.KeptBack(ev.err):
 		p.State, p.Until, p.Message = SourceQueued, plugin.RetryAt(ev.err, time.Now()), ev.err.Error()
 	case ev.late:

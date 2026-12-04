@@ -72,8 +72,9 @@ func first(xs []string) string {
 }
 
 // OnFailure is the failure follow-up for download.failed, grab.failed,
-// payload.rejected and user removals: blocklist first,
-// then re-search each item.
+// payload.rejected and user removals: blocklist first, then re-search each
+// item, asking the indexers anew: the earlier pick went wrong, and kept
+// answers hold nothing the first search did not see.
 func (s *Service) OnFailure(ctx context.Context, ev domain.Event) {
 	f, ok := failureOf(ev)
 	if !ok {
@@ -84,7 +85,7 @@ func (s *Service) OnFailure(ctx context.Context, ev domain.Event) {
 			s.warn("blocklist", s.block(ctx, it, f), "item", it.Ref.String())
 		}
 		if f.research && it.Ref.Kind == domain.KindMovie && s.searchable() == nil {
-			s.Request(ctx, it.Ref.ID)
+			s.RequestFresh(ctx, it.Ref.ID)
 		}
 	}
 }

@@ -341,6 +341,32 @@ automation:
     band: 10
     # Part of the band kept for trials of waiting torrents (at least one slot).
     probeShare: 0.1
+  # Nice indexing: indexers are not asked the same thing twice. Turning monitoring on starts a
+  # search, gathered per series or artist while you keep clicking; a series wanted in several
+  # seasons is searched once as a whole on indexers that can vouch for a complete answer; every
+  # answer is kept for a while and answers the same search again, with fresh seeder counts from
+  # the trackers of public torrents.
+  niceIndexing:
+    # Off: monitoring starts no search, answers are neither kept nor reused and series are not
+    # searched as a whole. true or false.
+    enabled: true
+    # How long a search started by monitoring waits for more clicks on the same series or artist.
+    # A duration such as 90s, 15m or 2h.
+    quietFor: 30s
+    # The longest a search started by monitoring waits after the first click. A duration such as
+    # 90s, 15m or 2h.
+    waitAtMost: 2m0s
+    # How long an indexer's answer is kept and used instead of asking again; interactive search
+    # can always ask anew. A duration such as 90s, 15m or 2h.
+    keepResults: 24h0m0s
+    # The most indexer answers kept; the oldest go first.
+    maxResults: 2000
+    # The most releases a whole-series search asks for; a longer answer is not complete and the
+    # seasons are searched one by one.
+    seriesResults: 300
+    # Age of a kept answer after which the seeders of its public torrents are asked from their
+    # trackers before it is used. A duration such as 90s, 15m or 2h.
+    refreshSwarmAfter: 1h0m0s
 
 # Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>;
 # each app is off until enabled.

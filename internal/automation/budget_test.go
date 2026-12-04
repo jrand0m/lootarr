@@ -129,24 +129,29 @@ func TestSearchQueueRunsOnceForAWaitingItem(t *testing.T) {
 	release, started := make(chan struct{}), make(chan struct{}, 4)
 	var mu sync.Mutex
 	var ran []int64
-	run := func(_ context.Context, id int64) {
+	var fresh []bool
+	run := func(_ context.Context, id int64, f bool) {
 		started <- struct{}{}
 		if id == 1 {
 			<-release
 		}
 		mu.Lock()
 		ran = append(ran, id)
+		fresh = append(fresh, f)
 		mu.Unlock()
 	}
-	q.add(ctx, 1, run) // running
+	q.add(ctx, 1, false, run) // running
 	<-started
-	q.add(ctx, 2, run) // waiting
-	q.add(ctx, 2, run) // already waiting: dropped
-	q.add(ctx, 1, run) // running, so queued again
+	q.add(ctx, 2, false, run) // waiting
+	q.add(ctx, 2, true, run)  // already waiting: dropped, but it must ask anew
+	q.add(ctx, 1, false, run) // running, so queued again
 	close(release)
 	q.wait()
 	if len(ran) != 3 || ran[0] != 1 || ran[1] != 2 || ran[2] != 1 {
 		t.Fatalf("%v", ran)
+	}
+	if fresh[0] || !fresh[1] || fresh[2] {
+		t.Fatalf("fresh %v", fresh)
 	}
 }
 

@@ -47,3 +47,33 @@ describe('SourceProgressStrip waits', () => {
     expect(container.querySelector('[role="status"]')!.textContent).toBe('All 2 indexers answered: 0 results, 1 timed out');
   });
 });
+
+describe('SourceProgressStrip stored answers', () => {
+  const now = Date.parse('2026-12-04T12:00:00Z');
+  const stored = [
+    { id: 'kn', name: 'Knaben', state: 'ok' as const, count: 12, cachedAt: '2026-12-04T09:00:00Z', final: true },
+    { id: 'tz', name: 'Harbour Torrents', state: 'ok' as const, count: 3, final: true },
+  ];
+
+  it('says when a stored answer was stored and offers to ask anew', async () => {
+    let asked = 0;
+    const { container, getByRole } = render(SourceProgressStrip, { sources: stored, label: 'Indexers', now, onrefresh: () => { asked++; } });
+    expect(container.querySelector('li:first-child .stored')!.textContent).toMatch(/^stored 3 ?hr?\.? ago$/);
+    expect(container.querySelector('li:last-child .stored')).toBeNull();
+    getByRole('button', { name: 'Search the indexers again' }).click();
+    expect(asked).toBe(1);
+  });
+
+  it('offers nothing while sources still answer, without stored answers or without a handler', () => {
+    const running = [...stored, { id: 'x', name: 'Other', state: 'running' as const }];
+    for (const props of [
+      { sources: running, label: 'Indexers', now, onrefresh: () => {} },
+      { sources: stored.map((s) => ({ ...s, cachedAt: undefined })), label: 'Indexers', now, onrefresh: () => {} },
+      { sources: stored, label: 'Indexers', now },
+    ]) {
+      const { queryByRole, unmount } = render(SourceProgressStrip, props);
+      expect(queryByRole('button')).toBeNull();
+      unmount();
+    }
+  });
+});

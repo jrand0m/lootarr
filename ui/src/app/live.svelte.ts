@@ -12,7 +12,7 @@ export const EVENT_TYPES = [
   'import.completed', 'import.blocked', 'import.failed', 'payload.rejected', 'file.renamed', 'file.deleted',
   'blocklist.added', 'blocklist.removed', 'rule.acted', 'rule.run_completed', 'rule.undone', 'health.changed',
   'config.applied', 'config.apply_failed', 'config.drifted', 'mediakind.mode_changed', 'plugin.loaded', 'plugin.changed', 'job.updated',
-  'command.updated', 'migration.progress', 'migration.run_completed', 'quality.changed', 'refresh.abandoned', 'federation.hint', 'federation.applied', 'queue.downplayed',
+  'command.updated', 'migration.progress', 'migration.run_completed', 'quality.changed', 'refresh.abandoned', 'federation.hint', 'federation.applied', 'queue.downplayed', 'search.bundled',
 ] as const;
 
 export type Handler = (ev: LiveEvent) => void;

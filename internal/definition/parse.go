@@ -294,6 +294,7 @@ func (v *validator) search(s Search) {
 	for i, r := range s.Requests {
 		v.request(fmt.Sprintf("search.requests[%d]", i), r)
 	}
+	v.when(s.PageSize < 0 || s.PageSize > MaxRows, "search.pageSize", "page size must be between 1 and %d", MaxRows)
 	v.response(s.Response)
 }
 
