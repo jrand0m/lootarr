@@ -225,6 +225,11 @@ func (s *stack) history(t *testing.T) []string {
 	return out
 }
 
+// chainTimeout bounds a wait that covers a whole pipeline (lookup, search, grab,
+// completion, import or a library scan). Shared CI runners under the race
+// detector need well over 20 s for it; a passing wait returns as soon as it holds.
+const chainTimeout = 60 * time.Second
+
 func has(list []string, want string) bool {
 	for _, v := range list {
 		if v == want {
@@ -244,7 +249,7 @@ func (s *stack) addMovie(t *testing.T) {
 func TestMoviePipelineEndToEnd(t *testing.T) {
 	s := start(t, []string{"movie.mkv", "movie.srt"})
 	s.addMovie(t)
-	testkit.Eventually(t, 20*time.Second, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
+	testkit.Eventually(t, chainTimeout, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
 
 	folder := filepath.Join(s.library, "Example Movie (2021)")
 	dest := filepath.Join(folder, "Example Movie (2021) [WEBDL-1080p] - GRP.mkv")
@@ -294,7 +299,7 @@ func TestUnsafePayloadIsRemovedBlocklistedAndResearched(t *testing.T) {
 	s := start(t, []string{"movie.mkv", "movie.mkv.scr"})
 	s.tz.alt = true
 	s.addMovie(t)
-	testkit.Eventually(t, 20*time.Second, "download removed with files", s.qb.deletedWithFiles)
+	testkit.Eventually(t, chainTimeout, "download removed with files", s.qb.deletedWithFiles)
 	testkit.Eventually(t, 10*time.Second, "blocklist entry", func() bool {
 		_, body := s.call(t, "GET", "/api/v1/blocklist", "")
 		return strings.Contains(body, releaseTitle) && strings.Contains(body, `"source":"payload"`)
@@ -302,7 +307,7 @@ func TestUnsafePayloadIsRemovedBlocklistedAndResearched(t *testing.T) {
 	// the re-search runs after the removal, so it grabs the clean alternative
 	// instead of treating the rejected download as queued
 	testkit.Eventually(t, 10*time.Second, "re-search grabs the alternative", func() bool { return s.qb.added(altHash) })
-	testkit.Eventually(t, 20*time.Second, "alternative imported", func() bool { return has(s.history(t), "import.completed") })
+	testkit.Eventually(t, chainTimeout, "alternative imported", func() bool { return has(s.history(t), "import.completed") })
 	hist := s.history(t)
 	for _, want := range []string{"grab.sent", "payload.rejected", "download.removed", "blocklist.added"} {
 		if !has(hist, want) {
@@ -355,7 +360,7 @@ func TestShadowModeDecidesButChangesNothing(t *testing.T) {
 	if code, body := s.call(t, "POST", "/api/v1/movies/1/search", ""); code != 200 || !strings.Contains(body, `"grabbed":"`+releaseTitle) {
 		t.Fatalf("search after activation: %d %s", code, body)
 	}
-	testkit.Eventually(t, 20*time.Second, "import after activation", func() bool { return has(s.history(t), "import.completed") })
+	testkit.Eventually(t, chainTimeout, "import after activation", func() bool { return has(s.history(t), "import.completed") })
 }
 
 func TestDisabledModeRefusesMovieRoutes(t *testing.T) {
@@ -396,7 +401,7 @@ func TestMetadataOutageServesTheCache(t *testing.T) {
 func TestMovingAMovieToAnotherRootFolder(t *testing.T) {
 	s := start(t, []string{"movie.mkv"})
 	s.addMovie(t)
-	testkit.Eventually(t, 20*time.Second, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
+	testkit.Eventually(t, chainTimeout, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
 	folder := filepath.Join(s.shelf, "Example Movie (2021)")
 	if code, body := s.call(t, "GET", "/api/v1/movies/1/move?rootFolder="+url.QueryEscape(s.shelf), ""); code != 200 || !strings.Contains(body, folder) {
 		t.Fatalf("preview: %d %s", code, body)

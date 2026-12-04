@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
@@ -113,7 +112,7 @@ func TestMCPRequestsMovieEndToEnd(t *testing.T) {
 	if out := c.mustTool("request_movie", map[string]any{"tmdbId": 550}); out.Structured["created"] != true {
 		t.Fatalf("request_movie: %v", out.Structured)
 	}
-	testkit.Eventually(t, 20*time.Second, "movie imported", func() bool { return c.state(map[string]any{"kind": "movie", "tmdbId": 550}) == "imported" })
+	testkit.Eventually(t, chainTimeout, "movie imported", func() bool { return c.state(map[string]any{"kind": "movie", "tmdbId": 550}) == "imported" })
 	again := c.mustTool("request_movie", map[string]any{"tmdbId": 550})
 	if again.Structured["created"] == true || !strings.Contains(again.text(), "already in the library") {
 		t.Fatalf("requests are idempotent: %v", again.Structured)
@@ -135,7 +134,7 @@ func TestMCPRequestsShowEndToEnd(t *testing.T) {
 	s := start(t, nil)
 	c := s.enableMCP(t)
 	c.mustTool("request_show", map[string]any{"tmdbId": 77, "monitor": "all"})
-	testkit.Eventually(t, 20*time.Second, "show imported", func() bool { return c.state(map[string]any{"kind": "tv", "tmdbId": 77}) == "imported" })
+	testkit.Eventually(t, chainTimeout, "show imported", func() bool { return c.state(map[string]any{"kind": "tv", "tmdbId": 77}) == "imported" })
 	if !s.qb.added(showHash) {
 		t.Fatal("the season pack was not sent to the downloader")
 	}
@@ -155,7 +154,7 @@ func TestMCPRequestsMusicEndToEnd(t *testing.T) {
 		t.Fatalf("track resolves to its album: %s", out.text())
 	}
 	album := map[string]any{"kind": "music", "mbid": albumMBID}
-	testkit.Eventually(t, 20*time.Second, "album imported", func() bool { return c.state(album) == "imported" })
+	testkit.Eventually(t, chainTimeout, "album imported", func() bool { return c.state(album) == "imported" })
 	if !m.qb.added(albumHash) {
 		t.Fatal("the album was not sent to the downloader")
 	}
