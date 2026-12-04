@@ -26,8 +26,20 @@
     hideLabel?: boolean;
     /** When the table is too narrow, lower priorities are left out first (default 0; ties drop the rightmost). */
     priority?: number;
+    /** A third order the page defines ("grouped"): the header then cycles ascending, descending, this; the word shows in the header. */
+    natural?: string;
   }
-  export interface SortState { column: string; direction: 'asc' | 'desc' }
+  export interface SortState { column: string; direction: 'asc' | 'desc' | 'natural' }
+
+  /** The sort after a click on a header: another column starts ascending; then descending; then natural when the column has one. */
+  export function nextSort<T>(sort: SortState | undefined, col: Column<T>): SortState {
+    const now = sort?.column === col.id ? sort.direction : undefined;
+    if (now === 'asc') return { column: col.id, direction: 'desc' };
+    if (now === 'desc' && col.natural) return { column: col.id, direction: 'natural' };
+    return { column: col.id, direction: 'asc' };
+  }
+  const sortIcons = { asc: 'arrow-up', desc: 'arrow-down', natural: 'list' } as const;
+  const ariaSorts = { asc: 'ascending', desc: 'descending', natural: 'other' } as const;
 
   /** The title column never gets narrower than this; other columns give way first. */
   const TITLE_MIN_REM = 14;
@@ -227,11 +239,15 @@
   const selectAllLoaded = () => setSelection(rows.map(rowKey));
 
   function sortBy(col: Column<T>) {
-    const next: SortState = { column: col.id, direction: sort?.column === col.id && sort.direction === 'asc' ? 'desc' : 'asc' };
+    const next = nextSort(sort, col);
     sort = next;
     onsort?.(next);
   }
-  const ariaSort = (col: Column<T>) => (sort?.column === col.id ? (sort.direction === 'asc' ? 'ascending' : 'descending') : col.sortable ? 'none' : undefined);
+  const activeSort = (col: Column<T>) => (sort?.column === col.id ? sort.direction : undefined);
+  const ariaSort = (col: Column<T>) => {
+    const d = activeSort(col);
+    return d ? ariaSorts[d] : col.sortable ? 'none' : undefined;
+  };
 
   async function focusRow(i: number) {
     if (!rows.length) return;
@@ -424,9 +440,11 @@
                 <th scope="col" class:end={c.align === 'end'} aria-sort={ariaSort(c)}>
                   {#if c.hideLabel}<span class="visually-hidden">{c.label}</span>
                   {:else if c.sortable}
+                    {@const d = activeSort(c)}
                     <button type="button" class="sort" onclick={() => sortBy(c)}>
                       <span>{c.label}</span>
-                      <Icon name={sort?.column === c.id ? (sort.direction === 'asc' ? 'arrow-up' : 'arrow-down') : 'sort'} size="sm" />
+                      {#if d === 'natural'}<span class="natural">· {c.natural}</span>{/if}
+                      <Icon name={d ? sortIcons[d] : 'sort'} size="sm" />
                     </button>
                   {:else}{c.label}{/if}
                 </th>
@@ -527,7 +545,8 @@
     border: 0; padding: 0; cursor: pointer; max-width: 100%;
   }
   th.end .sort { flex-direction: row-reverse; }
-  .sort:hover, th[aria-sort='ascending'] .sort, th[aria-sort='descending'] .sort { color: var(--ink); }
+  .sort:hover, th[aria-sort='ascending'] .sort, th[aria-sort='descending'] .sort, th[aria-sort='other'] .sort { color: var(--ink); }
+  .natural { color: var(--ink-muted); font-weight: var(--weight-regular); }
   td {
     height: var(--row-h-comfortable); padding: 0 var(--space-3); border-bottom: var(--border-w) solid var(--line);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink);

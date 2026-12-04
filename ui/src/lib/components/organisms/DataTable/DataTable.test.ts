@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
-import DataTable, { fitColumns, type Column } from './DataTable.svelte';
+import DataTable, { fitColumns, nextSort, type Column } from './DataTable.svelte';
+import { icons } from '../../atoms/Icon/icons';
 import { libraryRows, type LibraryRow } from '../../../storybook/library-rows';
 
 const columns: Column<LibraryRow>[] = [
@@ -28,6 +29,46 @@ describe('DataTable', () => {
     expect(getAllByRole('columnheader')[2].getAttribute('aria-sort')).toBe('ascending');
     await fireEvent.click(getByRole('button', { name: 'Size' }));
     expect(onsort).toHaveBeenLastCalledWith({ column: 'size', direction: 'desc' });
+  });
+
+  it('cycles a column with a natural order through ascending, descending and natural', async () => {
+    const onsort = vi.fn();
+    const withNatural: Column<LibraryRow>[] = [columns[0], { ...columns[1], sortable: true, natural: 'grouped' }, columns[2]];
+    const { getByRole, getAllByRole } = render(DataTable<LibraryRow>, { ...base, columns: withNatural, rows: libraryRows(5), onsort });
+    const head = () => getAllByRole('columnheader')[1];
+    const icon = (th: HTMLElement) => th.querySelector('path')?.getAttribute('d');
+    expect(head().getAttribute('aria-sort')).toBe('none');
+    expect(icon(head())).toBe(icons.sort);
+    await fireEvent.click(getByRole('button', { name: 'Profile' }));
+    expect(onsort).toHaveBeenLastCalledWith({ column: 'profile', direction: 'asc' });
+    expect(head().getAttribute('aria-sort')).toBe('ascending');
+    expect(icon(head())).toBe(icons['arrow-up']);
+    await fireEvent.click(getByRole('button', { name: 'Profile' }));
+    expect(head().getAttribute('aria-sort')).toBe('descending');
+    expect(icon(head())).toBe(icons['arrow-down']);
+    await fireEvent.click(getByRole('button', { name: 'Profile' }));
+    expect(onsort).toHaveBeenLastCalledWith({ column: 'profile', direction: 'natural' });
+    expect(head().getAttribute('aria-sort')).toBe('other');
+    expect(icon(head())).toBe(icons.list);
+    expect(head().textContent).toContain('grouped');
+    await fireEvent.click(getByRole('button', { name: 'Profile · grouped' }));
+    expect(onsort).toHaveBeenLastCalledWith({ column: 'profile', direction: 'asc' });
+    expect(head().textContent).not.toContain('grouped');
+    expect(getAllByRole('columnheader')[0].getAttribute('aria-sort')).toBe('none');
+    expect(getAllByRole('columnheader')[0].textContent).not.toContain('grouped');
+  });
+
+  it('works out the next sort from the clicked column', () => {
+    const plain = columns[2];
+    const natural = { ...columns[1], sortable: true, natural: 'grouped' };
+    expect(nextSort(undefined, plain)).toEqual({ column: 'size', direction: 'asc' });
+    expect(nextSort({ column: 'title', direction: 'asc' }, plain)).toEqual({ column: 'size', direction: 'asc' });
+    expect(nextSort({ column: 'title', direction: 'desc' }, natural)).toEqual({ column: 'profile', direction: 'asc' });
+    expect(nextSort({ column: 'size', direction: 'asc' }, plain)).toEqual({ column: 'size', direction: 'desc' });
+    expect(nextSort({ column: 'size', direction: 'desc' }, plain)).toEqual({ column: 'size', direction: 'asc' });
+    expect(nextSort({ column: 'profile', direction: 'asc' }, natural)).toEqual({ column: 'profile', direction: 'desc' });
+    expect(nextSort({ column: 'profile', direction: 'desc' }, natural)).toEqual({ column: 'profile', direction: 'natural' });
+    expect(nextSort({ column: 'profile', direction: 'natural' }, natural)).toEqual({ column: 'profile', direction: 'asc' });
   });
 
   it('moves, opens and selects rows from the keyboard', async () => {
