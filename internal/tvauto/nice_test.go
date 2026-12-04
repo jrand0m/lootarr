@@ -362,3 +362,18 @@ func TestInteractiveSearchUsesStoredResultsUnlessFresh(t *testing.T) {
 		t.Fatalf("episode fresh: %d, %d queries", code, n.tracker.count())
 	}
 }
+
+// A failed download's episodes are searched again by asking the indexers
+// anew: kept answers hold nothing the first search did not see.
+func TestFailureResearchAsksAnew(t *testing.T) {
+	n := newNiceEnv(t, true)
+	n.monitorSeason(t, 30, true)
+	n.runPending()
+	ids := n.svc.Index().SeriesWanted(n.series.ID)
+	asked := n.tracker.count()
+	n.svc.OnFailure(ctx, domain.Event{Type: domain.EvDownloadFailed, Items: []domain.EventItem{n.tv.EpisodeItem(ctx, ids[0])},
+		Data: domain.DownloadEventData{Reason: "stalled"}})
+	if n.tracker.count() == asked {
+		t.Error("the re-search was answered from kept results")
+	}
+}

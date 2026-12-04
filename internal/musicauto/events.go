@@ -5,6 +5,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/nice"
 )
 
 // refs are the music item references of an event, by level.
@@ -68,7 +69,7 @@ func (s *Service) OnFailure(ctx context.Context, ev domain.Event) {
 	for _, id := range r.albums {
 		s.refreshAlbum(ctx, id)
 	}
-	s.SearchWanted(ctx, r.albums)
+	s.SearchWanted(nice.WithFresh(ctx, true), r.albums) // the earlier pick went wrong: ask the indexers anew
 }
 
 // SearchWanted searches each still-wanted album.

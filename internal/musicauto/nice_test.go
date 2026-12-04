@@ -121,3 +121,16 @@ func TestMusicBundleRunsInTheBackground(t *testing.T) {
 		t.Errorf("%d searches", f.searches())
 	}
 }
+
+func TestMusicFailureResearchAsksAnew(t *testing.T) {
+	f, _ := niceFixture(t)
+	albums, _ := f.mus.Albums(ctx, f.artID)
+	f.svc.runBundle(ctx, f.artID, []int64{albums[0].ID})
+	asked := f.searches()
+	ar, _ := f.mus.Artist(ctx, f.artID)
+	f.svc.OnFailure(ctx, domain.Event{Type: domain.EvDownloadFailed, Items: []domain.EventItem{albums[0].EventItem(ar.Name)},
+		Data: domain.DownloadEventData{Reason: "stalled"}})
+	if f.searches() == asked {
+		t.Error("the re-search was answered from kept results")
+	}
+}

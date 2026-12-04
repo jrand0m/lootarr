@@ -5,6 +5,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/nice"
 )
 
 // OnEvent keeps the wanted index current and runs the searches on add (when
@@ -43,7 +44,7 @@ func (s *Service) OnFailure(ctx context.Context, ev domain.Event) {
 	for _, id := range episodes {
 		s.refreshEpisode(ctx, id)
 	}
-	s.SearchWanted(ctx, episodes)
+	s.SearchWanted(nice.WithFresh(ctx, true), episodes) // the earlier pick went wrong: ask the indexers anew
 }
 
 // SearchWanted searches each still-wanted episode; several episodes of one
