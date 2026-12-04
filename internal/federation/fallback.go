@@ -105,7 +105,9 @@ func (s *Service) wantedUnit(ctx context.Context, kind domain.MediaKind, refs []
 
 // Replacing reports whether a peer transfer already stands in for download
 // (or the transfers cannot be read).
-func (s *Service) Replacing(ctx context.Context, download int64) bool { return s.replacing(ctx, download) }
+func (s *Service) Replacing(ctx context.Context, download int64) bool {
+	return s.replacing(ctx, download)
+}
 
 // replacing reports whether a peer transfer already stands in for download.
 func (s *Service) replacing(ctx context.Context, download int64) bool {
