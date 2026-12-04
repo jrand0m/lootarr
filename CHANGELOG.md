@@ -2,7 +2,7 @@
 
 Short notes per release. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
-## Unreleased
+## v0.13.0
 
 - The Queue table sorts by State: click the State header to order the downloads by state from A to Z, then from Z to A, then grouped by what they are doing (downloading, then queued, then errors, then everything else, paused and held included); a fourth click starts over. Downloads with the same state keep their place in the client queue, and the header shows which order is on ("State · grouped" for the grouped one). The Queue still opens sorted by queue position.
 
