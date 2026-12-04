@@ -16,27 +16,33 @@
     mode?: 'auto' | 'table' | 'list';
     height?: string;
     selectable?: boolean;
+    /** Opening sort; Status also has a natural order (grouped by what needs doing). */
+    initialSort?: SortState;
   }
-  let { count = 10_000, pageSize = 100, density = 'comfortable', mode = 'auto', height = '28rem', selectable = true }: Props = $props();
+  let { count = 10_000, pageSize = 100, density = 'comfortable', mode = 'auto', height = '28rem', selectable = true,
+    initialSort = { column: 'title', direction: 'asc' } }: Props = $props();
 
   // svelte-ignore state_referenced_locally
   let all = $state(libraryRows(count));
   // svelte-ignore state_referenced_locally
   let loaded = $state(Math.min(pageSize, count));
   let loadingMore = $state(false);
-  let sort = $state<SortState>({ column: 'title', direction: 'asc' });
+  // svelte-ignore state_referenced_locally
+  let sort = $state<SortState>(initialSort);
   let current = $state<string>();
 
   const columns: Column<LibraryRow>[] = [
     { id: 'title', label: 'Title', sortable: true, value: (r) => r.title, phone: 'title' },
     { id: 'kind', label: 'Kind', width: '4.5rem', phone: 'hidden', value: (r) => r.kind },
-    { id: 'status', label: 'Status', width: '10rem', phone: 'trailing', value: (r) => r.status },
+    { id: 'status', label: 'Status', width: '12rem', phone: 'trailing', sortable: true, natural: 'grouped', value: (r) => r.status },
     { id: 'profile', label: 'Profile', width: '6rem', sortable: true, value: (r) => r.profile },
     { id: 'episodes', label: 'Units', width: '6rem', align: 'end', value: (r) => `${r.have} of ${r.total}` },
     { id: 'size', label: 'Size', width: '6.5rem', align: 'end', sortable: true, value: (r) => r.size },
     { id: 'added', label: 'Added', width: '7rem', align: 'end', sortable: true, phone: 'hidden', value: (r) => r.added },
   ];
+  const statusRank: Record<LibraryRow['status'], number> = { missing: 0, queued: 1, 'cutoff-unmet': 2, 'cutoff-met': 3, 'not-available': 4 };
   const sorted = $derived.by(() => {
+    if (sort.direction === 'natural') return [...all].sort((a, b) => statusRank[a.status] - statusRank[b.status]);
     const dir = sort.direction === 'asc' ? 1 : -1;
     const key = sort.column as keyof LibraryRow;
     return [...all].sort((a, b) => (a[key] < b[key] ? -dir : a[key] > b[key] ? dir : 0));

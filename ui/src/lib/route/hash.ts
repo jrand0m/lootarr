@@ -32,19 +32,19 @@ export interface ListState { filter: FilterState; sort?: SortState; view: ListVi
 
 export function listStateToParams(state: ListState, base?: URLSearchParams): URLSearchParams {
   const p = filterToParams(state.filter, base);
-  if (state.sort) p.set('sort', `${state.sort.column}${state.sort.direction === 'desc' ? ':desc' : ''}`); else p.delete('sort');
+  if (state.sort) p.set('sort', `${state.sort.column}${state.sort.direction === 'asc' ? '' : `:${state.sort.direction}`}`); else p.delete('sort');
   if (state.view !== 'table') p.set('view', state.view); else p.delete('view');
   return p;
 }
 
 export function listStateFromParams(params: URLSearchParams, facets: FilterFacet[], fallback: Partial<ListState> = {}): ListState {
   const s = params.get('sort');
-  const [column, dir] = (s ?? '').split(':');
+  const [column, dir] = (s || '').split(':');
   const view = params.get('view');
   return {
     filter: filterFromParams(params, facets),
-    sort: column ? { column, direction: dir === 'desc' ? 'desc' : 'asc' } : fallback.sort,
-    view: view === 'posters' || view === 'table' ? view : (fallback.view ?? 'table'),
+    sort: column ? { column, direction: dir === 'desc' || dir === 'natural' ? dir : 'asc' } : fallback.sort,
+    view: view === 'posters' || view === 'table' ? view : (fallback.view || 'table'),
   };
 }
 

@@ -19,5 +19,12 @@
 <Story name="After downplay phone" args={{ downplayed: true }} globals={phoneLight} />
 <Story name="No client queue to reorder" args={{ noQueue: true }} globals={desktopLight} />
 <Story name="No client queue to reorder phone" args={{ noQueue: true }} globals={phoneDark} />
+<Story name="State sorted A to Z" args={{ stateSort: 'asc' }} globals={desktopLight} />
+<Story name="State sorted Z to A" args={{ stateSort: 'desc' }} globals={desktopLight} />
+<Story name="State grouped" args={{ stateSort: 'natural' }} globals={desktopLight} />
+<Story name="State grouped dark" args={{ stateSort: 'natural' }} globals={desktopDark} />
+<Story name="State sorted Z to A dark" args={{ stateSort: 'desc' }} globals={desktopDark} />
+<Story name="State grouped phone" args={{ stateSort: 'natural' }} globals={phoneLight} />
+<Story name="State sorted A to Z phone" args={{ stateSort: 'asc' }} globals={phoneDark} />
 <Story name="Empty" args={{ empty: true }} globals={desktopLight} />
 <Story name="Empty phone" args={{ empty: true }} globals={phoneDark} />

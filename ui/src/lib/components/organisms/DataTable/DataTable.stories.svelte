@@ -32,6 +32,18 @@
   </ThemePair>
 </Story>
 
+<Story name="Natural order (grouped)" asChild>
+  <DataTableDemo count={200} initialSort={{ column: 'status', direction: 'natural' }} />
+</Story>
+
+<Story name="Natural order, compact" asChild>
+  <ThemePair>
+    <Row label="Status grouped: the header names the order and announces it as other">
+      <div style="width: 100%"><DataTableDemo count={200} density="compact" mode="table" initialSort={{ column: 'status', direction: 'natural' }} /></div>
+    </Row>
+  </ThemePair>
+</Story>
+
 <Story name="Phone list mode" asChild>
   <ThemePair>
     <Row label="Below 768 px the table becomes a list">

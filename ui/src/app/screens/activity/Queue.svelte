@@ -2,7 +2,7 @@
   Activity › Queue: every download, live over SSE (download.progress patches rows in place;
   state changes refetch). Pause, resume, priority, and remove with the blocklist choice through
   ConfirmDialog, ending in a toast. Rows follow the download client's queue (position column, the
-  default sort); "Downplay the stalled" sends downloads that hold a slot without delivering to the
+  default sort); the State column sorts A to Z, Z to A, or grouped by activity. "Downplay the stalled" sends downloads that hold a slot without delivering to the
   bottom of the client queue and moves the next in line up. Table on desktop, queue cards on phones.
 -->
 <script lang="ts">
@@ -29,7 +29,8 @@
   import type { Download, JobState } from '../../api/types';
   import { isActiveDownload, toQueueCard } from '../../model';
   import { actionDone, pausedIds, queueAction, removeDownload } from '../../queue.svelte';
-  import { downplay, downplayBlocked, downplayNotice, loadOrder, withOrder } from '../../downplay';
+  import { downplay, downplayBlocked, downplayNotice, loadOrder } from '../../downplay';
+  import { queueRows } from '../../queuesort';
 
   const { api, live, movies, toasts } = app();
 
@@ -67,8 +68,8 @@
   const downloads = $derived((queue.data ?? []).filter(isActiveDownload));
   const clientOf = $derived(new Map(downloads.map((d) => [String(d.id), d.downloader])));
   let sort = $state<SortState>({ column: 'position', direction: 'asc' });
-  const rows = $derived<QueueCardData[]>(withOrder(downloads.map((d) => ({ ...toQueueCard(d, movies.title), paused: pausedIds.has(String(d.id)) })),
-    order.data, (r) => clientOf.get(r.id) ?? '', sort.direction));
+  const rows = $derived<QueueCardData[]>(queueRows(downloads.map((d) => ({ ...toQueueCard(d, movies.title), paused: pausedIds.has(String(d.id)) })),
+    order.data, (r) => clientOf.get(r.id) ?? '', sort));
   const blocked = $derived(downplayBlocked(order.data));
   let downplaying = $state(false);
 
@@ -144,7 +145,7 @@
   const columns: Column<QueueCardData>[] = [
     { id: 'position', label: 'Queue', width: '4.5rem', align: 'end', sortable: true, value: (r) => (r.position ? `#${r.position}` : '—'), phone: 'hidden' },
     { id: 'title', label: 'Title', value: (r) => r.title, phone: 'title' },
-    { id: 'state', label: 'State', width: '13rem', value: (r) => r.state, phone: 'trailing' },
+    { id: 'state', label: 'State', width: '13rem', sortable: true, natural: 'grouped', value: (r) => r.state, phone: 'trailing' },
     { id: 'progress', label: 'Progress', width: '7.5rem', value: (r) => (r.progress !== undefined ? `${Math.round(r.progress * 100)}%` : '—') },
     { id: 'size', label: 'Size', width: '5rem', align: 'end', value: (r) => r.size, phone: 'hidden' },
     { id: 'speed', label: 'Speed · left', width: '8.5rem', align: 'end', value: (r) => r.speed, phone: 'hidden' },

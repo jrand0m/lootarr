@@ -21,6 +21,14 @@ describe('hash routes', () => {
     expect(inArea('/', '/')).toBe(true);
   });
 
+  it('round-trips a natural sort and reads an unknown direction as ascending', () => {
+    const p = listStateToParams({ filter: { q: '', facets: {} }, sort: { column: 'state', direction: 'natural' }, view: 'table' });
+    expect(p.toString()).toBe('sort=state%3Anatural');
+    expect(listStateFromParams(p, facets).sort).toEqual({ column: 'state', direction: 'natural' });
+    expect(listStateToParams({ filter: { q: '', facets: {} }, sort: { column: 'state', direction: 'asc' }, view: 'table' }).toString()).toBe('sort=state');
+    expect(listStateFromParams(new URLSearchParams('sort=state:sideways'), facets).sort).toEqual({ column: 'state', direction: 'asc' });
+  });
+
   it('round-trips list state and keeps defaults out of the URL', () => {
     const p = listStateToParams({ filter: { q: 'salt', facets: { status: ['missing'] } }, sort: { column: 'size', direction: 'desc' }, view: 'posters' });
     expect(p.toString()).toBe('q=salt&status=missing&sort=size%3Adesc&view=posters');
