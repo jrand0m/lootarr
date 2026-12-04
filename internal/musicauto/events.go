@@ -46,6 +46,7 @@ func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
 		return
 	}
 	data, _ := ev.Data.(domain.ItemEventData)
+	s.onMonitor(ev, data, r)
 	switch {
 	case ev.Type == domain.EvItemAdded && data.SearchNow:
 		for _, id := range r.artists {
@@ -72,10 +73,19 @@ func (s *Service) OnFailure(ctx context.Context, ev domain.Event) {
 
 // SearchWanted searches each still-wanted album.
 func (s *Service) SearchWanted(ctx context.Context, ids []int64) {
+	s.searchWanted(ctx, ids)
+}
+
+func (s *Service) searchWanted(ctx context.Context, ids []int64) Summary {
+	var sum Summary
 	for _, id := range ids {
 		if _, ok := s.index.Wanted(id); ok {
-			_, err := s.SearchAlbum(ctx, id, domain.OriginAutomatic)
+			got, err := s.SearchAlbum(ctx, id, domain.OriginAutomatic)
 			s.warn("album search", err, "album", id)
+			if err == nil {
+				sum.add(got.Summary)
+			}
 		}
 	}
+	return sum
 }

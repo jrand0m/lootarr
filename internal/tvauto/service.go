@@ -9,6 +9,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/nice"
 	"github.com/jrand0m/lootarr/internal/tv"
 )
 
@@ -55,16 +56,20 @@ type Deps struct {
 	PackThreshold float64                 // 0 = DefaultPackThreshold
 	Searches      automation.SearchStates // nil = search results are not kept, no backlog
 	Art           domain.ArtLink          // artwork addresses in API answers; nil = unchanged
-	Now           func() time.Time
-	Log           *slog.Logger
+	// Nice are the nice-indexing settings; nil = off (monitoring starts no
+	// search, no series-level search).
+	Nice func() nice.Settings
+	Now  func() time.Time
+	Log  *slog.Logger
 }
 
 // Service is the TV automation module.
 type Service struct {
-	d      Deps
-	index  *Index
-	recent automation.Recent
-	mu     sync.Mutex // one automatic search or RSS batch at a time
+	d       Deps
+	index   *Index
+	recent  automation.Recent
+	mu      sync.Mutex // one automatic search or RSS batch at a time
+	bundles *nice.Bundler[int64]
 }
 
 // New returns the service with an empty index (call Rebuild at start).
@@ -78,7 +83,9 @@ func New(d Deps) *Service {
 	if d.PackThreshold <= 0 {
 		d.PackThreshold = DefaultPackThreshold
 	}
-	return &Service{d: d, index: NewIndex(), recent: automation.NewRecent(d.Recent, d.Now)}
+	s := &Service{d: d, index: NewIndex(), recent: automation.NewRecent(d.Recent, d.Now)}
+	s.bundles = &nice.Bundler[int64]{Settings: s.niceSettings, Now: d.Now, Run: s.runBundle}
+	return s
 }
 
 // Index exposes the wanted index (read-only use).

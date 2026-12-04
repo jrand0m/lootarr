@@ -46,6 +46,14 @@ type Indexer interface {
 	Resolve(ctx context.Context, rel domain.Release) (Payload, error)
 }
 
+// Pager is an indexer that can page through results and tell whether an
+// answer holds every release it has for the request. SearchAll returns up to
+// req.Limit releases (the first page when 0); complete is true only when the
+// indexer proved there is nothing more.
+type Pager interface {
+	SearchAll(ctx context.Context, req domain.SearchRequest) (rels []domain.Release, complete bool, err error)
+}
+
 // ── downloader ───────────────────────────────────────────────────────────────
 
 // Snapshot is one download as the client reports it.

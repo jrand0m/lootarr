@@ -138,7 +138,7 @@ export function applySource(list: SourceProgress[], s: SourceLineBody): SourcePr
   const i = list.findIndex((x) => x.id === s.source);
   const next: SourceProgress = {
     id: s.source, name: i < 0 ? s.source : list[i].name, state: s.state, final: s.final ?? false, until: s.until,
-    count: s.state === 'ok' ? s.count : undefined, ms: s.final ? s.ms : undefined, reason: s.message,
+    count: s.state === 'ok' ? s.count : undefined, ms: s.final ? s.ms : undefined, reason: s.message, cachedAt: s.cachedAt,
   };
   return i < 0 ? [...list, next] : list.map((x, j) => (j === i ? next : x));
 }

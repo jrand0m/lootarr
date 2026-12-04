@@ -183,7 +183,8 @@
     label: `${episodeCode(e.season, e.number)}${e.title ? ` · ${e.title}` : ''}`, path: `episodes/${e.id}/releases`, grab: { episodeId: e.id }, runtimeMin: e.runtimeMin ?? show?.runtimeMin,
   });
 
-  async function openInteractive(t: Target) {
+  /** Opens the drawer and streams the search; `fresh` asks every indexer anew instead of using stored results. */
+  async function openInteractive(t: Target, fresh = false) {
     target = t;
     drawerOpen = true;
     streamCtl?.abort();
@@ -197,7 +198,7 @@
     sources = await indexerSources();
     const counts = new Map<string, number>();
     try {
-      for await (const line of api.stream<ReleaseLine>(t.path, ctl.signal)) {
+      for await (const line of api.stream<ReleaseLine>(fresh ? `${t.path}?fresh=1` : t.path, ctl.signal)) {
         if ('record' in line) {
           decided = [...decided, line.record];
           for (const ix of line.record.release.indexers ?? []) {
@@ -478,7 +479,7 @@
 {#snippet drawer()}
   <Drawer bind:open={drawerOpen} title="Interactive search" subtitle="{show?.title ?? ''} · {target?.label ?? ''} · {profileName(profiles.data, show?.profileKey ?? '')} profile" size="lg" onclose={closeDrawer}>
     <div class="search">
-      {#if sources.length}<SourceProgressStrip {sources} label="Indexers" />{/if}
+      {#if sources.length}<SourceProgressStrip {sources} label="Indexers" onrefresh={() => target && void openInteractive(target, true)} />{/if}
       {#if streamError}
         <ErrorState size="sm" title="The search stopped" code={streamError.label} onretry={() => target && openInteractive(target)} healthHref="#/system/health" level={3}>{streamError.message}</ErrorState>
       {/if}

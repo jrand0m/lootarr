@@ -23,7 +23,7 @@ func (a *App) newTV() *tv.Service {
 func (a *App) newTVAuto() *tvauto.Service {
 	st := a.d.Store
 	return tvauto.New(tvauto.Deps{TV: a.TV, Files: st.Library(), Queue: a.Queue, Blocklist: st.Blocklist(),
-		Cursors: st.FeedCursors(), Recent: st.RecentReleases(), Searches: st.Searches(), Indexers: a.indexers, Pub: a.d.Bus, Payload: decide.PayloadPolicy{}, Modes: a.mode, Art: a.art, Log: a.d.Log})
+		Cursors: st.FeedCursors(), Recent: st.RecentReleases(), Searches: st.Searches(), Indexers: a.indexers, Pub: a.d.Bus, Payload: decide.PayloadPolicy{}, Modes: a.mode, Art: a.art, Nice: a.niceSettings, Log: a.d.Log})
 }
 
 func (a *App) seriesMetadata() (plugin.SeriesMetadata, bool) {
@@ -61,6 +61,7 @@ func (a *App) startTV(ctx context.Context) error {
 		domain.EvImportCompleted, domain.EvFileDeleted, domain.EvGrabSent, domain.EvDownloadFailed, domain.EvGrabFailed,
 		domain.EvPayloadRejected, domain.EvDownloadRemoved), a.tvEvent)
 	a.TV.Start(ctx)
+	a.TVAuto.StartBundles(ctx)
 	return nil
 }
 

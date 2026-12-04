@@ -128,24 +128,42 @@ func (ix *Indexer) SearchCategories(ctx context.Context, req domain.SearchReques
 	return ix.query(ctx, ix.def.Translate(req, cats, ix.settings))
 }
 
+// SearchAll is Search that also tells whether the answer holds everything
+// the site has: only a definition that declares its page size can say so,
+// when fewer rows than that came back. Definitions cannot page, so req.Limit
+// is not used.
+func (ix *Indexer) SearchAll(ctx context.Context, req domain.SearchRequest) ([]domain.Release, bool, error) {
+	cats := ix.def.SiteCategories(req.Kind)
+	rels, rows, err := ix.queryRows(ctx, ix.def.Translate(req, cats, ix.settings))
+	size := ix.def.Search.PageSize
+	return rels, err == nil && size > 0 && rows < size, err
+}
+
 func (ix *Indexer) query(ctx context.Context, q definition.Query) ([]domain.Release, error) {
+	rels, _, err := ix.queryRows(ctx, q)
+	return rels, err
+}
+
+// queryRows runs a query and returns its releases and how many rows the
+// site answered with.
+func (ix *Indexer) queryRows(ctx context.Context, q definition.Query) ([]domain.Release, int, error) {
 	r, ok := ix.def.Pick(q)
 	if !ok {
-		return nil, plugin.Errorf(plugin.ClassConfig, "%s has no request for %s searches", ix.def.Name, q.Mode)
+		return nil, 0, plugin.Errorf(plugin.ClassConfig, "%s has no request for %s searches", ix.def.Name, q.Mode)
 	}
 	hr, err := ix.def.Render(ix.base, r, q.Vars)
 	if err != nil {
-		return nil, plugin.Wrap(plugin.ClassConfig, "rendering the search request", err)
+		return nil, 0, plugin.Wrap(plugin.ClassConfig, "rendering the search request", err)
 	}
 	body, err := ix.page(ctx, hr)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	rows, err := ix.def.Rows(body)
 	if err != nil {
-		return nil, plugin.Wrap(plugin.ClassParse, "results page could not be parsed", err)
+		return nil, 0, plugin.Wrap(plugin.ClassParse, "results page could not be parsed", err)
 	}
-	return ix.releases(rows), nil
+	return ix.releases(rows), len(rows), nil
 }
 
 func (ix *Indexer) releases(rows []definition.Row) []domain.Release {

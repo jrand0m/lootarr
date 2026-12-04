@@ -5,6 +5,8 @@
   Progress counts answered sources; the summary is announced once, when all have answered.
   `own` counts results added by the caller itself, from no source (a migration's lootarr
   settings): they join the total, named by `ownLabel`, so it matches the list it summarises.
+  A source that answered from results stored earlier says when they were stored; `onrefresh`
+  then offers to ask every source anew.
 -->
 <script lang="ts" module>
   export interface SourceProgress {
@@ -20,13 +22,16 @@
     until?: string;
     /** The source has ended (a queued one was not asked). */
     final?: boolean;
+    /** The answer came from results stored at this time (ISO); the source was not asked. */
+    cachedAt?: string;
   }
 </script>
 
 <script lang="ts">
+  import Button from '../../atoms/Button/Button.svelte';
   import StatusBadge from '../../atoms/StatusBadge/StatusBadge.svelte';
   import { formatCount } from '../../../format/quantity';
-  import { formatTimeOfDay } from '../../../format/time';
+  import { formatRelative, formatTimeOfDay } from '../../../format/time';
 
   interface Props {
     sources: SourceProgress[];
@@ -41,8 +46,14 @@
     own?: number;
     /** Who added the `own` results: "lootarr". */
     ownLabel?: string;
+    /** Asks every source anew; offered when an answer came from stored results. */
+    onrefresh?: () => void;
+    /** Fixed "now" (ms) for stories and tests. */
+    now?: number;
   }
-  let { sources, label = 'Sources', unit = 'results', unitOne, compact = false, own = 0, ownLabel = 'lootarr' }: Props = $props();
+  let { sources, label = 'Sources', unit = 'results', unitOne, compact = false, own = 0, ownLabel = 'lootarr', onrefresh, now }: Props = $props();
+  const stored = $derived(sources.filter((s) => s.cachedAt).length);
+  const age = (at: string) => formatRelative(new Date(at), new Date(now ?? Date.now()));
   const noun = (n: number) => (n === 1 ? (unitOne ?? unit.replace(/s$/, '')) : unit);
 
   const open = (s: SourceProgress) => s.state === 'pending' || s.state === 'running' || (s.state === 'queued' && !s.final);
@@ -59,6 +70,7 @@
 <section class="sps" aria-label={label}>
   <div class="head">
     <span class="sum num">{formatCount(finished, sources.length)} answered · {formatCount(total)} {noun(total)}{ownNote}{#if failed}{` · ${failed} failed`}{/if}{#if late}{` · ${late} timed out`}{/if}</span>
+    {#if stored && onrefresh && done}<Button size="sm" icon="refresh" onclick={onrefresh}>Search the indexers again</Button>{/if}
     <span class="visually-hidden" role="status">{done ? `All ${sources.length} ${label.toLowerCase()} answered: ${formatCount(total)} ${noun(total)}${ownNote}${tail}` : ''}</span>
   </div>
   <div class="strip" aria-hidden="true">
@@ -73,6 +85,7 @@
           <span class="facts num">
             {#if s.state === 'ok'}{formatCount(s.count ?? 0)} {noun(s.count ?? 0)}{#if s.ms !== undefined}{` · ${ms(s.ms)}`}{/if}{/if}
             {#if s.state === 'queued' && s.until}<span>until {formatTimeOfDay(new Date(s.until))}</span>{/if}
+            {#if s.cachedAt}<span class="stored">stored {age(s.cachedAt)}</span>{/if}
             {#if s.reason}<span class="reason">{s.reason}</span>{/if}
           </span>
         </li>
@@ -83,6 +96,7 @@
 
 <style>
   .sps { display: grid; gap: var(--space-2); min-width: 0; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
   .sum { font-size: var(--text-sm); color: var(--ink-muted); }
   .strip { display: flex; gap: var(--space-0-5); height: 0.625rem; }
   .seg { flex: 1; min-width: var(--space-1); border-radius: var(--radius-xs); background: var(--surface-sunken); border: var(--border-w) solid var(--line-strong); }

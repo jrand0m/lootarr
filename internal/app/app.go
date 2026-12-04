@@ -302,6 +302,8 @@ func (a *App) Close() {
 	a.Chat.Wait()
 	a.Importer.Wait()
 	a.Automation.Wait()
+	a.TVAuto.WaitBundles()
+	a.MusicAuto.WaitBundles()
 }
 
 // applyRuleModes hands the configured rule modes to the runner (validated by

@@ -7,6 +7,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/api"
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/nice"
 	"github.com/jrand0m/lootarr/internal/tv"
 )
 
@@ -64,7 +65,7 @@ func (s *Service) episodeReleases(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.stream(w, func(em automation.Emitter) (automation.Summary, error) {
-		return s.InteractiveEpisode(r.Context(), id, em)
+		return s.InteractiveEpisode(nice.FromRequest(r), id, em)
 	})
 }
 
@@ -86,7 +87,7 @@ func (s *Service) seasonReleases(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.stream(w, func(em automation.Emitter) (automation.Summary, error) {
-		return s.InteractiveSeason(r.Context(), id, int(n), em)
+		return s.InteractiveSeason(nice.FromRequest(r), id, int(n), em)
 	})
 }
 

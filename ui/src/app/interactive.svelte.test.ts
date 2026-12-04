@@ -163,4 +163,9 @@ describe('applySource', () => {
     const late = applySource(list, { source: 'b', state: 'timeout', count: 0, ms: 60000, message: 'no answer within 1m0s', final: true });
     expect(late[1]).toMatchObject({ id: 'b', name: 'b', state: 'timeout', reason: 'no answer within 1m0s', count: undefined });
   });
+
+  it('keeps when a stored answer was stored', () => {
+    const stored = applySource(list, { source: 'a', state: 'ok', count: 3, ms: 2, final: true, cachedAt: '2026-12-04T09:00:00Z' });
+    expect(stored[0]).toMatchObject({ state: 'ok', count: 3, cachedAt: '2026-12-04T09:00:00Z' });
+  });
 });

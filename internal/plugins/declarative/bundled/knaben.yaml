@@ -33,6 +33,7 @@ caps:
     - {site: "2000000", standard: 5000, name: TV}
     - {site: "3000000", standard: 2000, name: Movies}
 search:
+  pageSize: 100
   requests:
     - method: POST
       path: v1

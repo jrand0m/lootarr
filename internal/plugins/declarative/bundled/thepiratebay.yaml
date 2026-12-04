@@ -35,6 +35,7 @@ caps:
     - {site: "212", standard: 5045, name: TV/UHD}
     - {site: "601", standard: 7020, name: Books/Ebook}
 search:
+  pageSize: 100
   requests:
     - modes: [movie]
       when: imdbid

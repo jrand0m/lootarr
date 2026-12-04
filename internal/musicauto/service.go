@@ -15,6 +15,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/music"
+	"github.com/jrand0m/lootarr/internal/nice"
 )
 
 // Music is the music module surface automation reads.
@@ -48,16 +49,18 @@ type Deps struct {
 	Modes     domain.Modes            // nil = all active
 	Recent    automation.RecentStore  // nil = in memory
 	Searches  automation.SearchStates // nil = search results are not kept, no backlog
+	Nice      func() nice.Settings    // nil = monitoring starts no search
 	Now       func() time.Time
 	Log       *slog.Logger
 }
 
 // Service is the music automation module.
 type Service struct {
-	d      Deps
-	index  *Index
-	recent automation.Recent
-	mu     sync.Mutex // one automatic search at a time
+	d       Deps
+	index   *Index
+	recent  automation.Recent
+	mu      sync.Mutex // one automatic search at a time
+	bundles *nice.Bundler[int64]
 }
 
 // New returns the service with an empty index (call Rebuild at start).
@@ -68,7 +71,9 @@ func New(d Deps) *Service {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	return &Service{d: d, index: NewIndex(), recent: automation.NewRecent(d.Recent, d.Now)}
+	s := &Service{d: d, index: NewIndex(), recent: automation.NewRecent(d.Recent, d.Now)}
+	s.bundles = &nice.Bundler[int64]{Settings: s.niceSettings, Now: d.Now, Run: s.runBundle}
+	return s
 }
 
 // Index exposes the wanted index (read-only use).

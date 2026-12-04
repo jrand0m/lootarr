@@ -87,9 +87,10 @@
   // ── interactive search (drawer) ────────────────────────────────────
   const search = new InteractiveSearch(api);
   let drawerOpen = $state(false);
-  function openInteractive() {
+  /** Opens the drawer and streams the search; `fresh` asks every indexer anew instead of using stored results. */
+  function openInteractive(fresh: unknown = false) {
     drawerOpen = true;
-    void search.start(`albums/${id}/releases`);
+    void search.start(`albums/${id}/releases${fresh === true ? '?fresh=1' : ''}`);
   }
 
   let confirmGrab = $state<{ d: Decided; reasons: string[] } | undefined>();
@@ -154,7 +155,7 @@
 {#snippet drawer()}
   <Drawer bind:open={drawerOpen} title="Interactive search" subtitle="{artist?.name ?? ''} – {al?.title ?? ''}" size="lg" onclose={() => search.stop()}>
     <div class="search">
-      {#if search.sources.length}<SourceProgressStrip sources={search.sources} label="Indexers and sources" />{/if}
+      {#if search.sources.length}<SourceProgressStrip sources={search.sources} label="Indexers and sources" onrefresh={() => openInteractive(true)} />{/if}
       {#if search.error}
         <ErrorState size="sm" title="The search stopped" code={search.error.label} onretry={openInteractive} healthHref="#/system/health" level={3}>{search.error.message}</ErrorState>
       {/if}

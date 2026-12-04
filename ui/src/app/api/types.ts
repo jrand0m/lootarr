@@ -264,6 +264,8 @@ export interface SourceLineBody {
   until?: string;
   message?: string;
   final?: boolean;
+  /** The answer came from results stored at this time; the indexer was not asked. */
+  cachedAt?: string;
 }
 
 export type ReleaseLine =

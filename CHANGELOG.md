@@ -2,6 +2,21 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## Unreleased
+
+### What's new
+
+- Clicking the eye on a few seasons now gathers them into one combined search a moment later.
+- A long-running series wanted in several seasons is searched once as a whole where your indexers allow it.
+- Search results are kept for a day, so searching again is instant and your indexers are asked far less often.
+- Kept results show their age in interactive search, with fresh seeder counts for public torrents and a button to search the indexers again.
+
+### Details
+
+- **Nice indexing.** Each indexer is asked a question once and its answer is reused. Turning monitoring on for seasons, episodes, a series, albums or an artist now starts a search, and clicks on one series or artist gather into one bundle that runs 30 seconds after the last click (at most 2 minutes after the first). When the wanted episodes span several seasons, the series is searched once as a whole on indexers that can say whether their answer is complete (Torznab, and definitions that declare their page size, Knaben and The Pirate Bay among them); a complete answer then serves every season and episode search of the bundle, which otherwise run exactly as before, so the same releases are grabbed. When a season search grabs nothing, its per-episode follow-ups are answered from the season's complete answer. History records each bundle with the searches sent and those answered from stored results.
+- Every indexer answer is kept for 24 hours (in the database, download links sealed) and answers the same search again, from a bundle, the backlog, a search button or interactive search; new uploads still arrive through the RSS sync. The search after a failed download always asks the indexers anew. Seeder counts of kept answers older than an hour are refreshed from the trackers of public torrents before they are used; private torrents are never scraped. An answer from kept results needs no query-limit slot. Interactive search says, per indexer, how old a kept answer is and offers "Search the indexers again" (`?fresh=1` on the release endpoints).
+- Settings under `automation.niceIndexing`: `enabled`, `quietFor`, `waitAtMost`, `keepResults`, `maxResults`, `seriesResults`, `refreshSwarmAfter`. Definitions may declare `search.pageSize`.
+
 ## v0.13.0
 
 ### What's new

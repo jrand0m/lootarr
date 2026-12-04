@@ -110,6 +110,14 @@ describe('events', () => {
     expect(eventSubject(ev)).toBe('Downplayed 3 · moved up 2');
     expect(eventDetail(ev)).toBe('downplayed 3, moved up 2 (below 500 KiB/s)');
   });
+  it('words a bundled search', () => {
+    const ev = { eventId: 'b', type: 'search.bundled', occurredAt: '', actor: 'automation',
+      items: [{ ref: { kind: 'tv' as const, variant: 'series', id: 7 }, title: 'The Show' }],
+      data: { items: 12, seasons: [19, 23, 30], searches: 6, indexers: 2, withoutStored: 12, sent: 1, stored: 11, message: 'Seasons 19, 23, 30 · 1 search sent, 11 answered from stored results (12 without)' } };
+    expect(eventView(ev)).toEqual({ label: 'Searched together', family: 'source', value: 'ok' });
+    expect(eventSubject(ev)).toBe('The Show');
+    expect(eventDetail(ev)).toBe('Seasons 19, 23, 30 · 1 search sent, 11 answered from stored results (12 without)');
+  });
   it('treats an empty subject like a missing one', () => {
     const ev = (type: string, data: Record<string, unknown>) => ({ eventId: 'e', type, occurredAt: '', actor: 'system', data });
     expect(eventSubject(ev('plugin.changed', { action: 'installed', id: '', version: '1.0.0' }))).toBe('plugin.changed');

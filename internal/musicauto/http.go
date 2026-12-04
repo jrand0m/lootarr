@@ -8,6 +8,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/music"
+	"github.com/jrand0m/lootarr/internal/nice"
 )
 
 // Mount registers the music search, grab and wanted endpoints.
@@ -57,7 +58,7 @@ func (s *Service) releases(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	nd := api.NewNDJSON(w)
-	sum, _ := s.Interactive(r.Context(), id, nd)
+	sum, _ := s.Interactive(nice.FromRequest(r), id, nd)
 	_ = nd.Done(automation.DoneFields(sum))
 }
 

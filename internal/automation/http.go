@@ -8,6 +8,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/api"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/movies"
+	"github.com/jrand0m/lootarr/internal/nice"
 )
 
 // Mount registers search, grab, wanted and blocklist endpoints.
@@ -74,7 +75,7 @@ func (s *Service) releases(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	nd := api.NewNDJSON(w)
-	sum, _ := s.Interactive(r.Context(), id, nd) // the movie exists: no error left
+	sum, _ := s.Interactive(nice.FromRequest(r), id, nd) // the movie exists: no error left
 	_ = nd.Done(DoneFields(sum))
 }
 
