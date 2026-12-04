@@ -13,5 +13,5 @@ func (a *App) newMCP() *mcp.Service {
 		TV: a.TV, TVSearch: a.TVAuto, Music: a.Music, MusicSearch: a.MusicAuto, Queue: a.Queue, Downloaders: a.Queue, Library: st.Library(),
 		Searches: st.Searches(), History: st.History(), Health: a.d.Health, RootFolders: a.Roots, Bus: a.d.Bus,
 		CheckFiles: a.checkItemFiles, Go: a.background, Log: a.d.Log, Plugins: mcpPlugins{a},
-		ProfileProviders: mcpProviders{a}, Federation: mcpFederation{a}})
+		ProfileProviders: mcpProviders{a}, Federation: mcpFederation{a}, Downplay: a.Rotator})
 }
