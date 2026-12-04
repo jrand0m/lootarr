@@ -161,7 +161,7 @@ func TestSonarrCompatibleRequestFlow(t *testing.T) {
 	}
 
 	s.qb.setHold(false)
-	testkit.Eventually(t, 20*time.Second, "the library scan sees both files", func() bool {
+	testkit.Eventually(t, chainTimeout, "the library scan sees both files", func() bool {
 		var list []struct {
 			TvdbID     int64 `json:"tvdbId"`
 			Statistics struct {
@@ -221,7 +221,7 @@ func TestRadarrCompatibleRequestFlow(t *testing.T) {
 	}
 
 	s.qb.setHold(false)
-	testkit.Eventually(t, 20*time.Second, "the library scan sees the file", func() bool {
+	testkit.Eventually(t, chainTimeout, "the library scan sees the file", func() bool {
 		var list []struct {
 			HasFile bool `json:"hasFile"`
 		}
@@ -242,7 +242,7 @@ func TestRadarrCompatibleRequestFlow(t *testing.T) {
 func TestDashboardReadsFromEveryCompatibilityAPI(t *testing.T) {
 	s := start(t, []string{"movie.mkv"})
 	s.addMovie(t)
-	testkit.Eventually(t, 20*time.Second, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
+	testkit.Eventually(t, chainTimeout, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
 
 	var movies []struct {
 		HasFile     bool `json:"hasFile"`

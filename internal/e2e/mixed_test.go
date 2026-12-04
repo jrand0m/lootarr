@@ -57,23 +57,23 @@ func (s *stack) downloading(t *testing.T, release string) bool {
 func TestMovieThenShowInOneStack(t *testing.T) {
 	s := start(t, []string{"movie.mkv"})
 	s.addMovie(t)
-	testkit.Eventually(t, 20*time.Second, "movie imported", s.movieImported)
+	testkit.Eventually(t, chainTimeout, "movie imported", s.movieImported)
 	s.qb.setHold(true)
 	s.addShow(t)
 	testkit.Eventually(t, 10*time.Second, "show grabbed", func() bool { return s.qb.added(showHash) })
 	testkit.Eventually(t, 10*time.Second, "show progresses in the queue", func() bool { return s.downloading(t, showPack) })
 	s.qb.setHold(false)
-	testkit.Eventually(t, 20*time.Second, "show imported", s.showImported)
+	testkit.Eventually(t, chainTimeout, "show imported", s.showImported)
 	s.twoImports(t)
 }
 
 func TestShowThenMovieInOneStack(t *testing.T) {
 	s := start(t, []string{"movie.mkv"})
 	s.addShow(t)
-	testkit.Eventually(t, 20*time.Second, "show imported", s.showImported)
+	testkit.Eventually(t, chainTimeout, "show imported", s.showImported)
 	s.addMovie(t)
 	testkit.Eventually(t, 10*time.Second, "movie grabbed", func() bool { return s.qb.added(infoHash) })
-	testkit.Eventually(t, 20*time.Second, "movie imported", s.movieImported)
+	testkit.Eventually(t, chainTimeout, "movie imported", s.movieImported)
 	s.twoImports(t)
 }
 

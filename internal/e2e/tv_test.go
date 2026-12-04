@@ -23,7 +23,7 @@ func TestTVPipelineEndToEnd(t *testing.T) {
 	if code, body := s.call(t, "POST", "/api/v1/series", `{"tmdbId":77,"monitor":"all","searchNow":true}`); code != 201 {
 		t.Fatalf("add series: %d %s", code, body)
 	}
-	testkit.Eventually(t, 20*time.Second, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
+	testkit.Eventually(t, chainTimeout, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
 
 	season := filepath.Join(s.shows, "Example Show (2020)", "Season 01")
 	for n, name := range map[string]string{

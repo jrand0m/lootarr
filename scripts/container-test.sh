@@ -27,11 +27,14 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# volume <name> <owner> <mode> — a named volume prepared from outside the image
+# volume <name> <owner> <mode> — a named volume prepared from outside the image.
+# It is left non-empty on purpose: Podman gives an empty named volume the owner,
+# mode and times of the image's mount point (/data: 65532, 0755) when a container
+# first mounts it, which would undo the owner and mode under test.
 volume() {
   local v="$tag-$1"
   "$engine" volume create "$v" >/dev/null
-  "$engine" run --rm --user 0:0 -v "$v:/v" "$helper" sh -c "chown $2 /v && chmod $3 /v"
+  "$engine" run --rm --user 0:0 -v "$v:/v" "$helper" sh -c "chown $2 /v && chmod $3 /v && touch /v/.prepared"
   echo "$v"
 }
 
