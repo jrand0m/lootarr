@@ -313,13 +313,18 @@ type catalogueServer struct {
 
 func newCatalogueServer(t *testing.T, signed bool) *catalogueServer {
 	t.Helper()
+	return serveCatalogue(t, signed, httptest.NewServer)
+}
+
+func serveCatalogue(t *testing.T, signed bool, start func(http.Handler) *httptest.Server) *catalogueServer {
+	t.Helper()
 	priv, _ := testKey()
 	cs := &catalogueServer{module: fakeModule(testManifest)}
 	cs.index = indexBytes(t, entryFor(cs.module))
 	if signed {
 		cs.sig = Sign(cs.index, priv)
 	}
-	cs.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	cs.Server = start(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if cs.down.Load() {
 			http.Error(w, "down", http.StatusBadGateway)
 			return

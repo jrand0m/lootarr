@@ -208,14 +208,14 @@ func (e Entry) manifest() abi.Manifest {
 }
 
 // ResolveURL is where the module of e is, relative to the index address.
-func ResolveURL(indexURL string, e Entry) (string, error) {
+func ResolveURL(indexURL string, e Entry) (*url.URL, error) {
 	base, err := url.Parse(indexURL)
 	if err != nil {
-		return "", fmt.Errorf("catalogue address: %w", err)
+		return nil, fmt.Errorf("catalogue address: %w", err)
 	}
 	ref, err := url.Parse(e.URL)
 	if err != nil {
-		return "", fmt.Errorf("module address: %w", err)
+		return nil, fmt.Errorf("module address: %w", err)
 	}
-	return base.ResolveReference(ref).String(), nil
+	return base.ResolveReference(ref), nil
 }

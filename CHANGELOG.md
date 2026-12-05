@@ -21,6 +21,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - When a grab covers several episodes, live downloads whose episodes it all covers and that have not received a byte yet are removed from the download client with their files, recorded in History as superseded by the pack, without blocklisting and without a new search. Downloads already under way, finished or held keep going.
 - Season packs named with a list, such as `S12/S13`, `S12&S13` or `Season 12/13`, now cover both seasons.
 - The search answer (`POST …/search`) carries `inQueue`, the number of episodes left out because they are in the queue; the search notices say so. Wanted › Missing › TV has a Status column.
+- The plugin catalogue, its signature and plugin module downloads follow redirects, so a catalogue address on a release download page (the default one included) reaches the file host it hands off to. Up to 5 redirects are followed, only to http and https addresses, and a catalogue that starts on https never continues over plain http. Each redirect target passes the same outbound allow list and address checks as the first address. A redirect loop or too many redirects is reported as such in Settings. The cached catalogue is still checked for changes after a redirect, with the host that served it, and the signature is verified as before.
 
 ## v0.13.0
 
