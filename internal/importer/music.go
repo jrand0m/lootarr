@@ -214,15 +214,7 @@ func (s *Service) placeTrack(ctx context.Context, in musicImport, t domain.Track
 	if err != nil {
 		return trackResult{}, err
 	}
-	lf, err := s.d.Library.SaveFile(ctx, domain.LibraryFile{Item: t.Ref(), Path: dest, Size: f.Size, Quality: string(cand.quality.ID),
-		FormatScore: cand.score, Group: cand.parsed.Group.Value, Revision: 1, AddedAt: s.d.Now().UTC()})
-	if err == nil {
-		err = s.d.Music.SetTrackFile(ctx, t.ID, lf.ID)
-	}
-	if err == nil {
-		err = s.d.Library.RecordImport(ctx, in.d.ID, f.Path, dest, lf.ID)
-	}
-	if err != nil {
+	if err := s.recordTrack(ctx, in, t, f, dest, cand); err != nil {
 		return trackResult{}, recordError(err)
 	}
 	outcome := "imported"
@@ -230,6 +222,19 @@ func (s *Service) placeTrack(ctx context.Context, in musicImport, t domain.Track
 		outcome = "upgraded"
 	}
 	return trackResult{outcome: outcome, dest: dest, replaced: replaced, quality: cand.quality.Name}, nil
+}
+
+// recordTrack saves the placed file's library record and links the track to it.
+func (s *Service) recordTrack(ctx context.Context, in musicImport, t domain.Track, f File, dest string, cand candidate) error {
+	lf, err := s.d.Library.SaveFile(ctx, domain.LibraryFile{Item: t.Ref(), Path: dest, Size: f.Size, Quality: string(cand.quality.ID),
+		FormatScore: cand.score, Group: cand.parsed.Group.Value, Revision: 1, AddedAt: s.d.Now().UTC()})
+	if err != nil {
+		return err
+	}
+	if err := s.d.Music.SetTrackFile(ctx, t.ID, lf.ID); err != nil {
+		return err
+	}
+	return s.d.Library.RecordImport(ctx, in.d.ID, f.Path, dest, lf.ID)
 }
 
 func (s *Service) trackFile(ctx context.Context, t domain.Track) (domain.LibraryFile, bool) {

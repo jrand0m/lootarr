@@ -127,6 +127,9 @@ func TestTVLoneFileWithoutMarkerTakesTheGrabsEpisode(t *testing.T) {
 	if o := e.q.outcomes[0]; o.Status != domain.ImportImported || !strings.Contains(o.Items[0].NewPaths[0], "S01E03") {
 		t.Fatalf("%+v", o)
 	}
+	if acts, _, _ := e.runner.Actions(ctx, 0, 10); len(acts) != 0 {
+		t.Fatalf("nothing replaced, nothing recycled: %+v", acts)
+	}
 }
 
 func TestTVFailures(t *testing.T) {
@@ -188,6 +191,9 @@ func TestTVUpgradeReplacingTwoFiles(t *testing.T) {
 		}
 		if exists(olds[0]) == live || exists(olds[1]) == live {
 			t.Fatalf("%s: old files recycled only when live", mode)
+		}
+		if acts, _, _ := e.runner.Actions(ctx, 0, 10); len(acts) != 2 {
+			t.Fatalf("%s: each old file goes through the rule once: %d", mode, len(acts))
 		}
 	}
 }

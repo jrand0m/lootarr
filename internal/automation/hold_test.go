@@ -157,9 +157,10 @@ func TestHoldEdges(t *testing.T) {
 	sent := func(o domain.SearchOrigin, typ domain.EventType) domain.Event {
 		return domain.Event{Type: typ, Items: []domain.EventItem{untitled}, Data: domain.GrabEventData{Origin: o}}
 	}
+	e.svc.ClearHolds(domain.Event{Type: domain.EvImportCompleted, Items: []domain.EventItem{untitled}, Data: "junk"})
 	e.svc.ClearHolds(sent(domain.OriginInteractive, domain.EvGrabFailed))
 	if h, _ := reg.Get(HoldRef(untitled.Ref)); h.Status != domain.HealthActionNeeded {
-		t.Fatal("a failed grab by hand clears nothing")
+		t.Fatal("a failed grab by hand, or an event it cannot read, clears nothing")
 	}
 	e.svc.ClearHolds(sent(domain.OriginInteractive, domain.EvGrabSent))
 	first, _ := reg.Get(HoldRef(untitled.Ref))
@@ -167,5 +168,18 @@ func TestHoldEdges(t *testing.T) {
 	if again, _ := reg.Get(HoldRef(untitled.Ref)); first.Status != domain.HealthOK || !again.LastOKAt.Equal(*first.LastOKAt) {
 		t.Fatalf("cleared once: %+v %+v", first, again)
 	}
-	e.svc.ClearHolds(domain.Event{Type: domain.EvImportCompleted, Items: []domain.EventItem{untitled}, Data: "junk"})
+}
+
+// The failure follow-up searches movies only; a failed episode is searched
+// again by the TV module, never as the movie that shares its id.
+func TestFailedEpisodeSearchesNoMovie(t *testing.T) {
+	e := newEnv(t)
+	e.ix.rels = []domain.Release{rel(good, 4e9, 10)}
+	episode := domain.EventItem{Ref: domain.ItemRef{Kind: domain.KindTV, ID: film.ID}}
+	e.svc.OnFailure(ctx, domain.Event{Type: domain.EvDownloadFailed, Items: []domain.EventItem{episode},
+		Data: domain.DownloadEventData{Release: domain.ReleaseIdentity{Title: "ep"}}})
+	e.svc.Wait()
+	if e.ix.searches != 0 {
+		t.Fatalf("searched %d", e.ix.searches)
+	}
 }

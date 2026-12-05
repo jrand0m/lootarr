@@ -119,6 +119,19 @@ func TestApplyRechecksAndRecordsFailures(t *testing.T) {
 	}
 }
 
+func TestUndoNeedsAPayloadAndAnUndo(t *testing.T) {
+	act := func(payload string) func(context.Context, Candidate) (string, error) {
+		return func(context.Context, Candidate) (string, error) { return payload, nil }
+	}
+	undo := func(context.Context, string) error { return nil }
+	r, _ := newRunner(t, Rule{ID: "noundo", Mode: ModeLive, Act: act("p")}, Rule{ID: "nopayload", Mode: ModeLive, Act: act(""), Undo: undo})
+	for _, id := range []string{"noundo", "nopayload"} {
+		if a, err := r.Apply(ctx, id, Candidate{Key: "k"}); err != nil || a.Status != "acted" || a.UndoAvailable {
+			t.Fatalf("%s: %+v %v", id, a, err)
+		}
+	}
+}
+
 func TestRegisterAndOffMode(t *testing.T) {
 	w := &world{files: map[string]bool{"a": true}}
 	r, _ := newRunner(t, w.rule(ModeOff, 0))
