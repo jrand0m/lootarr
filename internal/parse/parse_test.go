@@ -52,6 +52,14 @@ func TestEpisodes(t *testing.T) {
 		{"Show.1x01x02.HDTV.x264-GRP", Episode{Kind: EpisodeStandard, Seasons: []int{1}, Episodes: []int{1, 2}}},
 		{"Show.S03-S01.1080p.WEB.H264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{3}}},
 		{"Show.S01E011234.WEB-GRP", Episode{}},
+		{"Show.S12/S13.1080p.WEB.H264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{12, 13}}},
+		{"Show S12 & S13 720p HDTV x264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{12, 13}}},
+		{"Show S12+S13 720p HDTV x264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{12, 13}}},
+		{"Show Season 12/13 Complete S12/S13 mixed 720p", Episode{Kind: EpisodeSeason, Seasons: []int{12, 13}}},
+		{"Show.Season.3.&.4.1080p.WEB.H264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{3, 4}}},
+		{"Show.Season.4/3.1080p.WEB.H264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{4, 3}}},
+		{"Show.S04/S04.1080p.WEB.H264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{4}}},
+		{"Show.Season.2/.1080p.WEB.H264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{2}}},
 	}
 	for _, c := range cases {
 		if got := ParseRelease(c.title).Episode; !reflect.DeepEqual(got, c.want) {

@@ -111,6 +111,8 @@ func TestDecide_EveryRuleReportsWithCategory(t *testing.T) {
 		{"unmonitored", func(in *Input) { in.Item.Monitored = false }, "item.unmonitored", domain.ReasonPreference},
 		{"not available", func(in *Input) { in.Item.Available = false }, "item.not_available", domain.ReasonTemporary},
 		{"queued", func(in *Input) { in.Context.QueuedEqualOrBetter = true }, "queue.equal_or_better", domain.ReasonTemporary},
+		{"in the queue", func(in *Input) { in.Context.InQueue = true }, "queue.in_queue", domain.ReasonTemporary},
+		{"in the queue, also equal or better", func(in *Input) { in.Context.InQueue, in.Context.QueuedEqualOrBetter = true, true }, "queue.in_queue", domain.ReasonTemporary},
 		{"too new", func(in *Input) { in.Context.MinAge = 72 * time.Hour }, "release.too_new", domain.ReasonTemporary},
 		{"few seeders", func(in *Input) { in.Context.MinSeeders = 100 }, "seeders.min", domain.ReasonTemporary},
 		{"not an upgrade", func(in *Input) { in.Item.Current = &CurrentFile{Quality: "bluray-1080p"} }, "upgrade.not_better", domain.ReasonPreference},

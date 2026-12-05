@@ -36,7 +36,7 @@ func TestHTTPEndpoints(t *testing.T) {
 		{"POST", "/api/v1/series/1/grabs", `{"releaseId":"` + good + `","season":2}`, 201, `"grab":`},
 		{"POST", "/api/v1/series/9/grabs", `{"releaseId":"x"}`, 404, ""},
 		{"POST", "/api/v1/series/x/grabs", `{}`, 400, ""},
-		{"POST", "/api/v1/episodes/5/search", "", 200, `"searches":1`},
+		{"POST", "/api/v1/episodes/5/search", "", 200, `"inQueue":1`}, // grabbed with season 2 just above
 		{"POST", "/api/v1/episodes/99/search", "", 404, ""},
 		{"POST", "/api/v1/episodes/x/search", "", 400, ""},
 		{"POST", "/api/v1/series/1/seasons/2/search", "", 200, `"searches":`},

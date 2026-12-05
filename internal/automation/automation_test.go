@@ -479,3 +479,11 @@ func TestInteractivePickMatchesAutomaticSearch(t *testing.T) {
 		})
 	}
 }
+
+func TestASupersededDownloadIsNeitherBlocklistedNorSearchedAgain(t *testing.T) {
+	ev := domain.Event{Type: domain.EvDownloadRemoved, Data: domain.DownloadEventData{Cause: queue.CauseSuperseded,
+		Release: domain.ReleaseIdentity{Title: "single"}}}
+	if _, ok := failureOf(ev); ok || Researches(ev) {
+		t.Fatal("a pack took the download over: nothing follows")
+	}
+}

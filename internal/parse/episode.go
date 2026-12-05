@@ -14,7 +14,8 @@ var (
 	nxnRe         = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])((\d{1,2})x(\d{2,3}))`)
 	moreEpRe      = regexp.MustCompile(`(?i)^(?:[ ._]?e|-[ ]?e?|x)(\d{1,3})`)
 	seasonRangeRe = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(s(\d{1,2})[ ._]?-[ ._]?s?(\d{1,2}))(?:$|[^a-z0-9])`)
-	seasonWordRe  = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(season[ ._-]?(\d{1,2}))(?:$|[^0-9])`)
+	seasonWordRe  = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(season[ ._-]?(\d{1,2})(?:[ ._]?[/&+][ ._]?(\d{1,2}))?)(?:$|[^0-9])`)
+	seasonListRe  = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(s(\d{1,2})[ ._]?[/&+][ ._]?s(\d{1,2}))(?:$|[^a-z0-9])`)
 	seasonPackRe  = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(s(\d{1,2}))(?:$|[^a-z0-9])`)
 	dailyRe       = regexp.MustCompile(`(?:^|[^0-9])(((?:19|20)\d{2})[ ._-](0[1-9]|1[0-2])[ ._-](0[1-9]|[12]\d|3[01]))(?:$|[^0-9])`)
 )
@@ -26,6 +27,7 @@ var episodeFinders = []episodeFinder{
 	findNumbered(nxnRe),
 	findSeasonRange,
 	findSeason(seasonWordRe),
+	findSeason(seasonListRe),
 	findSeason(seasonPackRe),
 	findDaily,
 }
@@ -103,13 +105,19 @@ func findSeasonRange(s string) (Episode, int, bool) {
 	return Episode{Kind: EpisodeSeason, Seasons: seasons}, m[2], true
 }
 
+// findSeason reads a season pack: one season, or two joined by a list mark
+// (S03/S04, S03&S04, Season 3/4) when the pattern has a second number.
 func findSeason(re *regexp.Regexp) episodeFinder {
 	return func(s string) (Episode, int, bool) {
 		m := re.FindStringSubmatchIndex(s)
 		if m == nil {
 			return Episode{}, -1, false
 		}
-		return Episode{Kind: EpisodeSeason, Seasons: []int{atoi(s[m[4]:m[5]])}}, m[2], true
+		seasons := []int{atoi(s[m[4]:m[5]])}
+		if len(m) > 6 && m[6] >= 0 && atoi(s[m[6]:m[7]]) != seasons[0] {
+			seasons = append(seasons, atoi(s[m[6]:m[7]]))
+		}
+		return Episode{Kind: EpisodeSeason, Seasons: seasons}, m[2], true
 	}
 }
 
