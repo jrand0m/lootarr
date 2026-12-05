@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  count, episodeCode, episodeRange, episodeState, parseEpisodeTitle, queuedEpisodes, seasonName, seasonOrder, seriesItemStatus, summariseEpisodes,
+  count, episodeCode, episodeRange, episodeState, inQueueNote, parseEpisodeTitle, queueDetail, queuedEpisodes, seasonName, seasonOrder, seriesItemStatus,
+  summariseEpisodes,
 } from './tv';
 import type { Download, Episode } from './api/types';
 
@@ -54,6 +55,24 @@ describe('episodeState', () => {
     ]);
     expect([...q.keys()]).toEqual([10, 11]);
     expect(q.get(10)?.id).toBe(1);
+  });
+});
+
+describe('queued episodes', () => {
+  const link = (id: number, kind: 'tv' | 'movie' = 'tv') => ({ item: { kind, id }, status: 'pending' as const });
+  it('names a pack and its progress', () => {
+    expect(queueDetail(dl({ links: [link(1), link(2)], progress: 0.854, size: 38e9 }))).toBe('pack · 85%');
+    expect(queueDetail(dl({ links: [link(1)], progress: 0.5, size: 1e9 }))).toBe('50%');
+    expect(queueDetail(dl({ links: [link(1), link(2)], progress: 0, size: 0 }))).toBe('pack');
+    expect(queueDetail(dl({ links: [link(1), link(2, 'movie')], size: 0 }))).toBeUndefined();
+    expect(queueDetail(dl({ links: undefined, size: 0 }))).toBeUndefined();
+  });
+
+  it('notes the episodes a search left out', () => {
+    expect(inQueueNote(3)).toBe('3 episodes already in the queue, not searched.');
+    expect(inQueueNote(1)).toBe('1 episode already in the queue, not searched.');
+    expect(inQueueNote(0)).toBeUndefined();
+    expect(inQueueNote()).toBeUndefined();
   });
 });
 

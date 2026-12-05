@@ -275,7 +275,7 @@ export type ReleaseLine =
   | { summary: { done: true; count: number; errors: number; indexers: number; failed: number; releases: number; accepted: number;
       automation?: AutomationVerdict | null; rejections?: ReasonCount[] | null } };
 
-export interface SearchSummary { searches?: number; indexers: number; failed: number; releases: number; accepted: number; grabbed?: string; shadowed?: string }
+export interface SearchSummary { searches?: number; inQueue?: number; indexers: number; failed: number; releases: number; accepted: number; grabbed?: string; shadowed?: string }
 
 export interface ReasonCount { ruleId: string; category: string; message: string; count: number }
 

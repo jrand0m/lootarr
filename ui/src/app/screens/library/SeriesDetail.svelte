@@ -38,7 +38,7 @@
   import { actorLabel, eventDetail, eventView, isActiveDownload, parseEnvExport, toQueueCard } from '../../model';
   import { actionDone, pausedIds, queueAction } from '../../queue.svelte';
   import {
-    count, episodeCode, episodeRange, episodeState, itemStatusOf, monitorModes, queuedEpisodes, seasonName, seasonOrder, seriesItemStatus, seriesStatusLabel,
+    count, episodeCode, episodeRange, episodeState, inQueueNote, itemStatusOf, monitorModes, queueDetail, queuedEpisodes, seasonName, seasonOrder, seriesItemStatus, seriesStatusLabel,
   } from '../../tv';
   import type { ScreenProps } from '../../screen';
   import { artSrc } from '../../art';
@@ -148,7 +148,9 @@
         ? { message: `Grabbed releases for ${what}`, detail: `${s.accepted} of ${s.releases} releases accepted.`, tone: 'ok', actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') }
         : s.shadowed
           ? { message: `Shadow mode: nothing grabbed for ${what}`, detail: 'TV is in shadow mode; History shows what lootarr would have grabbed.', tone: 'info' }
-          : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: s.failed ? `${s.failed} of ${s.indexers} indexers failed.` : `${s.releases} releases checked across ${s.indexers} indexers.`, tone: s.failed ? 'warn' : 'info' });
+          : !s.searches && s.inQueue
+            ? { message: `Already in the queue: ${what}`, detail: inQueueNote(s.inQueue), tone: 'info', actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') }
+            : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: [s.failed ? `${s.failed} of ${s.indexers} indexers failed.` : `${s.releases} releases checked across ${s.indexers} indexers.`, inQueueNote(s.inQueue)].filter(Boolean).join(' '), tone: s.failed ? 'warn' : 'info' });
     } catch (e) {
       toasts.push({ message: 'The search did not run', detail: toApiError(e).message, tone: 'error' });
     } finally {
@@ -348,7 +350,7 @@
   function badgeDetail(e: Episode): string | undefined {
     if (e.file) return e.file.quality;
     const d = queued.get(e.id);
-    return d && d.size ? `${Math.round(d.progress * 100)}%` : undefined;
+    return d && queueDetail(d);
   }
 
   const columns: Column<Episode>[] = [

@@ -1,10 +1,11 @@
-<!-- Wanted › Missing › TV: monitored episodes that aired with no file; search one or the selection. -->
+<!-- Wanted › Missing › TV: monitored episodes that aired with no file, and whether a download in the queue covers them; search one or the selection. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import ListPage from '../../../lib/components/templates/ListPage/ListPage.svelte';
   import Button from '../../../lib/components/atoms/Button/Button.svelte';
   import MediaKindIcon from '../../../lib/components/atoms/MediaKindIcon/MediaKindIcon.svelte';
   import Timestamp from '../../../lib/components/atoms/Timestamp/Timestamp.svelte';
+  import StatusBadge from '../../../lib/components/atoms/StatusBadge/StatusBadge.svelte';
   import EmptyState from '../../../lib/components/molecules/EmptyState/EmptyState.svelte';
   import type { Column, SortState } from '../../../lib/components/organisms/DataTable/DataTable.svelte';
   import { emptyFilter, type FilterFacet, type FilterState } from '../../../lib/filters/url';
@@ -12,9 +13,9 @@
   import { Resource } from '../../resource.svelte';
   import { refetchOn } from '../../live.svelte';
   import { toApiError } from '../../api/client';
-  import type { SearchSummary, WantedEpisode } from '../../api/types';
+  import type { Download, SearchSummary, WantedEpisode } from '../../api/types';
   import { applyList } from '../../list';
-  import { count, episodeCode } from '../../tv';
+  import { count, episodeCode, inQueueNote, queueDetail, queuedEpisodes } from '../../tv';
   import KindSwitch from './KindSwitch.svelte';
 
   const { api, live, toasts, navigate } = app();
@@ -42,9 +43,17 @@
     }
   }
 
+  const queue = new Resource((s) => api.all<Download>('queue', { signal: s }));
+  const queued = $derived(queuedEpisodes(queue.data ?? []));
+
   onMount(() => {
     void first.load();
-    return refetchOn(live, ['item.*', 'import.completed', 'search.completed', 'file.deleted'], () => void first.load(true), 800);
+    void queue.load();
+    const offs = [
+      refetchOn(live, ['item.*', 'import.completed', 'search.completed', 'file.deleted'], () => void first.load(true), 800),
+      refetchOn(live, ['download.*', 'grab.sent', 'import.*'], () => void queue.load(true), 800),
+    ];
+    return () => offs.forEach((off) => off());
   });
 
   let filter = $state<FilterState>(emptyFilter());
@@ -66,6 +75,7 @@
     { id: 'series', label: 'Series', sortable: true, value: (r) => r.series.title, phone: 'title' },
     { id: 'code', label: 'Episode', width: '6rem', value: code, phone: 'meta' },
     { id: 'title', label: 'Title', value: (r) => r.episode.title || 'To be announced', phone: 'hidden' },
+    { id: 'status', label: 'Status', width: '11rem', value: (r) => (queued.has(r.episode.id) ? 'Queued' : 'Missing'), phone: 'meta' },
     { id: 'air', label: 'Aired', width: '8rem', sortable: true, value: (r) => r.episode.airAt ?? '—', phone: 'trailing' },
   ];
 
@@ -76,10 +86,12 @@
     searching = false;
     const ok = results.filter((r): r is PromiseFulfilledResult<SearchSummary> => r.status === 'fulfilled');
     const grabbed = ok.filter((r) => r.value.grabbed).length;
+    const inQueue = ok.reduce((n, r) => n + (r.value.inQueue ?? 0), 0);
     const failed = results.length - ok.length;
     toasts.push({
       message: `Searched ${count(ids.length, 'episode')}: ${grabbed} grabbed`,
-      detail: failed ? `${count(failed, 'search', 'searches')} failed; check System › Health.` : grabbed < ids.length ? 'The rest had no release good enough yet; lootarr keeps watching the feeds.' : undefined,
+      detail: [failed ? `${count(failed, 'search', 'searches')} failed; check System › Health.` : grabbed + inQueue < ids.length ? 'The rest had no release good enough yet; lootarr keeps watching the feeds.' : undefined,
+        inQueueNote(inQueue)].filter(Boolean).join(' ') || undefined,
       tone: failed ? 'warn' : grabbed ? 'ok' : 'info',
       ...(grabbed ? { actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') } : {}),
     });
@@ -91,6 +103,7 @@
   {#if c.id === 'series'}
     <span class="title"><MediaKindIcon kind="tv" /><a href="#/library/tv/{r.series.id}">{r.series.title}</a></span>
   {:else if c.id === 'code'}<span class="num">{code(r)}</span>
+  {:else if c.id === 'status'}{@const d = queued.get(r.episode.id)}<StatusBadge family="item" value={d ? 'queued' : 'missing'} detail={d && queueDetail(d)} size="sm" appearance="plain" />
   {:else if c.id === 'air'}{#if r.episode.airAt}<Timestamp value={r.episode.airAt} />{:else}—{/if}
   {:else}{c.value?.(r)}{/if}
 {/snippet}
