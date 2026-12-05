@@ -59,4 +59,8 @@ export const passedTest: IndexerTest = {
   caps: { modes: ['search', 'tv', 'movie', 'music', 'book'], idParams: ['imdbid'], categories: { 2000: 'Movies', 3000: 'Audio', 5000: 'TV' }, limit: 500 },
 };
 
+export const warnedTest: IndexerTest = {
+  ...passedTest, warnings: ['Indexer URL: this is Jackett\'s combined "all" endpoint; its capabilities describe none of the indexers behind it and its results mix them. Add each Jackett indexer on its own with its /indexers/<id>/results/torznab address.'],
+};
+
 export const failedTest: IndexerTest = { ok: false, class: 'session_expired', message: 'Harbour Music no longer accepts the session cookie', elapsedMs: 220 };

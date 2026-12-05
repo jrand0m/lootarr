@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -39,5 +40,27 @@ downloadClients:
 	}
 	if got := cfg.Instances["downloadClients"]["qbit"].Settings.Strings("pathMap"); len(got) != 1 || got[0] != "/downloads=/data/downloads" {
 		t.Fatalf("pathMap %v", got)
+	}
+}
+
+func TestPluginFieldWarningsBecomeConfigWarnings(t *testing.T) {
+	reg := plugin.NewRegistry()
+	reg.MustRegister(plugin.Registration{New: func(plugin.Instance) (any, error) { return nil, nil }, Manifest: plugin.Manifest{
+		ID: "feed", Kind: plugin.KindIndexer, APIVersion: plugin.APIVersion, Name: "Feed",
+		Settings: []plugin.Field{{Key: "url", Type: plugin.FieldURL, Required: true, Warn: func(s string) string {
+			if strings.HasSuffix(s, "/all") {
+				return "points at every indexer at once"
+			}
+			return ""
+		}}},
+	}})
+	file := "version: 1\nindexers:\n  c:\n    type: feed\n    url: http://x/all\n  b:\n    type: feed\n    url: http://x/one\n  a:\n    type: feed\n    url: http://y/all\n"
+	cfg, err := Load(inputs([]string{"--configFile=/c.yml"}, nil, map[string]string{"/c.yml": file}), reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"indexers.a.url (/c.yml:11:10): points at every indexer at once", "indexers.c.url (/c.yml:5:10): points at every indexer at once"}
+	if !slices.Equal(cfg.Warnings, want) {
+		t.Fatalf("warnings %q", cfg.Warnings)
 	}
 }

@@ -42,3 +42,19 @@ func TestReleaseFlagsFromVolumeFactors(t *testing.T) {
 		}
 	}
 }
+
+func TestSwarmIsReportedBySeedersOrPeersAlone(t *testing.T) {
+	ix := &Indexer{}
+	for name, attrs := range map[string]string{
+		"seeders": `<torznab:attr name="seeders" value="2"/>`,
+		"peers":   `<torznab:attr name="peers" value="2"/>`,
+	} {
+		items, err := parseRSS([]byte(feedOf(item("1", "One", attrs))), "application/rss+xml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rel, _, _ := ix.release(items[0]); !rel.SwarmReported {
+			t.Errorf("%s alone: not reported", name)
+		}
+	}
+}

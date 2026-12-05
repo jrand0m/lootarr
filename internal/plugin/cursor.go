@@ -13,26 +13,29 @@ const (
 	ClassSessionExpired FailureClass = "session_expired"
 )
 
-// feedCursor is a parsed "<publish time RFC3339>|<release id>" cursor.
+// feedCursor is a parsed "<publish time RFC3339>|<release id>" cursor; an
+// empty or unreadable one is the zero time, before every dated release.
 type feedCursor struct {
-	at  time.Time
-	id  string
-	set bool
+	at time.Time
+	id string
 }
 
 func parseCursor(c string) feedCursor {
 	ts, id, _ := strings.Cut(c, "|")
 	at, _ := time.Parse(time.RFC3339Nano, ts)
-	return feedCursor{at: at, id: id, set: c != ""}
+	return feedCursor{at: at, id: id}
 }
 
+// before: the release is newer than the cursor, or has no publish time and
+// so cannot be placed against it.
 func (c feedCursor) before(r domain.Release) bool {
-	return !c.set || r.PublishedAt.After(c.at) || (r.PublishedAt.Equal(c.at) && r.ID != c.id)
+	return r.PublishedAt.IsZero() || r.PublishedAt.After(c.at) || (r.PublishedAt.Equal(c.at) && r.ID != c.id)
 }
 
 // NewerThan keeps the releases newer than a feed cursor and returns the
 // advanced cursor. An empty cursor keeps everything. The cursor never moves
-// backwards.
+// backwards and only dated releases move it; a release without a publish
+// time is kept on every read, because dropping it would lose it for good.
 func NewerThan(rels []domain.Release, cursor string) ([]domain.Release, string) {
 	cur := parseCursor(cursor)
 	var fresh []domain.Release
@@ -45,7 +48,7 @@ func NewerThan(rels []domain.Release, cursor string) ([]domain.Release, string) 
 			newest = &rels[i]
 		}
 	}
-	if newest == nil || (cur.set && !newest.PublishedAt.After(cur.at)) {
+	if newest == nil || !newest.PublishedAt.After(cur.at) {
 		return fresh, cursor
 	}
 	return fresh, newest.PublishedAt.Format(time.RFC3339Nano) + "|" + newest.ID

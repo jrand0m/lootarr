@@ -84,7 +84,7 @@ func (s *Service) searchWanted(ctx context.Context, ids []int64) Summary {
 			got, err := s.SearchAlbum(ctx, id, domain.OriginAutomatic)
 			s.warn("album search", err, "album", id)
 			if err == nil {
-				sum.add(got.Summary)
+				sum.Add(got.Summary)
 			}
 		}
 	}

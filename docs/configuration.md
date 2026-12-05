@@ -230,7 +230,7 @@ Each entry under a connection section names its plugin with `type`; the plugin a
 
 | Key | Default | Env | Flag | Live | Explanation |
 |---|---|---|---|---|---|
-| `indexers.<name>.url` | — | `LOOTARR_INDEXERS_<NAME>_URL` | `--indexers.<name>.url=` | yes | Base address of the Torznab indexer, for example http://jackett:9117/api/v2.0/indexers/all/results/torznab. |
+| `indexers.<name>.url` | — | `LOOTARR_INDEXERS_<NAME>_URL` | `--indexers.<name>.url=` | yes | Base address of the Torznab indexer, for example http://jackett:9117/api/v2.0/indexers/yts/results/torznab for one Jackett indexer. Add each Jackett indexer on its own; its combined "all" address mixes their results and describes none of them. |
 | `indexers.<name>.apiPath` | `/api` | `LOOTARR_INDEXERS_<NAME>_APIPATH` | `--indexers.<name>.apiPath=` | yes | Path appended to the address. Leave as /api unless the indexer documents another path; use an empty value when the address already ends in the API endpoint. |
 | `indexers.<name>.apiKey` | (secret, unset) | `LOOTARR_INDEXERS_<NAME>_APIKEY` | `--indexers.<name>.apiKey=` | yes | API key issued by the indexer. Public indexers may not need one. Give the value, ${env:NAME} or ${file:/path}. |
 | `indexers.<name>.categories.<name>` | `book=7000 movie=2000 music=3000 tv=5000` | `LOOTARR_INDEXERS_<NAME>_CATEGORIES_<NAME>` | `--indexers.<name>.categories.<name>=` | yes | Torznab category ids to search for each media kind (movie, tv, music, book). Defaults use the standard parents 2000, 5000, 3000 and 7000. |

@@ -1,5 +1,7 @@
 // Relative and absolute timestamps. Pure: callers pass `now`.
 
+import { addDays, sameDay } from './calendar';
+
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60],
 ];
@@ -41,4 +43,14 @@ export function formatTimeOfDay(date: Date): string {
 /** Compact stamp for chart tooltips: "22 Nov, 14:00". */
 export function formatShortStamp(date: Date): string {
   return `${day.format(date)}, ${clock.format(date)}`;
+}
+
+const dayMonthYear = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+/** When a wait ends: "14:05" today, "tomorrow 14:05", "2 Dec 14:05", "1 Jan 2027 14:05" in another year. */
+export function formatUntil(date: Date, now: Date): string {
+  const at = clock.format(date);
+  if (sameDay(date, now)) return at;
+  if (sameDay(date, addDays(now, 1))) return `tomorrow ${at}`;
+  const dayFormat = date.getFullYear() === now.getFullYear() ? day : dayMonthYear;
+  return `${dayFormat.format(date)} ${at}`;
 }

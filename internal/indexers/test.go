@@ -23,6 +23,8 @@ type TestResult struct {
 	Message string       `json:"message"`
 	Caps    *plugin.Caps `json:"caps,omitempty"`
 	Elapsed int64        `json:"elapsedMs"`
+	// Warnings name accepted settings that are likely to cause trouble.
+	Warnings []string `json:"warnings,omitempty"`
 	// retry is when a rate-limited indexer may be asked again.
 	retry *time.Time
 }
@@ -64,6 +66,11 @@ func (s *Service) test(ctx context.Context, inst config.Instance, record bool) T
 	start := time.Now()
 	res := s.run(ctx, inst, record)
 	res.Elapsed = time.Since(start).Milliseconds()
+	if reg, ok := s.d.Plugins.Get(inst.Type); ok {
+		for _, w := range reg.Manifest.Warnings(inst.Settings) {
+			res.Warnings = append(res.Warnings, w.Label+": "+w.Message)
+		}
+	}
 	if record {
 		o := health.Observation{OK: res.OK}
 		if !res.OK {

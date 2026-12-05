@@ -13,6 +13,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/fold"
 	"github.com/jrand0m/lootarr/internal/parse"
 )
 
@@ -89,9 +90,9 @@ func titles(m domain.Movie) []string {
 }
 
 // Normalize folds a title for matching: lower case letters and digits only,
-// "&" read as "and".
+// accents removed, "&" read as "and".
 func Normalize(s string) string {
-	s = strings.ReplaceAll(strings.ToLower(s), "&", "and")
+	s = strings.ReplaceAll(strings.ToLower(fold.Accents(s)), "&", "and")
 	return strings.Map(func(r rune) rune {
 		if unicode.IsLetter(r) || unicode.IsDigit(r) {
 			return r

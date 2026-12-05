@@ -204,3 +204,23 @@ func TestServiceFansEventsOutToRunningBots(t *testing.T) {
 		t.Fatalf("%+v", p)
 	}
 }
+
+func TestWaitNamesTheDayWhenItIsNotToday(t *testing.T) {
+	evening := time.Date(2026, 11, 30, 22, 0, 0, 0, time.Local)
+	at := func(y int, m time.Month, d, h, mi int) *time.Time {
+		v := time.Date(y, m, d, h, mi, 0, 0, time.Local)
+		return &v
+	}
+	for want, until := range map[string]*time.Time{
+		"waiting until 23:30 (rate limit)":            at(2026, 11, 30, 23, 30),
+		"waiting until tomorrow 15:06 (rate limit)":   at(2026, 12, 1, 15, 6),
+		"waiting until 3 Dec 09:30 (rate limit)":      at(2026, 12, 3, 9, 30),
+		"waiting until 29 Nov 09:30 (rate limit)":     at(2026, 11, 29, 9, 30),
+		"waiting until 1 Jan 2027 00:05 (rate limit)": at(2027, 1, 1, 0, 5),
+		"waiting (rate limit)":                        nil,
+	} {
+		if got := waitText(until, evening); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}

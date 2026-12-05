@@ -25,7 +25,7 @@
   import { refetchOn } from '../../live.svelte';
   import { ApiError, toApiError } from '../../api/client';
   import type { Decided, Download, HistoryEntry, Movie, ReleaseLine, RootFolder, SearchSummary } from '../../api/types';
-  import { actorLabel, availableAt, eventDetail, eventView, isActiveDownload, movieStatus, parseEnvExport, queuedMovieIds, toQueueCard } from '../../model';
+  import { actorLabel, availableAt, eventDetail, eventView, indexerTrouble, isActiveDownload, movieStatus, parseEnvExport, queuedMovieIds, toQueueCard } from '../../model';
   import { actionDone, pausedIds, queueAction } from '../../queue.svelte';
   import type { ScreenProps } from '../../screen';
   import { artSrc } from '../../art';
@@ -112,7 +112,7 @@
       const s = await api.post<SearchSummary>(`movies/${id}/search`);
       toasts.push(s.grabbed
         ? { message: `Grabbed ${s.grabbed}`, detail: `${s.accepted} of ${s.releases} releases accepted.`, tone: 'ok', actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') }
-        : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: s.failed ? `${s.failed} of ${s.indexers} indexers failed.` : `${s.releases} releases checked across ${s.indexers} indexers.`, tone: s.failed ? 'warn' : 'info',
+        : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: indexerTrouble(s) ? `${indexerTrouble(s)}.` : `${s.releases} releases checked across ${s.indexers} indexers.`, tone: indexerTrouble(s) ? 'warn' : 'info',
           actionLabel: s.releases ? 'See why' : undefined, onaction: s.releases ? () => void openInteractive() : undefined });
     } catch (e) {
       toasts.push({ message: 'The search did not run', detail: toApiError(e).message, tone: 'error' });
@@ -354,7 +354,7 @@
       {/if}
       {#if summary && !ranked.length}
         <EmptyState size="sm" title={summary.indexers ? 'No releases found' : 'No indexers are configured'} icon="search" level={3}>
-          {summary.indexers ? (summary.failed ? `${summary.failed} of ${summary.indexers} indexers failed; the others had nothing for this movie.` : 'None of the indexers had a release for this movie.') : 'Add an indexer to the config, then search again.'}
+          {summary.indexers ? (indexerTrouble(summary) ? `${indexerTrouble(summary)}; the others had nothing for this movie.` : 'None of the indexers had a release for this movie.') : 'Add an indexer to the config, then search again.'}
         </EmptyState>
       {/if}
       {#if ranked.length}

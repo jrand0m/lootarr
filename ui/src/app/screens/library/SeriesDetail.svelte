@@ -35,7 +35,7 @@
   import { refetchOn } from '../../live.svelte';
   import { ApiError, toApiError } from '../../api/client';
   import type { Decided, Download, Episode, HistoryEntry, LiveEvent, ReleaseLine, SearchSummary, Season, Series, SeriesDetail } from '../../api/types';
-  import { actorLabel, eventDetail, eventView, isActiveDownload, parseEnvExport, toQueueCard } from '../../model';
+  import { actorLabel, eventDetail, eventView, indexerTrouble, isActiveDownload, parseEnvExport, toQueueCard } from '../../model';
   import { actionDone, pausedIds, queueAction } from '../../queue.svelte';
   import {
     count, episodeCode, episodeRange, episodeState, inQueueNote, itemStatusOf, monitorModes, queueDetail, queuedEpisodes, seasonName, seasonOrder, seriesItemStatus, seriesStatusLabel,
@@ -150,7 +150,7 @@
           ? { message: `Shadow mode: nothing grabbed for ${what}`, detail: 'TV is in shadow mode; History shows what lootarr would have grabbed.', tone: 'info' }
           : !s.searches && s.inQueue
             ? { message: `Already in the queue: ${what}`, detail: inQueueNote(s.inQueue), tone: 'info', actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') }
-            : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: [s.failed ? `${s.failed} of ${s.indexers} indexers failed.` : `${s.releases} releases checked across ${s.indexers} indexers.`, inQueueNote(s.inQueue)].filter(Boolean).join(' '), tone: s.failed ? 'warn' : 'info' });
+            : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: [indexerTrouble(s) ? `${indexerTrouble(s)}.` : `${s.releases} releases checked across ${s.indexers} indexers.`, inQueueNote(s.inQueue)].filter(Boolean).join(' '), tone: indexerTrouble(s) ? 'warn' : 'info' });
     } catch (e) {
       toasts.push({ message: 'The search did not run', detail: toApiError(e).message, tone: 'error' });
     } finally {
@@ -487,7 +487,7 @@
       {/if}
       {#if summary && !ranked.length}
         <EmptyState size="sm" title={summary.indexers ? 'No releases found' : 'No indexers are configured'} icon="search" level={3}>
-          {summary.indexers ? (summary.failed ? `${summary.failed} of ${summary.indexers} indexers failed; the others had nothing for ${target?.label ?? 'this'}.` : `None of the indexers had a release for ${target?.label ?? 'this'}.`) : 'Add an indexer to the config, then search again.'}
+          {summary.indexers ? (indexerTrouble(summary) ? `${indexerTrouble(summary)}; the others had nothing for ${target?.label ?? 'this'}.` : `None of the indexers had a release for ${target?.label ?? 'this'}.`) : 'Add an indexer to the config, then search again.'}
         </EmptyState>
       {/if}
       {#if ranked.length}

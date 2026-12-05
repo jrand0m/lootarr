@@ -2,8 +2,10 @@ package config
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -186,10 +188,28 @@ func LoadFrom(src Source, in Inputs, reg *plugin.Registry) (*Config, error) {
 			m[k] = inst
 		}
 	}
+	c.Warnings = append(c.Warnings, c.settingWarnings(s.Plugins)...)
 	if len(src.Ignored) > 0 {
 		c.Warnings = append(c.Warnings, "config file in use; ignored keys from other sources: "+strings.Join(src.Ignored, ", "))
 	}
 	return c, nil
+}
+
+// settingWarnings are the plugin setting warnings of every instance, each
+// with its dotted key and where it is set, in key order.
+func (c *Config) settingWarnings(reg *plugin.Registry) []string {
+	var out []string
+	for _, section := range slices.Sorted(maps.Keys(c.Instances)) {
+		for _, key := range slices.Sorted(maps.Keys(c.Instances[section])) {
+			inst := c.Instances[section][key]
+			r, _ := reg.Get(inst.Type)
+			for _, w := range r.Manifest.Warnings(inst.Settings) {
+				path := section + "." + string(key) + "." + w.Key
+				out = append(out, fmt.Sprintf("%s (%s): %s", path, c.locs[path], w.Message))
+			}
+		}
+	}
+	return out
 }
 
 // sectionErrors runs the checks that span the fields of one section: the

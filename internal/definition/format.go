@@ -75,7 +75,8 @@ type Definition struct {
 	Caps      Caps      `yaml:"caps" json:"caps"`
 	Search    Search    `yaml:"search" json:"search"`
 	Download  *Download `yaml:"download" json:"download"`
-	// MagnetTrackers are announce URLs added to magnets built from an info hash.
+	// MagnetTrackers are announce URLs added to magnets built from an info hash
+	// (public definitions only).
 	MagnetTrackers []string `yaml:"magnetTrackers" json:"magnetTrackers"`
 	Test           SelfTest `yaml:"test" json:"test"`
 }

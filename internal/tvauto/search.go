@@ -14,35 +14,17 @@ import (
 
 // Summary is the result of one or more searches.
 type Summary struct {
-	Searches int `json:"searches"`
 	// InQueue counts the episodes left out because a live download
 	// already covers them.
 	InQueue int `json:"inQueue,omitempty"`
-	automation.Summary
-}
-
-func (s *Summary) add(o automation.Summary) {
-	s.Searches++
-	s.Indexers += o.Indexers
-	s.Failed += o.Failed
-	s.Releases += o.Releases
-	s.Accepted += o.Accepted
-	s.Grabbed = first(s.Grabbed, o.Grabbed)
-	s.Shadowed = first(s.Shadowed, o.Shadowed)
+	automation.Searched
 }
 
 func (s *Summary) merge(o Summary) {
 	n := s.Searches + o.Searches
-	s.add(o.Summary)
+	s.Add(o.Summary)
 	s.Searches = n
 	s.InQueue += o.InQueue
-}
-
-func first(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 // scope is one series with the episodes a search may cover.
@@ -256,7 +238,7 @@ func (s *Service) SearchEpisode(ctx context.Context, id int64, origin domain.Sea
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var sum Summary
-	sum.add(s.run(ctx, sc, tv.EpisodeRequest(sc.series, e, origin), origin))
+	sum.Add(s.run(ctx, sc, tv.EpisodeRequest(sc.series, e, origin), origin))
 	return sum, nil
 }
 
@@ -282,7 +264,7 @@ func (s *Service) season(ctx context.Context, sc scope, season int, origin domai
 	free, queued := s.unqueued(ctx, s.wantedIn(sc, season))
 	sum := Summary{InQueue: queued}
 	if queued == 0 || len(free) > 1 {
-		sum.add(s.run(ctx, sc, tv.SeasonRequest(sc.series, season, inSeason(sc.episodes, season), origin), origin))
+		sum.Add(s.run(ctx, sc, tv.SeasonRequest(sc.series, season, inSeason(sc.episodes, season), origin), origin))
 		if sum.Grabbed != "" || sum.Shadowed != "" {
 			return sum
 		}
@@ -295,7 +277,7 @@ func (s *Service) episodes(ctx context.Context, sc scope, eps []domain.Episode, 
 	var sum Summary
 	for _, e := range eps {
 		if _, still := s.index.Wanted(e.ID); still {
-			sum.add(s.run(ctx, sc, tv.EpisodeRequest(sc.series, e, origin), origin))
+			sum.Add(s.run(ctx, sc, tv.EpisodeRequest(sc.series, e, origin), origin))
 		}
 	}
 	return sum

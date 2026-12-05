@@ -48,7 +48,7 @@ func integrationLines(list []integration, now time.Time) (look, waits [][]abi.Ch
 		rec := domain.IntegrationHealth{Status: domain.HealthStatus(i.Status), NextRetryAt: i.NextRetryAt}
 		switch {
 		case health.Waiting(rec, now):
-			waits = append(waits, line(plain("⏳ "), name, plain(": "+waitText(i.NextRetryAt))))
+			waits = append(waits, line(plain("⏳ "), name, plain(": "+waitText(i.NextRetryAt, now))))
 		case health.NeedsAttention(rec, now):
 			l := line(plain(healthMark(i.Status)+" "), name, plain(": "+i.Status))
 			if i.Message != "" {
@@ -60,13 +60,34 @@ func integrationLines(list []integration, now time.Time) (look, waits [][]abi.Ch
 	return look, waits
 }
 
-// waitText is "waiting until 14:05 (rate limit)", or without a time when
-// the service named none.
-func waitText(until *time.Time) string {
+// waitText is "waiting until 14:05 (rate limit)", naming the day when it
+// is not today, or without a time when the service named none.
+func waitText(until *time.Time, now time.Time) string {
 	if until == nil {
 		return "waiting (rate limit)"
 	}
-	return "waiting until " + until.Local().Format("15:04") + " (rate limit)"
+	return "waiting until " + untilText(until.Local(), now.Local()) + " (rate limit)"
+}
+
+// untilText is a local time when a wait ends: "14:05" today,
+// "tomorrow 14:05", "2 Dec 14:05", or "1 Jan 2027 14:05" in another year.
+func untilText(t, now time.Time) string {
+	tomorrow := now.AddDate(0, 0, 1)
+	switch {
+	case sameDay(t, now):
+		return t.Format("15:04")
+	case sameDay(t, tomorrow):
+		return "tomorrow " + t.Format("15:04")
+	case t.Year() == now.Year():
+		return t.Format("2 Jan 15:04")
+	}
+	return t.Format("2 Jan 2006 15:04")
+}
+
+func sameDay(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	return ay == by && am == bm && ad == bd
 }
 
 func folderLines(h healthView) [][]abi.ChatSpan {

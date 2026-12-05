@@ -14,22 +14,7 @@ import (
 
 // Summary is the result of one or more album searches.
 type Summary struct {
-	Searches int `json:"searches"`
-	automation.Summary
-}
-
-func (s *Summary) add(o automation.Summary) {
-	s.Searches++
-	s.Indexers += o.Indexers
-	s.Failed += o.Failed
-	s.Releases += o.Releases
-	s.Accepted += o.Accepted
-	if s.Grabbed == "" {
-		s.Grabbed = o.Grabbed
-	}
-	if s.Shadowed == "" {
-		s.Shadowed = o.Shadowed
-	}
+	automation.Searched
 }
 
 // scope is one album with its artist and what is on disk for it.
@@ -165,7 +150,7 @@ func (s *Service) SearchAlbum(ctx context.Context, id int64, origin domain.Searc
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var sum Summary
-	sum.add(s.run(ctx, sc, origin))
+	sum.Add(s.run(ctx, sc, origin))
 	return sum, nil
 }
 
@@ -181,7 +166,7 @@ func (s *Service) SearchArtist(ctx context.Context, artistID int64, origin domai
 	for _, id := range s.index.OfArtist(artistID) {
 		one, err := s.SearchAlbum(ctx, id, origin)
 		s.warn("album search", err, "album", id)
-		sum.add(one.Summary)
+		sum.Add(one.Summary)
 	}
 	return sum, nil
 }

@@ -113,3 +113,21 @@ func TestProfiles(t *testing.T) {
 		t.Fatal(FolderName(example, naming.DefaultMovie()))
 	}
 }
+
+func TestNormalizeFoldsDiacritics(t *testing.T) {
+	for in, want := range map[string]string{
+		"Pokémon: Detective Pikachu": "pokemondetectivepikachu",
+		"Amélie":                     "amelie",
+		"Mañana & Søn":               "mananaandson",
+		"Straße":                     "strasse",
+		"日本":                         "日本",
+	} {
+		if got := Normalize(in); got != want {
+			t.Errorf("Normalize(%q) = %q, want %q", in, got, want)
+		}
+	}
+	m := domain.Movie{Title: "Pokémon: Detective Pikachu", Year: 2019}
+	if !Matches(m, parse.ParseRelease("Pokemon.Detective.Pikachu.2019.1080p.WEB-DL-GRP")) {
+		t.Error("a release without accents does not match the accented title")
+	}
+}

@@ -30,8 +30,8 @@ var manifest = plugin.Manifest{
 	Name: "Torznab", Delivery: "builtin",
 	Capabilities: []string{"search", "feed", "resolve", "movie-id-search"},
 	Settings: []plugin.Field{
-		{Key: "url", Type: plugin.FieldURL, Label: "Indexer URL", Required: true,
-			Help: "Base address of the Torznab indexer, for example http://jackett:9117/api/v2.0/indexers/all/results/torznab."},
+		{Key: "url", Type: plugin.FieldURL, Label: "Indexer URL", Required: true, Warn: jackettAll,
+			Help: "Base address of the Torznab indexer, for example http://jackett:9117/api/v2.0/indexers/yts/results/torznab for one Jackett indexer. Add each Jackett indexer on its own; its combined \"all\" address mixes their results and describes none of them."},
 		{Key: "apiPath", Type: plugin.FieldText, Label: "API path", Default: "/api",
 			Help: "Path appended to the address. Leave as /api unless the indexer documents another path; use an empty value when the address already ends in the API endpoint."},
 		{Key: "apiKey", Type: plugin.FieldSecret, Label: "API key",
@@ -140,12 +140,20 @@ func (ix *Indexer) loadCaps(ctx context.Context) (parsedCaps, error) {
 	if err != nil {
 		return parsedCaps{}, err
 	}
-	ix.mu.Lock()
-	ix.caps = &pc
-	ix.mu.Unlock()
+	ix.keepCaps(pc)
 	return pc, nil
 }
 
+func (ix *Indexer) keepCaps(pc parsedCaps) {
+	ix.mu.Lock()
+	ix.caps = &pc
+	ix.mu.Unlock()
+}
+
+// capsOrLoad is the cached capabilities for a search. When the indexer
+// answers with a capabilities document that is broken or not supported,
+// searches go on with plain text search over the standard categories until a
+// test reads a good document; the test keeps reporting the failure.
 func (ix *Indexer) capsOrLoad(ctx context.Context) (parsedCaps, error) {
 	ix.mu.Lock()
 	cached := ix.caps
@@ -153,5 +161,20 @@ func (ix *Indexer) capsOrLoad(ctx context.Context) (parsedCaps, error) {
 	if cached != nil {
 		return *cached, nil
 	}
-	return ix.loadCaps(ctx)
+	pc, err := ix.loadCaps(ctx)
+	if c := plugin.ClassOf(err); c != plugin.ClassParse && c != plugin.ClassConfig {
+		return pc, err
+	}
+	pc = fallbackCaps()
+	ix.keepCaps(pc)
+	return pc, nil
+}
+
+// fallbackCaps stand in for an unusable capabilities document.
+func fallbackCaps() parsedCaps {
+	return parsedCaps{
+		Caps: plugin.Caps{Modes: []domain.SearchMode{domain.SearchText},
+			Categories: map[int]string{2000: "Movies", 3000: "Audio", 5000: "TV", 7000: "Books"}},
+		params: map[domain.SearchMode]map[string]bool{domain.SearchText: {}},
+	}
 }

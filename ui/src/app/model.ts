@@ -3,8 +3,9 @@
 import type { QueueCardData } from '../lib/components/molecules/QueueCard/QueueCard.svelte';
 import type { StatusFamily } from '../lib/status/vocabulary';
 import type { MediaKind } from '../lib/tokens';
-import type { Download, HealthStatus, IntegrationHealth, LiveEvent, Movie } from './api/types';
+import type { Download, HealthStatus, IndexerCounts, IntegrationHealth, LiveEvent, Movie } from './api/types';
 import { count, summariseEpisodes } from './tv';
+import { formatUntil } from '../lib/format/time';
 
 const DAY = 86_400_000;
 /** With only a cinema date, a movie counts as released 90 days later. */
@@ -221,11 +222,17 @@ export const isWaiting = (h: IntegrationHealth, now = Date.now()) =>
 /** Neither OK nor disabled, and not a rate limit being waited out: what the owner should look at. */
 export const needsAttention = (h: IntegrationHealth, now = Date.now()) => healthRank[h.status] < 4 && !isWaiting(h, now);
 
-/** "Waiting until 14:05 (rate limit)", in the browser's time zone. */
-export function waitingText(h: IntegrationHealth): string {
+/** "Waiting until 14:05 (rate limit)", in the browser's time zone; a wait ending on another day names it. */
+export function waitingText(h: IntegrationHealth, now = Date.now()): string {
   if (!h.nextRetryAt) return 'Waiting (rate limit)';
-  const at = new Date(h.nextRetryAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-  return `Waiting until ${at} (rate limit)`;
+  return `Waiting until ${formatUntil(new Date(h.nextRetryAt), new Date(now))} (rate limit)`;
+}
+
+/** Indexers that ended without an answer, each state apart: "7 indexers: 1 failed, 4 queued"; "" when none did. */
+export function indexerTrouble(s: IndexerCounts): string {
+  const parts = ([[s.failed, 'failed'], [s.timedOut, 'timed out'], [s.queued, 'queued'], [s.skipped, 'skipped']] as const)
+    .filter(([n]) => n).map(([n, word]) => `${n} ${word}`);
+  return parts.length ? `${s.indexers} ${s.indexers === 1 ? 'indexer' : 'indexers'}: ${parts.join(', ')}` : '';
 }
 
 /** Settings › section that configures an integration type (for "Open settings"). */

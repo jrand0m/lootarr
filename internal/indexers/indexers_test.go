@@ -173,7 +173,12 @@ func registry() *plugin.Registry {
 	reg.MustRegister(plugin.Registration{
 		Manifest: plugin.Manifest{ID: "fake", Kind: plugin.KindIndexer, Version: "1", APIVersion: plugin.APIVersion, Name: "Fake", Delivery: "declarative",
 			Settings: []plugin.Field{
-				{Key: "baseUrl", Type: plugin.FieldURL, Label: "Site", Required: true},
+				{Key: "baseUrl", Type: plugin.FieldURL, Label: "Site", Required: true, Warn: func(s string) string {
+					if strings.HasSuffix(s, "/all") {
+						return "covers every site"
+					}
+					return ""
+				}},
 				{Key: "cookie", Type: plugin.FieldSecret, Label: "Cookie"},
 				{Key: "fail", Type: plugin.FieldText, Label: "Fail"},
 				{Key: "priority", Type: plugin.FieldNumber, Label: "Priority", Default: 25, Min: ptr(1.0), Max: ptr(50.0)},
@@ -376,6 +381,22 @@ type heldErr struct{}
 
 func (heldErr) Error() string        { return "rate limited" }
 func (heldErr) HeldUntil() time.Time { return time.Now().Add(time.Hour) }
+
+func TestTestsReportSettingWarnings(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	res, err := r.s.TestDraft(ctx, Input{Plugin: "fake", Settings: map[string]any{"baseUrl": "https://x.test/all"}})
+	if err != nil || !res.OK || len(res.Warnings) != 1 || res.Warnings[0] != "Site: covers every site" {
+		t.Fatalf("%+v %v", res, err)
+	}
+	res, err = r.s.TestDraft(ctx, Input{Plugin: "fake", Settings: map[string]any{"baseUrl": "https://x.test/all", "fail": "auth"}})
+	if err != nil || res.OK || len(res.Warnings) != 1 {
+		t.Errorf("a failed test still names the warning: %+v %v", res, err)
+	}
+	if res, _ := r.s.Test(ctx, "fromcfg"); res.Warnings != nil {
+		t.Errorf("no warning expected: %+v", res)
+	}
+}
 
 func TestTests(t *testing.T) {
 	r := newRig(t)

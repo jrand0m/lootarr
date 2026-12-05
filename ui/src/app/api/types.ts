@@ -272,10 +272,13 @@ export type ReleaseLine =
   | { record: Decided }
   | { error: { source: string; message: string } }
   | { source: SourceLineBody }
-  | { summary: { done: true; count: number; errors: number; indexers: number; failed: number; releases: number; accepted: number;
-      automation?: AutomationVerdict | null; rejections?: ReasonCount[] | null } };
+  | { summary: { done: true; count: number; errors: number; releases: number; accepted: number;
+      automation?: AutomationVerdict | null; rejections?: ReasonCount[] | null } & IndexerCounts };
 
-export interface SearchSummary { searches?: number; inQueue?: number; indexers: number; failed: number; releases: number; accepted: number; grabbed?: string; shadowed?: string }
+/** How many indexers a search asked and how many ended without an answer, each state apart. */
+export interface IndexerCounts { indexers: number; failed: number; timedOut?: number; queued?: number; skipped?: number }
+
+export interface SearchSummary extends IndexerCounts { searches?: number; inQueue?: number; releases: number; accepted: number; grabbed?: string; shadowed?: string }
 
 export interface ReasonCount { ruleId: string; category: string; message: string; count: number }
 
@@ -450,6 +453,8 @@ export interface IndexerTest {
   message: string;
   caps?: { modes: string[] | null; idParams: string[] | null; categories: Record<string, string> | null; limit: number };
   elapsedMs: number;
+  /** Accepted settings that are likely to cause trouble. */
+  warnings?: string[];
 }
 
 /** A create or edit request; omitted fields keep their value on edit. */

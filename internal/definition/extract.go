@@ -239,8 +239,10 @@ func (d *Definition) Release(r Row, base *url.URL, now time.Time) (domain.Releas
 	return rel, link, true
 }
 
-// link collects a row's payload links and info hash (a magnet is built from
-// the hash when the row has none).
+// link collects a row's payload links and info hash. A magnet is built from
+// the hash only for public trackers: a private or semi-private torrent
+// announced through public trackers and DHT would leak it and lose the
+// passkey, so those fetch the site's own link.
 func (d *Definition) link(r Row, base *url.URL) (Link, string) {
 	link := Link{Download: resolveURL(base, r[FieldDownload]), Magnet: r[FieldMagnet], Details: resolveURL(base, r[FieldDetails])}
 	if strings.HasPrefix(link.Download, "magnet:") {
@@ -250,7 +252,7 @@ func (d *Definition) link(r Row, base *url.URL) (Link, string) {
 	if !hexHash.MatchString(hash) {
 		hash = magnetHash(link.Magnet)
 	}
-	if link.Magnet == "" && hash != "" {
+	if link.Magnet == "" && hash != "" && d.Privacy == Public {
 		link.Magnet = d.magnet(hash, r[FieldTitle])
 	}
 	return link, hash

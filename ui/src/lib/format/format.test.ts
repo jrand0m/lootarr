@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { formatBytes, formatSpeed, formatGbPerHour, formatDuration, formatClock, formatCount, formatPercent } from './quantity';
-import { formatRelative } from './time';
+import { formatRelative, formatUntil } from './time';
 
 describe('quantity formatters', () => {
   it('formats bytes in SI units', () => {
@@ -37,5 +37,16 @@ describe('formatRelative', () => {
     expect(formatRelative(new Date('2026-11-22T11:55:00Z'), now)).toBe('5m ago');
     expect(formatRelative(new Date('2026-11-22T15:00:00Z'), now)).toBe('in 3h');
     expect(formatRelative(new Date('2026-11-21T12:00:00Z'), now)).toBe('yesterday');
+  });
+});
+
+describe('formatUntil', () => {
+  const now = new Date(2026, 10, 30, 22, 10);
+  it('gives the time alone today and names any other day', () => {
+    expect(formatUntil(new Date(2026, 10, 30, 23, 5), now)).toBe('23:05');
+    expect(formatUntil(new Date(2026, 11, 1, 0, 5), now)).toBe('tomorrow 00:05');
+    expect(formatUntil(new Date(2026, 11, 2, 15, 6), now)).toBe('2 Dec 15:06');
+    expect(formatUntil(new Date(2026, 10, 29, 9, 0), now)).toBe('29 Nov 09:00');
+    expect(formatUntil(new Date(2027, 0, 1, 15, 6), now)).toBe('1 Jan 2027 15:06');
   });
 });

@@ -27,7 +27,7 @@ describe('SourceProgressStrip waits', () => {
   it('shows a source waiting for a rate-limit slot as queued until its time, not yet answered', () => {
     const { container, getByText } = render(SourceProgressStrip, {
       sources: [{ id: 'tpb', name: 'The Pirate Bay', state: 'queued' as const, until: at }, ...sources],
-      label: 'Indexers',
+      label: 'Indexers', now: new Date(2026, 10, 30, 13, 0).getTime(),
     });
     expect(getByText('Queued')).toBeTruthy();
     expect(container.querySelector('li.queued .facts')!.textContent).toContain('until 14:05');
@@ -43,8 +43,32 @@ describe('SourceProgressStrip waits', () => {
       label: 'Indexers',
     });
     expect(getByText('Timed out')).toBeTruthy();
-    expect(container.querySelector('.sum')!.textContent).toBe('2 of 2 answered · 0 results · 1 timed out');
-    expect(container.querySelector('[role="status"]')!.textContent).toBe('All 2 indexers answered: 0 results, 1 timed out');
+    expect(container.querySelector('.sum')!.textContent).toBe('2 of 2 answered · 0 results · 1 timed out · 1 queued');
+    expect(container.querySelector('[role="status"]')!.textContent).toBe('All 2 indexers answered: 0 results, 1 timed out, 1 queued');
+  });
+
+  it('counts failed, queued and skipped indexers apart', () => {
+    const { container } = render(SourceProgressStrip, {
+      sources: [
+        { id: 'a', name: 'A', state: 'failed' as const, reason: 'down', final: true },
+        ...['b', 'c', 'd', 'e'].map((id) => ({ id, name: id, state: 'queued' as const, until: at, final: true })),
+        { id: 'f', name: 'F', state: 'skipped' as const, reason: 'query limit reached', final: true },
+        { id: 'g', name: 'G', state: 'ok' as const, count: 0, final: true },
+      ],
+      label: 'Indexers',
+    });
+    expect(container.querySelector('.sum')!.textContent).toBe('7 of 7 answered · 0 results · 1 failed · 4 queued · 1 skipped');
+  });
+
+  it('names the day of a wait that ends on another day', () => {
+    const now = new Date(2026, 10, 30, 22, 0).getTime();
+    const sources = [
+      { id: 'a', name: 'A', state: 'queued' as const, until: new Date(2026, 11, 1, 15, 6).toISOString() },
+      { id: 'b', name: 'B', state: 'queued' as const, until: new Date(2026, 11, 3, 9, 30).toISOString() },
+    ];
+    const { container } = render(SourceProgressStrip, { sources, label: 'Indexers', now });
+    const facts = [...container.querySelectorAll('li .facts')].map((e) => e.textContent!.trim());
+    expect(facts).toEqual(['until tomorrow 15:06', 'until 3 Dec 09:30']);
   });
 });
 
