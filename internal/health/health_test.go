@@ -141,3 +141,13 @@ func TestNeedsAttention(t *testing.T) {
 		}
 	}
 }
+
+func TestSetupWarningStaysDegraded(t *testing.T) {
+	h := domain.IntegrationHealth{}
+	for i := range FailingAfter + 2 {
+		h = Next(h, Observation{Class: ClassSetup, Message: "removes at ratio 2"}, t0.Add(time.Duration(i)*time.Minute))
+	}
+	if h.Status != domain.HealthDegraded || h.FixHint == "" {
+		t.Fatalf("a settings warning repeated stays degraded with a hint: %+v", h)
+	}
+}

@@ -23,6 +23,9 @@ func (c *Client) Add(ctx context.Context, req plugin.AddRequest) (string, error)
 	if exists, err := c.exists(ctx, hash); err != nil || exists {
 		return hash, err
 	}
+	if err := c.refuseUnreachableMagnet(ctx, magnet); err != nil {
+		return "", err
+	}
 	body, ctype, err := c.addForm(ctx, req, magnet, content)
 	if err != nil {
 		return "", err

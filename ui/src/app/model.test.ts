@@ -340,4 +340,8 @@ describe('integrationType', () => {
     expect(integrationType('held')).toBe('Held item');
     expect(integrationType('somethingNew')).toBe('somethingNew');
   });
+  it('names the settings check of a download client, opened from the plugin settings', () => {
+    expect(integrationType('downloaderSetup')).toBe('Download client settings');
+    expect(settingsFor('downloaderSetup')).toBe('#/settings/plugins');
+  });
 });
