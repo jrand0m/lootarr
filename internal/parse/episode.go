@@ -108,13 +108,13 @@ func findSeasonRange(s string) (Episode, int, bool) {
 // findSeason reads a season pack: one season, or two joined by a list mark
 // (S03/S04, S03&S04, Season 3/4) when the pattern has a second number.
 func findSeason(re *regexp.Regexp) episodeFinder {
-	return func(s string) (Episode, int, bool) {
+	return func(s string) (ep Episode, at int, ok bool) {
 		m := re.FindStringSubmatchIndex(s)
 		if m == nil {
-			return Episode{}, -1, false
+			return ep, at, ok
 		}
 		seasons := []int{atoi(s[m[4]:m[5]])}
-		if len(m) > 6 && m[6] >= 0 && atoi(s[m[6]:m[7]]) != seasons[0] {
+		if len(m) > 6 && m[6] != -1 && atoi(s[m[6]:m[7]]) != seasons[0] { // -1: no second number
 			seasons = append(seasons, atoi(s[m[6]:m[7]]))
 		}
 		return Episode{Kind: EpisodeSeason, Seasons: seasons}, m[2], true

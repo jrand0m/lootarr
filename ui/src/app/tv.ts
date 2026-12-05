@@ -29,7 +29,7 @@ export function queuedEpisodes(downloads: Download[]): Map<number, Download> {
 
 /** What the status badge adds for a queued episode: "pack" when its download covers more than one episode, and the progress once the size is known. */
 export function queueDetail(d: Pick<Download, 'links' | 'progress' | 'size'>): string | undefined {
-  const pack = (d.links ?? []).filter((l) => l.item.kind === 'tv').length > 1;
+  const pack = Number(d.links?.filter((l) => l.item.kind === 'tv').length) > 1; // no links: NaN, not a pack
   const parts = [pack ? 'pack' : '', d.size ? `${Math.round(d.progress * 100)}%` : ''].filter(Boolean);
   return parts.length ? parts.join(' · ') : undefined;
 }

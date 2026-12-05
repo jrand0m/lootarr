@@ -160,3 +160,16 @@ func mustScope(t *testing.T, e *env, id int64) scope {
 	}
 	return sc
 }
+
+func TestSeasonWithNothingInTheQueueSearchesThePackFirst(t *testing.T) {
+	e := newEnv(t)
+	s := e.addAny(t)
+	e.better1080p()
+	sum, err := e.svc.SearchSeason(ctx, s.ID, 2, domain.OriginAutomatic)
+	if err != nil || sum.Grabbed != "Example.Show.S02.1080p.WEB-DL.x264-GRP" || sum.InQueue != 0 {
+		t.Fatalf("one wanted episode and none in the queue: the pack is still searched first: %+v %v", sum, err)
+	}
+	if got := e.ix.texts(); !slices.Equal(got, []string{"Example Show S02"}) {
+		t.Fatalf("searches %q", got)
+	}
+}
