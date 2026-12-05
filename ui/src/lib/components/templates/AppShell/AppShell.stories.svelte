@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/svelte-vite';
   import AppShell from './AppShell.svelte';
   import EmptyState from '../../molecules/EmptyState/EmptyState.svelte';
   import Banner from '../../molecules/Banner/Banner.svelte';

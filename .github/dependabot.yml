@@ -13,6 +13,11 @@ updates:
   - package-ecosystem: docker
     directories: [/, /build/buildkit]
     schedule: { interval: weekly }
+    ignore:
+      # Node follows LTS lines only (even majors; odd majors never become LTS).
+      # The Dockerfile, .tool-versions and CI move to a new line together.
+      - dependency-name: node
+        versions: ["27.x", "29.x", "31.x"]
   - package-ecosystem: gomod
     directory: /
     schedule: { interval: weekly }
@@ -21,6 +26,13 @@ updates:
   - package-ecosystem: npm
     directory: /ui
     schedule: { interval: weekly }
+    ignore:
+      # Node's types follow the Node line the UI is built with (see the docker entry)
+      - dependency-name: "@types/node"
+        versions: ["27.x", "29.x", "31.x"]
+      # svelte-check supports TypeScript 5 and 6; lift this once it accepts 7
+      - dependency-name: typescript
+        versions: ["7.x"]
     groups:
       ui-dev: { dependency-type: development }
       ui-prod: { dependency-type: production }

@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/svelte-vite';
   import BulkActionBar from './BulkActionBar.svelte';
   import ThemePair from '../../../storybook/ThemePair.svelte';
   import Row from '../../../storybook/Row.svelte';

@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/svelte-vite';
   import CommandPalette, { type PaletteItem } from './CommandPalette.svelte';
   import Button from '../../atoms/Button/Button.svelte';
   import Kbd from '../../atoms/Kbd/Kbd.svelte';

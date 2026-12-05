@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/svelte-vite';
   import Wizard, { type WizardStep } from './Wizard.svelte';
   import TextField from '../../molecules/TextField/TextField.svelte';
   import UrlField from '../../molecules/UrlField/UrlField.svelte';

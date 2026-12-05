@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/svelte-vite';
   import ListPage from './ListPage.svelte';
   import Button from '../../atoms/Button/Button.svelte';
   import StatusBadge from '../../atoms/StatusBadge/StatusBadge.svelte';

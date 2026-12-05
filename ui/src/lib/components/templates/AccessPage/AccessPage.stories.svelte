@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/svelte-vite';
   import AccessPage from './AccessPage.svelte';
   import Button from '../../atoms/Button/Button.svelte';
   import TextField from '../../molecules/TextField/TextField.svelte';

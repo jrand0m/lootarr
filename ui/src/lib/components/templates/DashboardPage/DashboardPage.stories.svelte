@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/svelte-vite';
   import DashboardPage from './DashboardPage.svelte';
   import { dashboardAttention, dashboardTiles, dashboardHealth, dashboardHistory, downloads, NOW } from '../../../storybook/fixtures';
 
