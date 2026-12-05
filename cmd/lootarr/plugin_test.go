@@ -95,12 +95,13 @@ func TestPluginTest(t *testing.T) {
 	mod := writeModule(t, "ex.wasm", wasmtest.ExampleRaw(t))
 	_ = os.WriteFile(strings.TrimSuffix(mod, ".wasm")+".json", wasmtest.ExampleManifest(t), 0o644)
 	settings := writeModule(t, "s.json", []byte(`{"url":"`+api.URL+`"}`))
-	code, out, errs := cliRun(t, nil, "plugin", "test", mod, "--settings="+settings)
+	// The start budget has its own test; a busy machine must not fail the conformance run.
+	code, out, errs := cliRun(t, nil, "plugin", "test", mod, "--settings="+settings, "--start-budget=30s")
 	passed := code == 0 && strings.Contains(out, "all 3 checks passed")
 	if !strings.Contains(out, "PASS  downloader conformance") || !(passed || raceEnabled) {
 		t.Fatalf("%d\n%s\n%s", code, out, errs)
 	}
-	if code, out, _ := cliRun(t, nil, "plugin", "test", mod); !(code == 0 || raceEnabled) || !strings.Contains(out, "live checks skipped") {
+	if code, out, _ := cliRun(t, nil, "plugin", "test", mod, "--start-budget=30s"); !(code == 0 || raceEnabled) || !strings.Contains(out, "live checks skipped") {
 		t.Fatalf("%d %s", code, out)
 	}
 	down := writeModule(t, "s.json", []byte(`{"url":"http://127.0.0.1:1"}`))
