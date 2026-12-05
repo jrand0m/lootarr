@@ -2,7 +2,7 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
-## Unreleased
+## v0.15.0
 
 ### What's new
 
