@@ -37,6 +37,9 @@ type GrabRequest struct {
 // Download and N links and publishes grab.sent. Any failure publishes
 // grab.failed so automation can blocklist and re-search.
 func (s *Service) Grab(ctx context.Context, req GrabRequest) (domain.Grab, error) {
+	if err := s.heldItem(ctx, req); err != nil {
+		return domain.Grab{}, err
+	}
 	dl, clientID, cat, err := s.send(ctx, req)
 	if err != nil {
 		s.publish(domain.EvGrabFailed, actorOf(req.Origin), req.Items, domain.GrabEventData{Release: req.Release,
@@ -58,6 +61,20 @@ func (s *Service) Grab(ctx context.Context, req GrabRequest) (domain.Grab, error
 	}
 	s.Wake()
 	return g, nil
+}
+
+// heldItem refuses an automatic grab for an item held after repeated
+// failures; a grab picked by hand always goes through.
+func (s *Service) heldItem(ctx context.Context, req GrabRequest) error {
+	if req.Origin == domain.OriginInteractive || s.d.Held == nil {
+		return nil
+	}
+	for _, it := range req.Items {
+		if s.d.Held(ctx, it.Ref) {
+			return fmt.Errorf("%w: %s", ErrItemHeld, it.Ref)
+		}
+	}
+	return nil
 }
 
 func actorOf(o domain.SearchOrigin) string {

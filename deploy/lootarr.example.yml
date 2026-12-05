@@ -367,6 +367,15 @@ automation:
     # Age of a kept answer after which the seeders of its public torrents are asked from their
     # trackers before it is used. A duration such as 90s, 15m or 2h.
     refreshSwarmAfter: 1h0m0s
+  # When the downloads of one movie, episode or album keep failing, lootarr stops grabbing it on
+  # its own and shows it on Health. Grabbing a release by hand from interactive search, or an
+  # import that works, lets automation grab it again.
+  repeatedFailures:
+    # How many failed downloads or imports of one item within the window stop automatic grabs for
+    # it; 0 never stops them.
+    limit: 3
+    # The time span in which those failures are counted. A duration such as 90s, 15m or 2h.
+    window: 24h0m0s
 
 # Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>;
 # each app is off until enabled.

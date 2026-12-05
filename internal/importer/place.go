@@ -92,15 +92,16 @@ func writeAll(in io.Reader, path string) error {
 	return out.Close()
 }
 
-// move renames src to dest, copying across filesystems.
-func move(src, dest string) error {
+// move renames src to dest, copying across filesystems; a copy first checks
+// freeSpace when it is set.
+func move(src, dest string, freeSpace func(string) int64) error {
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return err
 	}
-	if err := os.Rename(src, dest); err == nil {
+	if err := rename(src, dest); err == nil {
 		return nil
 	}
-	if err := copyFile(src, dest, nil); err != nil {
+	if err := copyFile(src, dest, freeSpace); err != nil {
 		return err
 	}
 	return os.Remove(src)

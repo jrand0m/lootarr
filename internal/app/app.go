@@ -168,16 +168,18 @@ func (a *App) build() {
 		Naming: a.namingOf(domain.KindMovie), Modes: modes, Art: a.art, DefaultProfile: a.defaultProfile(domain.KindMovie), Log: d.Log})
 	a.Queue = queue.New(queue.Deps{Repo: st.Queue(), Plugins: plugins{a}, Pub: d.Bus, Jobs: d.Jobs, UIClients: d.UIClients,
 		ItemTitles: a.itemTitles, Payload: decide.PayloadPolicy{}, Modes: modes, Clients: a.downloadClients, TestClient: a.testDownloader,
-		FastPoll: d.Options.FastPoll, SlowPoll: d.Options.SlowPoll, AfterPoll: a.fed.afterPoll, Moved: a.unmark, Log: d.Log})
+		FastPoll: d.Options.FastPoll, SlowPoll: d.Options.SlowPoll, AfterPoll: a.fed.afterPoll, Moved: a.unmark,
+		Held: a.itemHeld, Log: d.Log})
 	a.Rotator = a.newRotator()
 	a.warn("register dead release rule", a.Rules.Register(a.Rotator.DeadReleaseRule()))
 	a.TV = a.newTV()
 	a.Music = a.newMusic()
 	a.Importer = importer.New(importer.Deps{Queue: a.Queue, Movies: a.Movies, TV: a.TV, Music: a.Music, Library: st.Library(), Rules: a.Rules,
-		RuleStore: st.Rules(), Pub: d.Bus, DataDir: st.Dir(), NoSpace: a.recheckRoots, Files: a.Queue.PayloadFiles, Naming: a.naming, Modes: modes, Log: d.Log})
+		RuleStore: st.Rules(), Pub: d.Bus, DataDir: st.Dir(), RootProblem: a.recheckRoots, Roots: a.rootPaths, Health: d.Health,
+		Files: a.Queue.PayloadFiles, Naming: a.naming, Modes: modes, Log: d.Log})
 	a.Automation = automation.New(automation.Deps{Movies: a.Movies, Files: st.Library(), Queue: a.Queue, Blocklist: st.Blocklist(),
 		Cursors: st.FeedCursors(), Searches: st.Searches(), Recent: st.RecentReleases(), Indexers: a.indexers, Pub: d.Bus, Modes: modes,
-		Deferred: a.fed.deferred, Log: d.Log})
+		Deferred: a.fed.deferred, Failures: st.Queue().FailuresOf, Hold: a.failureHold, Health: d.Health, Log: d.Log})
 	a.TVAuto = a.newTVAuto()
 	a.Migrate = a.newMigrate()
 	a.MusicAuto = a.newMusicAuto()
@@ -412,7 +414,20 @@ func (a *App) importerEvent(ctx context.Context, ev domain.Event) {
 
 func (a *App) automationEvent(ctx context.Context, ev domain.Event) {
 	a.Automation.OnFailure(ctx, ev)
+	a.Automation.ClearHolds(ev)
 	a.Automation.OnEvent(ctx, ev)
+}
+
+// itemHeld reports an item whose downloads keep failing (the queue asks
+// before every automatic grab).
+func (a *App) itemHeld(ctx context.Context, item domain.ItemRef) bool {
+	return a.Automation.Held(ctx, item)
+}
+
+// failureHold is the live repeated-failure rule.
+func (a *App) failureHold() automation.FailureHold {
+	c := a.d.Config().RepeatedFailures
+	return automation.FailureHold{Limit: c.Limit, Window: c.Window}
 }
 
 func notifyFilter(t domain.EventType) bool {

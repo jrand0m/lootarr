@@ -193,11 +193,11 @@ func (s *Service) placeEpisodes(ctx context.Context, in tvImport, p placement) (
 	dest := tv.FilePath(in.series, p.episodes, cand.quality.Name, filepath.Ext(p.video.Path), p.video.Path, s.naming(domain.KindTV))
 	replaced, err := s.putTV(ctx, in, p, dest, curs)
 	if err != nil {
-		r := placeFailure(in.d.ID, in.items, err)
+		r := s.placeFailure(in.series.RootFolder, in.d.ID, in.items, err)
 		return nil, "", &r
 	}
 	if err := s.recordTV(ctx, in, p, dest, cand); err != nil {
-		r := failed(in.d.ID, "path-not-found", in.items, err.Error())
+		r := blocked(in.d.ID, CodeRecordFailed, in.items, err.Error())
 		return nil, "", &r
 	}
 	outcome := "imported"
@@ -250,10 +250,9 @@ func (s *Service) putTV(ctx context.Context, in tvImport, p placement, dest stri
 		return nil, err
 	}
 	for _, f := range own[min(1, len(own)):] {
-		if err := s.replace(ctx, f); err != nil {
-			return replaced, err
+		if s.retire(ctx, f) {
+			replaced = append(replaced, f.Path)
 		}
-		replaced = append(replaced, f.Path)
 	}
 	return replaced, nil
 }

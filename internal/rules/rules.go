@@ -254,7 +254,7 @@ func (r *Runner) act(ctx context.Context, rule Rule, a store.RuleAction, c Candi
 	at := r.now()
 	a.ActedAt = &at
 	if err != nil {
-		a.Status, a.Error = "failed", err.Error()
+		a.Status, a.Error, a.Cause = "failed", err.Error(), err
 		return a, r.st.FinishAction(ctx, a)
 	}
 	a.Status, a.Undo, a.UndoAvailable = "acted", undo, undo != "" && rule.Undo != nil

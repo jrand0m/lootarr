@@ -14,6 +14,8 @@ import (
 
 var ctx = context.Background()
 
+var errFire = errors.New("disk on fire")
+
 type world struct {
 	files   map[string]bool // "live" state a rule acts on
 	removed []string
@@ -33,7 +35,7 @@ func (w *world) rule(mode Mode, cap int) Rule {
 		Recheck: func(_ context.Context, c Candidate) (bool, error) { return w.files[c.Key], nil },
 		Act: func(_ context.Context, c Candidate) (string, error) {
 			if c.Key == "boom" {
-				return "", errors.New("disk on fire")
+				return "", errFire
 			}
 			w.files[c.Key] = false
 			w.removed = append(w.removed, c.Key)
@@ -105,7 +107,7 @@ func TestApplyRechecksAndRecordsFailures(t *testing.T) {
 	}
 	w.files["boom"] = true
 	a, err = r.Apply(ctx, "purge", Candidate{Key: "boom"})
-	if err != nil || a.Status != "failed" || !strings.Contains(a.Error, "fire") {
+	if err != nil || a.Status != "failed" || !strings.Contains(a.Error, "fire") || !errors.Is(a.Cause, errFire) {
 		t.Fatalf("failed act: %+v %v", a, err)
 	}
 	a, err = r.Apply(ctx, "purge", Candidate{Key: "a"})
@@ -114,6 +116,19 @@ func TestApplyRechecksAndRecordsFailures(t *testing.T) {
 	}
 	if _, err := r.Apply(ctx, "nope", Candidate{}); !errors.Is(err, ErrUnknownRule) {
 		t.Fatal(err)
+	}
+}
+
+func TestUndoNeedsAPayloadAndAnUndo(t *testing.T) {
+	act := func(payload string) func(context.Context, Candidate) (string, error) {
+		return func(context.Context, Candidate) (string, error) { return payload, nil }
+	}
+	undo := func(context.Context, string) error { return nil }
+	r, _ := newRunner(t, Rule{ID: "noundo", Mode: ModeLive, Act: act("p")}, Rule{ID: "nopayload", Mode: ModeLive, Act: act(""), Undo: undo})
+	for _, id := range []string{"noundo", "nopayload"} {
+		if a, err := r.Apply(ctx, id, Candidate{Key: "k"}); err != nil || a.Status != "acted" || a.UndoAvailable {
+			t.Fatalf("%s: %+v %v", id, a, err)
+		}
 	}
 }
 

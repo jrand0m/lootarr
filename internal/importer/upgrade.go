@@ -81,10 +81,7 @@ func (s *Service) place(ctx context.Context, d store.StoredDownload, m domain.Mo
 			return s.finish(ctx, d, m, video, dest, cand, replaced, hasCur)
 		}
 	}
-	if errors.Is(err, ErrNoSpace) && s.d.NoSpace != nil {
-		s.d.NoSpace(rootOf(m))
-	}
-	return placeFailure(d.ID, items, err)
+	return s.placeFailure(rootOf(m), d.ID, items, err)
 }
 
 // rootOf is the movie's root folder (its parent folder for old records).
@@ -126,7 +123,7 @@ func (s *Service) finish(ctx context.Context, d store.StoredDownload, m domain.M
 	replaced []string, hasCur bool) result {
 	items := []domain.EventItem{m.EventItem()}
 	if err := s.record(ctx, d, m, video, dest, cand); err != nil {
-		return failed(d.ID, "path-not-found", items, err.Error())
+		return blocked(d.ID, CodeRecordFailed, items, err.Error())
 	}
 	outcome := "imported"
 	if hasCur {
@@ -150,12 +147,19 @@ func (s *Service) put(ctx context.Context, src, dest string, cur domain.LibraryF
 	if !hasCur {
 		return nil, nil
 	}
-	if !samePath {
-		if err := s.replace(ctx, cur); err != nil {
-			return nil, err
-		}
+	if !samePath && !s.retire(ctx, cur) {
+		return nil, nil // the old file stays
 	}
 	return []string{cur.Path}, nil
+}
+
+// retire recycles a file the newly placed one replaced. The import stands
+// either way: when the recycle fails the old file stays where it is, and the
+// failure is logged and shown on Health.
+func (s *Service) retire(ctx context.Context, f domain.LibraryFile) bool {
+	err := s.replace(ctx, f)
+	s.warn("recycle replaced file", err, "path", f.Path)
+	return err == nil
 }
 
 // clear makes room at dest: nothing to do when it is free or already the
@@ -168,16 +172,6 @@ func (s *Service) clear(ctx context.Context, src, dest string, cur domain.Librar
 		return errConflict
 	}
 	return s.replace(ctx, cur)
-}
-
-func placeFailure(id int64, items []domain.EventItem, err error) result {
-	switch {
-	case errors.Is(err, ErrNoSpace):
-		return blocked(id, "no-space", items, err.Error())
-	case errors.Is(err, errConflict):
-		return blocked(id, "conflict", items, err.Error())
-	}
-	return failed(id, "path-not-found", items, err.Error())
 }
 
 func (s *Service) record(ctx context.Context, d store.StoredDownload, m domain.Movie, video File, dest string, c candidate) error {
@@ -202,17 +196,27 @@ func (s *Service) replace(ctx context.Context, f domain.LibraryFile) error {
 func (s *Service) recycleFile(ctx context.Context, rule string, f domain.LibraryFile) error {
 	a, err := s.d.Rules.Apply(ctx, rule, rules.Candidate{Key: f.Path,
 		Evidence: map[string]any{"item": f.Item.String(), "quality": f.Quality}, Ops: []string{"move " + f.Path + " to the recycle area"}})
+	if err == nil && a.Status != "acted" {
+		err = fmt.Errorf("recycling %s: %w", f.Path, notRecycled(a))
+	}
+	s.reportRecycle(f.Path, err)
 	if err != nil {
 		return err
-	}
-	if a.Status != "acted" {
-		return errors.New("recycling " + f.Path + " failed: " + a.Error)
 	}
 	if err := s.d.Library.DeleteFile(ctx, f.ID); err != nil {
 		return err
 	}
 	s.publish(domain.EvFileDeleted, []domain.EventItem{{Ref: f.Item}}, domain.FileEventData{Path: f.Path, Reason: "recycled"})
 	return nil
+}
+
+// notRecycled is why the rule did not move a file: the act's own error, or
+// the rule's status (dry-run, off, the file changed meanwhile).
+func notRecycled(a store.RuleAction) error {
+	if a.Cause != nil {
+		return a.Cause
+	}
+	return fmt.Errorf("%w (%s %s)", errNotRecycled, a.RuleID, a.Status)
 }
 
 func imported(id int64, m domain.Movie, items []domain.EventItem, dest string, replaced []string, outcome, quality string) result {

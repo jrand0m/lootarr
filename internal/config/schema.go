@@ -144,6 +144,12 @@ func NewSchema(reg *plugin.Registry) *Schema {
 			Field{Name: "refreshSwarmAfter", Node: &Node{Kind: KindDuration, Default: "1h", Check: nonNegative,
 				Doc: "Age of a kept answer after which the seeders of its public torrents are asked from their trackers before it is used."}},
 		)},
+		Field{Name: "repeatedFailures", Node: obj("When the downloads of one movie, episode or album keep failing, lootarr stops grabbing it on its own and shows it on Health. Grabbing a release by hand from interactive search, or an import that works, lets automation grab it again.",
+			Field{Name: "limit", Node: &Node{Kind: KindInt, Default: "3", Check: checkFailureLimit,
+				Doc: "How many failed downloads or imports of one item within the window stop automatic grabs for it; 0 never stops them."}},
+			Field{Name: "window", Node: &Node{Kind: KindDuration, Default: "24h", Check: positiveDuration,
+				Doc: "The time span in which those failures are counted."}},
+		)},
 	)})
 	fields = append(fields, Field{Name: "legacy", Live: true, Node: obj(
 		"Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>; each app is off until enabled.",
@@ -387,6 +393,7 @@ var (
 	checkMaxResults    = between(1, 100000)
 	checkSeriesResults = between(1, 1000)
 	checkProbeShare    = between(0, 0.5)
+	checkFailureLimit  = between(0, 100)
 )
 
 func nonNegative(s string) error {

@@ -21,6 +21,7 @@ type RuleAction struct {
 	UndoAvailable  bool           `json:"undoAvailable"`
 	Status         string         `json:"status"` // planned | acted | failed | undone | would-act | deferred | aborted
 	Error          string         `json:"error,omitempty"`
+	Cause          error          `json:"-"` // the act's own error, kept for errors.Is; not stored
 	CreatedAt      time.Time      `json:"createdAt"`
 	ActedAt        *time.Time     `json:"actedAt,omitempty"`
 	UndoneAt       *time.Time     `json:"undoneAt,omitempty"`

@@ -3,6 +3,7 @@ package importer
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -317,7 +318,7 @@ func TestMusicQualityComesFromTheGrabbedTitle(t *testing.T) {
 func TestMusicImportStopsWithoutRoomOrOnAConflict(t *testing.T) {
 	e, _, _ := musicEnv(t, "Example Artist - First Album (2020) [FLAC]")
 	var short []string
-	e.svc.d.NoSpace = func(root string) { short = append(short, root) }
+	e.svc.d.RootProblem = func(root string) { short = append(short, root) }
 	free := e.svc.d.FreeSpace
 	e.svc.d.FreeSpace = func(string) int64 { return rootfolders.Reserve - 1 }
 	e.payload(t, map[string]string{"01 Opening.flac": "a"})
@@ -327,9 +328,43 @@ func TestMusicImportStopsWithoutRoomOrOnAConflict(t *testing.T) {
 		t.Fatalf("%+v %v", o, short)
 	}
 	e.svc.d.FreeSpace = free
-	write(t, filepath.Join(root, "Example Artist", "First Album (2020)", "CD 01", "Example Artist - First Album - 01 - Opening.flac"), "foreign")
+	foreign := write(t, filepath.Join(root, "Example Artist", "First Album (2020)", "CD 01", "Example Artist - First Album - 01 - Opening.flac"), "foreign")
 	e.completed(t, 8)
 	if o := e.q.outcomes[1]; o.Status != domain.ImportBlocked || o.ReasonCode != "conflict" {
 		t.Fatalf("%+v", o)
+	}
+	_ = os.Remove(foreign)
+	e.svc.d.Library = failingLibrary{e.st.Library()}
+	e.completed(t, 9)
+	if o := e.q.outcomes[2]; o.Status != domain.ImportBlocked || o.ReasonCode != CodeRecordFailed {
+		t.Fatalf("library write error: %+v", o)
+	}
+}
+
+type unlinkedMusic struct{ Music }
+
+func (unlinkedMusic) SetTrackFile(context.Context, int64, int64) error {
+	return errors.New("track link lost")
+}
+
+type unrecordedLibrary struct{ Library }
+
+func (unrecordedLibrary) RecordImport(context.Context, int64, string, string, int64) error {
+	return errors.New("import record lost")
+}
+
+// Every step of recording a placed track blocks the import with record-failed.
+func TestMusicRecordStepsBlock(t *testing.T) {
+	for want, wire := range map[string]func(*env){
+		"track link lost":    func(e *env) { e.svc.d.Music = unlinkedMusic{e.svc.d.Music} },
+		"import record lost": func(e *env) { e.svc.d.Library = unrecordedLibrary{e.svc.d.Library} },
+	} {
+		e, _, _ := musicEnv(t, "Example Artist - First Album (2020) [FLAC]")
+		wire(e)
+		e.payload(t, map[string]string{"01 Opening.flac": "a"})
+		e.completed(t, 7)
+		if o := e.q.outcomes[0]; o.Status != domain.ImportBlocked || o.ReasonCode != CodeRecordFailed || !strings.Contains(o.Items[0].Reason, want) {
+			t.Fatalf("%s: %+v", want, o)
+		}
 	}
 }
