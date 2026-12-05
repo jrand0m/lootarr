@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sync"
@@ -49,6 +50,7 @@ type Snapshot struct {
 type meta struct {
 	URL       string    `json:"url"`
 	ETag      string    `json:"etag,omitempty"`
+	ETagHost  string    `json:"etagHost,omitempty"` // the host that gave the ETag (the last one after redirects)
 	FetchedAt time.Time `json:"fetchedAt"`
 }
 
@@ -124,16 +126,16 @@ func (f *Fetcher) verify(index, sig []byte) (Index, error) {
 }
 
 func (f *Fetcher) fetch(ctx context.Context, url string, m meta, haveCache bool) (Snapshot, error) {
-	etag := ""
+	rv := revalidate{}
 	if haveCache {
-		etag = m.ETag
+		rv = revalidate{etag: m.ETag, host: m.ETagHost}
 	}
-	index, newTag, notModified, err := f.getBytes(ctx, url, etag, MaxIndexBytes)
+	index, err := f.getBytes(ctx, url, rv, MaxIndexBytes)
 	if err != nil {
 		return Snapshot{}, err
 	}
 	now := f.now()
-	if notModified {
+	if index.notModified {
 		m.FetchedAt = now
 		if err := f.writeMeta(url, m); err != nil {
 			return Snapshot{}, err
@@ -141,18 +143,18 @@ func (f *Fetcher) fetch(ctx context.Context, url string, m meta, haveCache bool)
 		s, _, err := f.load(url)
 		return s, err
 	}
-	sig, _, _, err := f.getBytes(ctx, url+".sig", "", 64<<10)
+	sig, err := f.getBytes(ctx, url+".sig", revalidate{}, 64<<10)
 	if err != nil {
 		if errors.Is(err, errNotFound) {
 			return Snapshot{}, ErrUnsigned
 		}
 		return Snapshot{}, err
 	}
-	ix, err := f.verify(index, sig)
+	ix, err := f.verify(index.body, sig.body)
 	if err != nil {
 		return Snapshot{}, err
 	}
-	if err := f.store(url, index, sig, meta{URL: url, ETag: newTag, FetchedAt: now}); err != nil {
+	if err := f.store(url, index.body, sig.body, meta{URL: url, ETag: index.tag.etag, ETagHost: index.tag.host, FetchedAt: now}); err != nil {
 		return Snapshot{}, err
 	}
 	return Snapshot{URL: url, Index: ix, FetchedAt: now}, nil
@@ -160,37 +162,41 @@ func (f *Fetcher) fetch(ctx context.Context, url string, m meta, haveCache bool)
 
 var errNotFound = errors.New("not found")
 
-// getBytes fetches url (conditionally when etag is set) and reads at most
-// limit bytes.
-func (f *Fetcher) getBytes(ctx context.Context, url, etag string, limit int64) (body []byte, newTag string, notModified bool, err error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, "", false, fmt.Errorf("catalogue address: %w", err)
-	}
-	if etag != "" {
-		req.Header.Set("If-None-Match", etag)
-	}
-	resp, err := f.HTTP.Do(req)
-	if err != nil {
-		return nil, "", false, fmt.Errorf("catalogue unreachable: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotModified && etag != "" {
-		return nil, etag, true, nil
-	}
-	if err := statusProblem(resp.StatusCode, req); err != nil {
-		return nil, "", false, err
-	}
-	body, err = readLimited(resp.Body, limit)
-	return body, resp.Header.Get("ETag"), false, err
+// download is one fetched catalogue file.
+type download struct {
+	body        []byte
+	tag         revalidate // the ETag of body and the host that gave it
+	notModified bool       // the cached copy is current
 }
 
-func statusProblem(code int, req *http.Request) error {
+// getBytes fetches addr (conditionally when rv is set), following redirects,
+// and reads at most limit bytes.
+func (f *Fetcher) getBytes(ctx context.Context, addr string, rv revalidate, limit int64) (download, error) {
+	u, err := url.Parse(addr)
+	if err != nil {
+		return download{}, fmt.Errorf("catalogue address: %w", err)
+	}
+	resp, final, err := get(ctx, f.HTTP, u, rv)
+	if err != nil {
+		return download{}, fmt.Errorf("catalogue unreachable: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotModified && rv.on(final) {
+		return download{tag: rv, notModified: true}, nil
+	}
+	if err := statusProblem(resp.StatusCode, u); err != nil {
+		return download{}, err
+	}
+	body, err := readLimited(resp.Body, limit)
+	return download{body: body, tag: revalidate{etag: resp.Header.Get("ETag"), host: final.Host}}, err
+}
+
+func statusProblem(code int, addr *url.URL) error {
 	switch code {
 	case http.StatusOK:
 		return nil
 	case http.StatusNotFound:
-		return fmt.Errorf("%w: %s answered 404", errNotFound, req.URL.Redacted())
+		return fmt.Errorf("%w: %s answered 404", errNotFound, addr.Redacted())
 	}
 	return fmt.Errorf("catalogue answered HTTP %d", code)
 }

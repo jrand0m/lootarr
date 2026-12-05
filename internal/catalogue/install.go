@@ -28,11 +28,7 @@ func Download(ctx context.Context, doer Doer, indexURL string, e Entry) ([]byte,
 	if err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := doer.Do(req)
+	resp, _, err := get(ctx, doer, u, revalidate{})
 	if err != nil {
 		return nil, fmt.Errorf("module download: %w", err)
 	}
