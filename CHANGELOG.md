@@ -6,14 +6,11 @@ Short notes per release. Each release opens with a short What's new summary, fol
 
 ### What's new
 
-- When lootarr cannot write to your library, the download now waits safely in the queue; fix the folder and retry, and it imports without downloading anything again.
-- Upgrades go through even when the old file cannot be set aside; Health tells you what to tidy up.
-- Replaced files are set aside right next to your library, so upgrading a large movie is instant and no longer fills up the app's own disk.
-- A movie, episode or album whose downloads keep failing is paused with a note on Health, so lootarr stops fetching release after release.
-- Episodes from release groups that count seasons differently now land on the right episode, matched by the episode's title.
-- lootarr answers right away when it starts on a large library and says what it is doing while it backs up and updates its database.
-- Health now points out qBittorrent settings that could remove downloads before they are imported or save them inside your library.
-- Downloads qBittorrent is still verifying wait for the check to finish before they are imported.
+- Imports that hit a problem on your side now wait safely in the queue until you fix it, and an item that keeps failing is paused with a note on Health.
+- Upgrading a large movie is instant: replaced files are set aside right next to your library, and upgrades go through even when that step needs your attention.
+- Episodes land on the right number even when release groups count seasons differently, and titles with accents find their plain spellings.
+- lootarr answers right away while it updates a large database, and Health points out qBittorrent settings that could lose downloads.
+- Indexers with unusual feeds keep delivering, private trackers stay private, and interactive search counts failed, waiting and skipped indexers exactly.
 
 ### Details
 
@@ -25,6 +22,14 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Startup.** The web server listens before the database is backed up and migrated. Until lootarr is ready, `GET /api/v1/health` answers 503 with `"status":"starting"` and the current phase (backing up the database, with a percentage; migrating the database; starting services), the new `GET /api/v1/health/live` answers 200, and every other request gets 503 with `Retry-After`. Once lootarr is ready, `/api/v1/health/live` keeps answering 200 while the process serves. `lootarr healthcheck` counts a starting server as alive; `lootarr healthcheck ready` succeeds only once it is ready. The Helm chart and the Kubernetes manifests point their startup and liveness probes at `/api/v1/health/live`; readiness stays on `/api/v1/health`.
 - The pre-migration backup is logged when it starts (database size), every 30 seconds while it runs (bytes written) and when it ends (backup size and duration), followed by the migrations and how long they took. A backup is written under a `.partial` name and renamed once complete; a failed or cancelled backup is removed, and partial files left by an interrupted start are cleared at the next backup.
 - **qBittorrent.** A finished torrent that qBittorrent checks again (`checkingUP`, for example with "recheck torrents on completion") counts as downloading until the check ends, so imports start on verified data only. The instance test (every 10 minutes) also reads qBittorrent's settings and shows a "Download client settings" warning in Health when qBittorrent removes torrents at a share limit (ratio, seeding time or inactive seeding time with the action "remove" or "remove with files") or saves lootarr's downloads inside a library root folder. A magnet link without trackers is refused with an explanation while DHT is off in qBittorrent, since it could never start.
+- **Private trackers.** For private and semi-private definitions, lootarr no longer builds a magnet link from a release's info hash; it uses the site's own download link, so the torrent keeps its passkey announce and stays off public trackers and DHT. A row that offers only an info hash is left out. A magnet the site itself returns is still used. Public definitions are unchanged.
+- **Feed dates.** Publish dates are read leniently for Torznab feeds and site definitions alike: RFC 822 dates with or without the weekday, seconds or zone, one-digit days, two-digit years, spelled-out names, offsets with a colon, the zones RFC 822 names (EST, PDT and the like; other abbreviations count as UTC) and a trailing comment, plus ISO 8601 forms and unix timestamps.
+- A release without a readable date is offered on every RSS sync, where before it was dropped after the first; only dated releases move the sync position.
+- **Torznab capabilities.** When an indexer answers its capabilities request with a broken document or says it does not support one, searches go on as text searches over the standard categories (movies 2000, audio 3000, TV 5000, books 7000) until a connection test reads good capabilities. The connection test still reports the problem. Credential, network and rate-limit errors are reported as before.
+- **Jackett.** The Torznab address example in the help text, the configuration reference and the example config now names a single Jackett indexer. An address pointing at Jackett's combined `/indexers/all` endpoint is accepted with a warning, at config load (`lootarr config validate` and the startup log) and as a Settings row in the indexer's connection test: that endpoint's capabilities describe none of the indexers behind it and its results mix them. Plugin settings can carry such warnings in general.
+- **Title matching.** Movie and series titles are compared without accents and diacritics ("Amélie" and "Amelie", "Søn" and "Son"), the folding music matching already used.
+- **Search counts.** A search summary's `failed` counts only indexers that answered with an error. Indexers that timed out, were queued for a rate-limit slot past the search budget, or were skipped at their query limit are counted as `timedOut`, `queued` and `skipped` in the search answer and in the interactive stream's closing line. The interactive search strip, its empty-result note and the search notices all use these counts, for example "7 indexers: 1 failed, 4 queued".
+- **Wait times.** A queued indexer in interactive search, the rate-limit note in Health and in Settings › Indexers, and the Telegram health message show the day of a wait that ends on another day: "tomorrow 15:06", "3 Dec 09:30", or with the year when it differs.
 
 ## v0.14.0
 

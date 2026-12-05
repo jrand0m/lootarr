@@ -88,7 +88,7 @@ func (g Gatherer) Gather(ctx context.Context, ixs []Indexer, req domain.SearchRe
 	for i, ix := range ixs {
 		if g.Allow != nil && !answersStored(ctx, ix, req) {
 			if err := g.Allow(ctx, ix); err != nil {
-				sum.Skipped++
+				sum.count(SourceSkipped)
 				g.finish(em, ix, SourceProgress{State: SourceSkipped, Message: err.Error(), Final: true}, err)
 				continue
 			}
@@ -105,7 +105,7 @@ func (g Gatherer) Gather(ctx context.Context, ixs []Indexer, req domain.SearchRe
 		ix := ixs[ev.i]
 		p := g.outcome(ev)
 		if p.State != SourceOK {
-			sum.Failed++
+			sum.count(p.State)
 			g.finish(em, ix, p, ev.err)
 			continue
 		}
@@ -113,6 +113,20 @@ func (g Gatherer) Gather(ctx context.Context, ixs []Indexer, req domain.SearchRe
 		g.emit(em, ix, p)
 	}
 	return sum
+}
+
+// count adds an indexer that ended without results to its state's count.
+func (s *Summary) count(state string) {
+	switch state {
+	case SourceQueued:
+		s.Queued++
+	case SourceTimeout:
+		s.TimedOut++
+	case SourceSkipped:
+		s.Skipped++
+	default:
+		s.Failed++
+	}
 }
 
 func (g Gatherer) withDefaults() Gatherer {

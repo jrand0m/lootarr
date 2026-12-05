@@ -19,6 +19,15 @@
     { id: 'c', name: 'Pier Public', state: 'queued', until: slot, final: true, reason: 'rate limited: next request slot is after the search budget' },
     { id: 'd', name: 'OldDock', state: 'timeout', reason: 'no answer within 1m0s', final: true },
   ];
+  const slotNow = Date.parse('2026-11-30T16:40:00Z');
+  const laterNow = Date.parse('2026-11-30T21:30:00Z');
+  const laterDays: SourceProgress[] = [
+    { id: 'a', name: 'NZBgeek', state: 'ok', count: 0, ms: 840, final: true },
+    { id: 'b', name: 'BT Etree', state: 'queued', until: '2026-12-01T15:06:00Z', final: true, reason: 'rate limited: next request slot is after the search budget' },
+    { id: 'c', name: 'Pier Public', state: 'queued', until: '2026-12-03T09:30:00Z', final: true, reason: 'rate limited: next request slot is after the search budget' },
+    { id: 'd', name: 'OldDock', state: 'failed', reason: 'HTTP 503', final: true },
+    { id: 'e', name: 'Harbour Torrents', state: 'skipped', reason: 'query limit reached', final: true },
+  ];
   const storedNow = Date.parse('2026-12-04T12:00:00Z');
   const stored: SourceProgress[] = [
     { id: 'a', name: 'Knaben', state: 'ok', count: 41, ms: 3, final: true, cachedAt: '2026-12-04T09:10:00Z' },
@@ -34,7 +43,8 @@
   <ThemePair>
     <Row label="Searching"><SourceProgressStrip sources={live} label="Indexers" /></Row>
     <Row label="All answered, one skipped, one failed"><SourceProgressStrip sources={done} label="Indexers" /></Row>
-    <Row label="Rate-limit waits and a timeout"><SourceProgressStrip sources={waits} label="Indexers" /></Row>
+    <Row label="Rate-limit waits and a timeout"><SourceProgressStrip sources={waits} label="Indexers" now={slotNow} /></Row>
+    <Row label="Waits ending on other days; failed, queued and skipped counted apart"><SourceProgressStrip sources={laterDays} label="Indexers" now={laterNow} /></Row>
     <Row label="Answered from stored results"><SourceProgressStrip sources={stored} label="Indexers" now={storedNow} onrefresh={() => {}} /></Row>
     <Row label="Compact (strip only)"><SourceProgressStrip sources={live} label="Indexers" compact /></Row>
     <Row label="Migration sources"><SourceProgressStrip label="Sources" unit="objects" sources={[{ id: 's', name: 'Sonarr export', state: 'ok', count: 412, ms: 2300 }, { id: 'r', name: 'Radarr export', state: 'running' }]} /></Row>

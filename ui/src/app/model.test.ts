@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actorLabel, availableAt, integrationType, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
+import { actorLabel, availableAt, indexerTrouble, integrationType, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
 import { applyList, facetCounts } from './list';
 import type { Download, IntegrationHealth, Movie } from './api/types';
 import { instanceView, toSchemaField } from './screens/settings/plugin-form';
@@ -290,15 +290,22 @@ describe('applyList', () => {
 describe('health attention', () => {
   const h = (o: Partial<IntegrationHealth>): IntegrationHealth => ({ ref: { type: 'indexer', key: 'x' }, status: 'ok', since: '2026-11-22T11:00:00Z', consecutiveFailures: 0, ...o });
   const until = new Date(NOW + 25 * 60_000);
-  const hhmm = until.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const hhmm = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(until);
 
   it('treats a rate limit being waited out as a wait, not a problem', () => {
     const wait = h({ status: 'backed_off', lastErrorClass: 'rate_limited', nextRetryAt: until.toISOString() });
     expect(isWaiting(wait, NOW)).toBe(true);
     expect(needsAttention(wait, NOW)).toBe(false);
-    expect(waitingText(wait)).toBe(`Waiting until ${hhmm} (rate limit)`);
+    expect(waitingText(wait, NOW)).toBe(`Waiting until ${hhmm} (rate limit)`);
     expect(isWaiting(h({ status: 'backed_off' }), NOW)).toBe(true);
     expect(waitingText(h({ status: 'backed_off' }))).toBe('Waiting (rate limit)');
+  });
+
+  it('names the day of a wait that ends on another day', () => {
+    const at = (d: Date) => h({ status: 'backed_off', nextRetryAt: d.toISOString() });
+    const evening = new Date(2026, 10, 30, 22, 0).getTime();
+    expect(waitingText(at(new Date(2026, 11, 1, 15, 6)), evening)).toBe('Waiting until tomorrow 15:06 (rate limit)');
+    expect(waitingText(at(new Date(2026, 11, 3, 9, 30)), evening)).toBe('Waiting until 3 Dec 09:30 (rate limit)');
   });
 
   it('needs attention once the wait has passed', () => {
@@ -343,5 +350,14 @@ describe('integrationType', () => {
   it('names the settings check of a download client, opened from the plugin settings', () => {
     expect(integrationType('downloaderSetup')).toBe('Download client settings');
     expect(settingsFor('downloaderSetup')).toBe('#/settings/plugins');
+  });
+});
+
+describe('indexerTrouble', () => {
+  it('counts each way an indexer ended without an answer, apart', () => {
+    expect(indexerTrouble({ indexers: 7, failed: 1, queued: 4 })).toBe('7 indexers: 1 failed, 4 queued');
+    expect(indexerTrouble({ indexers: 3, failed: 0, timedOut: 1, skipped: 2 })).toBe('3 indexers: 1 timed out, 2 skipped');
+    expect(indexerTrouble({ indexers: 1, failed: 1 })).toBe('1 indexer: 1 failed');
+    expect(indexerTrouble({ indexers: 4, failed: 0 })).toBe('');
   });
 });

@@ -43,3 +43,19 @@ func TestNewerThan(t *testing.T) {
 		t.Error("empty feed moved the cursor")
 	}
 }
+
+func TestNewerThanOffersUndatedReleasesWithoutMovingTheCursor(t *testing.T) {
+	t0 := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	rels := []domain.Release{{ID: "undated"}, {ID: "a", PublishedAt: t0}}
+	fresh, cur := NewerThan(rels, "")
+	if len(fresh) != 2 || cur != t0.Format(time.RFC3339Nano)+"|a" {
+		t.Fatalf("first read %v %q", fresh, cur)
+	}
+	fresh, again := NewerThan(rels, cur)
+	if len(fresh) != 1 || fresh[0].ID != "undated" || again != cur {
+		t.Errorf("undated release must stay on offer and leave the cursor alone: %v %q", fresh, again)
+	}
+	if fresh, c := NewerThan([]domain.Release{{ID: "undated"}}, ""); len(fresh) != 1 || c != "" {
+		t.Errorf("an undated-only feed sets no cursor: %v %q", fresh, c)
+	}
+}

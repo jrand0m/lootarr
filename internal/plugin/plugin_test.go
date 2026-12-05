@@ -52,3 +52,22 @@ func TestSettingsString(t *testing.T) {
 		t.Fatal("Settings.String")
 	}
 }
+
+func TestManifestWarnings(t *testing.T) {
+	warn := func(s string) string {
+		if s == "bad" {
+			return "is bad"
+		}
+		return ""
+	}
+	m := Manifest{Settings: []Field{
+		{Key: "a", Label: "First", Warn: warn}, {Key: "b", Label: "Second", Warn: warn}, {Key: "c", Label: "Third"},
+	}}
+	got := m.Warnings(Settings{"a": "bad", "b": "fine", "c": "bad"})
+	if len(got) != 1 || got[0] != "First: is bad" {
+		t.Fatalf("%q", got)
+	}
+	if m.Warnings(Settings{}) != nil {
+		t.Error("no settings, no warnings")
+	}
+}

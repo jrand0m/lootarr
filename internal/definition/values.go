@@ -69,7 +69,7 @@ func ParseFloat(s string, def float64) float64 {
 }
 
 var dateLayouts = []string{
-	time.RFC3339Nano, time.RFC3339, time.RFC1123Z, time.RFC1123, time.RFC822Z, time.RFC822,
+	time.RFC3339Nano, time.RFC3339, "2006-01-02T15:04:05Z0700", "2006-01-02 15:04:05 Z07:00",
 	"2006-01-02 15:04:05", "2006-01-02T15:04:05", "2006-01-02 15:04", "2006-01-02", "02.01.2006 15:04", "02.01.2006",
 	"Jan 2, 2006", "2 Jan 2006", "Jan. 2, 2006",
 }
@@ -83,8 +83,9 @@ var relUnits = map[string]time.Duration{
 }
 
 // ParseDate reads a publish date: the definition's own layouts first, then
-// unix seconds or milliseconds, common layouts, "N units ago", "today" and
-// "yesterday". The zero time means unknown.
+// common layouts, RFC 822 dates as feeds write them, unix seconds or
+// milliseconds, "N units ago", "today" and "yesterday". The zero time means
+// unknown.
 func ParseDate(s string, layouts []string, now time.Time) time.Time {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -94,6 +95,9 @@ func ParseDate(s string, layouts []string, now time.Time) time.Time {
 		if t, err := time.Parse(l, s); err == nil {
 			return t.UTC()
 		}
+	}
+	if t, ok := mailDate(s); ok {
+		return t
 	}
 	if t, ok := unixDate(s); ok {
 		return t

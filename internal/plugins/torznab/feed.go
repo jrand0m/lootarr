@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/definition"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
 )
@@ -116,18 +117,6 @@ func (it rssItem) attrAll(name string) []string {
 	return out
 }
 
-var dateLayouts = []string{time.RFC1123Z, time.RFC1123, time.RFC822Z, time.RFC822, "Mon, 2 Jan 2006 15:04:05 -0700"}
-
-func parseDate(s string) time.Time {
-	s = strings.TrimSpace(s)
-	for _, l := range dateLayouts {
-		if t, err := time.Parse(l, s); err == nil {
-			return t.UTC()
-		}
-	}
-	return time.Time{}
-}
-
 func atoi64(s string) int64 {
 	n, _ := strconv.ParseInt(strings.TrimSpace(s), 10, 64)
 	return n
@@ -226,7 +215,7 @@ func (ix *Indexer) release(it rssItem) (domain.Release, target, bool) {
 	grabs, _ := strconv.Atoi(it.attr("grabs"))
 	rel := domain.Release{
 		ID: id, GUID: it.GUID, Title: strings.TrimSpace(it.Title), Protocol: domain.ProtoTorrent,
-		Size: it.size(), PublishedAt: parseDate(it.PubDate), Indexers: []domain.IndexerRef{ix.ref},
+		Size: it.size(), PublishedAt: definition.ParseDate(it.PubDate, nil, time.Now()), Indexers: []domain.IndexerRef{ix.ref},
 		Categories: it.categories(), InfoHash: strings.ToLower(it.attr("infohash")), DetailsURL: it.Comments,
 		Seeders: seeders, Peers: peers, Grabs: grabs, Flags: it.flags(), ExternalIDs: it.externalIDs(),
 		SwarmReported: it.attr("seeders") != "" || it.attr("peers") != "",
@@ -257,37 +246,6 @@ func (ix *Indexer) Feed(ctx context.Context, kind domain.MediaKind, cursor strin
 	if err != nil {
 		return nil, cursor, err
 	}
-	rels := ix.releases(items)
-	return newerThan(rels, cursor)
-}
-
-func splitCursor(c string) (time.Time, string) {
-	ts, guid, _ := strings.Cut(c, "|")
-	t, _ := time.Parse(time.RFC3339Nano, ts)
-	return t, guid
-}
-
-func isNewer(r domain.Release, at time.Time, guid string) bool {
-	return r.PublishedAt.After(at) || (r.PublishedAt.Equal(at) && r.ID != guid)
-}
-
-func newerThan(rels []domain.Release, cursor string) ([]domain.Release, string, error) {
-	at, guid := splitCursor(cursor)
-	var fresh []domain.Release
-	newest := domain.Release{}
-	for _, r := range rels {
-		if cursor == "" || isNewer(r, at, guid) {
-			fresh = append(fresh, r)
-		}
-		if r.PublishedAt.After(newest.PublishedAt) {
-			newest = r
-		}
-	}
-	if newest.ID == "" {
-		return fresh, cursor, nil
-	}
-	if cursor != "" && !newest.PublishedAt.After(at) {
-		return fresh, cursor, nil
-	}
-	return fresh, newest.PublishedAt.Format(time.RFC3339Nano) + "|" + newest.ID, nil
+	fresh, next := plugin.NewerThan(ix.releases(items), cursor)
+	return fresh, next, nil
 }

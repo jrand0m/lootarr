@@ -26,13 +26,16 @@ func parseCursor(c string) feedCursor {
 	return feedCursor{at: at, id: id, set: c != ""}
 }
 
+// before: the release is newer than the cursor, or has no publish time and
+// so cannot be placed against it.
 func (c feedCursor) before(r domain.Release) bool {
-	return !c.set || r.PublishedAt.After(c.at) || (r.PublishedAt.Equal(c.at) && r.ID != c.id)
+	return !c.set || r.PublishedAt.IsZero() || r.PublishedAt.After(c.at) || (r.PublishedAt.Equal(c.at) && r.ID != c.id)
 }
 
 // NewerThan keeps the releases newer than a feed cursor and returns the
 // advanced cursor. An empty cursor keeps everything. The cursor never moves
-// backwards.
+// backwards and only dated releases move it; a release without a publish
+// time is kept on every read, because dropping it would lose it for good.
 func NewerThan(rels []domain.Release, cursor string) ([]domain.Release, string) {
 	cur := parseCursor(cursor)
 	var fresh []domain.Release
@@ -41,7 +44,7 @@ func NewerThan(rels []domain.Release, cursor string) ([]domain.Release, string) 
 		if cur.before(r) {
 			fresh = append(fresh, r)
 		}
-		if newest == nil || r.PublishedAt.After(newest.PublishedAt) {
+		if !r.PublishedAt.IsZero() && (newest == nil || r.PublishedAt.After(newest.PublishedAt)) {
 			newest = &rels[i]
 		}
 	}

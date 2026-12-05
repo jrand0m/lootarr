@@ -3,6 +3,8 @@
   A segmented strip shows each source's state at a glance (pattern + tone, never colour
   alone); the list below names each one with its result count, time, skip reason or error.
   Progress counts answered sources; the summary is announced once, when all have answered.
+  Sources that ended without an answer are counted by state: failed, timed out, queued, skipped.
+  A queued source's wait names its day when that is not today.
   `own` counts results added by the caller itself, from no source (a migration's lootarr
   settings): they join the total, named by `ownLabel`, so it matches the list it summarises.
   A source that answered from results stored earlier says when they were stored; `onrefresh`
@@ -31,7 +33,7 @@
   import Button from '../../atoms/Button/Button.svelte';
   import StatusBadge from '../../atoms/StatusBadge/StatusBadge.svelte';
   import { formatCount } from '../../../format/quantity';
-  import { formatRelative, formatTimeOfDay } from '../../../format/time';
+  import { formatRelative, formatUntil } from '../../../format/time';
 
   interface Props {
     sources: SourceProgress[];
@@ -60,16 +62,18 @@
   const finished = $derived(sources.filter((s) => !open(s)).length);
   const total = $derived(sources.reduce((a, s) => a + (s.count ?? 0), own));
   const ownNote = $derived(own ? ` (${formatCount(own)} from ${ownLabel})` : '');
-  const failed = $derived(sources.filter((s) => s.state === 'failed').length);
-  const late = $derived(sources.filter((s) => s.state === 'timeout').length);
-  const tail = $derived(`${failed ? `, ${failed} failed` : ''}${late ? `, ${late} timed out` : ''}`);
+  // Sources that ended without an answer, each state counted apart: "1 failed", "4 queued".
+  const ended = (state: SourceProgress['state']) => sources.filter((s) => s.state === state && !open(s)).length;
+  const unanswered = $derived(([['failed', 'failed'], ['timeout', 'timed out'], ['queued', 'queued'], ['skipped', 'skipped']] as const)
+    .map(([state, word]) => [ended(state), word] as const).filter(([n]) => n > 0).map(([n, word]) => `${formatCount(n)} ${word}`));
+  const tail = $derived(unanswered.map((u) => `, ${u}`).join(''));
   const done = $derived(finished === sources.length);
   const ms = (v: number) => (v < 1000 ? `${Math.round(v)} ms` : `${(v / 1000).toFixed(1)} s`);
 </script>
 
 <section class="sps" aria-label={label}>
   <div class="head">
-    <span class="sum num">{formatCount(finished, sources.length)} answered · {formatCount(total)} {noun(total)}{ownNote}{#if failed}{` · ${failed} failed`}{/if}{#if late}{` · ${late} timed out`}{/if}</span>
+    <span class="sum num">{formatCount(finished, sources.length)} answered · {formatCount(total)} {noun(total)}{ownNote}{unanswered.map((u) => ` · ${u}`).join('')}</span>
     {#if stored && onrefresh && done}<Button size="sm" icon="refresh" onclick={onrefresh}>Search the indexers again</Button>{/if}
     <span class="visually-hidden" role="status">{done ? `All ${sources.length} ${label.toLowerCase()} answered: ${formatCount(total)} ${noun(total)}${ownNote}${tail}` : ''}</span>
   </div>
@@ -84,7 +88,7 @@
           <StatusBadge family="source" value={s.state} size="sm" appearance="plain" />
           <span class="facts num">
             {#if s.state === 'ok'}{formatCount(s.count ?? 0)} {noun(s.count ?? 0)}{#if s.ms !== undefined}{` · ${ms(s.ms)}`}{/if}{/if}
-            {#if s.state === 'queued' && s.until}<span>until {formatTimeOfDay(new Date(s.until))}</span>{/if}
+            {#if s.state === 'queued' && s.until}<span>until {formatUntil(new Date(s.until), new Date(now ?? Date.now()))}</span>{/if}
             {#if s.cachedAt}<span class="stored">stored {age(s.cachedAt)}</span>{/if}
             {#if s.reason}<span class="reason">{s.reason}</span>{/if}
           </span>

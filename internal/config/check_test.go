@@ -41,3 +41,25 @@ downloadClients:
 		t.Fatalf("pathMap %v", got)
 	}
 }
+
+func TestPluginFieldWarningsBecomeConfigWarnings(t *testing.T) {
+	reg := plugin.NewRegistry()
+	reg.MustRegister(plugin.Registration{New: func(plugin.Instance) (any, error) { return nil, nil }, Manifest: plugin.Manifest{
+		ID: "feed", Kind: plugin.KindIndexer, APIVersion: plugin.APIVersion, Name: "Feed",
+		Settings: []plugin.Field{{Key: "url", Type: plugin.FieldURL, Required: true, Warn: func(s string) string {
+			if strings.HasSuffix(s, "/all") {
+				return "points at every indexer at once"
+			}
+			return ""
+		}}},
+	}})
+	file := "version: 1\nindexers:\n  a:\n    type: feed\n    url: http://x/all\n  b:\n    type: feed\n    url: http://x/one\n"
+	cfg, err := Load(inputs([]string{"--configFile=/c.yml"}, nil, map[string]string{"/c.yml": file}), reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Warnings) != 1 || !strings.HasPrefix(cfg.Warnings[0], "indexers.a.url (") ||
+		!strings.HasSuffix(cfg.Warnings[0], "): points at every indexer at once") {
+		t.Fatalf("warnings %q", cfg.Warnings)
+	}
+}

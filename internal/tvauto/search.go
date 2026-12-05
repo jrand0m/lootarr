@@ -23,12 +23,7 @@ type Summary struct {
 
 func (s *Summary) add(o automation.Summary) {
 	s.Searches++
-	s.Indexers += o.Indexers
-	s.Failed += o.Failed
-	s.Releases += o.Releases
-	s.Accepted += o.Accepted
-	s.Grabbed = first(s.Grabbed, o.Grabbed)
-	s.Shadowed = first(s.Shadowed, o.Shadowed)
+	s.Summary.Add(o)
 }
 
 func (s *Summary) merge(o Summary) {
@@ -36,13 +31,6 @@ func (s *Summary) merge(o Summary) {
 	s.add(o.Summary)
 	s.Searches = n
 	s.InQueue += o.InQueue
-}
-
-func first(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 // scope is one series with the episodes a search may cover.

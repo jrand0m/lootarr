@@ -445,9 +445,10 @@ func TestSummaryMerge(t *testing.T) {
 	s.add(automation.Summary{Indexers: 1, Grabbed: "a"})
 	var o Summary
 	o.add(automation.Summary{Indexers: 2, Shadowed: "b"})
-	o.add(automation.Summary{Indexers: 1})
+	o.add(automation.Summary{Indexers: 1, Failed: 1, TimedOut: 2, Queued: 3, Skipped: 4, Releases: 5, Accepted: 6})
 	s.merge(o)
-	if s.Searches != 3 || s.Indexers != 4 || s.Grabbed != "a" || s.Shadowed != "b" {
+	if s.Searches != 3 || s.Indexers != 4 || s.Grabbed != "a" || s.Shadowed != "b" ||
+		s.Failed != 1 || s.TimedOut != 2 || s.Queued != 3 || s.Skipped != 4 || s.Releases != 5 || s.Accepted != 6 {
 		t.Fatalf("%+v", s)
 	}
 }

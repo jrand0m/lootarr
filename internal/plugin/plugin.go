@@ -82,6 +82,9 @@ type Field struct {
 	Secret bool `json:"secret,omitempty"`
 	// Check validates a text value, or each entry of a list, at config load.
 	Check func(string) error `json:"-"`
+	// Warn names a problem with a text value that is still accepted ("" when
+	// there is none); it is reported at config load and by connection tests.
+	Warn func(string) string `json:"-"`
 }
 
 // SetupFlow is one of the generic interactive setup flows.
@@ -106,6 +109,21 @@ type Manifest struct {
 	Capabilities []string    `json:"capabilities,omitempty"`
 	Settings     []Field     `json:"settings"`
 	SetupFlows   []SetupFlow `json:"setupFlows,omitempty"`
+}
+
+// Warnings are the field warnings for an instance's settings, each led by
+// the field's label.
+func (m Manifest) Warnings(s Settings) []string {
+	var out []string
+	for _, f := range m.Settings {
+		if f.Warn == nil {
+			continue
+		}
+		if w := f.Warn(s.String(f.Key)); w != "" {
+			out = append(out, f.Label+": "+w)
+		}
+	}
+	return out
 }
 
 // Settings are the validated values for one plugin instance.

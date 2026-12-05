@@ -10,12 +10,13 @@ export const keyPattern = '^[a-z][a-z0-9]*$';
 
 const modeNames: Record<string, string> = { search: 'text', tv: 'TV', movie: 'movies', music: 'music', book: 'books' };
 
-/** Check rows for one connection test: the connection, then what the indexer can search. */
+/** Check rows for one connection test: the connection, warnings about the settings, then what the indexer can search. */
 export function testChecks(t: IndexerTest): CheckResult[] {
   const checks: CheckResult[] = [{
     id: 'connect', name: 'Connection and sign-in', status: t.ok ? 'pass' : 'fail', ms: t.elapsedMs,
     detail: t.ok ? undefined : withClass(t),
   }];
+  if (t.warnings?.length) checks.push({ id: 'settings', name: 'Settings', status: 'warn', detail: t.warnings.join(' · ') });
   if (!t.caps) return checks;
   checks.push(modesCheck(t.caps), idsCheck(t.caps), categoriesCheck(t.caps));
   return checks;

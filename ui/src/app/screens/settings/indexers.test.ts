@@ -28,6 +28,14 @@ describe('testChecks', () => {
     expect(c.slice(1).map((x) => x.status)).toEqual(['warn', 'skipped', 'warn']);
     expect(testChecks({ ok: false, message: 'down', elapsedMs: 1 })[0].detail).toBe('down');
   });
+  it('shows setting warnings after the connection, passed or failed', () => {
+    const warnings = ['Indexer URL: this is Jackett\'s combined "all" endpoint', 'API key: in clear text'];
+    const c = testChecks({ ok: true, message: 'connected', elapsedMs: 5, warnings, caps: { modes: ['search'], idParams: [], categories: { 2000: 'Movies' }, limit: 0 } });
+    expect(c.map((x) => x.id)).toEqual(['connect', 'settings', 'modes', 'ids', 'cats']);
+    expect(c[1]).toEqual({ id: 'settings', name: 'Settings', status: 'warn', detail: warnings.join(' · ') });
+    expect(testChecks({ ok: false, message: 'down', elapsedMs: 1, warnings }).map((x) => [x.id, x.status])).toEqual([['connect', 'fail'], ['settings', 'warn']]);
+    expect(testChecks({ ok: true, message: '', elapsedMs: 1, warnings: [] }).map((x) => x.id)).toEqual(['connect']);
+  });
   it('names known search modes and shows unknown ones as declared', () => {
     const c = testChecks({ ok: true, message: '', elapsedMs: 1, caps: { modes: ['tv', 'music', 'book', 'audiobook'], idParams: [], categories: {}, limit: 0 } });
     expect(c[1]).toMatchObject({ status: 'pass', detail: 'TV, music, books, audiobook' });

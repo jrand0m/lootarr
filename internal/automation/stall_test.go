@@ -148,7 +148,8 @@ func TestInteractiveSearchEndsWhenAnIndexerWaitsForARateLimitSlot(t *testing.T) 
 		t.Fatalf("took %v, past the search budget", took)
 	}
 
-	final, queuedLive, summary := map[string]SourceProgress{}, map[string]bool{}, false
+	final, queuedLive := map[string]SourceProgress{}, map[string]bool{}
+	var summary map[string]any
 	sc := bufio.NewScanner(resp.Body)
 	for sc.Scan() {
 		var line struct {
@@ -164,10 +165,15 @@ func TestInteractiveSearchEndsWhenAnIndexerWaitsForARateLimitSlot(t *testing.T) 
 			}
 			final[string(line.Source.Source)] = *line.Source
 		}
-		summary = summary || line.Summary != nil
+		if line.Summary != nil {
+			summary = line.Summary
+		}
 	}
-	if !summary {
+	if summary == nil {
 		t.Fatal("no summary line")
+	}
+	if summary["failed"] != 0.0 || summary["queued"] != 1.0 {
+		t.Errorf("a queued indexer is counted as queued, not failed: %v", summary)
 	}
 	for _, k := range []string{"near", "a", "b"} {
 		if final[k].State != SourceOK || final[k].Count != 1 || !final[k].Final {
@@ -201,7 +207,7 @@ func TestInteractiveSearchTimesOutAnIndexerThatNeverAnswers(t *testing.T) {
 	}
 	var out progressRows
 	sum, err := e.svc.Interactive(ctx, 1, &out)
-	if err != nil || sum.Failed != 1 || sum.Releases != 1 {
+	if err != nil || sum.Failed != 0 || sum.TimedOut != 1 || sum.Releases != 1 {
 		t.Fatalf("%+v %v", sum, err)
 	}
 	if got := out.last("stuck"); got.State != SourceTimeout || !strings.Contains(got.Message, "no answer within") {
@@ -265,7 +271,7 @@ func TestGatherEndsEveryIndexerAtTheSearchDeadline(t *testing.T) {
 	var out progressRows
 	started := time.Now()
 	sum := g.Gather(context.Background(), ixs, domain.SearchRequest{}, &out, func(Indexer, []domain.Release) { t.Error("no answers") })
-	if took := time.Since(started); took > 2*time.Second || sum.Failed != len(ixs) || sum.Indexers != len(ixs) {
+	if took := time.Since(started); took > 2*time.Second || sum.TimedOut != len(ixs) || sum.Failed != 0 || sum.Indexers != len(ixs) {
 		t.Fatalf("took %v, %+v", took, sum)
 	}
 	for _, ix := range ixs {
@@ -299,8 +305,11 @@ func TestGatherFinalStatesAndErrorLines(t *testing.T) {
 	_, _ = e.svc.Interactive(ctx, 1, &progressRows{}) // uses the limited indexer's one query
 	var out progressRows
 	sum, _ := e.svc.Interactive(ctx, 1, &out)
-	if sum.Failed != 2 || sum.Skipped != 1 {
+	if sum.Failed != 1 || sum.TimedOut != 1 || sum.Skipped != 1 || sum.Queued != 0 {
 		t.Fatalf("%+v", sum)
+	}
+	if f := DoneFields(sum); f["failed"] != 1 || f["timedOut"] != 1 || f["skipped"] != 1 || f["queued"] != 0 {
+		t.Errorf("closing summary %v", f)
 	}
 	want := map[string]string{"broken": SourceFailed, "stuck": SourceTimeout, "limited": SourceSkipped}
 	for k, state := range want {

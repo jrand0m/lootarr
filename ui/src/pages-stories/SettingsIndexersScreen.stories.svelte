@@ -14,6 +14,8 @@
 <Story name="Add indexer phone" args={{ view: 'add' }} globals={phoneDark} />
 <Story name="Config indexer locked" args={{ view: 'managed' }} globals={desktopLight} />
 <Story name="Test failed" args={{ view: 'tested' }} globals={desktopDark} />
+<Story name="Test passed with a warning" args={{ view: 'warned' }} globals={desktopLight} />
+<Story name="Test passed with a warning phone" args={{ view: 'warned' }} globals={phoneDark} />
 <Story name="Shared over Torznab" args={{ view: 'shared' }} globals={desktopLight} />
 <Story name="Shared over Torznab phone" args={{ view: 'shared' }} globals={phoneLight} />
 <Story name="Empty" args={{ view: 'empty' }} globals={desktopLight} />

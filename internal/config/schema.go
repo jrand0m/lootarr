@@ -48,6 +48,8 @@ type Node struct {
 	Required bool
 	Plugin   plugin.Kind // KindInstance
 	Check    func(string) error
+	// Warn names a problem with an accepted value; see plugin.Field.Warn.
+	Warn func(string) string
 }
 
 // Field is a named child of an object node; Name is camelCase.
@@ -359,7 +361,7 @@ func fieldNode(f plugin.Field) *Node {
 	case plugin.FieldMap:
 		return &Node{Kind: KindMap, Doc: f.Help, Required: f.Required, Elem: &Node{Kind: KindString}}
 	}
-	n.Check = bothChecks(rangeCheck(f), f.Check)
+	n.Check, n.Warn = bothChecks(rangeCheck(f), f.Check), f.Warn
 	return n
 }
 

@@ -20,16 +20,7 @@ type Summary struct {
 
 func (s *Summary) add(o automation.Summary) {
 	s.Searches++
-	s.Indexers += o.Indexers
-	s.Failed += o.Failed
-	s.Releases += o.Releases
-	s.Accepted += o.Accepted
-	if s.Grabbed == "" {
-		s.Grabbed = o.Grabbed
-	}
-	if s.Shadowed == "" {
-		s.Shadowed = o.Shadowed
-	}
+	s.Summary.Add(o)
 }
 
 // scope is one album with its artist and what is on disk for it.

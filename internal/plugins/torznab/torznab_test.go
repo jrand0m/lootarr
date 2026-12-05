@@ -23,7 +23,9 @@ type fake struct {
 	mu       sync.Mutex
 	queries  []url.Values
 	paths    []string
-	emptyIDs bool // t=movie answers with no items
+	emptyIDs bool   // t=movie answers with no items
+	results  string // answer to searches instead of testdata/results.xml
+	caps     string // answer to t=caps instead of testdata/caps.xml
 }
 
 func newFake(t *testing.T) *fake {
@@ -73,13 +75,19 @@ func (f *fake) api(w http.ResponseWriter, q url.Values) {
 		w.WriteHeader(500)
 		return
 	}
-	switch q.Get("t") {
-	case "caps":
+	f.mu.Lock()
+	results, caps := f.results, f.caps
+	f.mu.Unlock()
+	if results != "" {
+		body = []byte(results)
+	}
+	switch {
+	case q.Get("t") == "caps" && caps != "":
+		body = []byte(caps)
+	case q.Get("t") == "caps":
 		body, _ = os.ReadFile("testdata/caps.xml")
-	case "movie":
-		if f.emptyIDs {
-			body = []byte(emptyRSS)
-		}
+	case q.Get("t") == "movie" && f.emptyIDs:
+		body = []byte(emptyRSS)
 	}
 	_, _ = w.Write(body)
 }
@@ -295,13 +303,6 @@ func TestFeedCursor(t *testing.T) {
 	}
 }
 
-func TestFeedNoDatesKeepsCursor(t *testing.T) {
-	rels, cur, _ := newerThan(nil, "c")
-	if rels != nil || cur != "c" {
-		t.Fatal("empty feed keeps the cursor")
-	}
-}
-
 func TestFeedErrorKeepsCursor(t *testing.T) {
 	ix := newIndexer(t, "http://127.0.0.1:1", nil)
 	_, cur, err := ix.Feed(t.Context(), domain.KindMovie, "keep")
@@ -476,9 +477,6 @@ func TestRSSOddities(t *testing.T) {
 	}
 	if toString(true) != "" {
 		t.Error("toString unknown")
-	}
-	if !parseDate("garbage").IsZero() || parseDate("Mon, 2 Jan 2006 15:04:05 +0000").IsZero() {
-		t.Error("dates")
 	}
 	it := rssItem{Enclosure: struct {
 		URL    string `xml:"url,attr"`

@@ -563,7 +563,9 @@ federation:
 #
 #     # ── with type: torznab (Torznab) ──
 #     # Base address of the Torznab indexer, for example
-#     # http://jackett:9117/api/v2.0/indexers/all/results/torznab.
+#     # http://jackett:9117/api/v2.0/indexers/yts/results/torznab for one Jackett indexer. Add each
+#     # Jackett indexer on its own; its combined "all" address mixes their results and describes
+#     # none of them.
 #     url:
 #     # Path appended to the address. Leave as /api unless the indexer documents another path; use
 #     # an empty value when the address already ends in the API endpoint.

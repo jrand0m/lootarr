@@ -4,9 +4,8 @@ import (
 	"strings"
 	"unicode"
 
-	"golang.org/x/text/unicode/norm"
-
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/fold"
 )
 
 // VariousArtistsMBID is the MusicBrainz artist that credits compilations
@@ -21,27 +20,12 @@ func IsVarious(ar domain.Artist) bool {
 	return ar.MBID == VariousArtistsMBID || strings.EqualFold(strings.TrimSpace(ar.Name), "Various Artists")
 }
 
-// letterFolds spell letters that have no decomposed form in plain Latin.
-var letterFolds = strings.NewReplacer("ø", "o", "Ø", "O", "æ", "ae", "Æ", "Ae", "œ", "oe", "Œ", "Oe",
-	"ß", "ss", "ł", "l", "Ł", "L", "đ", "d", "Đ", "D", "þ", "th", "Þ", "Th", "ı", "i")
-
-// fold removes accents and diacritics: "Björk" becomes "Bjork".
-func fold(s string) string {
-	var b strings.Builder
-	for _, r := range norm.NFD.String(letterFolds.Replace(s)) {
-		if !unicode.Is(unicode.Mn, r) {
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
-}
-
 // apostrophes join the word they sit in ("Don't" becomes "Dont").
 var apostrophes = strings.NewReplacer("'", "", "’", "", "‘", "", "`", "", "´", "", "ʼ", "")
 
 // words folds a name and splits it into its runs of letters and digits.
 func words(s string) []string {
-	return strings.FieldsFunc(apostrophes.Replace(fold(s)), func(r rune) bool {
+	return strings.FieldsFunc(apostrophes.Replace(fold.Accents(s)), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	})
 }

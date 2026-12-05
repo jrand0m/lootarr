@@ -1,6 +1,7 @@
 package automation
 
 import (
+	"cmp"
 	"context"
 	"errors"
 
@@ -29,17 +30,36 @@ func NewDecided(rel domain.Release, d domain.Decision) Decided {
 
 // Summary is the result of one search.
 type Summary struct {
-	Indexers int    `json:"indexers"`
+	Indexers int `json:"indexers"`
+	// Failed, TimedOut, Queued and Skipped count the indexers that ended in
+	// each of those source states; Failed is only those that answered with
+	// an error.
 	Failed   int    `json:"failed"`
+	TimedOut int    `json:"timedOut,omitempty"`
+	Queued   int    `json:"queued,omitempty"`  // not asked: the next rate-limit slot is past the budget
+	Skipped  int    `json:"skipped,omitempty"` // not asked: the query limit is used up
 	Releases int    `json:"releases"`
 	Accepted int    `json:"accepted"`
-	Skipped  int    `json:"skipped,omitempty"` // indexers skipped at their query limit
 	Grabbed  string `json:"grabbed,omitempty"`
 	Shadowed string `json:"shadowed,omitempty"` // would have been grabbed (shadow mode)
 	// Automation is what automatic search would do with these results and
 	// Rejections the most frequent rejection rules (interactive search).
 	Automation *Verdict             `json:"automation,omitempty"`
 	Rejections []domain.ReasonCount `json:"rejections,omitempty"`
+}
+
+// Add folds another search's summary into this one: counts add up, and the
+// first grab and shadowed grab are kept.
+func (s *Summary) Add(o Summary) {
+	s.Indexers += o.Indexers
+	s.Failed += o.Failed
+	s.TimedOut += o.TimedOut
+	s.Queued += o.Queued
+	s.Skipped += o.Skipped
+	s.Releases += o.Releases
+	s.Accepted += o.Accepted
+	s.Grabbed = cmp.Or(s.Grabbed, o.Grabbed)
+	s.Shadowed = cmp.Or(s.Shadowed, o.Shadowed)
 }
 
 // Explain adds to an interactive search's summary what automatic search
@@ -53,7 +73,8 @@ func Explain(sum Summary, ds []Decided, mode domain.KindMode) Summary {
 
 // DoneFields is the interactive stream's closing summary.
 func DoneFields(sum Summary) map[string]any {
-	return map[string]any{"indexers": sum.Indexers, "failed": sum.Failed, "releases": sum.Releases, "accepted": sum.Accepted,
+	return map[string]any{"indexers": sum.Indexers, "failed": sum.Failed, "timedOut": sum.TimedOut, "queued": sum.Queued, "skipped": sum.Skipped,
+		"releases": sum.Releases, "accepted": sum.Accepted,
 		"automation": sum.Automation, "rejections": sum.Rejections}
 }
 
