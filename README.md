@@ -1,3 +1,22 @@
+<p align="center">
+  <img src="docs/assets/banner.png" alt="Pixel-art scene at sunset: a pirate seen from behind raises his cutlass as a plank and grappling lines bridge the gap to a sailing ship whose deck holds heaps of gold and an open chest, with the word lootarr in gold letters">
+</p>
+
+<p align="center">
+  <a href="https://github.com/jrand0m/lootarr/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jrand0m/lootarr/ci.yml?branch=master&amp;style=flat-square&amp;label=ci" alt="CI status"></a>
+  <a href="https://github.com/jrand0m/lootarr/actions/workflows/security.yml"><img src="https://img.shields.io/github/actions/workflow/status/jrand0m/lootarr/security.yml?branch=master&amp;style=flat-square&amp;label=security" alt="Security checks status"></a>
+  <a href="https://github.com/jrand0m/lootarr/releases/latest"><img src="https://img.shields.io/github/v/release/jrand0m/lootarr?sort=semver&amp;style=flat-square&amp;color=fcc535" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jrand0m/lootarr?style=flat-square&amp;color=924e33" alt="License: AGPL-3.0"></a>
+  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/jrand0m/lootarr?style=flat-square&amp;logo=go&amp;logoColor=white" alt="Go version"></a>
+  <a href="https://github.com/jrand0m/lootarr/pkgs/container/lootarr"><img src="https://img.shields.io/badge/ghcr.io-jrand0m%2Flootarr-1d5b92?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Container image on ghcr.io"></a>
+  <a href="https://jrand0m.github.io/lootarr/"><img src="https://img.shields.io/badge/website-jrand0m.github.io%2Flootarr-1d5b92?style=flat-square" alt="Website"></a>
+</p>
+<p align="center">
+  <a href="VERIFYING.md"><img src="https://img.shields.io/badge/builds-reproducible-512919?style=flat-square" alt="Reproducible builds"></a>
+  <a href="VERIFYING.md"><img src="https://img.shields.io/badge/image-signed%20with%20cosign-512919?style=flat-square" alt="Image signed with cosign"></a>
+  <a href="VERIFYING.md"><img src="https://img.shields.io/badge/provenance-SLSA%20%2B%20SBOM-512919?style=flat-square" alt="SLSA provenance and SBOM attestations"></a>
+</p>
+
 # lootarr
 
 **A compact media automation server, compiled to native code for the machine it runs on.**
