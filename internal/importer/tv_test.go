@@ -2,6 +2,8 @@ package importer
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/rules"
 	"github.com/jrand0m/lootarr/internal/tv"
 )
 
@@ -159,5 +162,54 @@ func TestTVFailures(t *testing.T) {
 	e.completed(t, 14)
 	if o := e.q.outcomes[4]; o.Status != domain.ImportBlocked {
 		t.Fatalf("unwired %+v", o)
+	}
+}
+
+// A double episode replacing two single-episode files recycles both; when
+// recycling is off the import still counts and both old files stay.
+func TestTVUpgradeReplacingTwoFiles(t *testing.T) {
+	for _, mode := range []rules.Mode{rules.ModeLive, rules.ModeOff} {
+		e, svc, eps := tvEnv(t, "Example.Show.S01E01-E02.1080p.WEB-DL.x264-GRP")
+		e.runner.SetModes(map[string]rules.Mode{RuleUpgradeReplace: mode})
+		var olds []string
+		for i := range 2 {
+			p := write(t, filepath.Join(e.lib, "old", fmt.Sprintf("e%d.mkv", i+1)), "old")
+			f, _ := e.st.Library().SaveFile(ctx, domain.LibraryFile{Item: eps[i].Ref(), Path: p, Quality: "hdtv-720p", Revision: 1})
+			_ = svc.SetEpisodeFile(ctx, []int64{eps[i].ID}, f.ID)
+			olds = append(olds, p)
+		}
+		e.q.d.Links = e.q.d.Links[:2]
+		e.payload(t, map[string]string{"Example.Show.S01E01-E02.1080p.WEB-DL.x264-GRP.mkv": strings.Repeat("a", 900)})
+		e.completed(t, 8)
+		o := e.q.outcomes[0]
+		live := mode == rules.ModeLive
+		if o.Status != domain.ImportImported || o.Items[0].Outcome != "upgraded" || (len(o.Items[0].ReplacedPaths) == 2) != live {
+			t.Fatalf("%s: %+v", mode, o)
+		}
+		if exists(olds[0]) == live || exists(olds[1]) == live {
+			t.Fatalf("%s: old files recycled only when live", mode)
+		}
+	}
+}
+
+// A placement or record problem of a TV import blocks it with its own code.
+func TestTVLocalProblemsBlock(t *testing.T) {
+	e, _, _ := tvEnv(t, "Example.Show.S01E01.1080p.WEB-DL.x264-GRP")
+	e.q.d.Links = e.q.d.Links[:1]
+	var told []string
+	e.svc.d.RootProblem = func(root string) { told = append(told, root) }
+	e.svc.d.FreeSpace = func(string) int64 { return 0 }
+	link = func(string, string) error { return errors.New("cross-device link") }
+	defer func() { link = os.Link }()
+	e.payload(t, map[string]string{"Example.Show.S01E01.1080p.WEB-DL.x264-GRP.mkv": "a"})
+	e.completed(t, 8)
+	if o := e.q.outcomes[0]; o.Status != domain.ImportBlocked || o.ReasonCode != CodeNoSpace || len(told) != 1 || told[0] != filepath.Join(filepath.Dir(e.lib), "tv") {
+		t.Fatalf("%+v told %v", o, told)
+	}
+	e.svc.d.FreeSpace = func(string) int64 { return 1 << 40 }
+	e.svc.d.Library = failingLibrary{e.st.Library()}
+	e.completed(t, 9)
+	if o := e.q.outcomes[1]; o.Status != domain.ImportBlocked || o.ReasonCode != CodeRecordFailed {
+		t.Fatalf("%+v", o)
 	}
 }

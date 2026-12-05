@@ -88,6 +88,8 @@ type Config struct {
 	Rotation Rotation
 	// NiceIndexing is automation.niceIndexing.
 	NiceIndexing NiceIndexing
+	// RepeatedFailures is automation.repeatedFailures.
+	RepeatedFailures RepeatedFailures
 	// Legacy maps a compatibility API app (sonarr, radarr, …) → enabled.
 	Legacy map[string]bool
 	// MCP is the assistant endpoint's settings.
@@ -330,6 +332,7 @@ func build(s *Schema, t tree) *Config {
 	c.RuleModes = ruleModes(t)
 	c.Rotation = rotationOf(t)
 	c.NiceIndexing = niceIndexingOf(t)
+	c.RepeatedFailures = repeatedFailuresOf(t)
 	c.Legacy = legacyApps(t)
 	c.MCP = mcpOf(t)
 	c.Cache = cacheOf(t)
@@ -430,6 +433,18 @@ func niceIndexingOf(t tree) NiceIndexing {
 	return NiceIndexing{Enabled: boolOf(n["enabled"]), QuietFor: dur("quietFor"), WaitAtMost: dur("waitAtMost"),
 		KeepResults: dur("keepResults"), RefreshSwarmAfter: dur("refreshSwarmAfter"),
 		MaxResults: intOf(n["maxResults"]), SeriesResults: intOf(n["seriesResults"])}
+}
+
+// RepeatedFailures is automation.repeatedFailures: Limit failed downloads of
+// one item within Window stop automatic grabs for it (0 = never).
+type RepeatedFailures struct {
+	Limit  int
+	Window time.Duration
+}
+
+func repeatedFailuresOf(t tree) RepeatedFailures {
+	r, _ := t["automation"].(tree)["repeatedFailures"].(tree)
+	return RepeatedFailures{Limit: intOf(r["limit"]), Window: durOf(r["window"])}
 }
 
 // RateLearning is server.rateLearning: per-service rate-limit learning.

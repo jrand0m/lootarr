@@ -74,10 +74,15 @@ type Deps struct {
 	// Files lists a download's files relative to its save path, as the
 	// download client reports them; nil when no client can tell.
 	Files func(ctx context.Context, d store.StoredDownload) ([]string, error)
-	// NoSpace is told the root folder an import found short of space, so the
-	// root folder's health updates at once; may be nil.
-	NoSpace func(root string)
-	Modes   domain.Modes // media-kind modes; nil = all active
+	// RootProblem is told the root folder where an import found no space or
+	// no write access, so the root folder's health updates at once; may be nil.
+	RootProblem func(root string)
+	// Roots lists the configured root folders; a replaced file is recycled
+	// into a hidden folder of its root folder. nil = the data folder only.
+	Roots func() []string
+	// Health records recycle-area problems (health.Registry); may be nil.
+	Health Reporter
+	Modes  domain.Modes // media-kind modes; nil = all active
 	// Naming is each kind's file naming; nil = the built-in naming.
 	Naming func(domain.MediaKind) naming.Scheme
 	Now    func() time.Time

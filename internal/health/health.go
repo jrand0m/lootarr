@@ -25,10 +25,12 @@ const (
 	ClassDiskFull         = "disk_full"
 	ClassConfig           = "config"
 	ClassSessionExpired   = "session_expired"
+	ClassRepeatedFailures = "repeated_failures"
 )
 
 // actionNeeded classes stop blind retries until the owner acts.
-var actionNeeded = map[string]bool{ClassAuth: true, ClassChallenge: true, ClassSessionExpired: true, ClassIdentityMismatch: true}
+var actionNeeded = map[string]bool{ClassAuth: true, ClassChallenge: true, ClassSessionExpired: true, ClassIdentityMismatch: true,
+	ClassRepeatedFailures: true}
 
 // hints say how to fix a class; a rate limit has none: lootarr waits it out.
 var hints = map[string]string{
@@ -41,6 +43,7 @@ var hints = map[string]string{
 	ClassDiskFull:         "Free disk space on the affected path.",
 	ClassPath:             "Check that the path exists and lootarr may access it.",
 	ClassConfig:           "Fix the configuration error shown and reload.",
+	ClassRepeatedFailures: "Fix what made the downloads fail, then grab a release by hand from interactive search; an import that works also lets automation grab it again.",
 }
 
 // FailingAfter is the consecutive-failure count at which degraded → failing.

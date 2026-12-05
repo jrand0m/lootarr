@@ -251,6 +251,8 @@ describe('settingsFor', () => {
     expect(settingsFor('libraryFiles')).toBe('#/settings/general');
     expect(settingsFor('disk')).toBe('#/settings/general');
     expect(settingsFor('config')).toBe('#/settings/general');
+    expect(settingsFor('recycle')).toBe('#/settings/general');
+    expect(settingsFor('held')).toBe('#/settings/general');
     expect(settingsFor('indexer')).toBe('#/settings/plugins');
   });
 });
@@ -334,6 +336,8 @@ describe('peer integrations', () => {
 describe('integrationType', () => {
   it('names the library files of a root folder', () => {
     expect(integrationType('libraryFiles')).toBe('Library files');
+    expect(integrationType('recycle')).toBe('Recycle area');
+    expect(integrationType('held')).toBe('Held item');
     expect(integrationType('somethingNew')).toBe('somethingNew');
   });
 });

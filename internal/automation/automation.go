@@ -85,6 +85,13 @@ type Deps struct {
 	// Deferred reports movies whose first search another module paces
 	// (shared from a peer); the backlog leaves them alone. nil = none.
 	Deferred func(ctx context.Context, item domain.ItemRef) bool
+	// Failures lists when an item's downloads failed since its last import
+	// that worked or release grabbed by hand (store.Queue.FailuresOf); Hold
+	// is the live repeated-failure rule; Health shows held items. Any of
+	// them nil = items are never held.
+	Failures func(ctx context.Context, item domain.ItemRef) ([]time.Time, error)
+	Hold     func() FailureHold
+	Health   Reporter
 }
 
 // Service is the automation module.

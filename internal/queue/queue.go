@@ -101,7 +101,10 @@ type Deps struct {
 	AfterPoll func(ctx context.Context, active []store.StoredDownload)
 	// Moved, when set, is told that the user moved a download in its
 	// client queue (top, up, down or bottom).
-	Moved    func(ctx context.Context, id int64)
+	Moved func(ctx context.Context, id int64)
+	// Held reports an item whose downloads keep failing: it gets no
+	// automatic grab until a release is picked by hand; nil = none.
+	Held     func(ctx context.Context, item domain.ItemRef) bool
 	FastPoll time.Duration
 	SlowPoll time.Duration
 	Now      func() time.Time
@@ -156,6 +159,7 @@ var (
 	ErrNotFound     = errors.New("download not found")
 	ErrNoDownloader = errors.New("no usable downloader for this protocol")
 	ErrHeld         = errors.New("download is on hold: automation leaves it alone")
+	ErrItemHeld     = errors.New("its downloads kept failing: automatic grabs stopped until a release is picked by hand")
 )
 
 // DefaultCategories is the downloader category per kind.

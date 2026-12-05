@@ -14,6 +14,8 @@ import (
 
 var ctx = context.Background()
 
+var errFire = errors.New("disk on fire")
+
 type world struct {
 	files   map[string]bool // "live" state a rule acts on
 	removed []string
@@ -33,7 +35,7 @@ func (w *world) rule(mode Mode, cap int) Rule {
 		Recheck: func(_ context.Context, c Candidate) (bool, error) { return w.files[c.Key], nil },
 		Act: func(_ context.Context, c Candidate) (string, error) {
 			if c.Key == "boom" {
-				return "", errors.New("disk on fire")
+				return "", errFire
 			}
 			w.files[c.Key] = false
 			w.removed = append(w.removed, c.Key)
@@ -105,7 +107,7 @@ func TestApplyRechecksAndRecordsFailures(t *testing.T) {
 	}
 	w.files["boom"] = true
 	a, err = r.Apply(ctx, "purge", Candidate{Key: "boom"})
-	if err != nil || a.Status != "failed" || !strings.Contains(a.Error, "fire") {
+	if err != nil || a.Status != "failed" || !strings.Contains(a.Error, "fire") || !errors.Is(a.Cause, errFire) {
 		t.Fatalf("failed act: %+v %v", a, err)
 	}
 	a, err = r.Apply(ctx, "purge", Candidate{Key: "a"})

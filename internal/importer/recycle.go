@@ -9,6 +9,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/filecheck"
+	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/rules"
 	"github.com/jrand0m/lootarr/internal/store"
 )
@@ -62,18 +65,114 @@ func exists(p string) bool {
 	return err == nil
 }
 
-// recycle moves path into <data>/recycle/<stamp>/<name> and returns the undo payload.
+// RecycleFolder is the hidden folder in each root folder that holds its
+// recycled files, on the library's own file system. Payload scans skip it
+// (hidden), and the library check only looks at files lootarr records.
+const RecycleFolder = ".lootarr-recycle"
+
+// RecycleHealthType is the health ref type of a recycle area.
+const RecycleHealthType = "recycle"
+
+// Reporter records health (health.Registry).
+type Reporter interface {
+	Report(ref domain.IntegrationRef, o health.Observation) domain.IntegrationHealth
+	Get(ref domain.IntegrationRef) (domain.IntegrationHealth, bool)
+}
+
+// recycle moves path into <area>/<stamp>/<name> and returns the undo payload.
 func (s *Service) recycle(path string) (string, error) {
-	stamp := strconv.FormatInt(s.d.Now().UnixNano(), 10)
-	to := filepath.Join(s.recycleDir(), stamp, filepath.Base(path))
-	if err := move(path, to); err != nil {
+	entry := filepath.Join(strconv.FormatInt(s.d.Now().UnixNano(), 10), filepath.Base(path))
+	to, err := s.recycleTo(path, entry)
+	if err != nil {
 		return "", err
 	}
 	b, _ := json.Marshal(moveRecord{From: path, To: to}) // plain strings
 	return string(b), nil
 }
 
+// recycleTo moves path into the recycle folder of its root folder, a rename
+// on one file system. A file outside every root folder, or one the rename
+// cannot move, goes to the data folder's area instead, copied only when its
+// size fits there.
+func (s *Service) recycleTo(path, entry string) (string, error) {
+	if root, ok := s.rootFolderOf(path); ok {
+		to := filepath.Join(root, RecycleFolder, entry)
+		if inEntry(to, func() error { return renameTo(path, to) }) == nil {
+			return to, nil
+		}
+	}
+	to := filepath.Join(s.recycleDir(), entry)
+	return to, inEntry(to, func() error { return move(path, to, s.d.FreeSpace) })
+}
+
+func renameTo(path, to string) error {
+	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+		return err
+	}
+	return rename(path, to)
+}
+
+// inEntry runs put, which moves a file into the entry folder of to; when it
+// fails the entry folder is removed again (only if empty).
+func inEntry(to string, put func() error) error {
+	err := put()
+	if err != nil {
+		_ = os.Remove(filepath.Dir(to))
+	}
+	return err
+}
+
+// rootFolderOf is the configured root folder holding path, the deepest one
+// when root folders nest.
+func (s *Service) rootFolderOf(path string) (string, bool) { return filecheck.RootOf(s.roots(), path) }
+
+func (s *Service) roots() []string {
+	if s.d.Roots == nil {
+		return nil
+	}
+	return s.d.Roots()
+}
+
+// recycleDir is the data folder's recycle area: files outside every root
+// folder, files a rename could not move, and files recycled by older versions.
 func (s *Service) recycleDir() string { return filepath.Join(s.d.DataDir, "recycle") }
+
+// recycleRef is the health ref of the recycle area path is recycled into.
+func (s *Service) recycleRef(path string) domain.IntegrationRef {
+	area, ok := s.rootFolderOf(path)
+	if !ok {
+		area = s.recycleDir()
+	}
+	return domain.IntegrationRef{Type: RecycleHealthType, Key: domain.ObjectKey(area)}
+}
+
+// reportRecycle shows a failed recycle on Health and clears it on the next
+// one that works; an area that never failed gets no record.
+func (s *Service) reportRecycle(path string, err error) {
+	if s.d.Health == nil {
+		return
+	}
+	ref := s.recycleRef(path)
+	if err == nil {
+		if _, known := s.d.Health.Get(ref); known {
+			s.d.Health.Report(ref, health.Observation{OK: true})
+		}
+		return
+	}
+	s.d.Health.Report(ref, health.Observation{Class: recycleClass(err),
+		Message: "recycle failed: " + err.Error() + "; the replaced file stays in the library"})
+}
+
+// recycleClass is the health class of a recycle error (pure).
+func recycleClass(err error) string {
+	switch placeCode(err) {
+	case CodeNoSpace:
+		return health.ClassDiskFull
+	case CodeRecycleFailed:
+		return health.ClassConfig
+	}
+	return health.ClassPath
+}
 
 func restore(payload string) error {
 	var m moveRecord
@@ -83,7 +182,7 @@ func restore(payload string) error {
 	if exists(m.From) {
 		return errors.New("a file already exists at " + m.From)
 	}
-	if err := move(m.To, m.From); err != nil {
+	if err := move(m.To, m.From, nil); err != nil {
 		return err
 	}
 	_ = os.Remove(filepath.Dir(m.To)) // the entry folder, now empty

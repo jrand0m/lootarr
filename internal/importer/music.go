@@ -183,16 +183,13 @@ type trackResult struct {
 // placeTracks places every matched file and builds one outcome for the album.
 func (s *Service) placeTracks(ctx context.Context, in musicImport, m music.FileMatch, files map[string]File) result {
 	if err := s.room(in.artist.RootFolder); err != nil { // room fails only for want of space
-		if s.d.NoSpace != nil {
-			s.d.NoSpace(in.artist.RootFolder)
-		}
-		return placeFailure(in.d.ID, in.items, err)
+		return s.placeFailure(in.artist.RootFolder, in.d.ID, in.items, err)
 	}
 	var done []trackResult
 	for _, p := range m.Placements {
 		r, err := s.placeTrack(ctx, in, p.Track, files[p.File])
 		if err != nil {
-			return placeFailure(in.d.ID, in.items, err)
+			return s.placeFailure(in.artist.RootFolder, in.d.ID, in.items, err)
 		}
 		done = append(done, r)
 	}
@@ -225,11 +222,14 @@ func (s *Service) placeTrack(ctx context.Context, in musicImport, t domain.Track
 	if err == nil {
 		err = s.d.Library.RecordImport(ctx, in.d.ID, f.Path, dest, lf.ID)
 	}
+	if err != nil {
+		return trackResult{}, recordError(err)
+	}
 	outcome := "imported"
 	if hasCur {
 		outcome = "upgraded"
 	}
-	return trackResult{outcome: outcome, dest: dest, replaced: replaced, quality: cand.quality.Name}, err
+	return trackResult{outcome: outcome, dest: dest, replaced: replaced, quality: cand.quality.Name}, nil
 }
 
 func (s *Service) trackFile(ctx context.Context, t domain.Track) (domain.LibraryFile, bool) {

@@ -116,7 +116,7 @@ func (e *env) completed(t *testing.T, id int64) {
 func TestFreeSpaceIsCheckedBeforeEveryImport(t *testing.T) {
 	e := newEnv(t)
 	var short []string
-	e.svc.d.NoSpace = func(root string) { short = append(short, root) }
+	e.svc.d.RootProblem = func(root string) { short = append(short, root) }
 	e.mv.m.RootFolder = e.lib
 	e.svc.d.FreeSpace = func(string) int64 { return rootfolders.Reserve - 1 } // a hardlink would fit, the reserve not
 	e.payload(t, map[string]string{"movie.mkv": "x"})

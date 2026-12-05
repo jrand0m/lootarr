@@ -2,6 +2,22 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## Unreleased
+
+### What's new
+
+- When lootarr cannot write to your library, the download now waits safely in the queue; fix the folder and retry, and it imports without downloading anything again.
+- Upgrades go through even when the old file cannot be set aside; Health tells you what to tidy up.
+- Replaced files are set aside right next to your library, so upgrading a large movie is instant and no longer fills up the app's own disk.
+- A movie, episode or album whose downloads keep failing is paused with a note on Health, so lootarr stops fetching release after release.
+
+### Details
+
+- **Local problems block an import instead of failing it.** A file that cannot be placed or recorded is no longer reported as failed with `path-not-found`, which blocklisted a good release and grabbed another one. The import is blocked with a reason code that names the cause: `no-space` (the file system is full or a copy would break the reserve), `permission` (permission denied or a read-only file system, on the payload or the library), `path-not-found` (the payload is gone), `conflict`, `recycle-failed` (the file at the destination could not be recycled first), `record-failed` (the library record could not be written) or `place-failed` (anything else). The download stays complete in its client, nothing is blocklisted or searched again, and Retry import imports it once the cause is fixed. No space and no write access also refresh the root folder's health at once. Only a release at fault (an unsafe payload) still fails an import.
+- **Recycling never fails an upgrade.** The replaced file is recycled after the new one is in place; when that does not work (the `upgradereplace` rule is in dry-run or off, the recycle area is full, no permission) the upgrade still counts, the old file stays where it was and Health shows a "Recycle area" entry starting with "recycle failed:" until a recycle works again. When the new file takes the old file's name, the old one must be recycled first; if it cannot be, the import is blocked with `recycle-failed` and nothing is lost.
+- **Recycle area on the library's file system.** Replaced and deleted files now go to a hidden `.lootarr-recycle` folder in their root folder, a rename that copies nothing. The data folder's `recycle` area is used only for files outside every root folder or when the rename fails, and then only after checking that the copy fits. Files recycled there by earlier versions stay until the purge rule removes them; the purge, the 7-day retention and undo work on both areas. Payload scans skip hidden folders, and the library check only looks at the files lootarr records.
+- **Held items.** When one item's downloads fail, or are removed for an unsafe payload, 3 times within 24 hours, lootarr stops grabbing it on its own: the failed release is still blocklisted, but no new search or automatic grab follows (RSS, backlog and failure follow-ups alike). Health lists it as a "Held item" that needs action, with the last reason. Grabbing a release by hand from interactive search, or an import that works, starts the count again and clears the entry. Settings under `automation.repeatedFailures`: `limit` (0 never holds) and `window`.
+
 ## v0.14.0
 
 ### What's new

@@ -317,7 +317,7 @@ func TestMusicQualityComesFromTheGrabbedTitle(t *testing.T) {
 func TestMusicImportStopsWithoutRoomOrOnAConflict(t *testing.T) {
 	e, _, _ := musicEnv(t, "Example Artist - First Album (2020) [FLAC]")
 	var short []string
-	e.svc.d.NoSpace = func(root string) { short = append(short, root) }
+	e.svc.d.RootProblem = func(root string) { short = append(short, root) }
 	free := e.svc.d.FreeSpace
 	e.svc.d.FreeSpace = func(string) int64 { return rootfolders.Reserve - 1 }
 	e.payload(t, map[string]string{"01 Opening.flac": "a"})
@@ -327,9 +327,15 @@ func TestMusicImportStopsWithoutRoomOrOnAConflict(t *testing.T) {
 		t.Fatalf("%+v %v", o, short)
 	}
 	e.svc.d.FreeSpace = free
-	write(t, filepath.Join(root, "Example Artist", "First Album (2020)", "CD 01", "Example Artist - First Album - 01 - Opening.flac"), "foreign")
+	foreign := write(t, filepath.Join(root, "Example Artist", "First Album (2020)", "CD 01", "Example Artist - First Album - 01 - Opening.flac"), "foreign")
 	e.completed(t, 8)
 	if o := e.q.outcomes[1]; o.Status != domain.ImportBlocked || o.ReasonCode != "conflict" {
 		t.Fatalf("%+v", o)
+	}
+	_ = os.Remove(foreign)
+	e.svc.d.Library = failingLibrary{e.st.Library()}
+	e.completed(t, 9)
+	if o := e.q.outcomes[2]; o.Status != domain.ImportBlocked || o.ReasonCode != CodeRecordFailed {
+		t.Fatalf("library write error: %+v", o)
 	}
 }

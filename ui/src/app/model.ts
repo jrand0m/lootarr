@@ -205,6 +205,7 @@ export function eventDetail(ev: LiveEvent): string | undefined {
 const typeNames: Record<string, string> = {
   indexer: 'Indexer', downloader: 'Download client', metadata: 'Metadata', mediaserver: 'Media server', notifier: 'Notifications',
   rootFolder: 'Root folder', libraryFiles: 'Library files', disk: 'Disk', config: 'Configuration', plugin: 'Plugin', scheduler: 'Scheduler', peer: 'Peer',
+  recycle: 'Recycle area', held: 'Held item',
 };
 export const integrationType = (t: string) => typeNames[t] ?? t;
 export const integrationName = (ref: { type: string; key: string }) =>
@@ -228,7 +229,7 @@ export function waitingText(h: IntegrationHealth): string {
 }
 
 /** Settings › section that configures an integration type (for "Open settings"). */
-const generalTypes = new Set(['rootFolder', 'libraryFiles', 'disk', 'config']);
+const generalTypes = new Set(['rootFolder', 'libraryFiles', 'disk', 'config', 'recycle', 'held']);
 export const settingsFor = (type: string) => (type === 'peer' ? '#/system/federation' : generalTypes.has(type) ? '#/settings/general' : '#/settings/plugins');
 
 // ── config export (read-only views) ─────────────────────────────────────────

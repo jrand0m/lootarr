@@ -362,8 +362,8 @@ type ImportStatus string
 const (
 	ImportImported ImportStatus = "imported"
 	ImportPartial  ImportStatus = "partial"
-	ImportBlocked  ImportStatus = "blocked"
-	ImportFailed   ImportStatus = "failed"
+	ImportBlocked  ImportStatus = "blocked" // a local problem or a decision to make; a retry imports it
+	ImportFailed   ImportStatus = "failed"  // the release is at fault: it is blocklisted and searched again
 )
 
 // ImportItem is the per-item result of an import.
