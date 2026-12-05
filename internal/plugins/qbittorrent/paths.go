@@ -60,10 +60,10 @@ func (c *Client) categoryPaths(ctx context.Context, def string) []string {
 	if resp, err := c.get(ctx, "torrents/categories", nil, maxSmall); err == nil {
 		_ = json.Unmarshal(resp.Body, &cats)
 	}
-	set := map[string]bool{def: true}
+	set := map[string]struct{}{def: {}}
 	for _, name := range c.categories {
 		if cat, ok := cats[name]; ok {
-			set[resolve(def, cat.SavePath)] = true
+			set[resolve(def, cat.SavePath)] = struct{}{}
 		}
 	}
 	out := make([]string, 0, len(set))

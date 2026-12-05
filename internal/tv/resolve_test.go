@@ -18,6 +18,7 @@ func shifted() []domain.Episode {
 		{ID: 5, Season: 10, Number: 12, Title: "Twins"},
 		{ID: 6, Season: 11, Number: 12, Title: "Twins"},
 		{ID: 7, Season: 9, Number: 12, Title: "Something Else"},
+		{ID: 8, Season: 10, Number: 5, Title: "Ice"},
 	}
 }
 
@@ -45,11 +46,17 @@ func TestResolveFollowsTheEpisodeTitleWhenTheNumberPointsAtAnotherEpisode(t *tes
 		{"American.Dad.S09E10.1080p.WEB-DL-NTb", []string{"S09E10"}},
 		{"American.Dad.S09E10.Nobody.Knows.1080p.WEB-DL-NTb", []string{"S09E10"}},
 		{"American.Dad.S10E11.Episode.11.1080p.WEB-DL-NTb", []string{"S10E11"}},
+		// a short title still counts
+		{"American.Dad.S09E05.Ice.1080p.WEB-DL-NTb", []string{"S10E05"}},
+		// a placeholder title never moves a release, even when other episodes carry it
+		{"American.Dad.S09E12.Episode.11.1080p.WEB-DL-NTb", []string{"S09E12"}},
+		// the numbered episode carries the title, others too: the number decides
+		{"American.Dad.S10E12.Twins.1080p.WEB-DL-NTb", []string{"S10E12"}},
 		// two other episodes carry the title: never guess
 		{"American.Dad.S09E12.Twins.1080p.WEB-DL-NTb", []string{}},
 		// packs and multi-episode releases go by number
 		{"American.Dad.S09E10E11.Familyland.1080p.WEB-DL-NTb", []string{"S09E10"}},
-		{"American.Dad.S10.1080p.WEB-DL-NTb", []string{"S10E10", "S10E11", "S10E12"}},
+		{"American.Dad.S10.1080p.WEB-DL-NTb", []string{"S10E10", "S10E11", "S10E12", "S10E05"}},
 	}
 	for _, tc := range cases {
 		got := codes(Resolve(parse.ParseRelease(tc.release), shifted()))

@@ -134,6 +134,7 @@ func TestBackupPhaseNeverClaimsDoneEarly(t *testing.T) {
 		want           string
 	}{
 		{0, 0, "backing up the database"},
+		{0, 1, "backing up the database (0%)"},
 		{500, 1000, "backing up the database (50%)"},
 		{1200, 1000, "backing up the database (99%)"},
 	} {
@@ -152,4 +153,20 @@ func (s syncWriter) Write(b []byte) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.w.Write(b)
+}
+
+func TestDatabaseBytesCountTheWriteAheadLog(t *testing.T) {
+	db := filepath.Join(t.TempDir(), DBFile)
+	if err := os.WriteFile(db, make([]byte, 100), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(db+"-wal", make([]byte, 30), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if n := databaseBytes(db); n != 130 {
+		t.Fatalf("%d, want 130", n)
+	}
+	if n := databaseBytes(filepath.Join(t.TempDir(), "missing.db")); n != 0 {
+		t.Fatalf("a missing database counts %d bytes", n)
+	}
 }

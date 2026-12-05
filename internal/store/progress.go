@@ -63,9 +63,6 @@ func fileSize(path string) int64 {
 
 // databaseBytes is the database with its write-ahead log.
 func databaseBytes(path string) int64 {
-	if path == "" {
-		return 0
-	}
 	return fileSize(path) + fileSize(path+"-wal")
 }
 

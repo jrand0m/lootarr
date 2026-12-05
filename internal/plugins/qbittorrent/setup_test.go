@@ -29,11 +29,12 @@ func TestSetupNamesTheLimitThatRemovesTorrents(t *testing.T) {
 	cases := []struct {
 		name  string
 		prefs map[string]any
-		want  string // substring of RemovesAtLimit; "" = never removes
+		want  string // RemovesAtLimit; "" = never removes
 	}{
-		{"ratio, remove", map[string]any{"max_ratio_enabled": true, "max_ratio": 2.0, "max_ratio_act": 1}, "ratio 2"},
-		{"seeding time, remove with files", map[string]any{"max_seeding_time_enabled": true, "max_seeding_time": 1440, "max_ratio_act": 3}, "1440 minutes"},
-		{"inactive time, remove", map[string]any{"max_inactive_seeding_time_enabled": true, "max_inactive_seeding_time": 60, "max_ratio_act": 1}, "60 minutes"},
+		{"ratio, remove", map[string]any{"max_ratio_enabled": true, "max_ratio": 2.25, "max_ratio_act": 1}, "ratio 2.25"},
+		{"seeding time, remove with files", map[string]any{"max_seeding_time_enabled": true, "max_seeding_time": 1440, "max_ratio_act": 3}, "a seeding time of 1440 minutes"},
+		{"inactive time, remove", map[string]any{"max_inactive_seeding_time_enabled": true, "max_inactive_seeding_time": 60, "max_ratio_act": 1}, "an inactive seeding time of 60 minutes"},
+		{"two limits, remove", map[string]any{"max_ratio_enabled": true, "max_ratio": 1.0, "max_seeding_time_enabled": true, "max_seeding_time": 30, "max_ratio_act": 1}, "ratio 1 or a seeding time of 30 minutes"},
 		{"ratio, pause", map[string]any{"max_ratio_enabled": true, "max_ratio": 2.0, "max_ratio_act": 0}, ""},
 		{"ratio, super seeding", map[string]any{"max_ratio_enabled": true, "max_ratio": 2.0, "max_ratio_act": 2}, ""},
 		{"no limit, remove", map[string]any{"max_ratio_act": 1}, ""},
@@ -45,7 +46,7 @@ func TestSetupNamesTheLimitThatRemovesTorrents(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		if tc.want == "" && cs.RemovesAtLimit != "" || tc.want != "" && !strings.Contains(cs.RemovesAtLimit, tc.want) {
+		if cs.RemovesAtLimit != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, cs.RemovesAtLimit, tc.want)
 		}
 	}

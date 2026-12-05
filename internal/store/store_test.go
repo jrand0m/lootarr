@@ -165,7 +165,11 @@ func TestSecretKeyAndEncryption(t *testing.T) {
 	if p, err := s.Decrypt(a); p != "hunter2" || err != nil {
 		t.Fatalf("decrypt: %q %v", p, err)
 	}
-	for _, bad := range []string{"", "v1:!!", "v1:AAAA", "nope", a[:len(a)-2] + "AA"} {
+	tampered := a[:len(a)-2] + "AA"
+	if tampered == a { // the ciphertext already ended in AA
+		tampered = a[:len(a)-2] + "BB"
+	}
+	for _, bad := range []string{"", "v1:!!", "v1:AAAA", "nope", tampered} {
 		if _, err := s.Decrypt(bad); !errors.Is(err, ErrBadCiphertext) {
 			t.Errorf("%q: %v", bad, err)
 		}

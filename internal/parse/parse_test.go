@@ -52,6 +52,9 @@ func TestEpisodes(t *testing.T) {
 		{"Show.1x01x02.HDTV.x264-GRP", Episode{Kind: EpisodeStandard, Seasons: []int{1}, Episodes: []int{1, 2}}},
 		{"Show.S03-S01.1080p.WEB.H264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{3}}},
 		{"Show.S01E011234.WEB-GRP", Episode{}},
+		{"Show.S01E01E0234.WEB-GRP", Episode{Kind: EpisodeStandard, Seasons: []int{1}, Episodes: []int{1}}},
+		{"Show.S01E01-720p.WEB-GRP", Episode{Kind: EpisodeStandard, Seasons: []int{1}, Episodes: []int{1}}},
+		{"Show.S01E01-E03.720p.WEB-GRP", Episode{Kind: EpisodeStandard, Seasons: []int{1}, Episodes: []int{1, 2, 3}}},
 		{"Show.S12/S13.1080p.WEB.H264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{12, 13}}},
 		{"Show S12 & S13 720p HDTV x264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{12, 13}}},
 		{"Show S12+S13 720p HDTV x264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{12, 13}}},
@@ -94,5 +97,11 @@ func TestEpisodeTitleIsTheTextBetweenTheNumberAndTheQualityTags(t *testing.T) {
 		if got := ParseRelease(title).EpisodeTitle; got != want {
 			t.Errorf("%s: %q, want %q", title, got, want)
 		}
+	}
+}
+
+func TestLeadingGroupOfAnUnmarkedTitleIsKept(t *testing.T) {
+	if p := ParseRelease("[SubGroup] Some Show"); p.Group.Value != "SubGroup" || p.Title != "Some Show" {
+		t.Fatalf("%+v", p)
 	}
 }

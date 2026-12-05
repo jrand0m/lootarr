@@ -23,9 +23,6 @@ func (c *Client) Add(ctx context.Context, req plugin.AddRequest) (string, error)
 	if exists, err := c.exists(ctx, hash); err != nil || exists {
 		return hash, err
 	}
-	if err := c.refuseUnreachableMagnet(ctx, magnet); err != nil {
-		return "", err
-	}
 	body, ctype, err := c.addForm(ctx, req, magnet, content)
 	if err != nil {
 		return "", err
@@ -79,7 +76,12 @@ func (c *Client) download(ctx context.Context, rawURL string) ([]byte, error) {
 	return resp.Body, nil
 }
 
+// addForm builds the upload; a magnet qBittorrent could never start is
+// refused here.
 func (c *Client) addForm(ctx context.Context, req plugin.AddRequest, magnet string, content []byte) ([]byte, string, error) {
+	if err := c.refuseUnreachableMagnet(ctx, magnet); err != nil {
+		return nil, "", err
+	}
 	major, err := c.majorVersion(ctx)
 	if err != nil {
 		return nil, "", err

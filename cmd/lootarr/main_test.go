@@ -154,6 +154,9 @@ func TestServeHealthcheckAndGracefulShutdown(t *testing.T) {
 	if !strings.Contains(stderr.String(), `"msg":"lootarr listening"`) || !strings.Contains(stderr.String(), `"configSource":"args"`) {
 		t.Fatalf("log: %s", stderr.String())
 	}
+	if strings.Contains(stderr.String(), "unclean shutdown") {
+		t.Fatalf("a graceful shutdown reported as unclean: %s", stderr.String())
+	}
 	// the listener answers probes before the database is migrated
 	logs := stderr.String()
 	listening, migrating, ready := strings.Index(logs, `"msg":"lootarr listening"`), strings.Index(logs, `"msg":"applying migrations"`),
@@ -213,6 +216,11 @@ func TestHealthcheckTreatsStartingAsAliveButNotReady(t *testing.T) {
 	broken := answer(503, `{"status":"unavailable","error":"db locked"}`)
 	if code, _, errs := cliRun(t, nil, "healthcheck", broken); code != 1 || !strings.Contains(errs, "db locked") {
 		t.Fatalf("an unavailable server is unhealthy: %d %q", code, errs)
+	}
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { time.Sleep(4 * time.Second) }))
+	t.Cleanup(slow.Close)
+	if code, _, errs := cliRun(t, nil, "healthcheck", "--server.address="+strings.TrimPrefix(slow.URL, "http://")); code != 1 || !strings.Contains(errs, "unhealthy") {
+		t.Fatalf("a server that does not answer within the probe timeout is unhealthy: %d %q", code, errs)
 	}
 	ok := answer(200, `{"status":"ok"}`)
 	if code, _, _ := cliRun(t, nil, "healthcheck", "ready", ok); code != 0 {
