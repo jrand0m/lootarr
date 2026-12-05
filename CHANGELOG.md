@@ -2,6 +2,19 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.14.2
+
+### What's new
+
+- lootarr has an icon: two ships lashed deck to deck, gold crossing the rails. It shows in your browser tab, in the sidebar and on your home screen when you add lootarr there.
+- The project page opens with a new pixel-art banner and badges for the build, the latest release and how releases are verified.
+
+### Details
+
+- The web UI ships a favicon (a 16 × 16 px drawing, as SVG and as ICO with 16, 32 and 48 px), app icons at 192 and 512 px, an Apple touch icon and a web manifest (`manifest.json`), so browsers and phones can install it with its own icon and colour. The sidebar shows the same 16 px mark; the documentation site uses it too.
+- README: a pixel-art banner and two rows of badges (CI, security checks, latest release, licence, Go version, container image, website; reproducible builds, cosign signatures, SLSA provenance and SBOM, each linking to VERIFYING.md).
+- The plugin conformance test no longer fails on slow shared machines; the module start budget keeps its own test.
+
 ## v0.14.1
 
 ### What's new
