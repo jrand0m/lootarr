@@ -27,13 +27,16 @@ var notGroups = map[string]bool{"dl": true, "hd": true, "ma": true, "rip": true,
 func ParseRelease(title string) ParsedRelease {
 	s, ext, lead := strip(title)
 	group, groupStart := findGroup(s, lead)
-	ep, epIdx := findEpisode(s[:groupStart])
+	ep, epIdx, epEnd := findEpisode(s[:groupStart])
 	titleEnd, year := locateTitle(s[:groupStart], epIdx)
 	if titleEnd == groupStart && groupStart < len(s) {
 		// Nothing marked the end of the title, so the "group" is part of it (Spider-Man).
 		group, groupStart, titleEnd = Field[string]{}, len(s), len(s)
 	}
 	p := ParsedRelease{Raw: title, Year: year, Group: group, Episode: ep}
+	if ep.Kind == EpisodeStandard {
+		p.EpisodeTitle = episodeTitle(s[epEnd:groupStart])
+	}
 	p.Titles = cleanTitles(s[:titleEnd])
 	if len(p.Titles) > 0 {
 		p.Title = p.Titles[0]

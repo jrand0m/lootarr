@@ -75,3 +75,24 @@ func TestDashSuffixThatIsAToken_IsNotAGroup(t *testing.T) {
 		}
 	}
 }
+
+func TestEpisodeTitleIsTheTextBetweenTheNumberAndTheQualityTags(t *testing.T) {
+	cases := map[string]string{
+		"American.Dad.S09E10.Familyland.1080p.WEB-DL.DDP5.1.H.264-NTb":           "Familyland",
+		"Glass.Coast.S02E10.Pilot.Episode.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb":    "Pilot Episode",
+		"Glass.Coast.S02E10.The.Long.Night.REPACK.720p.HDTV.x264-GRP":            "The Long Night",
+		"Glass Coast - 2x10 - The Long Night [720p]":                             "The Long Night",
+		"Glass.Coast.S02E10.The.Long.Night.mkv":                                  "The Long Night",
+		"Glass.Coast.S02E10.1080p.WEB.h264-GRP":                                  "",
+		"Glass.Coast.S02E10.WEB.h264-GRP":                                        "",
+		"Glass.Coast.S02E10-GRP":                                                 "",
+		"Glass.Coast.S02.1080p.WEB.h264-GRP":                                     "",
+		"Glass.Coast.2019.03.14.Guest.Name.720p.WEB.h264-GRP":                    "",
+		"Glass.Coast.S02E10E11.The.Long.Night.Part.One.and.Two.720p.HDTV.x264-G": "The Long Night Part One and Two",
+	}
+	for title, want := range cases {
+		if got := ParseRelease(title).EpisodeTitle; got != want {
+			t.Errorf("%s: %q, want %q", title, got, want)
+		}
+	}
+}

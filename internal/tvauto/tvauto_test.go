@@ -36,12 +36,14 @@ func (m meta) Series(context.Context, map[string]string) (plugin.SeriesRecord, e
 	return m.rec, nil
 }
 
-// show: season 1 fully aired (4 episodes), season 2 with one aired and one future episode.
+// show: season 1 fully aired (4 episodes, the third titled "Homecoming"),
+// season 2 with one aired and one future episode.
 func show() plugin.SeriesRecord {
 	r := plugin.SeriesRecord{IDs: map[string]string{"tmdb": "77", "tvdb": "321"}, Title: "Example Show", Year: 2023, RuntimeMin: 30}
 	for n := 1; n <= 4; n++ {
 		r.Episodes = append(r.Episodes, plugin.EpisodeRecord{Season: 1, Number: n, AirAt: at(-300 + 7*n)})
 	}
+	r.Episodes[2].Title = "Homecoming"
 	r.Episodes = append(r.Episodes, plugin.EpisodeRecord{Season: 2, Number: 1, AirAt: at(-3)}, plugin.EpisodeRecord{Season: 2, Number: 2, AirAt: at(4)})
 	return r
 }
@@ -361,6 +363,23 @@ func TestRSSGrabsLargestCoverFirstAndAdvancesCursor(t *testing.T) {
 	e.ix.err = errors.New("down")
 	if err := e.svc.SyncRSS(ctx); err == nil || e.cur.m["ixtv"] != "c2" {
 		t.Fatal("a failed feed keeps its cursor")
+	}
+}
+
+func TestRSSMatchesAnEpisodeByItsTitleWhenTheNumbersDisagree(t *testing.T) {
+	for _, title := range []string{
+		"Example.Show.S03E01.Homecoming.1080p.WEB-DL.x264-GRP", // numbered by another season count
+		"Example.Show.S01E02.Homecoming.1080p.WEB-DL.x264-GRP", // the number names another episode
+	} {
+		e := newEnv(t)
+		e.add(t, false)
+		e.ix.feed = []string{title}
+		if err := e.svc.SyncRSS(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if len(e.q.grabs) != 1 || len(e.q.grabs[0].Items) != 1 || e.q.grabs[0].Items[0].Title != "Example Show S01E03" {
+			t.Fatalf("%s: grabbed for %+v, want S01E03 Homecoming", title, e.q.grabs)
+		}
 	}
 }
 

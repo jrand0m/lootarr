@@ -9,7 +9,8 @@ lootarr config defaults --format=yaml > lootarr.yml   # the same as a commented 
 lootarr config validate --plan   # check a config and print what it would change
 lootarr config schema            # every key, its type and default as JSON Schema
 lootarr config export --format=yaml   # this start's settings in the other form (yaml or env)
-lootarr healthcheck              # exit status for container health checks`;
+lootarr healthcheck              # exit status for container health checks (alive while starting)
+lootarr healthcheck ready        # exit status once lootarr is ready to serve`;
 
   const common: [string, string, string][] = [
     ['server.address', ':8090', 'Address and port of the web UI and API.'],

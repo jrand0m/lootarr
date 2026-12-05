@@ -73,7 +73,7 @@ func (s *Service) picks(ctx context.Context, rels []domain.Release) []pick {
 		p := parse.ParseRelease(rel.Title)
 		for _, ser := range s.index.Match(p) {
 			sc, ok := s.scopeCached(ctx, scopes, ser.ID)
-			covered := tv.Covered(p.Episode, sc.episodes)
+			covered := tv.Resolve(p, sc.episodes)
 			if !ok || !s.anyWanted(covered) {
 				continue
 			}

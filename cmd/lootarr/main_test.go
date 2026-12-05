@@ -132,7 +132,7 @@ func TestServeHealthcheckAndGracefulShutdown(t *testing.T) {
 		t.Fatalf("not ready: %s", stderr.String())
 	}
 	hc := parse([]string{"healthcheck", "--server.address=" + addr, "--server.basePath=/c"}, nil, &bytes.Buffer{}, &bytes.Buffer{})
-	if code := hc.healthcheck(); code != 0 {
+	if code := hc.healthcheck(true); code != 0 {
 		t.Fatal("healthcheck failed against running server")
 	}
 	resp, err := http.Get("http://" + addr + "/c/api/v1/firstrun")
@@ -153,6 +153,13 @@ func TestServeHealthcheckAndGracefulShutdown(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), `"msg":"lootarr listening"`) || !strings.Contains(stderr.String(), `"configSource":"args"`) {
 		t.Fatalf("log: %s", stderr.String())
+	}
+	// the listener answers probes before the database is migrated
+	logs := stderr.String()
+	listening, migrating, ready := strings.Index(logs, `"msg":"lootarr listening"`), strings.Index(logs, `"msg":"applying migrations"`),
+		strings.Index(logs, `"msg":"lootarr ready"`)
+	if listening < 0 || migrating < listening || ready < migrating {
+		t.Fatalf("startup order (listening %d, migrating %d, ready %d): %s", listening, migrating, ready, logs)
 	}
 	if st, err := os.Stat(filepath.Join(dir, "lootarr.db-wal")); err == nil && st.Size() > 0 {
 		t.Fatal("WAL not checkpointed on shutdown")
@@ -187,6 +194,32 @@ func TestHealthcheckFailsWithoutServer(t *testing.T) {
 	}
 }
 
+func TestHealthcheckTreatsStartingAsAliveButNotReady(t *testing.T) {
+	answer := func(code int, body string) string {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(code)
+			_, _ = io.WriteString(w, body)
+		}))
+		t.Cleanup(srv.Close)
+		return "--server.address=" + strings.TrimPrefix(srv.URL, "http://")
+	}
+	starting := answer(503, `{"status":"starting","phase":"backing up the database (40%)"}`)
+	if code, out, _ := cliRun(t, nil, "healthcheck", starting); code != 0 || !strings.Contains(out, "starting: backing up the database (40%)") {
+		t.Fatalf("liveness while starting: %d %q", code, out)
+	}
+	if code, _, errs := cliRun(t, nil, "healthcheck", "ready", starting); code != 1 || !strings.Contains(errs, "unhealthy") || !strings.Contains(errs, "backing up") {
+		t.Fatalf("readiness while starting: %d %q", code, errs)
+	}
+	broken := answer(503, `{"status":"unavailable","error":"db locked"}`)
+	if code, _, errs := cliRun(t, nil, "healthcheck", broken); code != 1 || !strings.Contains(errs, "db locked") {
+		t.Fatalf("an unavailable server is unhealthy: %d %q", code, errs)
+	}
+	ok := answer(200, `{"status":"ok"}`)
+	if code, _, _ := cliRun(t, nil, "healthcheck", "ready", ok); code != 0 {
+		t.Fatalf("ready: %d", code)
+	}
+}
+
 func TestHealthURL(t *testing.T) {
 	cases := map[string]string{
 		":8090":          "http://127.0.0.1:8090/api/v1/health",
@@ -217,7 +250,7 @@ func TestOnConfigChange(t *testing.T) {
 	c := parse([]string{"--data.dir=" + dir}, nil, &bytes.Buffer{}, &bytes.Buffer{})
 	cfg, _ := c.load()
 	var logs bytes.Buffer
-	k, err := startKernel(context.Background(), cfg, newLogger(cli{stderr: &logs}, "info"), nil)
+	k, err := startKernel(context.Background(), cfg, newLogger(cli{stderr: &logs}, "info"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,13 +297,13 @@ func TestKernelKeepsHealthAcrossRestarts(t *testing.T) {
 	c := parse([]string{"--data.dir=" + dir}, nil, &bytes.Buffer{}, &bytes.Buffer{})
 	cfg, _ := c.load()
 	ref := domain.IntegrationRef{Type: "indexer", Key: "one"}
-	k, err := startKernel(context.Background(), cfg, newLogger(cli{stderr: io.Discard}, "info"), nil)
+	k, err := startKernel(context.Background(), cfg, newLogger(cli{stderr: io.Discard}, "info"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	k.health.Fail(ref, "unreachable", "down")
 	k.close()
-	k, err = startKernel(context.Background(), cfg, newLogger(cli{stderr: io.Discard}, "info"), nil)
+	k, err = startKernel(context.Background(), cfg, newLogger(cli{stderr: io.Discard}, "info"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +317,7 @@ func TestEventStreamWaitsBeforeItsFirstHeartbeat(t *testing.T) {
 	dir := t.TempDir()
 	c := parse([]string{"--data.dir=" + dir}, nil, &bytes.Buffer{}, &bytes.Buffer{})
 	cfg, _ := c.load()
-	k, err := startKernel(context.Background(), cfg, newLogger(cli{stderr: io.Discard}, "info"), nil)
+	k, err := startKernel(context.Background(), cfg, newLogger(cli{stderr: io.Discard}, "info"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

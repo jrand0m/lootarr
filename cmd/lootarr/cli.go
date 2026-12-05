@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -84,8 +85,10 @@ func (c cli) export() int {
 func (c cli) has(flag string) bool { _, ok := c.flags[flag]; return ok }
 
 // healthcheck asks the running server on the configured address; it is the
-// container health check (distroless has no curl).
-func (c cli) healthcheck() int {
+// container health check (distroless has no curl). A server that is still
+// starting (backing up or migrating the database) counts as alive; with
+// needReady it must be ready.
+func (c cli) healthcheck(needReady bool) int {
 	cfg, ok := c.load()
 	if !ok {
 		return 1
@@ -97,13 +100,18 @@ func (c cli) healthcheck() int {
 		fmt.Fprintln(c.stderr, "unhealthy:", err)
 		return 1
 	}
-	_, _ = io.Copy(io.Discard, resp.Body)
-	resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		fmt.Fprintln(c.stderr, "unhealthy:", resp.Status)
-		return 1
+	defer resp.Body.Close()
+	var body struct{ Status, Phase, Error string }
+	_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&body) // the status code decides; the body explains
+	switch {
+	case resp.StatusCode == http.StatusOK:
+		return 0
+	case body.Status == "starting" && !needReady:
+		fmt.Fprintln(c.stdout, "starting:", body.Phase)
+		return 0
 	}
-	return 0
+	fmt.Fprintln(c.stderr, "unhealthy:", strings.TrimSpace(strings.Join([]string{resp.Status, body.Status, body.Phase, body.Error}, " ")))
+	return 1
 }
 
 // healthURL targets loopback when the server listens on all interfaces.

@@ -7,7 +7,8 @@
 | `overlays/ingress/` | an Ingress for `lootarr.example.com` |
 
 The pod runs as uid/gid 65532 with a read-only root filesystem, in-memory `/tmp`, no
-capabilities, `RuntimeDefault` seccomp, probes on `/api/v1/health`, 64Mi request / 256Mi
+capabilities, `RuntimeDefault` seccomp, startup and liveness probes on `/api/v1/health/live` (alive while the database is
+backed up and migrated), readiness on `/api/v1/health`, 64Mi request / 256Mi
 limit and `GOMEMLIMIT`.
 
 **Prerequisites**: Kubernetes 1.25+ with a default StorageClass; `kubectl` (Kustomize is

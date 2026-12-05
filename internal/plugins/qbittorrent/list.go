@@ -39,10 +39,14 @@ type torrentInfo struct {
 // etaInfinity is qBittorrent's "no estimate" value.
 const etaInfinity = 8640000
 
+// states covers qBittorrent 4.x and 5.x (5.x renamed paused* to stopped*).
+// A finished torrent being checked again (checkingUP, also after "recheck
+// on completion") is not complete: its data is still being verified and the
+// check can fail, so no import may start before it ends.
 var states = map[string]domain.DownloadState{
 	"error": domain.StateStalled, "missingFiles": domain.StateStalled,
 	"uploading": domain.StateCompleted, "stalledUP": domain.StateCompleted, "pausedUP": domain.StateCompleted,
-	"stoppedUP": domain.StateCompleted, "queuedUP": domain.StateCompleted, "checkingUP": domain.StateCompleted,
+	"stoppedUP": domain.StateCompleted, "queuedUP": domain.StateCompleted, "checkingUP": domain.StateDownloading,
 	"forcedUP":   domain.StateCompleted,
 	"allocating": domain.StateDownloading, "downloading": domain.StateDownloading, "metaDL": domain.StateDownloading,
 	"forcedMetaDL": domain.StateDownloading, "forcedDL": domain.StateDownloading, "checkingDL": domain.StateDownloading,

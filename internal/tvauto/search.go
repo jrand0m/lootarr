@@ -132,7 +132,7 @@ func (s *Service) unqueued(ctx context.Context, eps []domain.Episode) ([]domain.
 
 // decideOne decides a release for the episodes of the scope it covers.
 func (s *Service) decideOne(ctx context.Context, sc scope, rel domain.Release) automation.Decided {
-	covered := tv.Covered(parse.ParseRelease(rel.Title).Episode, sc.episodes)
+	covered := tv.Resolve(parse.ParseRelease(rel.Title), sc.episodes)
 	profile := tv.ProfileOrDefault(sc.series.ProfileKey)
 	return automation.NewDecided(rel, tv.Decide(sc.series, profile, rel, s.targets(ctx, sc, covered, rel), nil))
 }

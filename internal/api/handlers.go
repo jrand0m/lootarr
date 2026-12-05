@@ -13,7 +13,12 @@ import (
 	"github.com/jrand0m/lootarr/internal/scheduler"
 )
 
-// health is liveness + readiness, unauthenticated.
+// live is the liveness probe, unauthenticated: the process serves.
+func (s *Server) live(w http.ResponseWriter, _ *http.Request) {
+	WriteJSON(w, http.StatusOK, map[string]any{"status": "ok", "version": s.d.Version})
+}
+
+// health is the readiness probe, unauthenticated: the database answers.
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	body := map[string]any{"status": "ok", "version": s.d.Version}
 	if s.d.Ready != nil {
@@ -157,7 +162,7 @@ func parseInt(s string, def int64) (int64, error) {
 // paths; later lanes add their operations.
 func (s *Server) openapi(w http.ResponseWriter, _ *http.Request) {
 	paths := map[string]any{}
-	for _, p := range append([]string{"/health", "/firstrun", "/auth/setup", "/auth/login", "/auth/logout", "/auth/me",
+	for _, p := range append([]string{"/health", "/health/live", "/firstrun", "/auth/setup", "/auth/login", "/auth/logout", "/auth/me",
 		"/auth/apikey", "/auth/apikey/rotate", "/system/status", "/config/schema", "/config/export", "/plugins",
 		"/health/integrations", "/jobs", "/jobs/{name}/run", "/history", "/events"}, s.paths...) {
 		paths[p] = map[string]any{}
