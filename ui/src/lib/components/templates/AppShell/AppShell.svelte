@@ -64,6 +64,7 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import BrandMark from '../../atoms/BrandMark/BrandMark.svelte';
   import Icon from '../../atoms/Icon/Icon.svelte';
   import IconButton from '../../atoms/IconButton/IconButton.svelte';
   import Kbd from '../../atoms/Kbd/Kbd.svelte';
@@ -218,7 +219,7 @@
 
   <aside class="rail" aria-label="Sidebar">
     <a class="brand" href="#/" aria-label="lootarr, dashboard">
-      <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 11h10v6H2zM8 4h10v6H8z" /></svg>
+      <BrandMark size="2rem" />
       <span>lootarr</span>
     </a>
     <nav aria-label="Main">{@render navList('rail')}</nav>
@@ -226,7 +227,7 @@
 
   <header class="top">
     <a class="brand phone-only" href="#/" aria-label="lootarr, dashboard">
-      <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 11h10v6H2zM8 4h10v6H8z" /></svg>
+      <BrandMark size="2rem" />
     </a>
     <button type="button" class="search" onclick={openPalette} aria-keyshortcuts="/ Control+K Meta+K" aria-haspopup="dialog">
       <Icon name="search" /><span class="search-label">Search titles, screens and actions</span>
@@ -311,7 +312,6 @@
     display: flex; align-items: center; gap: var(--space-2); min-height: var(--top-h); padding: 0 var(--space-2);
     color: var(--shell-ink); text-decoration: none; font-size: var(--text-lg); font-weight: var(--weight-semibold); letter-spacing: -0.01em;
   }
-  .mark { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; flex: none; }
   .areas, .sub { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-0-5); }
   .sub { margin: var(--space-0-5) 0 var(--space-2); }
   .area, .sub a {
