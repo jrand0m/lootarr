@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/svelte-vite';
   import DecisionPanel, { type Decision, type DecisionReason } from './DecisionPanel.svelte';
   import DecisionPanelBefore from './before/DecisionPanelBefore.svelte';
   import ThemePair from '../../../storybook/ThemePair.svelte';

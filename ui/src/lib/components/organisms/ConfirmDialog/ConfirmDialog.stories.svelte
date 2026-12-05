@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/svelte-vite';
   import ConfirmDialog, { type ConfirmChoice } from './ConfirmDialog.svelte';
   import ToastRegion from '../ToastRegion/ToastRegion.svelte';
   import Checkbox from '../../atoms/Checkbox/Checkbox.svelte';

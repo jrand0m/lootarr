@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/svelte-vite';
   import SettingsNotifications from './SettingsNotifications.svelte';
   import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
 
