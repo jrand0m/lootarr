@@ -209,6 +209,23 @@ type ClientStats interface {
 	Stats(ctx context.Context) (ClientStatus, error)
 }
 
+// ClientSetup is what a download client's own settings say about how it
+// treats lootarr's downloads.
+type ClientSetup struct {
+	// RemovesAtLimit names the limit at which the client removes finished
+	// downloads by itself ("ratio 2", …); "" when it never does.
+	RemovesAtLimit string
+	// SavePaths are the folders the client saves lootarr's downloads into,
+	// in lootarr's view of them.
+	SavePaths []string
+}
+
+// SetupReader is an optional downloader capability: read the client
+// settings that decide whether downloads survive until they are imported.
+type SetupReader interface {
+	Setup(ctx context.Context) (ClientSetup, error)
+}
+
 // Tracker is one tracker of a download as the client reports it.
 type Tracker struct {
 	URL     string `json:"url"`

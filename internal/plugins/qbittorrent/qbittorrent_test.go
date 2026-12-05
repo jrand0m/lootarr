@@ -158,7 +158,7 @@ func TestStateMapping(t *testing.T) {
 		"uploading": domain.StateCompleted, "pausedUP": domain.StateCompleted, "stoppedUP": domain.StateCompleted,
 		"stalledUP": domain.StateCompleted, "queuedUP": domain.StateCompleted, "forcedUP": domain.StateCompleted,
 		"downloading": domain.StateDownloading, "metaDL": domain.StateDownloading, "forcedDL": domain.StateDownloading,
-		"checkingDL": domain.StateDownloading, "moving": domain.StateDownloading, "allocating": domain.StateDownloading,
+		"checkingDL": domain.StateDownloading, "checkingUP": domain.StateDownloading, "checkingResumeData": domain.StateDownloading, "moving": domain.StateDownloading, "allocating": domain.StateDownloading,
 		"stalledDL": domain.StateStalled, "queuedDL": domain.StateQueued, "pausedDL": domain.StateQueued,
 		"stoppedDL": domain.StateQueued, "somethingNew": domain.StateQueued,
 	}

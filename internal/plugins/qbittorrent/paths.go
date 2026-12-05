@@ -42,28 +42,28 @@ func (c *Client) checkPaths(ctx context.Context) error {
 	return nil
 }
 
-type preferences struct {
-	SavePath string `json:"save_path"`
+// savePaths lists the default save path and the save path of every
+// configured category, as qBittorrent reports them; none when the
+// preferences cannot be read.
+func (c *Client) savePaths(ctx context.Context) []string {
+	prefs, _ := c.preferences(ctx)
+	return c.categoryPaths(ctx, prefs.SavePath)
 }
 
-// savePaths lists the default save path and the save path of every
-// configured category, as qBittorrent reports them.
-func (c *Client) savePaths(ctx context.Context) []string {
-	var prefs preferences
-	if resp, err := c.get(ctx, "app/preferences", nil, maxSmall); err == nil {
-		_ = json.Unmarshal(resp.Body, &prefs)
-	}
-	if prefs.SavePath == "" {
+// categoryPaths is the default save path plus the save path of every
+// category lootarr uses, sorted.
+func (c *Client) categoryPaths(ctx context.Context, def string) []string {
+	if def == "" {
 		return nil
 	}
 	cats := map[string]categoryInfo{}
 	if resp, err := c.get(ctx, "torrents/categories", nil, maxSmall); err == nil {
 		_ = json.Unmarshal(resp.Body, &cats)
 	}
-	set := map[string]bool{prefs.SavePath: true}
+	set := map[string]struct{}{def: {}}
 	for _, name := range c.categories {
 		if cat, ok := cats[name]; ok {
-			set[resolve(prefs.SavePath, cat.SavePath)] = true
+			set[resolve(def, cat.SavePath)] = struct{}{}
 		}
 	}
 	out := make([]string, 0, len(set))

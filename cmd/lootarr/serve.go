@@ -49,7 +49,10 @@ type kernel struct {
 
 var configRef = domain.IntegrationRef{Type: "config", Key: "source"}
 
-// serve runs until ctx ends; ready (tests) receives the listen address.
+// serve runs until ctx ends; ready (tests) receives the listen address once
+// lootarr is ready. The listener opens before the database is backed up and
+// migrated: until then it answers only the health endpoints, saying what
+// startup is doing (alive, not ready).
 func (c cli) serve(ctx context.Context, ready func(addr string)) int {
 	cfg, ok := c.load()
 	if !ok {
@@ -61,28 +64,37 @@ func (c cli) serve(ctx context.Context, ready func(addr string)) int {
 		fmt.Fprintln(c.stderr, "lootarr:", err)
 		return 1
 	}
+	gate := api.NewGate(cfg.Server.BasePath, version)
+	srv, ln, err := listen(cfg, gate)
+	if err != nil {
+		log.Error("cannot start HTTP server", "err", err)
+		return 1
+	}
+	served := make(chan error, 1)
+	go func() { served <- srv.Serve(ln) }()
+	log.Info("lootarr listening", "addr", ln.Addr().String(), "version", version,
+		"configSource", cfg.Source.Kind, "configFile", cfg.Source.Path, "dataDir", cfg.Data.Dir)
 	c.prepareModules(log)
 	defer c.closeModules()
-	k, err := startKernel(ctx, cfg, log, c.moduleStore())
+	k, err := startKernel(ctx, cfg, log, c.moduleStore(), gate.Phase)
 	if err != nil {
+		_ = srv.Close()
 		fmt.Fprintln(c.stderr, "lootarr:", err)
 		return 1
 	}
 	defer k.close()
 	c.recordProvisioned(k.bus)
 	c.runModules(ctx, k.bus)
-	srv, ln, err := k.listen(ctx, cfg)
-	if err != nil {
+	if err := k.open(ctx, cfg, gate); err != nil {
+		_ = srv.Close()
 		k.log.Error("cannot start HTTP server", "err", err)
 		return 1
 	}
-	k.log.Info("lootarr listening", "addr", ln.Addr().String(), "version", version,
-		"configSource", cfg.Source.Kind, "configFile", cfg.Source.Path, "dataDir", cfg.Data.Dir)
 	go config.WatchFile(ctx, cfg, c.in, plugin.Default, config.WatchInterval, k.onConfigChange)
 	if ready != nil {
 		ready(ln.Addr().String())
 	}
-	return k.wait(ctx, srv, ln)
+	return k.wait(ctx, srv, served)
 }
 
 // preflight refuses root without --allow-root, applies the configured umask
@@ -124,8 +136,13 @@ func hasEnv(environ []string, name string) bool {
 	return false
 }
 
-func startKernel(ctx context.Context, cfg *config.Config, log *slog.Logger, mods app.Modules) (*kernel, error) {
-	st, err := store.Open(ctx, cfg.Data.Dir)
+// startKernel opens the store (backing it up and migrating it when needed,
+// reporting each phase) and starts the media pipeline.
+func startKernel(ctx context.Context, cfg *config.Config, log *slog.Logger, mods app.Modules, phase func(string)) (*kernel, error) {
+	if phase == nil {
+		phase = func(string) {}
+	}
+	st, err := store.OpenWith(ctx, cfg.Data.Dir, store.Progress{Log: log, Phase: phase})
 	if err != nil {
 		return nil, err
 	}
@@ -148,6 +165,7 @@ func startKernel(ctx context.Context, cfg *config.Config, log *slog.Logger, mods
 		return nil, err
 	}
 	k.hub = events.NewHub(k.bus, 15*time.Second)
+	phase("starting services")
 	if k.app, err = app.New(ctx, app.Deps{Config: k.cfg.Load, Store: st, Bus: k.bus, Health: k.health, Jobs: k.jobs,
 		HTTP: k.http, Plugins: plugin.Default, UIClients: k.hub.Clients, Log: log, Modules: mods, Version: version}); err != nil {
 		k.close()
@@ -194,9 +212,19 @@ func (k *kernel) registerJobs(ctx context.Context) error {
 	return nil
 }
 
-func (k *kernel) listen(ctx context.Context, cfg *config.Config) (*http.Server, net.Listener, error) {
-	if err := api.EnsureAPIKey(ctx, k.store.Auth()); err != nil {
+// listen opens the listener with h serving it.
+func listen(cfg *config.Config, h http.Handler) (*http.Server, net.Listener, error) {
+	ln, err := net.Listen("tcp", cfg.Server.Address)
+	if err != nil {
 		return nil, nil, err
+	}
+	return &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}, ln, nil
+}
+
+// open builds the API and hands it every request the gate receives.
+func (k *kernel) open(ctx context.Context, cfg *config.Config, gate *api.Gate) error {
+	if err := api.EnsureAPIKey(ctx, k.store.Auth()); err != nil {
+		return err
 	}
 	a, err := api.New(ctx, api.Deps{
 		Version: version, Started: time.Now(), BasePath: cfg.Server.BasePath, AuthMode: cfg.Auth.Mode,
@@ -205,14 +233,11 @@ func (k *kernel) listen(ctx context.Context, cfg *config.Config) (*http.Server, 
 		DBSize: k.store.Size, Ready: k.ready, Log: k.log, Mounts: append(k.app.Mounts(), k.mountRateLimits),
 	})
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
-	ln, err := net.Listen("tcp", cfg.Server.Address)
-	if err != nil {
-		return nil, nil, err
-	}
-	srv := &http.Server{Handler: a.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
-	return srv, ln, nil
+	gate.Open(a.Handler())
+	k.log.Info("lootarr ready")
+	return nil
 }
 
 // mountRateLimits serves what the outbound client learned about each
@@ -229,11 +254,9 @@ func (k *kernel) ready(ctx context.Context) error {
 }
 
 // wait serves until ctx ends, then shuts down within ShutdownGrace.
-func (k *kernel) wait(ctx context.Context, srv *http.Server, ln net.Listener) int {
-	errc := make(chan error, 1)
-	go func() { errc <- srv.Serve(ln) }()
+func (k *kernel) wait(ctx context.Context, srv *http.Server, served <-chan error) int {
 	select {
-	case err := <-errc:
+	case err := <-served:
 		k.log.Error("HTTP server stopped", "err", err)
 		return 1
 	case <-ctx.Done():

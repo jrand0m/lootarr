@@ -159,6 +159,7 @@ func New(ctx context.Context, d Deps) (*Server, error) {
 func (s *Server) routes() {
 	open := s.mux.HandleFunc
 	open("GET /api/v1/health", s.health)
+	open("GET /api/v1/health/live", s.live)
 	open("GET /api/v1/firstrun", s.firstRun)
 	open("POST /api/v1/auth/setup", s.setup)
 	open("POST /api/v1/auth/login", s.login)

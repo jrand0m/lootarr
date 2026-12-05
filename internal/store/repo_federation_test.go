@@ -29,10 +29,10 @@ func TestFederationMigrationAppliesOnExistingDatabase(t *testing.T) {
 			before = append(before, m)
 		}
 	}
-	if err := applyMigrations(ctx, db, before, path, filepath.Join(dir, "b")); err != nil {
+	if err := applyMigrations(ctx, db, before, path, filepath.Join(dir, "b"), Progress{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := applyMigrations(ctx, db, all, path, filepath.Join(dir, "b")); err != nil {
+	if err := applyMigrations(ctx, db, all, path, filepath.Join(dir, "b"), Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	var n int

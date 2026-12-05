@@ -144,11 +144,11 @@ httpRoute:
 
 probes:
   startup:
-    httpGet: { path: /api/v1/health, port: http }
+    httpGet: { path: /api/v1/health/live, port: http }
     periodSeconds: 2
     failureThreshold: 60
   liveness:
-    httpGet: { path: /api/v1/health, port: http }
+    httpGet: { path: /api/v1/health/live, port: http }
     periodSeconds: 30
     timeoutSeconds: 5
     failureThreshold: 3

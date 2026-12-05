@@ -53,7 +53,10 @@ const (
 
 // Open creates or opens the database in dir, takes the lock, loads or
 // creates secret.key, backs up and migrates, and starts the writer.
-func Open(ctx context.Context, dir string) (*Store, error) {
+func Open(ctx context.Context, dir string) (*Store, error) { return OpenWith(ctx, dir, Progress{}) }
+
+// OpenWith is Open reporting a pre-migration backup and the migrations to p.
+func OpenWith(ctx context.Context, dir string, p Progress) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return nil, fmt.Errorf("data dir %s is not writable: %w", dir, err)
 	}
@@ -62,7 +65,7 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 		return nil, err
 	}
 	s := &Store{dir: dir, path: filepath.Join(dir, DBFile), lock: lock, queue: make(chan writeReq), done: make(chan struct{})}
-	if err := s.open(ctx); err != nil {
+	if err := s.open(ctx, p); err != nil {
 		s.closeHandles()
 		releaseLock(lock)
 		return nil, err
@@ -71,7 +74,7 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 	return s, nil
 }
 
-func (s *Store) open(ctx context.Context) error {
+func (s *Store) open(ctx context.Context, p Progress) error {
 	var err error
 	if s.aead, err = loadKey(filepath.Join(s.dir, KeyFile)); err != nil {
 		return err
@@ -79,7 +82,7 @@ func (s *Store) open(ctx context.Context) error {
 	if s.write, err = openDB(s.path, false, 1); err != nil {
 		return err
 	}
-	if err = migrate(ctx, s.write, s.path, filepath.Join(s.dir, BackupsDir)); err != nil {
+	if err = migrate(ctx, s.write, s.path, filepath.Join(s.dir, BackupsDir), p); err != nil {
 		return err
 	}
 	s.read, err = openDB(s.path, true, 4)

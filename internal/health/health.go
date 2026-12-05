@@ -26,6 +26,9 @@ const (
 	ClassConfig           = "config"
 	ClassSessionExpired   = "session_expired"
 	ClassRepeatedFailures = "repeated_failures"
+	// ClassSetup is a setting that puts downloads at risk; lootarr keeps
+	// working, so it stays a warning however often it is seen.
+	ClassSetup = "setup"
 )
 
 // actionNeeded classes stop blind retries until the owner acts.
@@ -44,6 +47,7 @@ var hints = map[string]string{
 	ClassPath:             "Check that the path exists and lootarr may access it.",
 	ClassConfig:           "Fix the configuration error shown and reload.",
 	ClassRepeatedFailures: "Fix what made the downloads fail, then grab a release by hand from interactive search; an import that works also lets automation grab it again.",
+	ClassSetup:            "Change the setting named in the download client itself; lootarr checks it again on its own.",
 }
 
 // FailingAfter is the consecutive-failure count at which degraded → failing.
@@ -86,7 +90,7 @@ func failStatus(class string, failures int) domain.HealthStatus {
 		return domain.HealthActionNeeded
 	case class == ClassRateLimited:
 		return domain.HealthBackedOff
-	case failures >= FailingAfter:
+	case failures >= FailingAfter && class != ClassSetup:
 		return domain.HealthFailing
 	}
 	return domain.HealthDegraded

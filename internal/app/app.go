@@ -237,7 +237,7 @@ func (a *App) registerJobs(ctx context.Context) error {
 		{Name: movies.RefreshJob, Interval: movies.RefreshInterval, Heavy: true, Run: a.Movies.Refresh},
 		{Name: automation.BacklogJob, Interval: automation.BacklogInterval, Run: a.backlog},
 		{Name: filecheck.Job, Interval: filecheck.Interval, Run: a.Files.Run},
-		{Name: TestJob, Interval: a.d.Options.TestInterval, Run: a.Instances.TestAll},
+		{Name: TestJob, Interval: a.d.Options.TestInterval, Run: a.testInstances},
 		{Name: rootfolders.CheckJob, Interval: rootfolders.CheckInterval, Run: a.Roots.Check},
 		{Name: imagecache.DegradeJob, Interval: imagecache.DegradeInterval, Heavy: true, Run: a.Images.Degrade},
 		{Name: AutoUpdateJob, Interval: 24 * time.Hour, Run: a.Plugins.AutoUpdate},

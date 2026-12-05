@@ -165,7 +165,11 @@ func TestSecretKeyAndEncryption(t *testing.T) {
 	if p, err := s.Decrypt(a); p != "hunter2" || err != nil {
 		t.Fatalf("decrypt: %q %v", p, err)
 	}
-	for _, bad := range []string{"", "v1:!!", "v1:AAAA", "nope", a[:len(a)-2] + "AA"} {
+	tampered := a[:len(a)-2] + "AA"
+	if tampered == a { // the ciphertext already ended in AA
+		tampered = a[:len(a)-2] + "BB"
+	}
+	for _, bad := range []string{"", "v1:!!", "v1:AAAA", "nope", tampered} {
 		if _, err := s.Decrypt(bad); !errors.Is(err, ErrBadCiphertext) {
 			t.Errorf("%q: %v", bad, err)
 		}
@@ -196,25 +200,25 @@ func TestMigrationsBackupAndOrder(t *testing.T) {
 	}
 	defer db.Close()
 	v1 := []migration{{1, "0001_a.sql", "CREATE TABLE a (x INTEGER);"}}
-	if err := applyMigrations(ctx, db, v1, "", filepath.Join(dir, "b")); err != nil {
+	if err := applyMigrations(ctx, db, v1, "", filepath.Join(dir, "b"), Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "b")); err == nil {
 		t.Fatal("fresh database must not be backed up")
 	}
 	v2 := append(v1, migration{2, "0002_b.sql", "CREATE TABLE b (y INTEGER);"})
-	if err := applyMigrations(ctx, db, v2, "", filepath.Join(dir, "b")); err != nil {
+	if err := applyMigrations(ctx, db, v2, "", filepath.Join(dir, "b"), Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	backups, _ := filepath.Glob(filepath.Join(dir, "b", "lootarr-pre-v2-*.db"))
 	if len(backups) != 1 {
 		t.Fatalf("pre-migration backup: %v", backups)
 	}
-	if err := applyMigrations(ctx, db, v1, "", filepath.Join(dir, "b")); err == nil || !strings.Contains(err.Error(), "newer") {
+	if err := applyMigrations(ctx, db, v1, "", filepath.Join(dir, "b"), Progress{}); err == nil || !strings.Contains(err.Error(), "newer") {
 		t.Fatalf("downgrade: %v", err)
 	}
 	broken := append(v2, migration{3, "0003_bad.sql", "CREATE TABLE a (dup);"})
-	if err := applyMigrations(ctx, db, broken, "", filepath.Join(dir, "b")); err == nil || !strings.Contains(err.Error(), "0003_bad.sql") {
+	if err := applyMigrations(ctx, db, broken, "", filepath.Join(dir, "b"), Progress{}); err == nil || !strings.Contains(err.Error(), "0003_bad.sql") {
 		t.Fatalf("broken: %v", err)
 	}
 	var v int
@@ -234,11 +238,11 @@ func TestMigrationMergedBelowTheNewestStillRuns(t *testing.T) {
 	defer db.Close()
 	a := migration{1, "0001_a.sql", "CREATE TABLE a (x INTEGER);"}
 	c := migration{20, "0020_c.sql", "CREATE TABLE c (x INTEGER);"}
-	if err := applyMigrations(ctx, db, []migration{a, c}, "", filepath.Join(dir, "b")); err != nil {
+	if err := applyMigrations(ctx, db, []migration{a, c}, "", filepath.Join(dir, "b"), Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	b := migration{8, "0008_b.sql", "CREATE TABLE b (x INTEGER);"}
-	if err := applyMigrations(ctx, db, []migration{a, b, c}, "", filepath.Join(dir, "b")); err != nil {
+	if err := applyMigrations(ctx, db, []migration{a, b, c}, "", filepath.Join(dir, "b"), Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec("INSERT INTO b (x) VALUES (1)"); err != nil {
@@ -263,7 +267,7 @@ func TestLegacyDatabaseWithoutLedger(t *testing.T) {
 		t.Fatal(err)
 	}
 	ms := []migration{{1, "0001_a.sql", "CREATE TABLE a (x INTEGER);"}, {2, "0002_b.sql", "CREATE TABLE b (y INTEGER);"}}
-	if err := applyMigrations(ctx, db, ms, "", filepath.Join(dir, "b")); err != nil {
+	if err := applyMigrations(ctx, db, ms, "", filepath.Join(dir, "b"), Progress{}); err != nil {
 		t.Fatalf("legacy v1 must only run v2: %v", err)
 	}
 }

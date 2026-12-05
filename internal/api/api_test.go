@@ -129,6 +129,10 @@ func TestHealthIsOpenAndReflectsReadiness(t *testing.T) {
 	if code, m := e2.do(t, "GET", "/api/v1/health", ""); code != 503 || m["status"] != "unavailable" {
 		t.Fatalf("%d %v", code, m)
 	}
+	// liveness: the process serves, whatever the database says
+	if code, m := e2.do(t, "GET", "/api/v1/health/live", ""); code != 200 || m["status"] != "ok" {
+		t.Fatalf("live: %d %v", code, m)
+	}
 }
 
 func TestFirstRunFlowAndSessionCookie(t *testing.T) {

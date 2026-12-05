@@ -31,7 +31,7 @@ helm install lootarr deploy/helm/lootarr --namespace lootarr --create-namespace
 | `ingress.*` | off | Ingress |
 | `httpRoute.*` | off | Gateway API HTTPRoute |
 | `podSecurityContext`, `securityContext` | restricted | |
-| `probes.*` | `GET /api/v1/health` | startup, liveness, readiness |
+| `probes.*` | `GET /api/v1/health/live` (startup, liveness), `GET /api/v1/health` (readiness) | lootarr answers while it backs up and migrates its database: alive, not ready |
 | `serviceMonitor.*` | off | Prometheus Operator ServiceMonitor |
 
 Secrets never go in values. Create them, then reference them:

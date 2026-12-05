@@ -46,7 +46,7 @@ func (s *Service) runTV(ctx context.Context, d store.StoredDownload) result {
 	if !ok {
 		return r
 	}
-	return s.placeAll(ctx, in, assign(videos(files), in.linked))
+	return s.placeAll(ctx, in, assign(videos(files), in.linked, in.all))
 }
 
 func (s *Service) loadTV(ctx context.Context, d store.StoredDownload) (tvImport, error) {
@@ -97,17 +97,34 @@ type placement struct {
 	episodes []domain.Episode
 }
 
-// assign maps video files onto linked episodes (pure).
-func assign(vids []File, linked []domain.Episode) []placement {
+// assign maps video files onto linked episodes (pure). A file is matched
+// against every episode of the series, so a file whose episode title names
+// another episode than its number is placed by its title, and never onto a
+// linked episode it does not hold.
+func assign(vids []File, linked, all []domain.Episode) []placement {
 	var out []placement
 	for _, v := range vids {
 		p := parse.ParseRelease(filepath.Base(v.Path))
-		eps := tv.Covered(p.Episode, linked)
+		eps := only(tv.Resolve(p, all), linked)
 		if len(eps) == 0 && len(vids) == 1 && p.Episode.Kind == parse.EpisodeNone {
 			eps = linked
 		}
 		if len(eps) > 0 {
 			out = append(out, placement{video: v, episodes: eps})
+		}
+	}
+	return out
+}
+
+// only keeps the episodes that are also in keep.
+func only(eps, keep []domain.Episode) []domain.Episode {
+	var out []domain.Episode
+	for _, e := range eps {
+		for _, k := range keep {
+			if k.ID == e.ID {
+				out = append(out, e)
+				break
+			}
 		}
 	}
 	return out

@@ -54,19 +54,19 @@ func loadMigrations(fsys fs.FS) ([]migration, error) {
 
 // migrate applies pending migrations, each in its own transaction, after
 // copying an existing database to backups/.
-func migrate(ctx context.Context, db *sql.DB, dbPath, backupDir string) error {
+func migrate(ctx context.Context, db *sql.DB, dbPath, backupDir string, p Progress) error {
 	ms, err := loadMigrations(migrationFS)
 	if err != nil {
 		return err
 	}
-	return applyMigrations(ctx, db, ms, dbPath, backupDir)
+	return applyMigrations(ctx, db, ms, dbPath, backupDir, p)
 }
 
 // ledgerDDL records every applied migration, so one merged later with a
 // lower number than the newest applied one still runs.
 const ledgerDDL = "CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY) STRICT"
 
-func applyMigrations(ctx context.Context, db *sql.DB, ms []migration, dbPath, backupDir string) error {
+func applyMigrations(ctx context.Context, db *sql.DB, ms []migration, dbPath, backupDir string, p Progress) error {
 	applied, err := appliedVersions(ctx, db, ms)
 	if err != nil {
 		return err
@@ -80,15 +80,19 @@ func applyMigrations(ctx context.Context, db *sql.DB, ms []migration, dbPath, ba
 	}
 	if len(applied) > 0 {
 		name := fmt.Sprintf("lootarr-pre-v%d-%s.db", ms[len(ms)-1].version, time.Now().UTC().Format("20060102T150405"))
-		if err := backup(ctx, db, backupDir, name); err != nil {
+		if err := p.backupLogged(ctx, db, dbPath, backupDir, name); err != nil {
 			return fmt.Errorf("pre-migration backup: %w", err)
 		}
 	}
+	start := time.Now()
+	p.log().Info("applying migrations", "pending", len(pending))
+	p.report(PhaseMigrate)
 	for _, m := range pending {
 		if err := applyOne(ctx, db, m); err != nil {
 			return err
 		}
 	}
+	p.log().Info("migrations applied", "pending", len(pending), "duration", time.Since(start).Round(time.Millisecond).String())
 	return nil
 }
 
@@ -174,13 +178,31 @@ func applyOne(ctx context.Context, db *sql.DB, m migration) error {
 	return tx.Commit()
 }
 
-// backup writes a consistent single-file copy (WAL folded in) via VACUUM INTO.
+// partialSuffix marks a backup still being written; only a complete copy
+// gets its final name.
+const partialSuffix = ".partial"
+
+// backup writes a consistent single-file copy (WAL folded in) via VACUUM
+// INTO. The copy is written under a partial name and renamed once complete,
+// so a cancelled or failed backup never looks like a usable one; it is
+// removed, and partial files a killed run left behind are cleared first.
 func backup(ctx context.Context, db *sql.DB, dir, name string) error {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return err
 	}
+	stale, _ := filepath.Glob(filepath.Join(dir, "*"+partialSuffix)) // the pattern is fixed and valid
+	for _, f := range stale {
+		_ = os.Remove(f)
+	}
 	dst := filepath.Join(dir, name)
-	_, err := db.ExecContext(ctx, "VACUUM INTO ?", dst)
+	tmp := dst + partialSuffix
+	_, err := db.ExecContext(ctx, "VACUUM INTO ?", tmp)
+	if err == nil {
+		err = os.Rename(tmp, dst)
+	}
+	if err != nil {
+		_ = os.Remove(tmp)
+	}
 	return err
 }
 

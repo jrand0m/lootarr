@@ -52,6 +52,9 @@ func TestEpisodes(t *testing.T) {
 		{"Show.1x01x02.HDTV.x264-GRP", Episode{Kind: EpisodeStandard, Seasons: []int{1}, Episodes: []int{1, 2}}},
 		{"Show.S03-S01.1080p.WEB.H264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{3}}},
 		{"Show.S01E011234.WEB-GRP", Episode{}},
+		{"Show.S01E01E0234.WEB-GRP", Episode{Kind: EpisodeStandard, Seasons: []int{1}, Episodes: []int{1}}},
+		{"Show.S01E01-720p.WEB-GRP", Episode{Kind: EpisodeStandard, Seasons: []int{1}, Episodes: []int{1}}},
+		{"Show.S01E01-E03.720p.WEB-GRP", Episode{Kind: EpisodeStandard, Seasons: []int{1}, Episodes: []int{1, 2, 3}}},
 		{"Show.S12/S13.1080p.WEB.H264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{12, 13}}},
 		{"Show S12 & S13 720p HDTV x264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{12, 13}}},
 		{"Show S12+S13 720p HDTV x264-GRP", Episode{Kind: EpisodeSeason, Seasons: []int{12, 13}}},
@@ -73,5 +76,32 @@ func TestDashSuffixThatIsAToken_IsNotAGroup(t *testing.T) {
 		if g := ParseRelease(in).Group; g.Known {
 			t.Errorf("%s: group should be unknown, got %q", in, g.Value)
 		}
+	}
+}
+
+func TestEpisodeTitleIsTheTextBetweenTheNumberAndTheQualityTags(t *testing.T) {
+	cases := map[string]string{
+		"American.Dad.S09E10.Familyland.1080p.WEB-DL.DDP5.1.H.264-NTb":           "Familyland",
+		"Glass.Coast.S02E10.Pilot.Episode.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb":    "Pilot Episode",
+		"Glass.Coast.S02E10.The.Long.Night.REPACK.720p.HDTV.x264-GRP":            "The Long Night",
+		"Glass Coast - 2x10 - The Long Night [720p]":                             "The Long Night",
+		"Glass.Coast.S02E10.The.Long.Night.mkv":                                  "The Long Night",
+		"Glass.Coast.S02E10.1080p.WEB.h264-GRP":                                  "",
+		"Glass.Coast.S02E10.WEB.h264-GRP":                                        "",
+		"Glass.Coast.S02E10-GRP":                                                 "",
+		"Glass.Coast.S02.1080p.WEB.h264-GRP":                                     "",
+		"Glass.Coast.2019.03.14.Guest.Name.720p.WEB.h264-GRP":                    "",
+		"Glass.Coast.S02E10E11.The.Long.Night.Part.One.and.Two.720p.HDTV.x264-G": "The Long Night Part One and Two",
+	}
+	for title, want := range cases {
+		if got := ParseRelease(title).EpisodeTitle; got != want {
+			t.Errorf("%s: %q, want %q", title, got, want)
+		}
+	}
+}
+
+func TestLeadingGroupOfAnUnmarkedTitleIsKept(t *testing.T) {
+	if p := ParseRelease("[SubGroup] Some Show"); p.Group.Value != "SubGroup" || p.Title != "Some Show" {
+		t.Fatalf("%+v", p)
 	}
 }

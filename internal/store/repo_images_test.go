@@ -145,14 +145,14 @@ func TestMoviePosterBackfillFromCachedRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	i := slices.IndexFunc(all, func(m migration) bool { return m.version == 260 })
-	must(t, applyMigrations(ctx, db, all[:i], "", filepath.Join(dir, "b")))
+	must(t, applyMigrations(ctx, db, all[:i], "", filepath.Join(dir, "b"), Progress{}))
 	_, err = db.ExecContext(ctx, `INSERT INTO movies (tmdb_id, title, profile_key, root_folder, path, added_at) VALUES
 		(603, 'With record', 'any', '/m', '/m/a', 0), (604, 'Without', 'any', '/m', '/m/b', 0)`)
 	must(t, err)
 	_, err = db.ExecContext(ctx, `INSERT INTO metadata_cache (source, kind, external_id, record, fetched_at, next_refresh)
 		VALUES ('tmdb', 'movie', '603', '{"posterUrl":"https://img.example/603.jpg"}', 0, 0)`)
 	must(t, err)
-	must(t, applyMigrations(ctx, db, all, "", filepath.Join(dir, "b")))
+	must(t, applyMigrations(ctx, db, all, "", filepath.Join(dir, "b"), Progress{}))
 	var a, b string
 	must(t, db.QueryRowContext(ctx, "SELECT poster_url FROM movies WHERE tmdb_id = 603").Scan(&a))
 	must(t, db.QueryRowContext(ctx, "SELECT poster_url FROM movies WHERE tmdb_id = 604").Scan(&b))

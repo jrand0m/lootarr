@@ -132,6 +132,9 @@ type ParsedRelease struct {
 	Edition    Field[string]     `json:"edition"`
 	Languages  []string          `json:"languages,omitempty"` // lower-case ISO 639-1, or "multi"
 	Episode    Episode           `json:"episode"`
+	// EpisodeTitle is the episode's own title when the release names one
+	// after a numbered episode ("Familyland" in Show.S09E10.Familyland.1080p).
+	EpisodeTitle string `json:"episodeTitle,omitempty"`
 }
 
 // Revision orders re-releases of the same quality: 1 for an original, +1 for

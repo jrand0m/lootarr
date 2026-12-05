@@ -4,7 +4,8 @@ Pick your platform, copy the sample, set the media path and start it. Every samp
 lootarr unprivileged (uid/gid 65532 in containers, a dedicated `lootarr` user natively),
 with a read-only root filesystem and tmpfs `/tmp` where the platform allows, no
 capabilities, a health check on `GET /api/v1/health` (`lootarr healthcheck` in
-containers), a restart policy and a pinned version. Secrets are only ever references
+containers; it counts a server that is still backing up or migrating its database as
+alive, `lootarr healthcheck ready` waits for it to be ready), a restart policy and a pinned version. Secrets are only ever references
 (`${env:NAME}`, `${file:/path}`) to environment variables, Docker/Kubernetes secrets or
 systemd credentials.
 

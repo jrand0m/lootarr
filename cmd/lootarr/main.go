@@ -1,7 +1,7 @@
 // Command lootarr is the single-binary media automation server.
 //
 //	lootarr [serve] [--allow-root]          run the server (default); root is refused without --allow-root
-//	lootarr healthcheck                     exit 0 when the running server is ready
+//	lootarr healthcheck [ready]             exit 0 when the running server is alive (starting counts) or, with ready, ready
 //	lootarr config validate [--plan]        validate the active config source
 //	lootarr config export [--format=yaml|env] [--full]
 //	lootarr config schema                   print the JSON Schema
@@ -82,7 +82,8 @@ func parse(args, environ []string, stdout, stderr io.Writer) cli {
 var commands = map[string]func(c cli, ctx context.Context) int{
 	"":                     func(c cli, ctx context.Context) int { return c.serve(ctx, nil) },
 	"serve":                func(c cli, ctx context.Context) int { return c.serve(ctx, nil) },
-	"healthcheck":          func(c cli, _ context.Context) int { return c.healthcheck() },
+	"healthcheck":          func(c cli, _ context.Context) int { return c.healthcheck(false) },
+	"healthcheck ready":    func(c cli, _ context.Context) int { return c.healthcheck(true) },
 	"version":              func(c cli, _ context.Context) int { return c.printVersion() },
 	"config validate":      func(c cli, _ context.Context) int { return c.validate() },
 	"config export":        func(c cli, _ context.Context) int { return c.export() },
@@ -108,7 +109,7 @@ func run(ctx context.Context, args, environ []string, stdout, stderr io.Writer) 
 	if len(c.cmd) > 1 && c.cmd[0] == "admin" && c.cmd[1] == "reset-limits" {
 		return c.resetLimits(ctx, c.cmd[2:])
 	}
-	fmt.Fprintf(stderr, "unknown command %q (serve | healthcheck | config validate|export|schema|defaults | migrate plan|run | admin reset-password|reset-limits | plugin list|test|load|unload | version)\n", name)
+	fmt.Fprintf(stderr, "unknown command %q (serve | healthcheck [ready] | config validate|export|schema|defaults | migrate plan|run | admin reset-password|reset-limits | plugin list|test|load|unload | version)\n", name)
 	return 2
 }
 

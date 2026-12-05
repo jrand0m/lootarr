@@ -203,7 +203,7 @@ export function eventDetail(ev: LiveEvent): string | undefined {
 }
 
 const typeNames: Record<string, string> = {
-  indexer: 'Indexer', downloader: 'Download client', metadata: 'Metadata', mediaserver: 'Media server', notifier: 'Notifications',
+  indexer: 'Indexer', downloader: 'Download client', downloaderSetup: 'Download client settings', metadata: 'Metadata', mediaserver: 'Media server', notifier: 'Notifications',
   rootFolder: 'Root folder', libraryFiles: 'Library files', disk: 'Disk', config: 'Configuration', plugin: 'Plugin', scheduler: 'Scheduler', peer: 'Peer',
   recycle: 'Recycle area', held: 'Held item',
 };

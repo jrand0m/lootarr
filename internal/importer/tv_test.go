@@ -28,7 +28,11 @@ func (showMeta) Series(context.Context, map[string]string) (plugin.SeriesRecord,
 	air := time.Date(2022, 1, 1, 0, 0, 0, 0, time.UTC)
 	r := plugin.SeriesRecord{IDs: map[string]string{"tmdb": "77"}, Title: "Example Show", Year: 2022, RuntimeMin: 30}
 	for n := 1; n <= 3; n++ {
-		r.Episodes = append(r.Episodes, plugin.EpisodeRecord{Season: 1, Number: n, Title: "Ep", AirAt: &air})
+		title := "Ep"
+		if n == 3 {
+			title = "Homecoming"
+		}
+		r.Episodes = append(r.Episodes, plugin.EpisodeRecord{Season: 1, Number: n, Title: title, AirAt: &air})
 	}
 	return r, nil
 }
@@ -129,6 +133,29 @@ func TestTVLoneFileWithoutMarkerTakesTheGrabsEpisode(t *testing.T) {
 	}
 	if acts, _, _ := e.runner.Actions(ctx, 0, 10); len(acts) != 0 {
 		t.Fatalf("nothing replaced, nothing recycled: %+v", acts)
+	}
+}
+
+func TestTVFileNamedByAnotherNumberingImportsByItsEpisodeTitle(t *testing.T) {
+	e, _, _ := tvEnv(t, "Example.Show.S02E01.Homecoming.1080p.WEB-DL.x264-GRP")
+	e.q.d.Links = e.q.d.Links[2:] // the grab was matched to S01E03 "Homecoming"
+	e.payload(t, map[string]string{"Example.Show.S02E01.Homecoming.1080p.WEB-DL.x264-GRP.mkv": strings.Repeat("a", 900)})
+	e.completed(t, 9)
+	if o := e.q.outcomes[0]; o.Status != domain.ImportImported || !strings.Contains(o.Items[0].NewPaths[0], "S01E03 - Homecoming") {
+		t.Fatalf("%+v", o)
+	}
+}
+
+func TestTVFileWhoseTitleNamesAnotherEpisodeIsNotImported(t *testing.T) {
+	e, svc, eps := tvEnv(t, "Example.Show.S01E02.Homecoming.1080p.WEB-DL.x264-GRP")
+	e.q.d.Links = e.q.d.Links[1:2] // linked to S01E02 by its number
+	e.payload(t, map[string]string{"Example.Show.S01E02.Homecoming.1080p.WEB-DL.x264-GRP.mkv": strings.Repeat("a", 900)})
+	e.completed(t, 9)
+	if o := e.q.outcomes[0]; o.Status != domain.ImportBlocked || o.ReasonCode != "no-match" {
+		t.Fatalf("the file holds S01E03 by its title; S01E02 must stay without it: %+v", o)
+	}
+	if got, _ := svc.Episodes(ctx, eps[0].SeriesID); got[1].FileID != 0 || got[2].FileID != 0 {
+		t.Fatalf("no episode may get the file: %+v", got)
 	}
 }
 
