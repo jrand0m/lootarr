@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -197,5 +198,27 @@ func TestBacklogSearchesWantedEpisodesUnlessTheKindIsDisabled(t *testing.T) {
 	check(t, e.a.backlog(ctx))
 	if !searched() {
 		t.Fatal("the backlog did not search the wanted episode")
+	}
+}
+
+func TestBacklogLeavesEpisodesInTheQueueAlone(t *testing.T) {
+	e := newFileEnv(t)
+	ctx := context.Background()
+	check(t, os.Remove(e.seriesFile.Path))
+	check(t, e.a.Files.Run(ctx))
+	ref := e.episode.Ref()
+	_, _, err := e.st.Queue().CreateGrab(ctx, domain.Grab{Kind: domain.KindTV, ItemRefs: []domain.ItemRef{ref},
+		Release: domain.Release{Title: "Show.S01-S03.720p.WEB-DL-GRP"}, Decision: domain.Decision{Quality: "WEBDL-720p"}},
+		domain.Download{Kind: domain.KindTV, Title: "Show.S01-S03.720p.WEB-DL-GRP", State: domain.StateStalled,
+			Links: []domain.DownloadLink{{Item: ref, Status: domain.LinkPending}}})
+	check(t, err)
+	if ids := e.a.backlogTV(ctx); slices.Contains(ids, e.episode.ID) {
+		t.Fatalf("the backlog may pick an episode a stalled pack covers: %v", ids)
+	}
+	check(t, e.a.backlog(ctx))
+	st, err := e.st.Searches().State(ctx, ref)
+	check(t, err)
+	if st.LastSearched != nil {
+		t.Fatal("the backlog searched an episode a stalled pack covers")
 	}
 }

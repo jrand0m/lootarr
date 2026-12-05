@@ -27,6 +27,9 @@ type GrabRequest struct {
 	// Replaces is a stalled download this grab supersedes; recorded on the
 	// grab and on grab.sent.
 	Replaces int64
+	// Supersede: once sent, live downloads that have not started and whose
+	// items this grab all covers are removed (a pack replaces its singles).
+	Supersede bool
 }
 
 // Grab resolves the payload through the release's indexer, adds it to a
@@ -50,6 +53,9 @@ func (s *Service) Grab(ctx context.Context, req GrabRequest) (domain.Grab, error
 	s.publish(domain.EvGrabSent, actorOf(req.Origin), req.Items, domain.GrabEventData{GrabID: g.ID, DownloadID: sd.ID,
 		Release: req.Release, Decision: req.Decision, Origin: req.Origin, Downloader: dl.Key, ClientID: clientID, Override: req.Override,
 		Replaces: req.Replaces})
+	if req.Supersede {
+		s.supersede(ctx, sd)
+	}
 	s.Wake()
 	return g, nil
 }

@@ -34,7 +34,10 @@ type Context struct {
 	Now                 time.Time
 	Blocklisted         bool
 	QueuedEqualOrBetter bool
-	GrabbedBefore       bool
+	// InQueue: a live download already covers the item, whatever its
+	// quality; a new release for it waits until that download is gone.
+	InQueue       bool
+	GrabbedBefore bool
 	// MaxResolution is a one-off resolution cap: the highest
 	// resolution allowed (inclusive) for this search only (0 = none). "Replace
 	// with lower resolution" sets it one step below the current file.
@@ -324,6 +327,9 @@ func ruleAvailable(f facts) *domain.Reason {
 }
 
 func ruleQueued(f facts) *domain.Reason {
+	if f.in.Context.InQueue {
+		return brief(reason("queue.in_queue", domain.ReasonTemporary, nil, "a download that covers it is already in the queue"), "Already in the queue")
+	}
 	if !f.in.Context.QueuedEqualOrBetter {
 		return nil
 	}

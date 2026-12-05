@@ -120,6 +120,9 @@ Glass.Coast.S03.COMPLETE.720p.WEB.H264-GROUP|title=Glass Coast;res=720;source=we
 Glass.Coast.S01-S03.1080p.BluRay.x264-GROUP|title=Glass Coast;res=1080;source=bluray;codec=h264;group=GROUP;ep=S01S02S03
 Glass Coast Season 2 1080p WEB-DL x264-GROUP|title=Glass Coast;res=1080;source=webdl;codec=h264;group=GROUP;ep=S02
 Glass Coast - Season 04 - 720p HDTV x264|title=Glass Coast;res=720;source=hdtv;codec=h264;ep=S04
+Glass.Coast.S03/S04.1080p.WEB-DL.x264-GROUP|title=Glass Coast;res=1080;source=webdl;codec=h264;group=GROUP;ep=S03S04
+Glass Coast Season 3/4 Complete S03/S04 720p HDTV x264-GROUP|title=Glass Coast;res=720;source=hdtv;codec=h264;group=GROUP;ep=S03S04
+Glass Coast 2005 S01-S05 720p WEB-DL x264-GROUP|title=Glass Coast;year=2005;res=720;source=webdl;codec=h264;group=GROUP;ep=S01S02S03S04S05
 Glass.Coast.1x02.720p.HDTV.x264-GROUP|title=Glass Coast;res=720;source=hdtv;codec=h264;group=GROUP;ep=S01E02
 Glass.Coast.3x10.HDTV.XviD-GROUP|title=Glass Coast;source=hdtv;codec=xvid;group=GROUP;ep=S03E10
 Glass.Coast.2019.S01E01.1080p.WEB.H264-GROUP|title=Glass Coast;year=2019;res=1080;source=webdl;codec=h264;group=GROUP;ep=S01E01

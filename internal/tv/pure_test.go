@@ -308,3 +308,34 @@ func TestFilePathCarriesTheAirDate(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+// A multi-season pack covers every library episode of the seasons it names
+// and nothing outside them: seasons 1-10 of 19 episodes and 11-21 of 18
+// (388 in all), with specials and a 22nd season beside them.
+func TestCovered_MultiSeasonPackCoversEveryEpisodeOfItsSeasons(t *testing.T) {
+	var eps []domain.Episode
+	id := int64(0)
+	add := func(season, n int) {
+		for i := 1; i <= n; i++ {
+			id++
+			eps = append(eps, domain.Episode{ID: id, Season: season, Number: i})
+		}
+	}
+	add(0, 3)
+	for s := 1; s <= 21; s++ {
+		add(s, 18)
+		if s <= 10 {
+			id++
+			eps = append(eps, domain.Episode{ID: id, Season: s, Number: 19})
+		}
+	}
+	add(22, 5)
+	got := Covered(parse.ParseRelease("Glass Coast 2005 S01-S21 720p WEB-DL x264-GROUP").Episode, eps)
+	if len(got) != 388 || got[0].Season != 1 || got[len(got)-1].Season != 21 {
+		t.Fatalf("covered %d episodes, want the 388 of seasons 1-21", len(got))
+	}
+	lists := Covered(parse.ParseRelease("Glass Coast Season 12/13 Complete S12/S13 720p").Episode, eps)
+	if len(lists) == 0 || lists[0].Season != 12 || lists[len(lists)-1].Season != 13 {
+		t.Fatalf("season list covers seasons 12 and 13: %d", len(lists))
+	}
+}

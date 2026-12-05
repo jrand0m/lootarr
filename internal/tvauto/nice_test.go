@@ -374,6 +374,7 @@ func TestFailureResearchAsksAnew(t *testing.T) {
 	n.runPending()
 	ids := n.svc.Index().SeriesWanted(n.series.ID)
 	asked := n.tracker.count()
+	n.q.grabs = nil // the failed download is no longer in the queue
 	n.svc.OnFailure(ctx, domain.Event{Type: domain.EvDownloadFailed, Items: []domain.EventItem{n.tv.EpisodeItem(ctx, ids[0])},
 		Data: domain.DownloadEventData{Reason: "stalled"}})
 	if n.tracker.count() == asked {

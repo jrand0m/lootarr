@@ -27,6 +27,16 @@ export function queuedEpisodes(downloads: Download[]): Map<number, Download> {
   return out;
 }
 
+/** What the status badge adds for a queued episode: "pack" when its download covers more than one episode, and the progress once the size is known. */
+export function queueDetail(d: Pick<Download, 'links' | 'progress' | 'size'>): string | undefined {
+  const pack = Number(d.links?.filter((l) => l.item.kind === 'tv').length) > 1; // no links: NaN, not a pack
+  const parts = [pack ? 'pack' : '', d.size ? `${Math.round(d.progress * 100)}%` : ''].filter(Boolean);
+  return parts.length ? parts.join(' · ') : undefined;
+}
+
+/** The line a search notice adds for episodes left out because a download in the queue covers them. */
+export const inQueueNote = (inQueue?: number) => (inQueue ? `${count(inQueue, 'episode')} already in the queue, not searched.` : undefined);
+
 /** The state of an episode on disk: an upgrade while its file misses the cutoff, else had; undefined without a file. */
 function fileState(ep: Episode): BayState | undefined {
   if (!ep.file && !ep.fileId && ep.status !== 'downloaded') return undefined;

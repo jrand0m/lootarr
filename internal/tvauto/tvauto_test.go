@@ -297,11 +297,16 @@ func TestEpisodeSearchAndInteractiveAndManualGrab(t *testing.T) {
 	if err != nil || g.ID != 1 || d.Decision.ItemRefs[0] != s2e1.Ref() {
 		t.Fatalf("manual grab %+v %v", d, err)
 	}
-	// queued now: an automatic search does not grab it again
-	if sum, _ := e.svc.SearchEpisode(ctx, s2e1.ID, domain.OriginAutomatic); sum.Grabbed != "" {
-		t.Fatalf("grabbed twice: %+v", sum)
+	// queued now: an automatic search leaves it alone
+	if sum, _ := e.svc.SearchEpisode(ctx, s2e1.ID, domain.OriginAutomatic); sum.Grabbed != "" || sum.InQueue != 1 || sum.Searches != 0 {
+		t.Fatalf("searched or grabbed twice: %+v", sum)
 	}
-	if st, err := e.st.Searches().State(ctx, s2e1.Ref()); err != nil || st.LastResult == nil || len(st.LastResult.Rejections) == 0 {
+	s1e1 := eps[0]
+	e.ix.byEp["Example Show S01E01"] = []string{"Other.Show.S01E01.1080p.WEB-DL.x264-GRP"}
+	if sum, _ := e.svc.SearchEpisode(ctx, s1e1.ID, domain.OriginAutomatic); sum.Searches != 1 || sum.Grabbed != "" {
+		t.Fatalf("%+v", sum)
+	}
+	if st, err := e.st.Searches().State(ctx, s1e1.Ref()); err != nil || st.LastResult == nil || len(st.LastResult.Rejections) == 0 {
 		t.Fatalf("the episode keeps its last search and why releases were rejected: %+v %v", st, err)
 	}
 	if _, err := e.svc.InteractiveSeason(ctx, s.ID, 9, &rec); !errors.Is(err, tv.ErrNotFound) {

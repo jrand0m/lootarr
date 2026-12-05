@@ -15,6 +15,9 @@ import (
 // Summary is the result of one or more searches.
 type Summary struct {
 	Searches int `json:"searches"`
+	// InQueue counts the episodes left out because a live download
+	// already covers them.
+	InQueue int `json:"inQueue,omitempty"`
 	automation.Summary
 }
 
@@ -32,6 +35,7 @@ func (s *Summary) merge(o Summary) {
 	n := s.Searches + o.Searches
 	s.add(o.Summary)
 	s.Searches = n
+	s.InQueue += o.InQueue
 }
 
 func first(a, b string) string {
@@ -68,7 +72,6 @@ func (sc scope) byID(id int64) (domain.Episode, bool) {
 
 // targets gathers what the decision needs about each covered episode.
 func (s *Service) targets(ctx context.Context, sc scope, covered []domain.Episode, rel domain.Release) []tv.Target {
-	profile := tv.ProfileOrDefault(sc.series.ProfileKey)
 	out := make([]tv.Target, len(covered))
 	for i, e := range covered {
 		cur, ok := sc.files[e.ID]
@@ -76,29 +79,55 @@ func (s *Service) targets(ctx context.Context, sc scope, covered []domain.Episod
 			cur = s.current(ctx, e)
 			sc.files[e.ID] = cur
 		}
-		out[i] = tv.Target{Episode: e, Current: cur, Context: s.context(ctx, e, profile, rel)}
+		out[i] = tv.Target{Episode: e, Current: cur, Context: s.context(ctx, e, rel)}
 	}
 	return out
 }
 
-func (s *Service) context(ctx context.Context, e domain.Episode, p decide.QualityProfile, rel domain.Release) decide.Context {
+// context holds the lookups of one episode's decision. An episode a live
+// download covers is in the queue whatever that download's quality: one
+// source per episode; an upgrade waits for the import.
+func (s *Service) context(ctx context.Context, e domain.Episode, rel domain.Release) decide.Context {
 	c := decide.Context{Now: s.d.Now(), Payload: s.d.Payload}
-	var err1, err2, err3 error
+	var err1, err2 error
 	c.Blocklisted, err1 = s.d.Blocklist.Has(ctx, e.Ref(), domain.IdentityOf(rel))
 	c.GrabbedBefore, err2 = s.d.Queue.GrabbedBefore(ctx, e.Ref(), rel)
-	c.QueuedEqualOrBetter, err3 = s.queuedEqualOrBetter(ctx, e, p, rel)
-	s.warn("decision lookups", errors.Join(err1, err2, err3), "episode", e.ID)
+	c.InQueue = s.inQueue(ctx, e.ID)
+	s.warn("decision lookups", errors.Join(err1, err2), "episode", e.ID)
 	return c
 }
 
-func (s *Service) queuedEqualOrBetter(ctx context.Context, e domain.Episode, p decide.QualityProfile, rel domain.Release) (bool, error) {
-	queued, err := automation.QueuedQualities(ctx, s.d.Queue, e.Ref())
-	if err != nil || len(queued) == 0 {
-		return false, err
+// inQueue reports whether a live download covers the episode: a single, a
+// season or a multi-season pack (a download a hinted grab replaces does not
+// count). A failed lookup counts as not queued.
+func (s *Service) inQueue(ctx context.Context, id int64) bool {
+	queued, err := automation.QueuedQualities(ctx, s.d.Queue, domain.ItemRef{Kind: domain.KindTV, ID: id})
+	s.warn("queue lookup", err, "episode", id)
+	return err == nil && len(queued) > 0
+}
+
+// Unqueued keeps, in order, the episode ids no live download covers: the
+// backlog searches only those.
+func (s *Service) Unqueued(ctx context.Context, ids []int64) []int64 {
+	var out []int64
+	for _, id := range ids {
+		if !s.inQueue(ctx, id) {
+			out = append(out, id)
+		}
 	}
-	cand, _ := decide.QualityOf(parse.ParseRelease(rel.Title))
-	candRank, _ := p.Rank(cand.ID)
-	return automation.QueuedAtLeast(p, queued, candRank), nil
+	return out
+}
+
+// unqueued splits episodes into those no live download covers and the
+// number left out because one does.
+func (s *Service) unqueued(ctx context.Context, eps []domain.Episode) ([]domain.Episode, int) {
+	var out []domain.Episode
+	for _, e := range eps {
+		if !s.inQueue(ctx, e.ID) {
+			out = append(out, e)
+		}
+	}
+	return out, len(eps) - len(out)
 }
 
 // decideOne decides a release for the episodes of the scope it covers.
@@ -180,7 +209,8 @@ func (s *Service) grab(ctx context.Context, sc scope, d automation.Decided, orig
 	return s.grabWith(ctx, sc, d, origin, override, automation.HintGrab{Downloader: to})
 }
 
-// grabWith is grab with what a hinted grab adds.
+// grabWith is grab with what a hinted grab adds. A grab of several episodes
+// supersedes the downloads of those episodes that have not started.
 func (s *Service) grabWith(ctx context.Context, sc scope, d automation.Decided, origin domain.SearchOrigin, override bool, h automation.HintGrab) (domain.Grab, error) {
 	to := h.Downloader
 	items := s.items(sc, d.Decision.ItemRefs)
@@ -196,7 +226,8 @@ func (s *Service) grabWith(ctx context.Context, sc scope, d automation.Decided, 
 		return domain.Grab{}, errors.New("release covers no episode of " + sc.series.Title)
 	}
 	g, err := s.d.Queue.Grab(ctx, queue.GrabRequest{Kind: domain.KindTV, Items: items, Release: d.Release,
-		Decision: d.Decision, Origin: origin, Override: override, Downloader: to, Payload: h.Payload, Replaces: h.Replaces})
+		Decision: d.Decision, Origin: origin, Override: override, Downloader: to, Payload: h.Payload, Replaces: h.Replaces,
+		Supersede: len(items) > 1}) // a pack takes over the singles it covers that have not started
 	if err == nil {
 		for _, it := range items {
 			s.refreshEpisode(ctx, it.Ref.ID)
@@ -205,10 +236,14 @@ func (s *Service) grabWith(ctx context.Context, sc scope, d automation.Decided, 
 	return g, err
 }
 
-// SearchEpisode searches one episode and grabs the best release.
+// SearchEpisode searches one episode and grabs the best release; an episode
+// in the queue is not searched.
 func (s *Service) SearchEpisode(ctx context.Context, id int64, origin domain.SearchOrigin) (Summary, error) {
 	if err := s.searchable(); err != nil {
 		return Summary{}, err
+	}
+	if s.inQueue(ctx, id) {
+		return Summary{InQueue: 1}, nil
 	}
 	e, err := s.d.TV.Episode(ctx, id)
 	if err != nil {
@@ -240,13 +275,19 @@ func (s *Service) SearchSeason(ctx context.Context, seriesID int64, season int, 
 	return s.season(ctx, sc, season, origin), nil
 }
 
+// season searches the pack, then the wanted episodes one by one. Episodes
+// in the queue are left out; with some in the queue the pack is only
+// searched while two or more episodes are still needed.
 func (s *Service) season(ctx context.Context, sc scope, season int, origin domain.SearchOrigin) Summary {
-	var sum Summary
-	sum.add(s.run(ctx, sc, tv.SeasonRequest(sc.series, season, inSeason(sc.episodes, season), origin), origin))
-	if sum.Grabbed != "" || sum.Shadowed != "" {
-		return sum
+	free, queued := s.unqueued(ctx, s.wantedIn(sc, season))
+	sum := Summary{InQueue: queued}
+	if queued == 0 || len(free) > 1 {
+		sum.add(s.run(ctx, sc, tv.SeasonRequest(sc.series, season, inSeason(sc.episodes, season), origin), origin))
+		if sum.Grabbed != "" || sum.Shadowed != "" {
+			return sum
+		}
 	}
-	sum.merge(s.episodes(ctx, sc, s.wantedIn(sc, season), origin))
+	sum.merge(s.episodes(ctx, sc, free, origin))
 	return sum
 }
 
@@ -271,8 +312,13 @@ func inSeason(eps []domain.Episode, season int) []domain.Episode {
 }
 
 func (s *Service) wantedIn(sc scope, season int) []domain.Episode {
+	return s.wanted(inSeason(sc.episodes, season))
+}
+
+// wanted keeps the episodes in the wanted index.
+func (s *Service) wanted(eps []domain.Episode) []domain.Episode {
 	var out []domain.Episode
-	for _, e := range inSeason(sc.episodes, season) {
+	for _, e := range eps {
 		if _, ok := s.index.Wanted(e.ID); ok {
 			out = append(out, e)
 		}
@@ -280,9 +326,9 @@ func (s *Service) wantedIn(sc scope, season int) []domain.Episode {
 	return out
 }
 
-// SearchSeries searches every wanted episode of a series: a season pack
-// first for fully aired seasons with enough episodes missing, single
-// episodes otherwise.
+// SearchSeries searches every wanted episode of a series that is not in
+// the queue: a season pack first for fully aired seasons with enough
+// episodes missing, single episodes otherwise.
 func (s *Service) SearchSeries(ctx context.Context, seriesID int64, origin domain.SearchOrigin) (Summary, error) {
 	if err := s.searchable(); err != nil {
 		return Summary{}, err
@@ -294,22 +340,25 @@ func (s *Service) SearchSeries(ctx context.Context, seriesID int64, origin domai
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var sum Summary
-	for _, p := range Plan(sc.series, sc.episodes, s.wantedSet(sc), s.d.Now(), s.d.PackThreshold) {
+	wanted, queued := s.wantedSet(ctx, sc)
+	for _, p := range Plan(sc.series, sc.episodes, wanted, s.d.Now(), s.d.PackThreshold) {
 		if p.Pack {
 			sum.merge(s.season(ctx, sc, p.Season, origin))
 			continue
 		}
 		sum.merge(s.episodes(ctx, sc, p.Episodes, origin))
 	}
+	sum.InQueue = queued
 	return sum, nil
 }
 
-func (s *Service) wantedSet(sc scope) map[int64]bool {
+// wantedSet is the series' wanted episodes no live download covers, and how
+// many wanted episodes one does.
+func (s *Service) wantedSet(ctx context.Context, sc scope) (map[int64]bool, int) {
+	free, queued := s.unqueued(ctx, s.wanted(sc.episodes))
 	out := map[int64]bool{}
-	for _, e := range sc.episodes {
-		if _, ok := s.index.Wanted(e.ID); ok {
-			out[e.ID] = true
-		}
+	for _, e := range free {
+		out[e.ID] = true
 	}
-	return out
+	return out, queued
 }

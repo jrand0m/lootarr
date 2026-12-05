@@ -7,7 +7,6 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/domain"
-	"github.com/jrand0m/lootarr/internal/tv"
 )
 
 func TestAReleaseCoveringNoEpisodeIsNamedAfterTheSeries(t *testing.T) {
@@ -61,13 +60,12 @@ func (brokenQueue) QueuedQualities(context.Context, domain.ItemRef) ([]string, e
 	return []string{"weird"}, errors.New("queue unreadable")
 }
 
-func TestAnUnreadableQueueIsNeverTakenForABetterRelease(t *testing.T) {
+func TestAnUnreadableQueueIsNeverTakenForAQueuedEpisode(t *testing.T) {
 	e := newEnv(t)
 	s := e.add(t, false)
 	sc, _ := e.svc.scopeOf(ctx, s.ID)
 	e.svc.d.Queue = brokenQueue{e.q}
-	better, err := e.svc.queuedEqualOrBetter(ctx, sc.episodes[0], tv.ProfileOrDefault(sc.series.ProfileKey), release("Example.Show.S01E01.1080p.WEB-DL.x264-GRP"))
-	if better || err == nil {
-		t.Fatalf("%v %v", better, err)
+	if e.svc.inQueue(ctx, sc.episodes[0].ID) {
+		t.Fatal("a lookup that failed is no queued download")
 	}
 }

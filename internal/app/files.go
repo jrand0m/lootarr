@@ -69,7 +69,7 @@ func (a *App) backlog(ctx context.Context) error {
 		ids    func() []int64
 		search func(context.Context, []int64)
 	}{
-		{domain.KindTV, a.TVAuto.Index().IDs, a.TVAuto.SearchWanted},
+		{domain.KindTV, func() []int64 { return a.backlogTV(ctx) }, a.TVAuto.SearchWanted},
 		{domain.KindMusic, a.MusicAuto.Index().IDs, a.MusicAuto.SearchWanted},
 	} {
 		if a.mode(k.kind) == domain.ModeDisabled {
@@ -78,4 +78,11 @@ func (a *App) backlog(ctx context.Context) error {
 		errs = append(errs, automation.SearchDue(ctx, a.d.Store.Searches(), k.kind, k.ids(), time.Now(), k.search))
 	}
 	return errors.Join(errs...)
+}
+
+// backlogTV is the wanted episodes the TV backlog may pick from: those a
+// live download covers are left out before the due ones are picked, so they
+// take no slot of the budget.
+func (a *App) backlogTV(ctx context.Context) []int64 {
+	return a.TVAuto.Unqueued(ctx, a.TVAuto.Index().IDs())
 }
