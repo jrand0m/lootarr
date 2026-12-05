@@ -62,6 +62,18 @@ func (s *Summary) Add(o Summary) {
 	s.Shadowed = cmp.Or(s.Shadowed, o.Shadowed)
 }
 
+// Searched is the result of one or more searches.
+type Searched struct {
+	Searches int `json:"searches"`
+	Summary
+}
+
+// Add counts one more search and folds its summary in.
+func (s *Searched) Add(o Summary) {
+	s.Searches++
+	s.Summary.Add(o)
+}
+
 // Explain adds to an interactive search's summary what automatic search
 // would do with the same results.
 func Explain(sum Summary, ds []Decided, mode domain.KindMode) Summary {

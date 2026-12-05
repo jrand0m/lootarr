@@ -111,16 +111,20 @@ type Manifest struct {
 	SetupFlows   []SetupFlow `json:"setupFlows,omitempty"`
 }
 
-// Warnings are the field warnings for an instance's settings, each led by
-// the field's label.
-func (m Manifest) Warnings(s Settings) []string {
-	var out []string
+// FieldWarning is a warning about one setting's value.
+type FieldWarning struct {
+	Key, Label, Message string
+}
+
+// Warnings are the field warnings for an instance's settings.
+func (m Manifest) Warnings(s Settings) []FieldWarning {
+	var out []FieldWarning
 	for _, f := range m.Settings {
 		if f.Warn == nil {
 			continue
 		}
 		if w := f.Warn(s.String(f.Key)); w != "" {
-			out = append(out, f.Label+": "+w)
+			out = append(out, FieldWarning{Key: f.Key, Label: f.Label, Message: w})
 		}
 	}
 	return out

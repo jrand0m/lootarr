@@ -64,7 +64,7 @@ func TestManifestWarnings(t *testing.T) {
 		{Key: "a", Label: "First", Warn: warn}, {Key: "b", Label: "Second", Warn: warn}, {Key: "c", Label: "Third"},
 	}}
 	got := m.Warnings(Settings{"a": "bad", "b": "fine", "c": "bad"})
-	if len(got) != 1 || got[0] != "First: is bad" {
+	if len(got) != 1 || got[0] != (FieldWarning{Key: "a", Label: "First", Message: "is bad"}) {
 		t.Fatalf("%q", got)
 	}
 	if m.Warnings(Settings{}) != nil {

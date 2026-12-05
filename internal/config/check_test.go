@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -53,13 +54,13 @@ func TestPluginFieldWarningsBecomeConfigWarnings(t *testing.T) {
 			return ""
 		}}},
 	}})
-	file := "version: 1\nindexers:\n  a:\n    type: feed\n    url: http://x/all\n  b:\n    type: feed\n    url: http://x/one\n"
+	file := "version: 1\nindexers:\n  c:\n    type: feed\n    url: http://x/all\n  b:\n    type: feed\n    url: http://x/one\n  a:\n    type: feed\n    url: http://y/all\n"
 	cfg, err := Load(inputs([]string{"--configFile=/c.yml"}, nil, map[string]string{"/c.yml": file}), reg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.Warnings) != 1 || !strings.HasPrefix(cfg.Warnings[0], "indexers.a.url (") ||
-		!strings.HasSuffix(cfg.Warnings[0], "): points at every indexer at once") {
+	want := []string{"indexers.a.url (/c.yml:11:10): points at every indexer at once", "indexers.c.url (/c.yml:5:10): points at every indexer at once"}
+	if !slices.Equal(cfg.Warnings, want) {
 		t.Fatalf("warnings %q", cfg.Warnings)
 	}
 }

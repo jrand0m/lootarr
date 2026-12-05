@@ -67,7 +67,9 @@ func (s *Service) test(ctx context.Context, inst config.Instance, record bool) T
 	res := s.run(ctx, inst, record)
 	res.Elapsed = time.Since(start).Milliseconds()
 	if reg, ok := s.d.Plugins.Get(inst.Type); ok {
-		res.Warnings = reg.Manifest.Warnings(inst.Settings)
+		for _, w := range reg.Manifest.Warnings(inst.Settings) {
+			res.Warnings = append(res.Warnings, w.Label+": "+w.Message)
+		}
 	}
 	if record {
 		o := health.Observation{OK: res.OK}

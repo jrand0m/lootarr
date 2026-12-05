@@ -59,3 +59,20 @@ func TestParseDateFeedVariants(t *testing.T) {
 		}
 	}
 }
+
+func TestMailDateRefusesWhatItCannotRead(t *testing.T) {
+	for _, in := range []string{
+		"15 Foo 2021 10:00", "15 Nov 2021 10:00 garbage zone", "31 Feb 2021 10:00", "30 Feb 2021 10:00",
+		"15 Nov 2021 24:00", "15 Nov 2021 10:60", "15 Nov 2021 10:00:60", "15 Nov 2021 10:00 +2400", "15 Nov 2021 10:00 +0060",
+	} {
+		if got, ok := mailDate(in); ok {
+			t.Errorf("%q accepted as %v", in, got)
+		}
+	}
+	if got, ok := mailDate("15 Nov 2021 10:00 +2359"); !ok || !got.Equal(time.Date(2021, 11, 14, 10, 1, 0, 0, time.UTC)) {
+		t.Errorf("largest offset: %v %v", got, ok)
+	}
+	if got, ok := mailDate("15 Nov 2021 10:00 -0059"); !ok || !got.Equal(time.Date(2021, 11, 15, 10, 59, 0, 0, time.UTC)) {
+		t.Errorf("largest minutes: %v %v", got, ok)
+	}
+}

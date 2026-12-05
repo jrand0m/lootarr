@@ -231,18 +231,7 @@ func (d *decoder) leaf(n *Node, r *raw, path string, parent Location) (any, bool
 		d.fail(path, loc, "%v", err)
 		return nil, false
 	}
-	d.warn(n, text, path, loc)
 	return v, true
-}
-
-// warn records the node's warning about an accepted value.
-func (d *decoder) warn(n *Node, text, path string, loc Location) {
-	if n.Warn == nil {
-		return
-	}
-	if w := n.Warn(text); w != "" {
-		d.warns = append(d.warns, fmt.Sprintf("%s (%s): %s", path, loc, w))
-	}
 }
 
 func (d *decoder) secret(text, path string, loc Location, given bool) (any, bool) {

@@ -42,6 +42,13 @@ func TestNewerThan(t *testing.T) {
 	if fresh, c := NewerThan(nil, cur); fresh != nil || c != cur {
 		t.Error("empty feed moved the cursor")
 	}
+	later := append(rels, domain.Release{ID: "c", PublishedAt: t0.Add(2 * time.Hour)})
+	if fresh, next := NewerThan(later, cur); len(fresh) != 1 || fresh[0].ID != "c" || next != t0.Add(2*time.Hour).Format(time.RFC3339Nano)+"|c" {
+		t.Errorf("a newer release after the cursor: %v %q", fresh, next)
+	}
+	if fresh, next := NewerThan(rels, "unreadable"); len(fresh) != 2 || next != cur {
+		t.Errorf("an unreadable cursor keeps everything: %v %q", fresh, next)
+	}
 }
 
 func TestNewerThanOffersUndatedReleasesWithoutMovingTheCursor(t *testing.T) {

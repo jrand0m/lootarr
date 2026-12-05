@@ -175,6 +175,6 @@ func fallbackCaps() parsedCaps {
 	return parsedCaps{
 		Caps: plugin.Caps{Modes: []domain.SearchMode{domain.SearchText},
 			Categories: map[int]string{2000: "Movies", 3000: "Audio", 5000: "TV", 7000: "Books"}},
-		params: map[domain.SearchMode]map[string]bool{domain.SearchText: {"q": true}},
+		params: map[domain.SearchMode]map[string]bool{domain.SearchText: {}},
 	}
 }

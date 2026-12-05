@@ -27,7 +27,9 @@ func mailDate(s string) (time.Time, bool) {
 	}
 	day, h, mi, sec := atoi(m[1]), atoi(m[4]), atoi(m[5]), atoi(m[6])
 	t := time.Date(mailYear(m[3]), month.Month(), day, h, mi, sec, 0, zone)
-	if t.Day() != day || t.Hour() != h || t.Minute() != mi || t.Second() != sec {
+	// time.Date carries an out-of-range field into the next one, so a date
+	// that does not exist comes back with different fields.
+	if [4]int{t.Day(), t.Hour(), t.Minute(), t.Second()} != [4]int{day, h, mi, sec} {
 		return time.Time{}, false
 	}
 	return t.UTC(), true

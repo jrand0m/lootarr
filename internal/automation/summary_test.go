@@ -12,3 +12,12 @@ func TestSummaryAddFoldsEveryCount(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+func TestSearchedCountsEachSearch(t *testing.T) {
+	var s Searched
+	s.Add(Summary{Indexers: 2, Failed: 1})
+	s.Add(Summary{Indexers: 3, Queued: 2})
+	if s.Searches != 2 || s.Indexers != 5 || s.Failed != 1 || s.Queued != 2 {
+		t.Fatalf("%+v", s)
+	}
+}
