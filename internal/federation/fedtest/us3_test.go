@@ -56,7 +56,7 @@ func addAndImport(t *testing.T, h *fedtest.Harness, tmdb int64, rel domain.Relea
 		t.Fatal(err)
 	}
 	h.Advance(5 * time.Second)
-	a.Import(domain.KindMovie, rel, "bluray-1080p", indexer, m.Ref())
+	a.Import(domain.KindMovie, rel, "Bluray-1080p", indexer, m.Ref())
 	h.Advance(11 * time.Minute)
 }
 

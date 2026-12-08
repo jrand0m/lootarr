@@ -9,7 +9,7 @@ pkgrel=1
 pkgdesc='Media automation server in one static binary'
 arch=('x86_64' 'aarch64')
 url='https://github.com/jrand0m/lootarr'
-license=('PolyForm-Strict-1.0.0')
+license=('LicenseRef-PolyForm-Strict-1.0.0')
 provides=('lootarr')
 conflicts=('lootarr')
 backup=('etc/lootarr/lootarr.yml')
@@ -19,9 +19,9 @@ source=('lootarr.service'
         'lootarr.yml')
 source_x86_64=("lootarr-${pkgver}-x86_64.tar.gz::${url}/releases/download/v${pkgver}/lootarr-linux-amd64.tar.gz")
 source_aarch64=("lootarr-${pkgver}-aarch64.tar.gz::${url}/releases/download/v${pkgver}/lootarr-linux-arm64.tar.gz")
-sha256sums=('59e25cac0d1d1b574cd505b8f61183c7924701034ec2a23bf610dc1635f10202'
-            'fc44efa67cb72afc9fc7ee3101efa70c507db6d75ef1d9cbcf7ff1e576210a6f'
-            'b823a3de3988dae6949047aad2c2ae4a3876124d0e007812a156088c04f4ac86')
+sha256sums=('b7b827b445a31570c9921ddd2ec3a51cdc1f7712fa2ad1e63d2c6692e08d6280'
+            'ad3db60ff1306e4c40d9ffa4b8fc2f2a000eba8e969cbacdd1a1b4bf8a9116bc'
+            '11467202c6ebf34aa7e976f38bbc6e1046293cf52fe14abf6f5d4764b6424ed7')
 sha256sums_x86_64=('ebcf430eb3b212989195afe7bd45e99a734c50779e15736c5f46b37fdf398b20')
 sha256sums_aarch64=('718d10078aaa00e26790a62fce7b622844c81cee56cb2c25695eff83279d1258')
 

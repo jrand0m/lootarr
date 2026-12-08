@@ -7,7 +7,7 @@
 class Lootarr < Formula
   desc "Media automation server in one static binary"
   homepage "https://github.com/jrand0m/lootarr"
-  license "PolyForm-Strict-1.0.0"
+  license :cannot_represent # PolyForm Strict 1.0.0 has no SPDX id; see LICENSE
 
   on_macos do
     on_arm do

@@ -100,6 +100,7 @@ type srcRes struct {
 
 var (
 	byID       = map[QualityID]Quality{}
+	byName     = map[string]QualityID{}
 	bySrcTier  = map[srcTier]Quality{}
 	lowestTier = map[parse.Source]Quality{}
 )
@@ -107,6 +108,7 @@ var (
 func init() {
 	for _, q := range ladder {
 		byID[q.ID] = q
+		byName[q.Name] = q.ID
 		if _, taken := bySrcTier[srcTier{q.Source, q.Tier}]; !taken {
 			bySrcTier[srcTier{q.Source, q.Tier}] = q
 		}
@@ -121,6 +123,10 @@ func Ladder() []Quality { return append([]Quality(nil), ladder...) }
 
 // LookupQuality finds a ladder rung by id.
 func LookupQuality(id QualityID) (Quality, bool) { q, ok := byID[id]; return q, ok }
+
+// QualityIDByName finds the id of a rung on either ladder by its display
+// name, the form a Decision carries.
+func QualityIDByName(name string) (QualityID, bool) { id, ok := byName[name]; return id, ok }
 
 // QualityUnknown is the bottom rung.
 var QualityUnknown = ladder[0]

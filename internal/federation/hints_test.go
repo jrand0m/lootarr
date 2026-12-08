@@ -26,6 +26,10 @@ const (
 	leakyURL  = "https://club.example/download.php?id=42&passkey=0123456789abcdef"
 )
 
+// decidedQuality is a grab's quality as the decider writes it, the rung's
+// display name; hints carry the rung's id, bluray-1080p.
+const decidedQuality = "Bluray-1080p"
+
 var publicTrackers = []string{"udp://open.example:1337/announce"}
 
 // hintNode is a node whose indexers are a private club and a public
@@ -34,11 +38,14 @@ type hintNode struct {
 	*node
 	q  *fedtest.Queue
 	ix *fedtest.Indexers
+	// quality is the decision's quality as the decider writes it: the
+	// display name of the rung.
+	quality string
 }
 
 func newHintNode(t *testing.T, tweak func(*config.Federation)) *hintNode {
 	t.Helper()
-	h := &hintNode{node: newNode(t, tweak), q: fedtest.NewQueue(), ix: fedtest.NewIndexers(
+	h := &hintNode{node: newNode(t, tweak), q: fedtest.NewQueue(), quality: decidedQuality, ix: fedtest.NewIndexers(
 		federation.IndexerIdentity{Key: "club", Def: "clubdef"},
 		federation.IndexerIdentity{Key: "tpb", Def: "thepiratebay", Public: true, Trackers: publicTrackers})}
 	h.deps = func(d *federation.Deps) { d.Queue, d.Indexers = h.q, h.ix }
@@ -56,7 +63,7 @@ func (h *hintNode) imported(kind domain.MediaKind, proto domain.Protocol, indexe
 		rel.Indexers = []domain.IndexerRef{{Key: indexer}}
 	}
 	id := h.q.Put(store.StoredDownload{Download: domain.Download{Protocol: proto, Kind: kind}},
-		domain.Grab{Kind: kind, ItemRefs: items, Release: rel, Decision: domain.Decision{Quality: "bluray-1080p", Accepted: true}})
+		domain.Grab{Kind: kind, ItemRefs: items, Release: rel, Decision: domain.Decision{Quality: h.quality, Accepted: true}})
 	h.importEvent(id, items...)
 }
 
@@ -108,6 +115,31 @@ func TestImportPublishesAHintWithoutSecrets(t *testing.T) {
 	}
 	if ds := h.own(); len(ds) == 0 || len(ds[len(ds)-1].Item.Hints) != 1 {
 		t.Fatal("the hint is not a change of this node")
+	}
+}
+
+func TestHintIsKeyedByTheQualityIDOfItsDecision(t *testing.T) {
+	h := newHintNode(t, nil)
+	m := h.movie(603)
+	h.quality = "Remux-2160p"
+	h.imported(domain.KindMovie, domain.ProtoTorrent, "club", m.Ref())
+	r, ok := h.doc("movie:tmdb:603").Hints[crdt.HintKey{Unit: "", Quality: "remux-2160p"}]
+	var got crdt.Hint
+	if ok {
+		_ = json.Unmarshal(r.Value, &got)
+	}
+	if !ok || got.Quality != "remux-2160p" {
+		t.Fatalf("hint under remux-2160p %v, quality %q", ok, got.Quality)
+	}
+}
+
+func TestNoHintForADecisionOfAnUnknownQuality(t *testing.T) {
+	h := newHintNode(t, nil)
+	m := h.movie(603)
+	h.quality = "Not A Rung"
+	h.imported(domain.KindMovie, domain.ProtoTorrent, "club", m.Ref())
+	if n := len(h.doc("movie:tmdb:603").Hints); n != 0 {
+		t.Fatalf("%d hints for an unknown quality", n)
 	}
 }
 

@@ -470,7 +470,9 @@ s_proxmox() { # the LXC installer against a locally built .deb, in a Debian cont
   echo "$(sha256 "$work/px/$deb")  $deb" > "$work/px/SHA256SUMS"
   local run=(docker run --rm -v "$work/px:/pkg:ro" -v "$dep/proxmox:/px:ro" debian:stable-slim bash -c)
   check "smoke proxmox install" "${run[@]}" 'LOOTARR_VERSION=0.0.0 LOOTARR_BASE=file:///pkg bash /px/lootarr-install.sh && lootarr version && id lootarr && lootarr config validate --configFile=/etc/lootarr/lootarr.yml'
-  cp -R "$work/px" "$work/px-bad" && sed -i.bak 's/^./0/' "$work/px-bad/SHA256SUMS"
+  cp -R "$work/px" "$work/px-bad"
+  # flip each hash's first digit, so every line is wrong whatever digit it starts with
+  awk '{ print (substr($0, 1, 1) == "0" ? "1" : "0") substr($0, 2) }' "$work/px/SHA256SUMS" > "$work/px-bad/SHA256SUMS"
   check "smoke proxmox refuses a bad checksum" sh -c "docker run --rm -v '$work/px-bad:/pkg:ro' -v '$dep/proxmox:/px:ro' debian:stable-slim bash -c 'LOOTARR_VERSION=0.0.0 LOOTARR_BASE=file:///pkg bash /px/lootarr-install.sh' 2>&1 | grep -q 'does not match SHA256SUMS'"
 }
 

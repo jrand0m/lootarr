@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/federation/crdt"
 )
@@ -80,12 +81,18 @@ func (s *Service) identity(key domain.ObjectKey) (IndexerIdentity, bool) {
 	return IndexerIdentity{}, false
 }
 
-// hintOf is the hint of a grab: the guid only as its hash, a magnet only
-// for a declared-public torrent, built from the info hash and the
-// definition's trackers. The release's download link is never read.
-func hintOf(src hintSource) crdt.Hint {
+// hintOf is the hint of a grab: its quality as the rung's id, the guid
+// only as its hash, a magnet only for a declared-public torrent, built
+// from the info hash and the definition's trackers. The release's
+// download link is never read. ok is false when the decision's quality
+// is no known rung.
+func hintOf(src hintSource) (crdt.Hint, bool) {
+	q, ok := decide.QualityIDByName(src.grab.Decision.Quality)
+	if !ok {
+		return crdt.Hint{}, false
+	}
 	rel := src.grab.Release
-	h := crdt.Hint{Title: rel.Title, Protocol: rel.Protocol, Size: rel.Size, Quality: src.grab.Decision.Quality,
+	h := crdt.Hint{Title: rel.Title, Protocol: rel.Protocol, Size: rel.Size, Quality: string(q),
 		IndexerDef: src.indexer.Def, Public: src.indexer.Public && rel.Protocol == domain.ProtoTorrent}
 	h.InfoHash, _ = crdt.NormalInfoHash(rel.InfoHash)
 	if rel.GUID != "" {
@@ -94,7 +101,7 @@ func hintOf(src hintSource) crdt.Hint {
 	if h.Public && h.InfoHash != "" {
 		h.Magnet, _ = crdt.BuildMagnet(h.InfoHash, h.Title, src.indexer.Trackers)
 	}
-	return h
+	return h, true
 }
 
 // publishHints writes the hint of an import for each imported unit of a
@@ -104,11 +111,14 @@ func (s *Service) publishHints(ctx context.Context, out domain.ImportOutcome) er
 	if err != nil || !ok || !s.captures(src.grab.Kind) {
 		return err
 	}
+	h, ok := hintOf(src)
+	if !ok {
+		return nil
+	}
 	units, err := s.unitsOf(ctx, src.grab.Kind, out.Imported())
 	if err != nil {
 		return err
 	}
-	h := hintOf(src)
 	for _, u := range units {
 		if err := s.do(ctx, CmdPublishHint, func(ctx context.Context) error { return s.putHint(ctx, u, h) }); err != nil {
 			return err
