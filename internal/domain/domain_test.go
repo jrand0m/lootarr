@@ -126,3 +126,11 @@ func TestArtLink(t *testing.T) {
 		t.Fatal("link")
 	}
 }
+
+func TestImportedItems(t *testing.T) {
+	a, b, c := ItemRef{Kind: KindTV, ID: 1}, ItemRef{Kind: KindTV, ID: 2}, ItemRef{Kind: KindTV, ID: 3}
+	o := ImportOutcome{Items: []ImportItem{{Item: a, Outcome: "imported"}, {Item: b, Outcome: "rejected"}, {Item: c, Outcome: "upgraded"}}}
+	if got := o.Imported(); len(got) != 2 || got[0] != a || got[1] != c {
+		t.Fatalf("%v", got)
+	}
+}

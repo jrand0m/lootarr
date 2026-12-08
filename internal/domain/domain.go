@@ -244,6 +244,16 @@ type Decision struct {
 	// Desirability is how close the release is to the profile's target;
 	// nil when its quality is outside the profile.
 	Desirability *Desirability `json:"desirability,omitempty"`
+	// Downgrade is set on a grab whose lower quality the owner chose for
+	// this one grab; the profile is unchanged.
+	Downgrade *Downgrade `json:"downgrade,omitempty"`
+}
+
+// Downgrade records a quality override chosen for one grab.
+type Downgrade struct {
+	From string `json:"from"` // level of the download it replaces
+	To   string `json:"to"`   // level grabbed
+	By   string `json:"by"`   // who chose it
 }
 
 // FormatMatch is a custom format a release matched under a profile.
@@ -386,4 +396,15 @@ type ImportOutcome struct {
 	Status     ImportStatus `json:"status"`
 	Items      []ImportItem `json:"items"`
 	ReasonCode string       `json:"reasonCode,omitempty"`
+}
+
+// Imported are the items the import brought in or upgraded.
+func (o ImportOutcome) Imported() []ItemRef {
+	var refs []ItemRef
+	for _, it := range o.Items {
+		if it.Outcome == "imported" || it.Outcome == "upgraded" {
+			refs = append(refs, it.Item)
+		}
+	}
+	return refs
 }

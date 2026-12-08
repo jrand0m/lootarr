@@ -376,6 +376,12 @@ automation:
     limit: 3
     # The time span in which those failures are counted. A duration such as 90s, 15m or 2h.
     window: 24h0m0s
+  # Priority from the chat bot: a prioritised torrent goes to the top of its client queue and
+  # stays there; when it gets no seeders lootarr looks for a release with more, then asks before
+  # taking a lower quality, then lists the other releases it found.
+  priority:
+    # How many downloads may be prioritised at once.
+    max: 3
 
 # Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>;
 # each app is off until enabled.

@@ -230,7 +230,7 @@ func (s *Service) callTool(ctx context.Context, sess *Session, params json.RawMe
 		s.audit(sess, p, outcomeRefused, err)
 		return toolResult(Result{}, err), nil
 	}
-	res, err := t.Run(ctx, p.Arguments)
+	res, err := t.Run(withCaller(ctx, "mcp:"+sess.Client()), p.Arguments)
 	s.audit(sess, p, outcomeOf(err), err)
 	return toolResult(res, err), nil
 }

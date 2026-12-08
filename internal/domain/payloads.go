@@ -7,6 +7,8 @@ package domain
 // Typed `data` payloads of the Event Catalogue. In-process consumers type
 // assert ev.Data to these; History and SSE serialise them as JSON.
 
+import "time"
+
 // ItemEventData is the data of item.added|updated|deleted|available.
 type ItemEventData struct {
 	Origin       string   `json:"origin,omitempty"` // user | list | import | migration
@@ -184,4 +186,37 @@ type ModeEventData struct {
 	Kind MediaKind `json:"kind"`
 	From KindMode  `json:"from"`
 	To   KindMode  `json:"to"`
+}
+
+// PriorityEventData is the data of priority.*: a prioritised download's
+// rescue at one rung.
+type PriorityEventData struct {
+	PriorityID int64          `json:"priorityId"`
+	DownloadID int64          `json:"downloadId"`
+	Title      string         `json:"title"`
+	Step       string         `json:"step"`
+	From       *PrioritySide  `json:"from,omitempty"`
+	To         *PrioritySide  `json:"to,omitempty"`
+	Levels     []PriorityRung `json:"levels,omitempty"`
+	Count      int            `json:"count,omitempty"`
+	Note       string         `json:"note,omitempty"`
+	Why        string         `json:"why,omitempty"`
+	RetryAt    *time.Time     `json:"retryAt,omitempty"`
+	Downloader ObjectKey      `json:"downloader,omitempty"`
+	QueuePos   int            `json:"queuePos,omitempty"`
+	NoQueue    bool           `json:"noQueue,omitempty"`
+}
+
+// PrioritySide is one download of a switch.
+type PrioritySide struct {
+	DownloadID int64  `json:"downloadId"`
+	Title      string `json:"title"`
+	Level      string `json:"level"`
+	Seeders    int    `json:"seeders"`
+}
+
+// PriorityRung is a lower quality level on offer with its best seeder count.
+type PriorityRung struct {
+	Level   string `json:"level"`
+	Seeders int    `json:"seeders"`
 }

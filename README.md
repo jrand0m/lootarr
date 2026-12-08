@@ -225,6 +225,8 @@ Download clients: `list_downloaders`, `get_queue`, `get_download`, `test_downloa
 `pause_all`, `resume_all`, `set_speed_limits`, `toggle_alt_speed` and `grab_release` (a release
 from `search_releases`). A client without a capability answers `unsupported`; in shadow mode
 a downloader write is recorded and not sent.
+Prioritised downloads: `list_priorities`, `prioritize_download`, `stop_priority`,
+`answer_priority`, `list_priority_releases` and `grab_priority_release` (see below).
 Resources: `lootarr://queue`, `lootarr://health` and `lootarr://item/{kind}/{id}`, with
 change notifications for subscribers.
 

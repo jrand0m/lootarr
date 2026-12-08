@@ -23,7 +23,7 @@ func (s *Service) Invoke(ctx context.Context, client, name string, args json.Raw
 	if !ok {
 		return Result{}, fmt.Errorf("lootarr has no %s action in this setup", name)
 	}
-	res, err := t.Run(ctx, args)
+	res, err := t.Run(withCaller(ctx, client), args)
 	if t.Write {
 		sess := &Session{key: KeyHost, client: client}
 		s.audit(sess, callParams{Name: name, Arguments: args}, outcomeOf(err), err)

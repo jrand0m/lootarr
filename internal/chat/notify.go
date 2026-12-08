@@ -70,6 +70,9 @@ func healthNotification(ev domain.Event, wanted bool) (abi.ChatMessage, string, 
 
 // notify queues an event's message for every allowed user of the instance.
 func (r *runner) notify(ctx context.Context, ev domain.Event) error {
+	if isPriority(ev.Type) {
+		return r.priorityNotify(ctx, ev)
+	}
 	m, key, ok := notification(ev, r.conv.setup.Notify)
 	if !ok {
 		return nil
@@ -96,5 +99,5 @@ func (r *runner) notify(ctx context.Context, ev domain.Event) error {
 
 // NotifyTypes reports the events the chat bots may send (a bus filter).
 func NotifyTypes(t domain.EventType) bool {
-	return t == domain.EvHealthChanged || len(notify.Groups(domain.Event{Type: t})) > 0
+	return t == domain.EvHealthChanged || isPriority(t) || len(notify.Groups(domain.Event{Type: t})) > 0
 }

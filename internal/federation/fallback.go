@@ -66,20 +66,12 @@ func savePaths(active []store.StoredDownload) []string {
 // TakeOver offers a dead download to the peers: it reports true when a
 // peer transfer now replaces it.
 func (s *Service) TakeOver(ctx context.Context, d store.StoredDownload, _ automation.StallFinding) bool {
-	w, ok, err := s.wantedUnit(ctx, d.Kind, linkedRefs(d))
+	w, ok, err := s.wantedUnit(ctx, d.Kind, d.LinkedItems())
 	if err != nil || !ok || s.replacing(ctx, d.ID) {
 		s.warnErr("peer fallback", err)
 		return false
 	}
 	return s.fetchOrOffer(ctx, w, d.ID, func(p config.PeerFallback) string { return p.Stalled }, offerStalled)
-}
-
-func linkedRefs(d store.StoredDownload) []domain.ItemRef {
-	refs := make([]domain.ItemRef, 0, len(d.Links))
-	for _, l := range d.Links {
-		refs = append(refs, l.Item)
-	}
-	return refs
 }
 
 // wantedUnit is the one replicated unit some library items make up.
@@ -226,7 +218,7 @@ func (s *Service) finishFallback(ctx context.Context, out domain.ImportOutcome) 
 	}
 	c := rules.Candidate{Key: strconv.FormatInt(t.Replaces, 10), Ops: []string{"remove download", "delete its files", "blocklist"},
 		Evidence: map[string]any{"download": t.Replaces, "replacedBy": dl.ID, "peer": t.Peer, "item": t.ItemKey, "unit": t.Unit,
-			"items": refStrings(linkedRefs(dl))}}
+			"items": refStrings(dl.LinkedItems())}}
 	_, err = s.d.Rules.Apply(ctx, RulePeerFallback, c)
 	return err
 }

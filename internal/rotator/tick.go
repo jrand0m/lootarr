@@ -56,13 +56,15 @@ func (s *Service) candidates(v clientView, recs map[int64]rotation.Record) ([]ro
 	now := s.d.Now()
 	var out []rotation.Candidate
 	clientIDs := map[int64]string{}
+	marks := s.marks()
 	for _, d := range v.group {
 		sn, ok := v.snapshot(d)
 		if !ok {
 			continue
 		}
 		live := liveOf(sn, recordOf(recs, d.ID))
-		out = append(out, rotation.Candidate{Record: rotation.Observe(recordOf(recs, d.ID), live, now), Live: live})
+		out = append(out, rotation.Candidate{Record: rotation.Observe(recordOf(recs, d.ID), live, now), Live: live,
+			Pinned: pinnedAt(marks, d.ID)})
 		clientIDs[d.ID] = sn.DownloadID
 	}
 	return out, clientIDs

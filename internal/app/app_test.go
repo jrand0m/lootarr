@@ -123,7 +123,7 @@ func TestAppWiresModulesJobsAndAdapters(t *testing.T) {
 		}
 		return false
 	})
-	if len(jobs.List()) != 18 || len(a.Mounts()) != 20 { // movie, TV and music pipelines, queue rotation and its reorder routes, indexer settings, migration, compatibility API, MCP, artwork cache, profiles, plugin modules, profile providers, federation
+	if len(jobs.List()) != 19 || len(a.Mounts()) != 20 { // movie, TV and music pipelines, queue rotation and its reorder routes, the priority watch, indexer settings, migration, compatibility API, MCP, artwork cache, profiles, plugin modules, profile providers, federation
 		t.Fatalf("jobs %d mounts %d", len(jobs.List()), len(a.Mounts()))
 	}
 	if lib, err := a.libraryArtwork(ctx); err != nil || len(lib) != 0 {

@@ -134,10 +134,25 @@ func TestSuperseded(t *testing.T) {
 		dl(9, domain.KindTV, 1, 2), // the new download itself
 	}
 	var got []int64
-	for _, d := range superseded(9, domain.KindTV, []domain.ItemRef{ref(1), ref(2)}, list) {
+	for _, d := range superseded([]int64{9, 0}, domain.KindTV, []domain.ItemRef{ref(1), ref(2)}, list) {
 		got = append(got, d.ID)
 	}
 	if !slices.Equal(got, []int64{1, 2}) {
 		t.Fatalf("superseded %v", got)
+	}
+}
+
+func TestAGrabNeverSupersedesTheDownloadItReplaces(t *testing.T) {
+	e := newEnv(t)
+	old := e.grabTV(t, "s01a", false, 1, 2)
+	e.grabTV(t, "e1", false, 1)
+	rel := release("s01b")
+	_, err := e.svc.Grab(ctx, GrabRequest{Kind: domain.KindTV, Items: []domain.EventItem{episode(1), episode(2)}, Release: rel,
+		Decision: domain.Decision{Accepted: true}, Origin: domain.OriginAutomatic, Supersede: true, Replaces: old})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := e.live(t); !slices.Equal(got, []string{"s01a", "s01b"}) {
+		t.Fatalf("the replaced pack keeps racing, the single goes: %v", got)
 	}
 }

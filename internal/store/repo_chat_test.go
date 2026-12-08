@@ -182,3 +182,29 @@ func TestChatTokensAreScopedExpireAndOneShotGroupsBurnTogether(t *testing.T) {
 		t.Fatalf("expired tokens are pruned: %v", st)
 	}
 }
+
+func TestChatFollows(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, t.TempDir())
+	r := s.Chat()
+	at := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
+	if _, ok, err := r.Follower(ctx, 4); ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if err := r.Follow(ctx, ChatFollow{Priority: 4, Instance: "phone", ChatID: 10, UserID: 11, CreatedAt: at}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Follow(ctx, ChatFollow{Priority: 4, Instance: "phone", ChatID: 20, UserID: 21, CreatedAt: at}); err != nil {
+		t.Fatal(err)
+	}
+	f, ok, err := r.Follower(ctx, 4)
+	if err != nil || !ok || f != (ChatFollow{Priority: 4, Instance: "phone", ChatID: 20, UserID: 21, CreatedAt: at}) {
+		t.Fatalf("%v %v %+v", err, ok, f)
+	}
+	if err := r.Unfollow(ctx, 4); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, _ := r.Follower(ctx, 4); ok {
+		t.Fatal("unfollowed")
+	}
+}

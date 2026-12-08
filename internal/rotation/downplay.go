@@ -27,9 +27,11 @@ type DownplayPlan struct {
 // (B/s) to a wait, and promotes as many downloads waiting in the client
 // queue, first in line first, to main. A download in its first trial
 // minutes is still connecting and keeps its slot; one in a wait is never
-// promoted.
+// promoted; a prioritised download is never sent away.
 func Downplay(now time.Time, threshold int64, cands []Candidate) DownplayPlan {
-	down := pick(cands, func(c Candidate) bool { return c.Running && c.Speed < threshold && !inTrial(c, now) })
+	down := pick(cands, func(c Candidate) bool {
+		return c.Running && !c.pinned() && c.Speed < threshold && !inTrial(c, now)
+	})
 	up := pick(cands, func(c Candidate) bool { return !c.Running && c.QueuePos > 0 && !c.WaitUntil.After(now) })
 	up = up[:min(len(up), len(down))]
 	var p DownplayPlan

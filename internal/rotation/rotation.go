@@ -64,6 +64,7 @@ const (
 	ReasonStalled   = "no progress"
 	ReasonParked    = "parked for a probe"
 	ReasonResumed   = "proven fast earlier"
+	ReasonPinned    = "prioritised"
 )
 
 // Config sizes the band.
@@ -112,11 +113,17 @@ type Live struct {
 	Speed      int64 // the client's current download rate (B/s)
 }
 
-// Candidate is one download with its record and live state.
+// Candidate is one download with its record and live state. Pinned is
+// when the owner prioritised it (zero = not prioritised): a pinned download
+// is always main, never judged, demoted, parked or sent to a wait, and leads
+// the order, the latest pin first.
 type Candidate struct {
 	Record
 	Live
+	Pinned time.Time
 }
+
+func (c Candidate) pinned() bool { return !c.Pinned.IsZero() }
 
 // Change is one phase change with its reason.
 type Change struct {
@@ -216,6 +223,7 @@ func Plan(now time.Time, cfg Config, cands []Candidate) Result {
 	p := &planner{now: now, cands: slices.Clone(cands)}
 	mainQuota, probeQuota := cfg.Slots()
 	band := mainQuota + probeQuota
+	p.holdPinned()
 	p.holdIdle()
 	p.judgeTrials()
 	p.demoteStalled()
@@ -242,16 +250,32 @@ func (p *planner) set(c *Candidate, to Phase, reason string) {
 	c.Phase, c.DownplayedAt = to, time.Time{}
 }
 
+// holdPinned makes every pinned download main with no wait, its main clock
+// restarting every tick: once unpinned it is a main with a fresh clock.
+func (p *planner) holdPinned() {
+	for i := range p.cands {
+		c := &p.cands[i]
+		if !c.pinned() {
+			continue
+		}
+		c.WaitUntil, c.TrialStart, c.TrialBytes = time.Time{}, p.now, c.Downloaded
+		if c.Phase != Main {
+			p.set(c, Main, ReasonPinned)
+		}
+	}
+}
+
 func (p *planner) judgeTrials() {
 	for i := range p.cands {
 		c := &p.cands[i]
-		if c.Phase == Probe && p.now.Sub(c.TrialStart) >= trialOf(c.Live) {
+		if c.Phase == Probe && p.now.Sub(c.TrialStart) >= TrialOf(c.Live) {
 			p.judge(c)
 		}
 	}
 }
 
-func trialOf(l Live) time.Duration {
+// TrialOf is how long a download is tried: MagnetTrial while its size is unknown.
+func TrialOf(l Live) time.Duration {
 	if l.Size == 0 {
 		return MagnetTrial
 	}
@@ -289,7 +313,7 @@ func (p *planner) holdIdle() {
 func (p *planner) demoteStalled() {
 	for i := range p.cands {
 		c := &p.cands[i]
-		if c.Phase == Main && c.Running && c.Rate < Floor && p.now.Sub(c.TrialStart) >= MainGrace {
+		if c.Phase == Main && !c.pinned() && c.Running && c.Rate < Floor && p.now.Sub(c.TrialStart) >= MainGrace {
 			p.wait(c, ReasonStalled)
 		}
 	}
@@ -300,7 +324,9 @@ func (p *planner) demoteStalled() {
 func (p *planner) park(limit int) {
 	mains := p.indexes(func(c Candidate) bool { return c.Phase == Main })
 	for _, i := range mains[min(max(limit, 0), len(mains)):] {
-		p.set(&p.cands[i], Waiting, ReasonParked)
+		if !p.cands[i].pinned() {
+			p.set(&p.cands[i], Waiting, ReasonParked)
+		}
 	}
 }
 
@@ -328,7 +354,8 @@ func (p *planner) probeable(c Candidate) bool {
 	return !c.WaitUntil.After(p.now) || c.Swarm > c.SeedsAtTrial+1
 }
 
-// indexes lists the matching candidates, shortest expected finish first.
+// indexes lists the matching candidates: the pinned first, latest pin
+// first, then the shortest expected finish first.
 func (p *planner) indexes(match func(Candidate) bool) []int {
 	var out []int
 	for i, c := range p.cands {
@@ -336,7 +363,10 @@ func (p *planner) indexes(match func(Candidate) bool) []int {
 			out = append(out, i)
 		}
 	}
-	slices.SortStableFunc(out, func(a, b int) int { return cmp.Compare(ETA(p.cands[a]), ETA(p.cands[b])) })
+	slices.SortStableFunc(out, func(a, b int) int {
+		ca, cb := p.cands[a], p.cands[b]
+		return cmp.Or(cb.Pinned.Compare(ca.Pinned), cmp.Compare(ETA(ca), ETA(cb)))
+	})
 	return out
 }
 

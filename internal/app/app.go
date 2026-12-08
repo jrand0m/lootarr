@@ -42,6 +42,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/profiles"
 	"github.com/jrand0m/lootarr/internal/providers"
 	"github.com/jrand0m/lootarr/internal/queue"
+	"github.com/jrand0m/lootarr/internal/rescuer"
 	"github.com/jrand0m/lootarr/internal/rootfolders"
 	"github.com/jrand0m/lootarr/internal/rotator"
 	"github.com/jrand0m/lootarr/internal/rules"
@@ -89,12 +90,14 @@ type Deps struct {
 
 // App is the running pipeline.
 type App struct {
-	d          Deps
-	Instances  *instances.Manager
-	Rules      *rules.Runner
-	Movies     *movies.Service
-	Queue      *queue.Service
-	Rotator    *rotator.Service
+	d         Deps
+	Instances *instances.Manager
+	Rules     *rules.Runner
+	Movies    *movies.Service
+	Queue     *queue.Service
+	Rotator   *rotator.Service
+	// Rescuer looks after prioritised downloads.
+	Rescuer    *rescuer.Service
 	Importer   *importer.Service
 	Automation *automation.Service
 	Notify     *notify.Service
@@ -187,6 +190,7 @@ func (a *App) build() {
 	a.TVAuto = a.newTVAuto()
 	a.Migrate = a.newMigrate()
 	a.MusicAuto = a.newMusicAuto()
+	a.Rescuer = a.newRescuer()
 	a.Files = a.newFileCheck()
 	a.Legacy = a.newLegacy()
 	a.Plugins = a.newPluginAdmin()
@@ -250,7 +254,7 @@ func (a *App) registerJobs(ctx context.Context) error {
 			return err
 		}},
 	}
-	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs()) {
+	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs(), a.rescueJobs()) {
 		if err := a.d.Jobs.Register(ctx, j); err != nil {
 			return err
 		}
@@ -286,6 +290,7 @@ func (a *App) Start(ctx context.Context) error {
 	a.goRun(func() { _ = a.Instances.TestAll(ctx) })
 	a.goRun(func() { a.autoUpdateSoon(ctx) })
 	a.goRun(func() { a.Providers.Start(ctx) })
+	a.warn("load the prioritised downloads", a.Rescuer.Start(ctx))
 	a.Chat.Start(ctx)
 	a.applyFederation(ctx, a.d.Config())
 	a.Queue.Adjust(ctx)
@@ -406,6 +411,7 @@ func (a *App) subscribe(ctx context.Context) {
 	a.listen(ctx, notifyFilter, a.Notify.OnEvent)
 	a.listen(ctx, typeIn(domain.EvPluginChanged), a.providerEvent)
 	a.listen(ctx, chat.NotifyTypes, a.Chat.OnEvent)
+	a.listen(ctx, rescuer.Events, a.Rescuer.OnEvent)
 }
 
 func (a *App) importerEvent(ctx context.Context, ev domain.Event) {

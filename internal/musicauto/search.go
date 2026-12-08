@@ -135,7 +135,7 @@ func (s *Service) grabWith(ctx context.Context, sc scope, d automation.Decided, 
 		return domain.Grab{}, domain.ModeError{Kind: domain.KindMusic, Mode: mode}
 	}
 	g, err := s.d.Queue.Grab(ctx, queue.GrabRequest{Kind: domain.KindMusic, Items: items, Release: d.Release,
-		Decision: d.Decision, Origin: origin, Override: override, Downloader: to, Payload: h.Payload, Replaces: h.Replaces})
+		Decision: d.Decision, Origin: origin, Override: override, Downloader: to, Payload: h.Payload, Replaces: h.Replaces, Held: h.Held})
 	if err == nil {
 		s.refreshAlbum(ctx, sc.album.ID)
 	}

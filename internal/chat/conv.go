@@ -37,6 +37,9 @@ type Repo interface {
 	DeletePairing(ctx context.Context, instance string) error
 	PutTokens(ctx context.Context, tokens ...store.ChatToken) error
 	UseToken(ctx context.Context, instance, token string, chat, user int64, now time.Time) (store.ChatToken, store.TokenStatus, error)
+	Follow(ctx context.Context, f store.ChatFollow) error
+	Follower(ctx context.Context, priority int64) (store.ChatFollow, bool, error)
+	Unfollow(ctx context.Context, priority int64) error
 	Prune(ctx context.Context, before time.Time) error
 }
 
@@ -131,6 +134,7 @@ func (c *conv) commands() map[string]func(context.Context, abi.ChatUpdate, strin
 		"start": func(_ context.Context, u abi.ChatUpdate, _ string) (outcome, error) {
 			return answer(u.ChatID, helloMessage()), nil
 		},
+		"priority": c.priorityCommand, "prio": c.priorityCommand,
 		"status": c.statusCommand, "health": c.health, "unpair": c.unpair, "remove": c.remove,
 		"search": search(""), "movie": search("movie"), "tv": search("tv"), "series": search("tv"), "music": search("music"),
 	}

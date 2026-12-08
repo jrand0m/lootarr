@@ -25,6 +25,16 @@ const (
 	actRemove  = "remove"  // a library item was chosen for removal
 	actConfirm = "confirm" // remove it (one-shot, expires fast)
 	actCancel  = "cancel"  // do nothing (one-shot)
+
+	actPrioList    = "prioList"    // the priorities and a page of downloads
+	actPrioCard    = "prioCard"    // one download's card
+	actPrioritise  = "prioritise"  // prioritise a download
+	actPrioStop    = "prioStop"    // stop a priority
+	actPrioLevel   = "prioLevel"   // answer the question with a lower quality
+	actPrioWait    = "prioWait"    // answer the question: keep waiting
+	actPrioOthers  = "prioOthers"  // a page of the other releases (and a search)
+	actPrioGrab    = "prioGrab"    // grab a release of the list
+	actPrioConfirm = "prioConfirm" // grab a release set aside (one-shot, expires fast)
 )
 
 // action is what a button does, stored behind its token, never sent to
@@ -41,6 +51,12 @@ type action struct {
 	ProfileName string      `json:"pn,omitempty"` // and its name, for the reply
 	Item        *libItem    `json:"i,omitempty"`
 	DeleteFiles bool        `json:"df,omitempty"`
+	Download    int64       `json:"d,omitempty"`  // a download's id
+	Priority    int64       `json:"pi,omitempty"` // a priority's id
+	Level       string      `json:"lv,omitempty"` // a quality level
+	Release     string      `json:"rl,omitempty"` // a release id
+	Search      string      `json:"s,omitempty"`  // again | wider
+	Title       string      `json:"t,omitempty"`  // the download's title, for the reply
 }
 
 // Button lifetimes: browsing buttons live a while, a confirmation briefly.
@@ -148,7 +164,16 @@ func (c *conv) act(ctx context.Context, u abi.ChatUpdate, a action) (outcome, er
 	case actCancel:
 		m = say("Cancelled. Nothing was removed.")
 	default:
-		m = say("This button is not available; send the command again.")
+		m, err = c.otherAct(ctx, u, a)
 	}
 	return outcome{replies: []reply{{chat: u.ChatID, msg: m, editID: u.MessageID}}}, err
+}
+
+// otherAct runs a priority button, or says the button is gone.
+func (c *conv) otherAct(ctx context.Context, u abi.ChatUpdate, a action) (abi.ChatMessage, error) {
+	m, ok, err := c.prioAct(ctx, u, a)
+	if !ok {
+		return say("This button is not available; send the command again."), err
+	}
+	return m, err
 }

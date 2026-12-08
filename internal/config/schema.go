@@ -154,6 +154,10 @@ func NewSchema(reg *plugin.Registry) *Schema {
 			Field{Name: "window", Node: &Node{Kind: KindDuration, Default: "24h", Check: positiveDuration,
 				Doc: "The time span in which those failures are counted."}},
 		)},
+		Field{Name: "priority", Node: obj("Priority from the chat bot: a prioritised torrent goes to the top of its client queue and stays there; when it gets no seeders lootarr looks for a release with more, then asks before taking a lower quality, then lists the other releases it found.",
+			Field{Name: "max", Node: &Node{Kind: KindInt, Default: "3", Check: checkPriorityMax,
+				Doc: "How many downloads may be prioritised at once."}},
+		)},
 	)})
 	fields = append(fields, Field{Name: "legacy", Live: true, Node: obj(
 		"Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>; each app is off until enabled.",
@@ -394,6 +398,7 @@ func checkBasePath(s string) error {
 var (
 	checkHeadroom      = between(0.1, 1)
 	checkBand          = between(1, 100)
+	checkPriorityMax   = between(1, 10)
 	checkMaxResults    = between(1, 100000)
 	checkSeriesResults = between(1, 1000)
 	checkProbeShare    = between(0, 0.5)

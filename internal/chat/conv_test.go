@@ -157,6 +157,7 @@ func TestStatusListsTheClientsTorrents(t *testing.T) {
 	if len(tools.calls) != 1 || tools.calls[0] != "chatbot:phone list_client_torrents" {
 		t.Fatal(tools.calls)
 	}
+	has(t, tap(t, c, said(t, c, "/status"), "🔄 Refresh"), "12 downloading")
 	tools.errs = map[string]error{"list_client_torrents": errors.New("no download clients")}
 	if got := one(c.handle(context.Background(), msgFrom(1, "/status"))); got != "Cannot read the download clients right now: no download clients" {
 		t.Fatal(got)

@@ -34,6 +34,9 @@ type GrabRequest struct {
 	// Supersede: once sent, live downloads that have not started and whose
 	// items this grab all covers are removed (a pack replaces its singles).
 	Supersede bool
+	// Held is the client id when the chosen client already holds the
+	// release: the grab is recorded without sending it again.
+	Held string
 }
 
 // Grab resolves the payload through the release's indexer, adds it to a
@@ -44,13 +47,31 @@ func (s *Service) Grab(ctx context.Context, req GrabRequest) (domain.Grab, error
 	if err := s.heldItem(ctx, req); err != nil {
 		return domain.Grab{}, err
 	}
+	if req.Held != "" {
+		return s.Record(ctx, req, req.Downloader, req.Held)
+	}
 	dl, clientID, cat, err := s.send(ctx, req)
 	if err != nil {
 		s.publish(domain.EvGrabFailed, actorOf(req.Origin), req.Items, domain.GrabEventData{Release: req.Release,
 			Decision: req.Decision, Origin: req.Origin, Downloader: dl.Key, Override: req.Override, Reason: err.Error()})
 		return domain.Grab{}, err
 	}
-	g, d := s.records(req, dl.Key, clientID, cat)
+	return s.record(ctx, req, dl.Key, clientID, cat)
+}
+
+// Record records a grab whose torrent the client already holds (sent before
+// a restart): one Grab with its Download is persisted and grab.sent
+// published as Grab does, and nothing is sent to the client.
+func (s *Service) Record(ctx context.Context, req GrabRequest, downloader domain.ObjectKey, clientID string) (domain.Grab, error) {
+	dl, ok := s.pickFor(req.Release, downloader)
+	if !ok || downloader == "" {
+		return domain.Grab{}, noDownloader(downloader)
+	}
+	return s.record(ctx, req, dl.Key, lower(clientID), categoryFor(dl.Impl, req.Kind))
+}
+
+func (s *Service) record(ctx context.Context, req GrabRequest, dl domain.ObjectKey, clientID, cat string) (domain.Grab, error) {
+	g, d := s.records(req, dl, clientID, cat)
 	s.mu.Lock()
 	g, sd, err := s.d.Repo.CreateGrab(ctx, g, d)
 	s.mu.Unlock()
@@ -58,10 +79,10 @@ func (s *Service) Grab(ctx context.Context, req GrabRequest) (domain.Grab, error
 		return g, err
 	}
 	s.publish(domain.EvGrabSent, actorOf(req.Origin), req.Items, domain.GrabEventData{GrabID: g.ID, DownloadID: sd.ID,
-		Release: req.Release, Decision: req.Decision, Origin: req.Origin, Downloader: dl.Key, ClientID: clientID, Override: req.Override,
+		Release: req.Release, Decision: req.Decision, Origin: req.Origin, Downloader: dl, ClientID: clientID, Override: req.Override,
 		Replaces: req.Replaces})
 	if req.Supersede {
-		s.supersede(ctx, sd)
+		s.supersede(ctx, sd, req.Replaces)
 	}
 	s.Wake()
 	return g, nil
