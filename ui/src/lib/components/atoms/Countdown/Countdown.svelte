@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Countdown: time left until something happens (rule action, next retry, next run,
   airing). Ticks each second inside the last hour; under reduced motion it never ticks by the
   second and shows whole minutes. Calls `onexpire` once at zero and then shows `expiredLabel`.

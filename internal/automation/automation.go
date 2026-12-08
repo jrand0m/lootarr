@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package automation is the automation and queue-health module: the wanted index, search on
 // add and on availability, interactive search streamed as NDJSON, the RSS
 // sync job, failure follow-up (blocklist, then re-search) and the blocklist.

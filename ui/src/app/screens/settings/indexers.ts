@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Settings › Indexers: the pure view logic. Plugin manifests become the add and
 // edit forms, connection tests become check rows, server refusals become field
 // messages. No component state here; the screen and its story share it.

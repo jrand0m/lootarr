@@ -2,6 +2,16 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## Unreleased
+
+### What's new
+
+- lootarr is now source-available under the PolyForm Strict License; earlier releases keep their AGPL-3.0 license.
+
+### Details
+
+- Licence: the code is published under the PolyForm Strict License 1.0.0 (copyright jrand0m, all rights reserved). Copying the code, in whole or in part, and clean-room re-implementations of the product are forbidden. Releases up to and including v0.14.2 remain under AGPL-3.0-or-later. Every source file carries the copyright and licence notice, `just lint headers` (part of `just lint all` and CI) checks new files for it, and the licence is declared as `PolyForm-Strict-1.0.0` in the container image labels, the deb/rpm/apk, AUR, Homebrew, Scoop and winget metadata, the Helm chart, the Ansible role, the bundled plugin manifests and the project site.
+
 ## v0.14.2
 
 ### What's new

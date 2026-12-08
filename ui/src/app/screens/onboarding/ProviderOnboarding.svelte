@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Provider onboarding (routed, settings area chunk): "Set up quality for the devices you watch on".
   Offers the installed profile provider (or installs one from the catalogue after the permission
   dialog), walks through the provider's own steps built from its settings, previews what will be

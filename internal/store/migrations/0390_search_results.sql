@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 jrand0m. All rights reserved.
+-- Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+-- Copying this code or making clean-room copies of this product is forbidden.
+
 -- 0390: indexer answers kept for a while, so the same question is not asked
 -- again (writer: the caching indexers). Download links are sealed, one per
 -- release, in the order of the releases.

@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Fails when the binary depends on a package from a folder the Dockerfile's
 # source stage does not copy, so the release build cannot miss it.
 set -euo pipefail

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   ListPage (template): one list screen (Library, Wanted, Activity, Settings
   lists). Page header with actions, FilterBar, a table (with its bulk action bar, phone
   list and expandable rows) or a poster grid, and the standard states: loading, empty,

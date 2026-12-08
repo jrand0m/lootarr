@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 name: ci
 
 on:
@@ -32,6 +36,8 @@ jobs:
         run: |
           test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd internal; exit 1; }
           go vet ./...
+      - name: Licence notice on every source file
+        run: scripts/headers.sh check
       - name: Go — tests (race detector)
         run: go test -race -timeout 900s ./...
       - name: Complexity gate (CRAP < 10)

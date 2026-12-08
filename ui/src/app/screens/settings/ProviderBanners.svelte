@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Profile-provider notices above the Profiles and Custom formats lists: "<plugin> has N changes
   waiting" with a link to review and apply them, and, while nothing custom exists yet, the offer to
   set up quality for the devices the owner watches on.

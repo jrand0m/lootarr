@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Command direct-play-profiles is a profile-provider module: the owner picks
 // the devices they watch on and the file sizes they want, and the module
 // declares custom formats and quality profiles that only accept releases

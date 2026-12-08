@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package profiles is the single writer of custom formats and custom quality
 // profiles: it keeps the ones made in the web UI or by a migration in the
 // database, merges those from the config file (which win and are read-only),

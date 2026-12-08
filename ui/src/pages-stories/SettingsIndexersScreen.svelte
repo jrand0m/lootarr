@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- Page composition (story only): the shipped Settings › Indexers screen with fixture data and
      in-memory actions: list, add with test-on-save, view a config indexer, test results, catalogue. -->
 <script lang="ts">

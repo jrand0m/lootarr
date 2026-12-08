@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package e2e runs the built Telegram module through lootarr's module host
 // and chat service against the fake Bot API: faults, restarts, a flaky
 // network and button round trips. It is kept apart from the module's unit

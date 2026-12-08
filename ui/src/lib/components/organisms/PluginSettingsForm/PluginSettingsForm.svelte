@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   PluginSettingsForm: a plugin module's settings form, built only from its typed schema. One pure
   converter maps the closed field types onto SchemaForm's field molecules; a schema with anything
   else shows "This plugin's settings cannot be shown" and renders nothing from it. Labels,

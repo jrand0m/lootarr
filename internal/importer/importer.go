@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package importer turns completed downloads into library files:
 // on download.completed it requests import-pending → importing from the
 // queue, scans and classifies the payload, matches the linked movie,

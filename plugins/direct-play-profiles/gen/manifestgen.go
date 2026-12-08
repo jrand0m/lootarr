@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package gen builds the module's plugin.json from the device data, so
 // adding a device or a family is a data-only change: run go generate and the
 // settings form offers it.
@@ -24,7 +28,7 @@ const (
 func Build(cat catalogue.Catalogue, tiers catalogue.Tiers) abi.Manifest {
 	m := abi.Manifest{ID: ID, Name: Name, Version: Version, Kind: abi.KindProfiles, ABIVersion: abi.Version,
 		Description: "Creates and maintains quality profiles that only grab files your devices play directly, in the sizes you choose.",
-		Author:      "lootarr", License: "AGPL-3.0-or-later", Homepage: "https://github.com/jrand0m/lootarr"}
+		Author:      "lootarr", License: "PolyForm-Strict-1.0.0", Homepage: "https://github.com/jrand0m/lootarr"}
 	devices := deviceOptions(cat)
 	sizes := make([]abi.Option, 0, len(tiers.Tiers))
 	for _, t := range tiers.Tiers {

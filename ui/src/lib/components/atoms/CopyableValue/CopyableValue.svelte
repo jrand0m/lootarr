@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   CopyableValue: a value the owner copies elsewhere (API key, iCal or Torznab URL,
   diagnostics). `secret` masks it until revealed. Copy confirms in place for 2 s and announces
   "Copied" politely. If the clipboard API is unavailable, the value is selected instead.

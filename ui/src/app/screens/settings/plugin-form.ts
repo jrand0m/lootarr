@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Plugin manifest settings → the SchemaForm schema, with the configured
 // instance's values and a managed lock on every field. Pure.
 import type { FieldMeta, FormValues, SchemaCondition, SchemaField, SchemaFieldType, SettingsSchema } from '../../../lib/forms/schema';

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   PathPicker: choose a folder lootarr can write to. Known locations (root folders,
   download folders) show their free space and whether lootarr can reach and write them; the
   owner picks one or types another path. Native radios, so it works by keyboard and on phones.

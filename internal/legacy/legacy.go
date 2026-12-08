@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package legacy is the compatibility API under /legacy/<app>: the subset of
 // the Sonarr, Radarr, Lidarr and Prowlarr HTTP APIs that request managers
 // (Jellyseerr, Overseerr) and dashboards (Homepage) use, so they can talk to

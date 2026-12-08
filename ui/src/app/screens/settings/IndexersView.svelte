@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Settings › Indexers: every indexer from the config file and the web UI with its health, the
   outbound Torznab endpoint, and the tracker definition catalogue. Adding and editing use the
   form generated from the plugin's settings; an enabled indexer is tested before it is saved.

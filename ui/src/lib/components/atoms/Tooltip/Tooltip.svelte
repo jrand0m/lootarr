@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Tooltip: a short, non-interactive hint on hover (after a delay) and on keyboard focus;
   Escape dismisses it. The trigger is rendered by the `children` snippet, which receives the
   props to spread onto the focusable element:

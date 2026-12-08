@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Base plus an Ingress. Set the host and class, then:
 #   kubectl apply -k deploy/kubernetes/overlays/ingress
 apiVersion: kustomize.config.k8s.io/v1beta1

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Series detail: header facts, seasons (monitoring, counts, bay grid, season search) and the
   episodes of each season (monitoring, status, search). Interactive search streams decisions for a
   season or an episode into the interactive search drawer; a grab goes through the override rules (409 asks to

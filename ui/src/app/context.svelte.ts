@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // App-wide state handed to screens through Svelte context: the API client, the SSE store, the toast
 // queue, navigation and the shared movie index (titles for queue, history and palette rows).
 import { getContext, setContext } from 'svelte';

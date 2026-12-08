@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- Page composition (story only): Activity › Queue. Table on desktop, queue cards on phones;
      kill → confirm → toast with undo; rows in client queue order, "Downplay the stalled" → result
      toast, downplayed badge and the new order; the State column sorts A to Z, Z to A, or grouped. -->

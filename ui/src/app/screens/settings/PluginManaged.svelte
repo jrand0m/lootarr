@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   "Managed by plugin <name>" in a format or profile editor, with Detach: the object becomes the
   owner's in place (same key, items keep it) and the plugin stops maintaining it.
 -->

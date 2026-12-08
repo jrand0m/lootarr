@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   PluginActionResult: the answer to a plugin's settings button ("Test connection"): an outcome
   badge (running, OK, warning, failed, or not shown when the plugin's text broke the plain-text
   rules) and the plugin's text as a plain paragraph, line breaks kept. A polite live region, so

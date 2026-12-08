@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # lootarr configuration for native installs (/etc/lootarr/lootarr.yml).
 # Generated from `lootarr config defaults --format=yaml`, with data.dir set to the systemd
 # state directory. A config file is the only source when present: LOOTARR_* variables are

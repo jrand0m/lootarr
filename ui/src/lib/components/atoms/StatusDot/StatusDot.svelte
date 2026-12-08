@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   StatusDot: a small tone dot with an always-present text label (visible or visually hidden)
   and optional count; the building block of the shell's global indicators.
   `pulse` marks a live connection; it is static under reduced motion.

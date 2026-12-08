@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package httpx is the one shared outbound HTTP client: connection reuse, per-host timeout and token-bucket rate
 // limit, jittered bounded retries for idempotent requests and 429/5xx
 // (Retry-After honoured), optional per-service rate-limit learning that

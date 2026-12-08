@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Button: the one action control. `primary` for the screen's main action (one per view),
   `secondary` for the rest, `ghost` inside dense rows and toolbars, `danger` only as the
   confirming action of a destructive dialog. Pass `href` to render a link that looks

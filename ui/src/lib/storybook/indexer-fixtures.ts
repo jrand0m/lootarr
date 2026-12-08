@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Fixtures for the Settings › Indexers screen stories: indexers from config and the UI,
 // the indexer plugins of a build, and a definition catalogue with one broken file.
 import type { DefinitionEntry, IndexerRow, IndexerTest, PluginManifest } from '../../app/api/types';

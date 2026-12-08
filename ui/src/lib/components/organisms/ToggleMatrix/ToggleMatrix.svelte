@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   ToggleMatrix: rows × columns of toggles or selects. Notification events × connections
   with a priority column, device capabilities × policy, migration scope × kinds.
 

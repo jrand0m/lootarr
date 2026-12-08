@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Dialog: a modal for a task that needs protected focus (add an item, sign in again,
   confirm). Native `<dialog>` opened with showModal, so the page behind is inert and the
   dialog sits in the top layer above drawers and clipped tables. Tab cycles inside; focus

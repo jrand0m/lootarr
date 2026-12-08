@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 jrand0m. All rights reserved.
+-- Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+-- Copying this code or making clean-room copies of this product is forbidden.
+
 -- Formats and profiles a profile-provider module maintains carry origin
 -- 'plugin' with the module id, the local key from its declaration and the
 -- hash of the document last applied; everything else stays 'db'.

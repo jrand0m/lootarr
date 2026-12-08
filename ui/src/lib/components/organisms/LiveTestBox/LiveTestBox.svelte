@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   LiveTestBox: paste a release title (or any input), see at once how lootarr reads it:
   the fields it recognised and which it did not (parse tester), and whether each condition
   matches (custom formats, quality), with an overall verdict and score.

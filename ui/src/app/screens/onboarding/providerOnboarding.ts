@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // The provider onboarding as a pure step model: offer → (install) → the
 // provider's steps → preview → create. Every owner action moves the model
 // once, so the default path can be counted (start, one Continue per step,

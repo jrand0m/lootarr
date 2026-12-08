@@ -298,7 +298,7 @@ publishes it with `plugins-index.json`, the catalogue lootarr reads:
   "generated": "2026-11-28T10:00:00Z",
   "plugins": [
     { "id": "transmission", "name": "Transmission", "version": "1.0.0", "kind": "downloader",
-      "abiVersion": 1, "description": "…", "author": "lootarr", "license": "AGPL-3.0-or-later",
+      "abiVersion": 1, "description": "…", "author": "lootarr", "license": "PolyForm-Strict-1.0.0",
       "homepage": "https://github.com/jrand0m/lootarr",
       "permissions": { "http": { "hosts": ["$setting:url"] }, "secrets": ["password"] },
       "minLootarr": "1.4.0", "size": 7131778, "sha256": "…", "url": "transmission-1.0.0.wasm" }

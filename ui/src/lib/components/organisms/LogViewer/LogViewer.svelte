@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   LogViewer (lazy chunk): the live tail of lootarr's log. The page appends lines from
   the SSE stream; the viewer filters by level, module and text, follows the end while you read
   the newest lines, pauses when you scroll up (and says how many lines arrived since), and

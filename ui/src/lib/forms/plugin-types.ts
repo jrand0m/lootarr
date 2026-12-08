@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Wire types of a plugin module's settings schema, permissions and action results, shared by the
 // form converter, the plugin components and the API client.
 

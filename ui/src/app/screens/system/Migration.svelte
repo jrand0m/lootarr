@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   System › Migration: connect existing Sonarr, Radarr, Lidarr and Prowlarr installations (read-only), choose what
   comes across, review the plan (every source object with its outcome and reason; leave objects out),
   then apply it. Imported kinds start in shadow mode and every automation rule in dry-run; the kind

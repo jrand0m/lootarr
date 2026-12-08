@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Banner: a page- or region-wide condition the owner should know while working: live
   updates disconnected, data stale, a kind in shadow mode, an object managed by config, a
   restart needed, an unsaved preview. `preset` fills tone, icon and title for those six; any

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package abi is the wire contract between lootarr and a plugin module: the
 // names of the imports and exports, the operation names and the JSON shapes
 // that cross the module's linear memory. Both the host and the module SDK use

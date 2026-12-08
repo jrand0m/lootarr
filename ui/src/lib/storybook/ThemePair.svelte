@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Story helper (not a design-system component): renders the same content in the light and the
   dark theme side by side. Tokens are re-declared on any [data-theme] element (tokens.css), so
   each panel carries its own theme regardless of the toolbar.

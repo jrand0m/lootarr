@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   QueueListWidget: the Telegram page body for the queue list. One read-only QueueCard per download, each
   followed by a plain form posting `id` and `action` to `formAction` (pause or resume, replace,
   replace with lower resolution, kill). No scripts: every action is a named submit button.

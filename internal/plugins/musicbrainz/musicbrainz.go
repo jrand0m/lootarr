@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package musicbrainz is the built-in MusicBrainz music metadata plugin,
 // implemented from the public MusicBrainz web service (version 2)
 // documentation: artist search and lookup, release groups of an artist and

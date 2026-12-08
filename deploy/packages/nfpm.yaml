@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Linux packages (.deb, .rpm, .apk) built with nfpm from a release binary.
 # Run from the repository root with the linux binary for ARCH at dist/package/lootarr:
 #   install -D bin/lootarr-linux-amd64 dist/package/lootarr
@@ -18,7 +22,7 @@ description: |
   library. Runs as the dedicated lootarr system user.
 vendor: lootarr
 homepage: https://github.com/jrand0m/lootarr
-license: AGPL-3.0-or-later
+license: PolyForm-Strict-1.0.0
 
 contents:
   - src: dist/package/lootarr

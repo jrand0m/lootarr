@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   EntityHeader: the top of an item page. Artwork, the item's title as the page
   heading, a meta line (kind, year, network or label), its states, a few key facts, the
   monitor toggle and the actions (one primary in the `actions` snippet, the rest in a menu).

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package scheduler runs recurring kernel and module work: interval jobs that never overlap themselves (ticks coalesce),
 // run-now, exponential backoff on failure, persisted last run and result,
 // live interval and enable changes, a global cap on heavy jobs, and

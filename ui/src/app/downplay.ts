@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // "Downplay the stalled": downloads that hold a client's active slots without delivering go to the bottom of
 // its queue and the next in line move up. The server does the work; this formats what it did and orders the
 // Queue rows by the client queue.

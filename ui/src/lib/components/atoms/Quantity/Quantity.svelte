@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Quantity: a measured value with its unit: size, speed, duration, GB per hour, count
   (optionally "of" a limit) or percent. The number is tabular; the unit is set quieter.
   Raw value goes into <data value> for copy and tests.

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Command telegram is the Telegram chat-bot module: lootarr answers its
 // paired users on Telegram (status, pairing and more) through the Bot API,
 // by long polling, so no inbound port is needed. Build it with
@@ -39,7 +43,7 @@ const defaultAPI = "https://api.telegram.org"
 var manifest = plugin.Manifest{
 	ID: "telegram", Name: "Telegram", Version: "0.2.0", Kind: abi.KindChatbot, ABIVersion: abi.Version,
 	Description: "Talk to lootarr from Telegram: search and add movies, series and music, remove items, see the download clients and health, and get notified.",
-	Author:      "lootarr", License: "AGPL-3.0-or-later", Homepage: "https://github.com/jrand0m/lootarr",
+	Author:      "lootarr", License: "PolyForm-Strict-1.0.0", Homepage: "https://github.com/jrand0m/lootarr",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"api.telegram.org", "$setting:" + keyAPIURL}},
 		Secrets: []string{keyToken}},
 	Settings: settingsSchema(),

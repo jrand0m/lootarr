@@ -2,7 +2,7 @@
     "version": "0.7.0",
     "description": "Media automation server in one static binary.",
     "homepage": "https://github.com/jrand0m/lootarr",
-    "license": "AGPL-3.0-or-later",
+    "license": "PolyForm-Strict-1.0.0",
     "architecture": {
         "64bit": {
             "url": "https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-windows-amd64.zip",

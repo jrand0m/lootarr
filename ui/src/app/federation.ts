@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // System › Federation: the words and numbers the page shows for peers, transfers, offers and
 // recent changes. Pure: callers pass `now`.
 import { formatRelative } from '../lib/format/time';

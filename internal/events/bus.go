@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package events is the in-process event bus:
 // publishers never block, each subscriber has a bounded buffer that drops
 // the oldest stream-only event first, events marked History are persisted

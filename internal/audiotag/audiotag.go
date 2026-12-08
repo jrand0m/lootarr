@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package audiotag reads descriptive tags and audio stream properties from
 // music files without decoding any audio. It understands ID3v2 (2.2, 2.3 and
 // 2.4), Vorbis comments (FLAC, Ogg Vorbis, Ogg Opus, Ogg FLAC), APEv2 and

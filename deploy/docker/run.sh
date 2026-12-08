@@ -1,4 +1,8 @@
 #!/bin/sh
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Start lootarr with one `docker run`: non-root, read-only root filesystem, no
 # capabilities, health-checked, restarted by Docker. The health check is the image's own
 # (`lootarr healthcheck`, exec form: the image has no shell, so --health-cmd cannot be used).

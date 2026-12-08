@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Settings › Profiles: built-in and custom quality profiles with what they serve and how many
   series, movies and artists use them. The editor ranks the allowed qualities (groups count the
   same), picks the cutoff, scores custom formats (or rejects them) and sets size limits per

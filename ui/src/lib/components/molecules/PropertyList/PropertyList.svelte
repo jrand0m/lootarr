@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   PropertyList: label/value pairs for detail views (a download's properties, an
   indexer's caps, diagnostics). Missing values show an em dash. A value can be a link, a
   copyable value (CopyableValue) or mono data; the `value` snippet renders anything richer

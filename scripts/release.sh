@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Reproducible release builds: build, compare and verify against what was published.
 #
 #   scripts/release.sh build <out-dir> [ref]   archives, packages + image (OCI layout) for ref (default: the working tree)

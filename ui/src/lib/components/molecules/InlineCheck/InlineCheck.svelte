@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   InlineCheck: the outcome of a quick check shown right under a field: a status badge, one plain
   sentence, and optional detail rows (matched and unmapped folders, sample paths). It renders
   nothing for an idle check, so a field without a result takes no space.

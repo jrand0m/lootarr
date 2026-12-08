@@ -1,10 +1,14 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 ---
 galaxy_info:
   role_name: lootarr
   namespace: jrand0m
   author: lootarr
   description: lootarr media automation server, as the release binary under systemd or as a container
-  license: AGPL-3.0-or-later
+  license: PolyForm-Strict-1.0.0
   min_ansible_version: "2.15"
   platforms:
     - name: Debian

@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 jrand0m. All rights reserved.
+-- Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+-- Copying this code or making clean-room copies of this product is forbidden.
+
 -- 0090: stable integer ids for the compatibility API (writer: legacy). Clients
 -- of that API address quality profiles, root folders, tags and indexers by
 -- integer; lootarr names them by string key. Rows are never renumbered, so an

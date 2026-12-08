@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   ReleaseResults: the interactive search result list. A "Sort by" choice above an ordered list of
   DecisionPanels, and an optional status note (for example when automation would grab nothing).
   The parent owns the order and the sort value; this only renders and reports changes.

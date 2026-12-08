@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   AsyncPicker: find and pick items, quality profiles, tags or plugins from a list that
   lives on the server. An ARIA 1.2 combobox: type to search (debounced, earlier requests
   aborted), arrows move, Enter picks, Escape closes, Backspace on an empty query removes the

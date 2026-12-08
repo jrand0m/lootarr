@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- Page composition (story only): System › Federation in each state the page can be in. -->
 <script lang="ts" module>
   import type { FederationChange, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from '../app/api/types';

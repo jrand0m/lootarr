@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- Page composition (story only): System › Logs. The log viewer is heavy and loads on
      demand; a skeleton holds its place meanwhile. -->
 <script lang="ts">

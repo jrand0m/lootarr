@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   BayGrid: lootarr's signature mark, a stowage-plan grid with one cell per unit (episodes in
   a season, tracks on an album, files in a download). Each state has its own fill pattern as
   well as its tone, so the grid reads without colour. Static grids are one image with a

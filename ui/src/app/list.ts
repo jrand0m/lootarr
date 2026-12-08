@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Client-side filter and sort for list screens whose endpoint has neither (the list APIs page by
 // cursor only). Pure; the page passes how to read text, facet values and sort keys from a row.
 import type { FilterState } from '../lib/filters/url';

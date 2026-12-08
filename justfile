@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # lootarr — all project interaction goes through just.
 # Convention: just <domain> <subdomain> <targets…> <options>
 
@@ -136,7 +140,7 @@ docs target="config" out=".":
     esac
 
 # ── lint ─────────────────────────────────────────────────────────────────────
-# just lint [all|go|ui|docs|quality]
+# just lint [all|go|ui|docs|quality|docker|headers]   headers: every source file carries the copyright and licence notice
 lint target="all":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -151,8 +155,9 @@ lint target="all":
         done ;;
       quality) scripts/quality.sh ;;
       docker)  {{x}} scripts/dockerfile-paths.sh ;;
-      all)     just lint go; just lint ui; just lint docs; just lint docker ;;
-      *) echo "unknown target {{target}} (all|go|ui|docs|quality|docker)"; exit 2 ;;
+      headers) scripts/headers.sh check ;;
+      all)     just lint go; just lint ui; just lint docs; just lint docker; just lint headers ;;
+      *) echo "unknown target {{target}} (all|go|ui|docs|quality|docker|headers)"; exit 2 ;;
     esac
 
 # ── deploy ───────────────────────────────────────────────────────────────────

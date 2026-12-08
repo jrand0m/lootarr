@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   DecisionPanel: one release as the decision engine and automation judged it, decision first.
   The leading line says what automatic search would do (the single pick, accepted but outranked
   and why, or rejected with the main reason in one line, "+N more"), how close the release is to

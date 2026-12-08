@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   A profile provider on its module page: its settings (read-only with the lock when the config
   file sets them), Preview showing the plan with what each change does, the summary, warnings and
   "Show what this allows", Save applying exactly that plan (a changed plan comes back for review),

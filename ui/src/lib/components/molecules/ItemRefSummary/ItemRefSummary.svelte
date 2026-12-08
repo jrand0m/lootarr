@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   ItemRefSummary: which library items a download or event covers, in one line
   ("S02 · 13 episodes") with a counted link-status summary; expands to each link's status.
   The disclosure is a real button (aria-expanded); the list is plain markup, so it also renders

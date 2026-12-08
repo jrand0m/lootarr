@@ -1,4 +1,8 @@
 #!/bin/sh
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Builds plugin modules reproducibly: one <id>-<version>.wasm per plugin with
 # its plugin.json embedded, plus that manifest as <id>-<version>.json for
 # reading. POSIX sh so it runs inside the Alpine builder as well as on a

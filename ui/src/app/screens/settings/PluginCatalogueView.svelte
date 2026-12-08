@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Settings › Plugins & integrations › Catalogue (view): the verified module catalogue with where
   it came from and how fresh it is (a stale copy shows its age and the fetch error; no copy shows
   the error alone). Each offer says whether it is new, installed, an update, an update waiting for

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package chatbot serves the chat-bot module kind: implement Bot and call
 // Serve from init. lootarr runs the loop around the module (polling with
 // backoff, the cursor, retries, the conversation); a Bot only fetches

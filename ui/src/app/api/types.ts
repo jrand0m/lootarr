@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Wire types of the lootarr /api/v1 surface the web UI reads (Go: internal/domain, internal/api,
 // internal/{movies,queue,automation,importer,plugin}). Only the fields the screens use are typed.
 import type { ManagedSource } from '../../lib/components/atoms/ManagedValue/ManagedValue.svelte';

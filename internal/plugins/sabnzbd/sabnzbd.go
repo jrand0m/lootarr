@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package sabnzbd is the built-in downloader plugin for services speaking the
 // SABnzbd JSON API (SABnzbd itself and compatible bridges), implemented from
 // the public API documentation.

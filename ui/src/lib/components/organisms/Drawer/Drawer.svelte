@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Drawer: a detail side sheet over a list (a download, an item, a run), so the owner
   inspects one row without losing their place. Slides in from the end edge; full screen on
   phones. Native modal `<dialog>`: the list behind is inert, Tab stays inside, Escape or a

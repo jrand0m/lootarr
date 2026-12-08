@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   NewPasswordField (S01 first run, password change): a new password with a show/hide toggle, a
   strength hint that says what would make it stronger, and a confirm input that reports a
   mismatch once the owner has typed enough to tell. Never prefilled, never sent anywhere but the

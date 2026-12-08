@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- Story helper: a DataTable wired like a page would wire it (local sort, cursor pages, bulk actions). -->
 <script lang="ts">
   import DataTable, { type Column, type SortState } from '../components/organisms/DataTable/DataTable.svelte';

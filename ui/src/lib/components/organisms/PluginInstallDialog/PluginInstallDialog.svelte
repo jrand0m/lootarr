@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   PluginInstallDialog: the stop before a plugin module changes. Install and update show what the
   module may touch (PermissionList); an update that asks for more marks the additions and asks for
   approval. Rollback names the version it returns to. Uninstall lists the configured instances that

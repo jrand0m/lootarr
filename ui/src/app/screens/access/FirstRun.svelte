@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- First run: set the admin password, then show the API key and where config comes from. -->
 <script lang="ts">
   import AccessPage from '../../../lib/components/templates/AccessPage/AccessPage.svelte';

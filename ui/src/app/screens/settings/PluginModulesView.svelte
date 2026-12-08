@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Settings › Plugins & integrations › Installed modules (view): every installed module with its
   status, version, kind, what it may touch and the instances using it; rollback and uninstall go
   through PluginInstallDialog. When the config locks module changes, the lock and its source show

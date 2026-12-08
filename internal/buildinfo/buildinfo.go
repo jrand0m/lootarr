@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package buildinfo reports where a binary came from: the version, the source
 // commit and tag it was built from, the Go toolchain, the build date and
 // whether the source tree had uncommitted changes.

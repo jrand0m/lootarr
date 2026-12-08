@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   AvailabilityLine: whether the whole payload can be fetched, in words, plus the evidence the
   indexer gave (file count, times downloaded, the seed ratio the tracker asks for). Missing
   evidence is left out, never shown as 0.

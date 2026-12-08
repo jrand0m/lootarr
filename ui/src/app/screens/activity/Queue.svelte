@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Activity › Queue: every download, live over SSE (download.progress patches rows in place;
   state changes refetch). Pause, resume, priority, and remove with the blocklist choice through
   ConfirmDialog, ending in a toast. Rows follow the download client's queue (position column, the

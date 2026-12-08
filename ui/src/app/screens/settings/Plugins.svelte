@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Settings › Plugins & integrations (read-only MVP): configured instances with their health,
   each opening a SchemaForm generated from its plugin manifest in managed (locked) mode; the plugins
   the binary ships; and the config export (YAML or env) to copy or download.

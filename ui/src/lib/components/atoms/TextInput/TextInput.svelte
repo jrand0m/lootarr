@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   TextInput: single-line text. The visible label and help/error text belong to the Field
   molecule, which passes `id` and aria-describedby; standalone use needs aria-label.
   `invalid` sets aria-invalid; `readonly` is the managed-by-config lock look.

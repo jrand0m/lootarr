@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Hash routes: `#/library/movies?view=posters&status=missing`. The embedded
 // UI uses the hash so the Go server serves one index.html under any base path.
 // Pure helpers plus two thin window wrappers; templates sync view state through these.

@@ -1,9 +1,13 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Homebrew formula for the release binaries (macOS and Linux). Lives in a tap:
 #   brew install jrand0m/tap/lootarr && brew services start lootarr
 class Lootarr < Formula
   desc "Media automation server in one static binary"
   homepage "https://github.com/jrand0m/lootarr"
-  license "AGPL-3.0-or-later"
+  license "PolyForm-Strict-1.0.0"
 
   on_macos do
     on_arm do

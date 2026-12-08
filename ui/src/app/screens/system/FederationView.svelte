@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   System › Federation (presentation): peers with their shared kinds, last sync and lag; peer
   transfers; offers to get an item from a peer; recent applied changes. Data and actions come in
   as props so the screen and its story share it.

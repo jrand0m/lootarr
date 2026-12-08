@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   OrderedListEditor: an ordered list the user ranks, by drag or by keyboard, with optional
   groups of equal rank (a quality ladder: "Bluray-1080p and WEB-1080p count the same").
 

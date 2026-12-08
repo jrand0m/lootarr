@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 jrand0m. All rights reserved.
+-- Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+-- Copying this code or making clean-room copies of this product is forbidden.
+
 -- 0260: artwork cache index (writer: the image cache) and artwork on movies and series.
 -- variant 0 is the stored original; other values are the width of an on-demand smaller copy.
 -- A row with format '' and miss_until in the future remembers that the provider has no such image.

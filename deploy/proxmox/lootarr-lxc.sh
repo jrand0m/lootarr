@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Creates an unprivileged Debian 12 LXC on a Proxmox VE host and installs lootarr in it
 # from the release .deb (see lootarr-install.sh). Run on the Proxmox host as root:
 #

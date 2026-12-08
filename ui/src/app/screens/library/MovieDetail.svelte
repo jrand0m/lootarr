@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Movie detail: facts, file, active download and history; Search now; the interactive
   search drawer streams decisions from GET /movies/{id}/releases (NDJSON) as indexers answer, and a
   grab goes through the override rules (409 asks to confirm, 403 refuses).

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // The route table of the web UI over the hash helpers in lib/route/hash.ts. Pure: a
 // path maps to an area (one lazily loaded chunk), a screen inside it and its path params.
 // Routes the MVP does not ship yet resolve to `later`, so links from the nav never dead-end.

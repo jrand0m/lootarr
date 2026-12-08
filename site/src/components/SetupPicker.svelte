@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Quick setup: pick a platform, then a path within it. Without JavaScript every path is shown
   one after another; with it, one at a time, and the choice is kept in the address (#docker,
   #synology) so a link opens the same path.

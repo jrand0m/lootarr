@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package e2e proves the movie pipeline end to end against fakes on httptest — no internet: add a movie → search on add →
 // decision → grab → qBittorrent completion → hardlink import → Plex refresh
 // and one ntfy message → History; and the unsafe-payload path.

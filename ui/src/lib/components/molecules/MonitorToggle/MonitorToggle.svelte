@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   MonitorToggle: whether lootarr looks for and upgrades an item. A toggle button with a
   stable name ("Monitor S02E03") and aria-pressed. `pinned` freezes the item with a reason
   ("keeping the director's cut"): it cannot be toggled; with `onunpin` the button unpins it.

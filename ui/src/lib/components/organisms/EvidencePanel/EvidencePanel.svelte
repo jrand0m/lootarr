@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   EvidencePanel: why an automatic action happened, or will. Names the rule and its
   mode, gives the verdict in one plain sentence, compares each threshold with what was
   observed, lists the timestamped observations behind it, counts down to the action, marks

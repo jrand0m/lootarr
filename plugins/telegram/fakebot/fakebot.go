@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package fakebot is a fake Telegram Bot API server for tests: long polling
 // with offsets, sent and edited messages, and scripted faults (dropped
 // connections, 5xx, 429 with retry_after, slow answers, rejected tokens).

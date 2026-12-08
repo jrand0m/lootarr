@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   PermissionList: what a plugin module may touch, in words the owner approves: the hosts it may
   reach (exact names, any subdomain of a domain, or the host of one of its own settings) and the
   secret settings it may read. For an update it marks what the new version adds and lists what it

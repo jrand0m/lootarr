@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   ActionMenu: a "more actions" button that opens a short list of actions. Built on the
   Popover API (popover="auto"), so it opens, light-dismisses and closes on Escape without
   scripts, and sits in the top layer above drawers and clipped tables. Scripts add placement

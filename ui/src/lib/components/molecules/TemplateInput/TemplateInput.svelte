@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   TemplateInput: a naming or message template ("{Series Title} - S{Season:00}E{Episode:00}")
   with a token picker that inserts at the caret and live examples rendered from sample data,
   so the owner sees the file name or message before saving. Unknown tokens are flagged.

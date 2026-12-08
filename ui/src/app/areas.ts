@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Per-area code splitting: each area's screens load as their own chunk on first visit.
 import type { Component } from 'svelte';
 import type { Area } from './router';

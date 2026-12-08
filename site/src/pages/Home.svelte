@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <script lang="ts">
   import Button from '../../../ui/src/lib/components/atoms/Button/Button.svelte';
   import StatusBadge from '../../../ui/src/lib/components/atoms/StatusBadge/StatusBadge.svelte';
@@ -67,7 +73,7 @@
       <Button variant="primary" size="lg" href="#setup" class="to-setup">Install lootarr</Button>
       <Button size="lg" href={repo}>Source on GitHub</Button>
     </div>
-    <p class="meta">Free software under the AGPL · Linux, macOS, Windows · x86_64 and arm64</p>
+    <p class="meta">Source available · Linux, macOS, Windows · x86_64 and arm64</p>
   </header>
 
   <aside class="rail" id="setup" aria-labelledby="setup-title">

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Field: the shared wrapper of every SchemaForm field. It owns the label, the required
   mark, help, the inline error, the "Managed by config" lock (violet seal, read-only control,
   source key) and the drift marker, and hands the control what it needs to wire itself up:

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   VariantPicker: pick one release from ranked alternatives (replace a download, replace
   with lower resolution, item-mode search). One candidate is the default and is picked
   automatically when the visible countdown ends; choosing another stops the countdown;

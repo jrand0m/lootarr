@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Run lootarr at logon as the current user, restarted on failure, with no admin rights.
 # (With admin rights prefer the Windows service: lootarr service install.)
 #   powershell -ExecutionPolicy Bypass -File lootarr-task.ps1

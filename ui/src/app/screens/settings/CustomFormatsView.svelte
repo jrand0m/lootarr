@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Settings › Custom formats: every format from the web UI and the config file with what it tests
   and which profiles score it. The editor lists the conditions and tests a pasted title against
   the unsaved format; formats from the config file open read-only.

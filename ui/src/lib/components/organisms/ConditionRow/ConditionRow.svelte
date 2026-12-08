@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   ConditionRow: one condition of a custom format. The kind decides the input: a pattern (release
   title, group, edition), values from a fixed list (source, resolution, codec, audio, HDR, …) or a
   range (size in GB, year). Every condition can be turned around (negate) or made required;

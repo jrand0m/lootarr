@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # lootarr configuration for the macOS LaunchAgent (~/.config/lootarr/lootarr.yml).
 # Generated from `lootarr config defaults --format=yaml`, with the data directory under
 # Application Support. __HOME__ is replaced on install. Secrets go in as references

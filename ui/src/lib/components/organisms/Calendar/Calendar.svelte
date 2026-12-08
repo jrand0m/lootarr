@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Calendar (lazy chunk): what airs, releases or arrives, by week, month or agenda.
   Each event is a chip with its media kind, time, title and status (icon + tone; the label is in
   the chip's name and in week and agenda views). The page owns `view` and `date` (URL state:

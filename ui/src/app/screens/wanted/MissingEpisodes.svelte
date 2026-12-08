@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- Wanted › Missing › TV: monitored episodes that aired with no file, and whether a download in the queue covers them; search one or the selection. -->
 <script lang="ts">
   import { onMount } from 'svelte';
