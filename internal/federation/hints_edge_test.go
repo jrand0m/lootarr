@@ -24,7 +24,7 @@ import (
 func loggedHintNode(t *testing.T, drop func(d *federation.Deps)) (*hintNode, *bytes.Buffer) {
 	t.Helper()
 	logs := &bytes.Buffer{}
-	h := &hintNode{node: newNode(t, nil), q: fedtest.NewQueue(), ix: fedtest.NewIndexers(
+	h := &hintNode{node: newNode(t, nil), q: fedtest.NewQueue(), quality: decidedQuality, ix: fedtest.NewIndexers(
 		federation.IndexerIdentity{Key: "club", Def: "clubdef"})}
 	h.deps = func(d *federation.Deps) {
 		d.Queue, d.Indexers = h.q, h.ix
@@ -53,7 +53,7 @@ func (h *hintNode) clubDownload(items ...domain.ItemRef) int64 {
 	rel := domain.Release{Title: "Some.Release.2021.1080p", Protocol: domain.ProtoTorrent, Size: 4 << 30, InfoHash: infoHash,
 		Indexers: []domain.IndexerRef{{Key: "club"}}}
 	return h.q.Put(store.StoredDownload{Download: domain.Download{Protocol: domain.ProtoTorrent, Kind: domain.KindMovie}},
-		domain.Grab{Kind: domain.KindMovie, ItemRefs: items, Release: rel, Decision: domain.Decision{Quality: "bluray-1080p", Accepted: true}})
+		domain.Grab{Kind: domain.KindMovie, ItemRefs: items, Release: rel, Decision: domain.Decision{Quality: "Bluray-1080p", Accepted: true}})
 }
 
 func (h *hintNode) hinted(key string) bool { _, ok := h.hint(key, ""); return ok }

@@ -255,10 +255,11 @@ func TestNotificationFailuresAreLogged(t *testing.T) {
 // slowBot's polls end only with their context and count when they did.
 type slowBot struct {
 	setupBot
-	ended chan struct{}
+	polling, ended chan struct{}
 }
 
 func (b *slowBot) Poll(ctx context.Context, _ abi.ChatPollRequest) ([]abi.ChatUpdate, error) {
+	close(b.polling)
 	<-ctx.Done()
 	time.Sleep(50 * time.Millisecond)
 	close(b.ended)
@@ -268,11 +269,15 @@ func (b *slowBot) Poll(ctx context.Context, _ abi.ChatPollRequest) ([]abi.ChatUp
 func TestWaitWaitsForTheRunners(t *testing.T) {
 	(*Service)(nil).Wait() // nothing to wait for
 	s := New(Deps{Repo: openRepo(t).Chat(), Tools: &fakeTools{}, Health: &lockedReports{}})
-	bot := &slowBot{setupBot: setupBot{allowed: []int64{1}}, ended: make(chan struct{})}
+	bot := &slowBot{setupBot: setupBot{allowed: []int64{1}}, polling: make(chan struct{}), ended: make(chan struct{})}
 	ctx, cancel := context.WithCancel(context.Background())
 	s.Sync([]Instance{{Key: "phone", Bot: bot}}, true)
 	s.Start(ctx)
-	time.Sleep(50 * time.Millisecond)
+	select { // the runner is inside the plugin's poll; a loaded machine may take a while to get there
+	case <-bot.polling:
+	case <-time.After(30 * time.Second):
+		t.Fatal("the runner never polled")
+	}
 	cancel()
 	s.Wait()
 	select {

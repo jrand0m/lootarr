@@ -147,3 +147,17 @@ func TestBluray576pRungSitsAfterBluray480p(t *testing.T) {
 		t.Fatal("Any must allow bluray-576p like bluray-480p")
 	}
 }
+
+func TestQualityIDByNameCoversBothLadders(t *testing.T) {
+	for name, want := range map[string]QualityID{"Bluray-1080p": "bluray-1080p", "WEBDL-720p": "webdl-720p",
+		"FLAC 24bit": "flac-24", "OGG Vorbis": "vorbis", "Unknown audio": "audio-unknown"} {
+		if got, ok := QualityIDByName(name); !ok || got != want {
+			t.Errorf("QualityIDByName(%q) = %q %v, want %q", name, got, ok, want)
+		}
+	}
+	for _, name := range []string{"", "bluray-1080p", "Not A Rung"} {
+		if got, ok := QualityIDByName(name); ok {
+			t.Errorf("QualityIDByName(%q) = %q, want none", name, got)
+		}
+	}
+}

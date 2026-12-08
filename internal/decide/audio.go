@@ -76,6 +76,7 @@ var audioTierDefaults = map[AudioTier]QualityDefinition{
 func init() {
 	for _, q := range audioLadder {
 		byID[q.ID] = q
+		byName[q.Name] = q.ID
 	}
 }
 

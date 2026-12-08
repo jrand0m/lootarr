@@ -2,6 +2,19 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.15.1
+
+### What's new
+
+- Linked lootarr servers share their download tips again, so a release one server found helps the other grab the same item without a full search.
+- Up-to-date building blocks: newer Node, Svelte and Vite for the web interface, and a newer crypto library.
+
+### Details
+
+- **Federation hints.** A download hint now carries the quality's id (`flac-24`, `bluray-1080p`), the form peers accept as a hint key. Hints used to carry the quality's display name, which every node refused when it stored or received the hint, so no hint was ever published. A grab whose quality is no known rung publishes no hint.
+- **Packages.** The AUR package hashes match the systemd files again, the Arch package declares the license as `LicenseRef-PolyForm-Strict-1.0.0`, and the Homebrew formula marks it as a license without an SPDX id.
+- **Dependencies.** Node 26.14 for the UI build image and the pinned toolchain, Svelte 5.60.2, Vite 8.4.1, `@sveltejs/vite-plugin-svelte` 7.3.3, `golang.org/x/crypto` 0.60.0 and `actions/setup-node` 7.2.0.
+
 ## v0.15.0
 
 ### What's new
