@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   ToastRegion (region): where outcome toasts appear. Shows up to `max` at once, oldest
   first, and holds the rest until a slot frees, so every toast with Undo gets its full 10 s on
   screen. Announces through two live regions that exist before any toast does: polite for

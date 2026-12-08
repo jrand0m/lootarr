@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   QueueCard: one download, compact: kind and title, what it covers, state with reason,
   progress, size, speed and ETA, the rule that will act on it and when, and its actions
   (Pause/Resume up front; prioritise, replace, replace with lower resolution and kill in a

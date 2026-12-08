@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package app wires the media pipeline onto the kernel: plugin instances,
 // movies, queue, importer, automation, notify and the rule runner, their
 // event subscriptions, jobs and API mounts. cmd/lootarr's kernel and the

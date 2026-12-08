@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Fixtures for the plugin module components and pages: a download-client module with every
 // field type, groups and actions; installed modules; a catalogue with every offer state; and a
 // hostile schema whose texts try to become markup.

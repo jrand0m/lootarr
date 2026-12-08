@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Plugin settings schema and the pure logic SchemaForm
 // runs on it: defaults, conditional visibility, client-side validation, dirty tracking and the
 // value shapes each field molecule wants. The server runs the same validator; its messages win.

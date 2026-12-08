@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Artist detail: header facts, the artist's albums by type and date (monitoring, track progress,
   status, quality, search) with albums outside the metadata profile behind a switch, and the
   artist's identifiers. Monitoring an album by hand pins it, so profile changes never drop it.

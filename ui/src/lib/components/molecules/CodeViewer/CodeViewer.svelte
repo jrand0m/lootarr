@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   CodeViewer: read-only YAML, env, JSON or a rendered message, with line numbers, wrap
   toggle, copy and download. Lightweight tinting only (comments quieter, keys medium weight):
   no highlighter dependency. The scroll region is focusable so keyboard users can scroll it.

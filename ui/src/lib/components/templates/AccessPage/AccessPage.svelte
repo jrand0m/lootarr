@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   AccessPage (template): S01 first run and S02 sign-in, the only screens outside the shell
  . A thin oxide band carries the mark; one centred column holds the title, the form
   and an optional notice (reverse-proxy trust, config source). Single column at every width.

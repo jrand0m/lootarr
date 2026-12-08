@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Textarea: multi-line text. `mono` for YAML, regex, paste-in titles and templates.
   Label and help come from the Field molecule.
 -->

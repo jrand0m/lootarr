@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Deterministic synthetic data for template and page stories (Pages/*). lootarr's voice, fixed
 // "now" (22 Nov 2026, 14:05 UTC) so visual checks stay stable. Not a design-system component.
 import type { Decision } from '../components/organisms/DecisionPanel/DecisionPanel.svelte';

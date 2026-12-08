@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Meter: a level within a known range: free space, completion, quota used. Unlike
   Progress it does not move towards done. `better` says which end is good, and `warnAt` /
   `errorAt` (fractions of the range) pick the tone; the value text always names the level.

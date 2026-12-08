@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 jrand0m. All rights reserved.
+-- Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+-- Copying this code or making clean-room copies of this product is forbidden.
+
 -- 0060: migration from an existing installation: runs with their reports,
 -- provenance of every adopted object (re-runs converge) and mode overrides
 -- that a migration or the cutover panel sets when the config file is silent.

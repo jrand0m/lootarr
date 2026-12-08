@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 apiVersion: v2
 name: lootarr
 description: Media automation server in one static binary (movies, series, music, books).
@@ -10,3 +14,5 @@ home: https://github.com/jrand0m/lootarr
 sources:
   - https://github.com/jrand0m/lootarr
 keywords: [media, automation, pvr, usenet, torrent]
+annotations:
+  artifacthub.io/license: PolyForm-Strict-1.0.0

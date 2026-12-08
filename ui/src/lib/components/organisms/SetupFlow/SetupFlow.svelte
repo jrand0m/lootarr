@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   SetupFlow: one generic panel for the plugin setup flows, driven only by plugin
   operations, so a plugin needs no UI code. SchemaForm renders one per `setup` entry.
 

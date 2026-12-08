@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Page composition (story only): S05 add series dialog over Library › TV. Provider matches ranked
   best first (one already in the library links to it), then the options form.
 -->

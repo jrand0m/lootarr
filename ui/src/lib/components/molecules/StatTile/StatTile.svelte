@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   StatTile: one figure the owner checks at a glance (wanted, downloading, free space),
   with its label and either a trend against the previous period or a link to the list behind
   it. With `href` the whole tile is one link. `tone` is only for a state ("3 failing" is

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   DetailPage (template): one item or object (S06 item detail, S14 download, S17 rule run). Entity
   header, tabs for the adapter sections, side panels beside them on wide screens and
   under them on narrow ones, the history timeline, and an outlet for drawers and dialogs

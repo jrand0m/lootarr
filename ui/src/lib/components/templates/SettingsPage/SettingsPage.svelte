@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   SettingsPage (template): settings section lists and object editors in one frame. A section list
   (side column on wide screens, a disclosure on narrow ones), the page header, the "Managed by
   config" banner with the source key and file line, an optional SchemaForm that

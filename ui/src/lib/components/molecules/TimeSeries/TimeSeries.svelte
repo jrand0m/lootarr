@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   TimeSeries: small time-bucketed stats for one source: queries or grabs per hour over
   24 h / 7 d / 30 d, with failures stacked on top, or a self-test strip of pass/fail runs
   (`mode="strip"`). One series of successes plus failures, so the legend names both; marks are

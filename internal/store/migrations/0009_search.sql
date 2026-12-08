@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 jrand0m. All rights reserved.
+-- Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+-- Copying this code or making clean-room copies of this product is forbidden.
+
 -- 0009: per-item search state and the per-indexer query log (writer: automation).
 
 CREATE TABLE search_state (

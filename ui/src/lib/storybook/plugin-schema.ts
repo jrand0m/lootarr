@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Synthetic plugin settings schemas for SchemaForm stories and tests (a fake plugin with
 // every schema field type gets a working form with zero UI code).
 import type { FieldMeta, FormValues, SettingsSchema } from '../forms/schema';

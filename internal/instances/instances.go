@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package instances builds the running plugin instances from the config's
 // instance sections: one factory call per enabled
 // instance with the shared outbound client scoped to the instance's health

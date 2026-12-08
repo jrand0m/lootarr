@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package client speaks rTorrent's XML-RPC interface over HTTP: the /RPC2
 // endpoint a web front end or reverse proxy exposes, optionally behind basic
 // auth. It has no dependencies beyond the standard library and no direct

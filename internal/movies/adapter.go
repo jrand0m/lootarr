@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package movies is the movie media kind: the Movie repository
 // front, lookup and add through the metadata plugin, availability with the
 // `item.available` timer, and the MediaKind adapter (search requests,

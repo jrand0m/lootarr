@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Builds the Telegram HTML widget templates: server-renders each widget
 // with Svelte through Vite's module loader (component CSS injected into the render head), then
 // writes one self-contained HTML file per widget to src/telegram/dist/.
@@ -28,7 +32,8 @@ try {
   const mod = await server.ssrLoadModule('/src/telegram/entry.ts');
   const tokensCss = await readFile(join(root, 'src/lib/tokens/tokens.css'), 'utf8');
   const baseCss = await readFile(join(root, 'src/lib/tokens/base.css'), 'utf8');
-  const script = await readFile(join(here, 'page-script.js'), 'utf8');
+  // The served page carries the script itself; its source-file notice stays in the repository.
+  const script = (await readFile(join(here, 'page-script.js'), 'utf8')).replace(/^(?:\/\/.*\n)+/, '');
   await mkdir(out, { recursive: true });
   for (const w of mod.renderAll()) {
     const html = mod.buildPage({

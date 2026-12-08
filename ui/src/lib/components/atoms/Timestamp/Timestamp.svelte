@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Timestamp: relative time ("5m ago", "in 3h") with the absolute time on hover and
   keyboard focus; or the absolute time alone. Updates from the shared minute clock. In dense
   tables pass `focusable={false}` (the row owns focus and its detail shows absolute times).

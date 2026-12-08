@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Spinner: small inline busy mark for buttons and inline loads. Regions use Skeleton
   instead. Decorative unless `label` is given. Under reduced motion it holds still.
 -->

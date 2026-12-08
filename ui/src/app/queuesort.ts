@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Queue order for the table and the phone cards: the client queue first, then, when the State column is
 // sorted, by what the State cell says (A to Z or Z to A) or grouped by activity (downloading, queued,
 // errors, the rest). Rows with the same state keep their queue order.

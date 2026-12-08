@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   WizardPage (template): a guided flow on its own page (add an object, run a migration). Page
   title, a back link to where the flow started, an optional banner (dry run, resumed), the Wizard
   stepper in a readable column, and an optional help column beside it on wide screens.

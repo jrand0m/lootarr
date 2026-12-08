@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Quick setup: one copy-paste path per platform. Every command here is transcribed from the
 // deployment samples in deploy/ (and README.md); version-bearing
 // commands use the release those samples pin. Nothing is added that a sample does not have.

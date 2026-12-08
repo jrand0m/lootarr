@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Tabs: switch between views of one object (an indexer's settings, stats, history).
   WAI-ARIA tabs with automatic activation: arrows move and select, Home/End jump, only the
   current tab is in the tab order. URL sync is the page's job: bind `value` or use `onchange`

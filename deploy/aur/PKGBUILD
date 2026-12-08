@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # lootarr-bin: the release binary with the hardened systemd unit and system user.
 pkgname=lootarr-bin
 pkgver=0.7.0
@@ -5,7 +9,7 @@ pkgrel=1
 pkgdesc='Media automation server in one static binary'
 arch=('x86_64' 'aarch64')
 url='https://github.com/jrand0m/lootarr'
-license=('AGPL-3.0-or-later')
+license=('PolyForm-Strict-1.0.0')
 provides=('lootarr')
 conflicts=('lootarr')
 backup=('etc/lootarr/lootarr.yml')

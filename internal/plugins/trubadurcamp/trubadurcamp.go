@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package trubadurcamp is the TrubadurCamp music source: albums bought on
 // (or free to download from) TrubadurCamp are searched next to torrent
 // results and fetched in the chosen format. It reaches the site through

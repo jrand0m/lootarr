@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // WCAG 2.2 AA guard for the token palette: every semantic foreground/background pair the
 // components use is checked in both themes. Add a pair here when a component combines two
 // colour tokens in a new way.

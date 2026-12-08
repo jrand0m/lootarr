@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- Page composition (story only): the module catalogue with every offer state, in-memory
      install and update, and the stale, failed and locked variants. -->
 <script lang="ts">

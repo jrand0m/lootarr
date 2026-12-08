@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Command transmission is the Transmission download-client module: torrents
 // over Transmission's RPC interface (3.x and 4.x). Build it with
 //
@@ -20,7 +24,7 @@ import (
 var manifest = plugin.Manifest{
 	ID: "transmission", Name: "Transmission", Version: "1.1.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
 	Description: "Sends torrents to Transmission 3.x or 4.x over its RPC interface and follows them until they finish.",
-	Author:      "lootarr", License: "AGPL-3.0-or-later", Homepage: "https://github.com/jrand0m/lootarr",
+	Author:      "lootarr", License: "PolyForm-Strict-1.0.0", Homepage: "https://github.com/jrand0m/lootarr",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"$setting:" + client.KeyURL}},
 		Secrets: []string{client.KeyPassword}},
 	Settings: settingsSchema(),

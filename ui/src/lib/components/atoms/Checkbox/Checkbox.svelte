@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Checkbox: a native checkbox with its label. `indeterminate` shows the mixed state
   (select-all with a partial selection, "varies" in the mass editor). Without a visible
   label (table row selection) pass aria-label.

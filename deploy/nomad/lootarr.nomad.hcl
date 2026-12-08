@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # lootarr on HashiCorp Nomad with the Docker driver: nomad job run lootarr.nomad.hcl
 # Needs a host volume "lootarr-data" (writable by uid 65532) and "media" on the client:
 #   client { host_volume "lootarr-data" { path = "/opt/lootarr" }  host_volume "media" { path = "/srv/media" } }

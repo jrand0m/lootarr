@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   ListField (schema field: list): an unordered list of strings (tags, extra trackers, ignored words).
   Each entry is its own input with a remove button; Enter in the last input adds a new one.
   Order is kept but not edited here; ordered lists use OrderedListEditor.

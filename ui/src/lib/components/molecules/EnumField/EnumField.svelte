@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   EnumField (schema field: enum/select): one value from a fixed or dynamic list. Short lists (≤ 4) can
   show as radios with `appearance="radio"`; long or searchable lists belong in AsyncPicker.
 -->

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   CheckResults: the outcome of a connection test, a media-server self-test or plugin
   conformance: one row per check with its status, how long it took and what went wrong, plus
   a counted summary and Rerun. Failures and warnings sort first so the problem is on top.

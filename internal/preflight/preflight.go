@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package preflight checks the process environment before lootarr opens
 // anything: it refuses to run as root unless explicitly allowed, applies the
 // file creation mask and verifies that the data and temp dirs are writable.

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Unit split/join for the duration and size fields: a stored base value (seconds, bytes)
 // is edited as an amount in the largest unit that represents it exactly.
 

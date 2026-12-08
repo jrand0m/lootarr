@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- "Managed by config" with where config comes from and how to change it. -->
 <script lang="ts">
   import Banner from '../../../lib/components/molecules/Banner/Banner.svelte';

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   DataTable: the dense list of every list screen. Sortable columns (the page sorts, usually
   on the server), virtualised rows (DOM stays near one viewport for 10 000+ rows),
   cursor paging (`onloadmore` fires as the end comes into view), row selection with the

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Add artist (Dialog): look up by name or mbid:, pick a match (disambiguation, type, country and
   start year tell same-named artists apart), choose the root folder, quality and metadata
   profiles, monitoring and new-album handling and tags, then add (Enter) or add and search

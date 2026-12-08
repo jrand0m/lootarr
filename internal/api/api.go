@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package api is the `/api/v1` HTTP surface: stdlib ServeMux routing, one
 // JSON error shape, admin/session/API
 // key auth with a first-run flow, kernel endpoints, the SSE stream, an

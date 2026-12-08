@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // The shared status vocabulary. Every status in the UI is rendered from this table:
 // a text label plus an icon plus a tone; colour is never the only cue.
 // Add a value here (and its story) before a screen shows it.

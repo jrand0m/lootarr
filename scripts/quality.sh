@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Quality gate: coverage × complexity (CRAP) per function for Go packages.
 # CRAP(f) = comp(f)^2 * (1 - cov(f))^3 + comp(f); fail when any function >= 10.
 set -euo pipefail

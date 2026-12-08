@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   SwarmHealth: a torrent's seeders against its leechers. Both counts as text, a bar with the
   seeders' share of the swarm, and a health word, so the swarm reads without colour. Leechers
   the indexer did not report say so instead of showing 0; an unreported swarm says that.

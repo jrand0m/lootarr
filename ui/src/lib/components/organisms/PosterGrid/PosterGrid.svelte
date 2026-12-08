@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   PosterGrid: the library as artwork. Virtualised by rows (only rows near the viewport are
   in the DOM, so only their art is requested), each tile with its title, year and
   status. Arrow keys move between tiles (one tab stop), Enter opens. Cursor paging like DataTable.

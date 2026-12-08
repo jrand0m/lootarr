@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package plugins blank-imports every built-in plugin so that importing this
 // one package registers them all into plugin.Default. Lean builds
 // drop the shoutrrr notifier with `-tags nonotify_shoutrrr`.

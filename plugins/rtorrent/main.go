@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Command rtorrent is the rTorrent download-client module: torrents over
 // rTorrent's XML-RPC interface exposed over HTTP (the /RPC2 endpoint of a web
 // front end or reverse proxy). Build it with
@@ -20,7 +24,7 @@ import (
 var manifest = plugin.Manifest{
 	ID: "rtorrent", Name: "rTorrent", Version: "1.1.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
 	Description: "Sends torrents to rTorrent over XML-RPC (the /RPC2 endpoint of a web front end or reverse proxy) and follows them until they finish.",
-	Author:      "lootarr", License: "AGPL-3.0-or-later", Homepage: "https://github.com/jrand0m/lootarr",
+	Author:      "lootarr", License: "PolyForm-Strict-1.0.0", Homepage: "https://github.com/jrand0m/lootarr",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"$setting:url"}}, Secrets: []string{"password"}},
 	Settings:    settingsSchema(),
 }

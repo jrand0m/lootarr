@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   DurationField (schema field: duration): a span of time stored in seconds, edited as an amount and a unit (s, m, h, d), with the compact reading ("1h 30m") beside it.
 -->
 <script lang="ts">

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package mcp is lootarr's Model Context Protocol server: AI assistants
 // connect over Streamable HTTP at <base>/mcp (or over stdio through
 // `lootarr mcp stdio`) and ask about or act on the library through tools and

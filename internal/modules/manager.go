@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package modules installs, loads and swaps plugin modules: a versioned
 // on-disk store with an active pointer and one previous version for
 // rollback, SHA-256 recorded at install and checked on every load, and

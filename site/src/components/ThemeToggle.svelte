@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <script lang="ts">
   import IconButton from '../../../ui/src/lib/components/atoms/IconButton/IconButton.svelte';
   import { currentTheme, pinTheme, type Theme } from '../lib/theme';

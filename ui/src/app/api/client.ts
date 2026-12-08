@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // The one HTTP client of the web UI: JSON in and out, the `{error:{code,message,field?}}`
 // shape as a typed ApiError, cursor paging, NDJSON streams and one place that turns 401 into
 // "go to sign-in" (or first run). Paths are relative ("movies"), so the UI works under any base path.

@@ -1,5 +1,9 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # check=skip=FromPlatformFlagConstDisallowed
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Reproducible build of lootarr: the release archives (target "archives") and
 # the multi-arch runtime image (default target). Every input is pinned: base
 # images by digest, Node and Go by version, dependencies by lockfile and go.sum.
@@ -124,7 +128,7 @@ ARG COMMIT=
 COPY --from=rootfs /rootfs/ /
 COPY --from=bin /lootarr /lootarr
 LABEL org.opencontainers.image.source="https://github.com/jrand0m/lootarr" \
-      org.opencontainers.image.licenses="AGPL-3.0-or-later" \
+      org.opencontainers.image.licenses="PolyForm-Strict-1.0.0" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${COMMIT}"
 # Defaults: data.dir=/data, server.address=:8090; configure with

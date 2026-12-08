@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   RegexField (schema field: regex): a pattern with a live test. The owner pastes a sample release title
   and sees at once whether it matches and which part. Matching runs in the browser with
   JavaScript regular expressions, which accept a superset of the server's RE2 syntax for

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   EmptyState: why a region is empty and the one thing to do next. The title names the
   cause in lootarr's words ("Nothing is downloading"), the body adds context (last sweep, an
   active filter), `actions` holds the next step. `size="sm"` fits inside a table body or panel.

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   AppShell (template): the oxide frame around every authenticated screen.
   Desktop: side rail with the nav (only enabled media kinds), top bar with global search, global
   status, theme and sign-out. Phone (< 48rem): top bar, bottom bar Home · Library · Activity ·

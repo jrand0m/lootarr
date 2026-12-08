@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Installs or upgrades lootarr from the GitHub release .deb inside a Debian/Ubuntu LXC
 # (or any Debian/Ubuntu host): downloads SHA256SUMS and the package for this architecture,
 # verifies the checksum, installs it and starts the hardened systemd service.

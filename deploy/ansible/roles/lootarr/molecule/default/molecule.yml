@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 ---
 # Binary mode in a plain Debian container: downloads and verifies the release archive,
 # installs the binary, user, config and unit; the service itself is not started (no

@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- NumberField (schema field: number): an integer or decimal with optional bounds and unit. -->
 <script lang="ts">
   import Field, { type FieldStateProps } from '../Field/Field.svelte';

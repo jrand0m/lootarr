@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // A loaded value with the states every screen shows: loading, error (with code and retry) and
 // data. A newer load supersedes an older one, so a refetch after an event never paints stale rows.
 import { untrack } from 'svelte';

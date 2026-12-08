@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Command example-downloader is a complete download-client plugin module for
 // the small JSON API in ./fakeapi. Build it with
 //
@@ -22,7 +26,7 @@ import (
 var manifest = plugin.Manifest{
 	ID: "exampledl", Name: "Example download client", Version: "1.0.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
 	Description: "Talks to the example JSON download API ⬇\uFE0F. A starting point for your own client.",
-	Author:      "lootarr", License: "MIT",
+	Author:      "lootarr", License: "PolyForm-Strict-1.0.0",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"$setting:url"}}, Secrets: []string{"apiKey"}},
 	Limits:      abi.Limits{MemoryMiB: 32, CallTimeoutMs: 10000, Concurrency: 2},
 	Settings: func() abi.Schema {

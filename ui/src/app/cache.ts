@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // The artwork cache section of System › Health: usage against the cap and what the last
 // shrinking run did, in plain words.
 import { formatBytes } from '../lib/format/quantity';

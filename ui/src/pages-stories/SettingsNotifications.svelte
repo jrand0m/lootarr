@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Page composition (story only): Settings › Connections › one notification connection.
   Per-service tabs build shoutrrr URLs from typed forms; the Raw URL tab takes any URL; both
   converge on the same config. The event matrix decides what is sent where and how loudly.

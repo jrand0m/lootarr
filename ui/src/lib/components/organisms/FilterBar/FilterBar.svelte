@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   FilterBar: text filter plus facets for every list screen, active filters as removable
   chips, and Clear all. The state is plain data that round-trips through the URL with
   `filterToParams` / `filterFromParams` (lib/filters/url), so the page owns the query string.

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   SchemaForm: renders a plugin settings schema with no per-plugin
   UI code. Each field type maps to its field molecule; groups become fieldsets; conditional
   fields follow their parent; dynamic options load through `loadoptions` when the form opens.

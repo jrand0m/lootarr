@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package indexers manages indexer instances from the web UI next to those
 // from the config file: adding, editing, testing and enabling them, the
 // definition catalogue, and an outbound Torznab endpoint so other tools can

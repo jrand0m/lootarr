@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package fakerpc is a stateful fake of the Transmission RPC endpoint for
 // tests: the session handshake, optional basic auth, the session answers
 // recorded from Transmission 3.00 and 4.0.6, and enough torrent bookkeeping

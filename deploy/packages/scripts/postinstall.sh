@@ -1,4 +1,8 @@
 #!/bin/sh
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Register the service; never start it on first install (configure first), restart it on
 # upgrade when it was running.
 set -e

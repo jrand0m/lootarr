@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package store owns lootarr's one SQLite file `<data>/lootarr.db`: WAL while running and checkpointed into the
 // single file on close, forward migrations with a pre-migration backup, one
 // writer goroutine through which every write is serialised, concurrent

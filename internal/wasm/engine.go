@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package wasm runs plugin modules: WebAssembly (WASI preview 1, reactor
 // build) loaded in-process by a pure-Go runtime. A module sees only the host
 // ABI (log, http_do, settings_get, secret_get, now, sleep, emit_event) and a

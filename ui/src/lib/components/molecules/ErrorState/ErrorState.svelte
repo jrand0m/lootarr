@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   ErrorState: a region that failed to load. Says what failed in plain words, shows the
   error code for support and logs, offers Retry (busy while retrying) and a link to System ›
   Health when the cause is an integration. Partial pages render this in the failed section

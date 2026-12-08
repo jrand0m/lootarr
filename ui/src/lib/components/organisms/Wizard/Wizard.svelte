@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Wizard: a multi-step flow (add an indexer from a plugin, the migration run). Shows
   every step with its state, lets the owner go back to any finished step, validates the
   current step before moving on (errors listed above the form and focused), and resumes:

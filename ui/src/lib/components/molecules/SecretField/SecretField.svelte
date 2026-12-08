@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   SecretField (schema field: secret): write-only. The server never sends the stored value, only whether
   one is set (`isSet`) or which reference supplies it (`ref`, "${env:NZBGEEK_API_KEY}" or
   "${file:/run/secrets/qbit}"). Typing sets a new value (`value`); the input is masked with a

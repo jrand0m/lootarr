@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Runs the image the way restricted platforms do and checks that lootarr
 # starts, answers its health probe, completes first-run setup and sees its
 # library folder as writable. Nothing in the image is chowned or chmodded:

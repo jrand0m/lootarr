@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package health is the IntegrationHealth registry: one record per integration, a pure transition rule,
 // `health.changed` on every status change, persistence on change only.
 package health

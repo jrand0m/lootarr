@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Pure music helpers for the artist and album screens: album type names, the item status an
 // album or artist shows, which albums a list shows by default (inside the metadata profile, or
 // kept because they are monitored or have files), monitoring options and track positions.

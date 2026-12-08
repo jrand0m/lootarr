@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package tmdb is the built-in TMDB movie and TV metadata plugin, implemented from the
 // public TMDB API v3 documentation.
 package tmdb

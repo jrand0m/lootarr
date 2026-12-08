@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 jrand0m. All rights reserved.
+-- Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+-- Copying this code or making clean-room copies of this product is forbidden.
+
 -- 0040: music artists, albums (release groups) and the tracks of each
 -- album's selected edition (single writer: the music module).
 -- Times are unix milliseconds UTC; JSON lists as TEXT.

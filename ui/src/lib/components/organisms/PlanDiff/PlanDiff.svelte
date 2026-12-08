@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   PlanDiff (lazy chunk): what applying a config plan would change, and what an
   apply did change in history and drift views. Grouped by object type: creates, updates with
   a field-level before → after, prunes, and skipped or deferred prunes with the reason and

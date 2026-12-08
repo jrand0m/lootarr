@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Settings › Indexers (routed): loads indexers, plugins, definitions and the Torznab state,
   refreshes on health and plugin events, and turns the view's actions into API calls.
 -->

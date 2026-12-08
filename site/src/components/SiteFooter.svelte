@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <script lang="ts">
   import { href } from '../lib/paths';
   import { docs } from '../routes';
@@ -8,7 +14,7 @@
   <div class="wrap grid">
     <div class="about">
       <p class="name">lootarr <span class="num">{tag}</span></p>
-      <p>Free software under the <a href={source('LICENSE')}>GNU AGPL v3.0 or later</a>.</p>
+      <p>Copyright © 2026 jrand0m. All rights reserved. Source available under the <a href={source('LICENSE')}>PolyForm Strict License 1.0.0</a>.</p>
       <p class="fine">An independent, clean-room implementation. Not affiliated with or endorsed by Sonarr, Radarr, Lidarr, Readarr, Prowlarr or their authors, and contains no code from those projects.</p>
     </div>
     <nav aria-label="Documentation">

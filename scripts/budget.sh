@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Footprint budget gate: binary size and idle memory. Usage: scripts/budget.sh [binary]
 #   1. binary size
 #   2. idle RSS of an empty install (Linux only; other systems count shared pages differently)

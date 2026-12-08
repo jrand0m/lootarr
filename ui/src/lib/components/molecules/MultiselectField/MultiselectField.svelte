@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   MultiselectField (schema field: multiselect): several values from a list, as checkboxes in a fieldset.
   Shows "n of m selected" so the choice is countable at a glance. Options with a `group` are shown
   under their group label (first-appearance order); an `exclusive` option is chosen on its own.

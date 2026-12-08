@@ -6,7 +6,7 @@
   <a href="https://github.com/jrand0m/lootarr/actions/workflows/ci.yml"><img src="https://github.com/jrand0m/lootarr/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI status"></a>
   <a href="https://github.com/jrand0m/lootarr/actions/workflows/security.yml"><img src="https://github.com/jrand0m/lootarr/actions/workflows/security.yml/badge.svg?branch=master" alt="Security checks status"></a>
   <a href="https://github.com/jrand0m/lootarr/releases/latest"><img src="docs/assets/badges/release.svg" alt="Latest release"></a>
-  <a href="LICENSE"><img src="docs/assets/badges/license.svg" alt="License: AGPL-3.0"></a>
+  <a href="LICENSE"><img src="docs/assets/badges/license.svg" alt="License: PolyForm Strict 1.0.0"></a>
   <a href="go.mod"><img src="docs/assets/badges/go.svg" alt="Built with Go"></a>
   <a href="https://github.com/jrand0m/lootarr/pkgs/container/lootarr"><img src="docs/assets/badges/ghcr.svg" alt="Container image on ghcr.io"></a>
   <a href="https://jrand0m.github.io/lootarr/"><img src="docs/assets/badges/website.svg" alt="Website"></a>
@@ -268,8 +268,18 @@ Thanks to everyone who has contributed to lootarr:
 
 ## License
 
-lootarr is free software, licensed under the GNU Affero General Public License v3.0 or
-later (AGPL-3.0-or-later). See [`LICENSE`](LICENSE) for the full text.
+Copyright (c) 2026 jrand0m. All rights reserved.
+
+The source is published for reading and for verifying the releases built from it, under the
+[PolyForm Strict License 1.0.0](LICENSE). The licence permits using lootarr for personal and
+other noncommercial purposes as it describes.
+
+Copying this code, in whole or in part, is forbidden. Making clean-room or "white room"
+re-implementations of this product is forbidden as well.
+
+Releases up to and including v0.14.2 were published under the GNU Affero General Public
+License v3.0 or later (AGPL-3.0-or-later) and keep that licence. The PolyForm Strict
+License applies from the next commit and release onward.
 
 ## Not affiliated
 

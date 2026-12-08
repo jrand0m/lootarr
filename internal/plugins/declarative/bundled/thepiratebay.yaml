@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # The Pirate Bay answers searches from a public JSON API: GET /q.php?q=…&cat=…
 # returns an array of results with id, name, info_hash, seeders, leechers,
 # size in bytes, added (unix seconds), category and an IMDb id. An empty

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package release writes release archives that are byte-for-byte reproducible:
 // entries in sorted order, one fixed modification time, owner 0:0 with no
 // names, normalised permissions, and no host details in the gzip or zip headers.

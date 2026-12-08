@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Artwork: poster, cover or avatar. Lazy, async-decoded, with reserved dimensions so
   lists never shift. When the image is missing or fails, shows the title's initials and the
   kind icon on the kind's colour. `title` is the accessible name (alt text).

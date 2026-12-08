@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 jrand0m. All rights reserved.
+-- Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+-- Copying this code or making clean-room copies of this product is forbidden.
+
 -- Queue rotation state per active download: its phase in the client's
 -- download band, trials, measured rate, wait and scraped swarm counts.
 -- Times are unix milliseconds, 0 = never.

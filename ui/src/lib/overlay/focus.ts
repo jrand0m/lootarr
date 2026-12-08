@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Focus helpers shared by the overlay organisms (Dialog, Drawer, CommandPalette).
 // Native modal <dialog> already makes the page inert; these keep Tab cycling inside the
 // overlay (instead of escaping to the browser chrome) and pick the first field to focus.

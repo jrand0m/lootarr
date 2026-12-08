@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Writes one pre-rendered HTML file per route into dist/site, from the client build (assets,
 // shell) and the server build (render).
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

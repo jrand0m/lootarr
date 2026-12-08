@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Build provenance as label/value rows for the About screen; same fields as `lootarr version --json`.
 import type { Property } from '../lib/components/molecules/PropertyList/PropertyList.svelte';
 import type { BuildInfo } from './api/types';

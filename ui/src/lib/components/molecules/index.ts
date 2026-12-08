@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Molecules barrel: atoms composed into one-purpose units. Import from '../molecules'.
 // SchemaForm field molecules: Field is the shared wrapper; one molecule per field type.
 export { default as Field } from './Field/Field.svelte';

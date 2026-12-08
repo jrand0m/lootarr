@@ -1,4 +1,8 @@
 #!/bin/sh
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Create the lootarr system user and group before files are unpacked, so the config file
 # can be group-owned by it. Idempotent; never touches an existing user.
 set -e

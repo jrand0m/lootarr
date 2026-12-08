@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Pure TV helpers for the series screens: episode codes, season names, the per-episode state
 // the bay grid and badges show, episode-range summaries for queue and history rows, and the
 // monitoring mode wording. No fetch, no DOM.

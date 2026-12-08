@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Radio: one option of a group. Bind the group's value with `bind:group`; wrap related
   radios in a fieldset with a legend (the Field molecule's group mode).
 -->

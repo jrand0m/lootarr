@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # Knaben is a public meta-search over many trackers with a JSON search API:
 # a POST of a JSON query returns {"hits": [...]}, each hit carrying a title,
 # size in bytes, seeders, peers, an ISO date, an info hash, a magnet link and

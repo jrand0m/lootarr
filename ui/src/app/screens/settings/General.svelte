@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- Settings › General: root folders and media kind modes (read-only, from config), the API key, assistants (MCP) and their read-only key, the server. -->
 <script lang="ts">
   import { onMount } from 'svelte';

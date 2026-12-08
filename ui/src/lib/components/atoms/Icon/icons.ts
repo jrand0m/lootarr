@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Authored icon set for lootarr (24 px grid, 1.75 stroke, round joins).
 // Hand-drawn for this project; add an icon only when a UI pattern needs it.
 // Keep this file small: the whole map ships in the first-load bundle.

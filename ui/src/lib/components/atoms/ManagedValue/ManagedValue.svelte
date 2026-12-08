@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   ManagedValue: a value the config sets, shown as "<value> <lock>". Hovering shows where it is set
   ("Managed by mediaKinds.tv.mode via environment variable LOOTARR_MEDIAKINDS_TV_MODE") as a
   native tooltip; the same sentence is read out to assistive technology. Without a value only the

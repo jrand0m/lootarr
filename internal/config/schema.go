@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package config is lootarr's one configuration tree: a schema, exactly one source per start (file, args, env or defaults),
 // mechanical key names in every form, secret references, validation that
 // reports every error with its source location, deterministic export as YAML

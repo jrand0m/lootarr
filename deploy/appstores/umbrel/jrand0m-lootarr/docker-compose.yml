@@ -1,3 +1,7 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
 # lootarr on umbrelOS: the NAS compose sample (../../../nas/compose.yml) behind Umbrel's
 # app proxy. Umbrel's own login protects the UI in addition to lootarr's.
 version: "3.7"

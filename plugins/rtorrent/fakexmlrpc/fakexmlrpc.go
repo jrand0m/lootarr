@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package fakexmlrpc is a stateful fake of rTorrent's XML-RPC endpoint for
 // tests, built on the client's strict codec. Profiles imitate a plain
 // rTorrent 0.9.8 and rTorrent 0.10 behind a web front end (forced announce

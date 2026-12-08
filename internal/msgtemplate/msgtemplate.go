@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package msgtemplate is the one place notification message templates are
 // parsed: the built-in templates, per-connection overrides and config
 // validation use the same functions, so a template accepted at config load

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package migrate imports an existing TV, movie, music and indexer-manager
 // installation through its public HTTP API, read-only. A run reads every
 // source into a Snapshot, builds a Plan (one outcome and reason per source

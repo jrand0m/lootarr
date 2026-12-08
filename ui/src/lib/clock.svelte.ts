@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Shared display clocks. One interval per resolution for the whole app, running only while
 // something on screen reads it (createSubscriber). This is display refresh, never network polling.
 import { createSubscriber } from 'svelte/reactivity';

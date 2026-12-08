@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Link: navigation. `quiet` for links inside tables and lists (ink colour, underline on hover),
   `external` opens a new tab, adds the external icon and says so to screen readers.
 -->

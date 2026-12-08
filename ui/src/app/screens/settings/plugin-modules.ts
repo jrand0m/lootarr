@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Pure helpers of the plugin module screens: the config lock on module changes, refusal wording,
 // permission summaries and the configured values of the instances that use a module.
 import { managedFrom, type ManagedSource } from '../../../lib/components/atoms/ManagedValue/ManagedValue.svelte';

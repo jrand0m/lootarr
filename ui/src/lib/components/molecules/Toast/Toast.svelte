@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Toast: the outcome of an action the owner just took ("Removed The Long Haul S02E03
   and blocklisted the release"), with Undo when it can be undone. Stays at least 10 s
  , pauses while hovered or focused, and is announced: `role=status` for outcomes,

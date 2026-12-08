@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package queue owns grab execution and the Download aggregate.
 // It is the only writer of downloads: every state change goes through the
 // one transition operation, guarded by domain.CheckTransition, and

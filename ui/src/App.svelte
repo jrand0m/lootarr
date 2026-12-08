@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   App root: session (first run, sign-in), the shell with live global status, the command
   palette and the current hash route, whose area loads as its own chunk. One API
   client, one SSE connection and one toast queue live here and reach screens through context.

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Package testkit holds small helpers shared by the module tests: a temp
 // store, an event recorder and an HTTP harness for mounted routes. It is
 // imported only from _test.go files.

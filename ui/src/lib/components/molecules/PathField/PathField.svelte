@@ -1,3 +1,9 @@
+<!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
 <!-- PathField (schema field: path): a folder path in a schema form, with known locations via PathPicker. -->
 <script lang="ts">
   import Field, { type FieldStateProps } from '../Field/Field.svelte';

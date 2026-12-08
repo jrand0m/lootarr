@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Interactive search state for a drawer: streams NDJSON decisions as indexers answer, keeps
 // per-indexer progress, ranks the releases best first and turns each into a DecisionPanel
 // decision. A grab goes through the override rules: 409 asks to confirm, 403 refuses.

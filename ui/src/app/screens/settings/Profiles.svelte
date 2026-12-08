@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Settings › Profiles (routed): loads profiles, formats and the editor choices, refreshes on
   quality and config changes, and turns the view's actions into API calls.
 -->

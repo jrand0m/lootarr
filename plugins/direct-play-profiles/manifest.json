@@ -6,7 +6,7 @@
   "abiVersion": 1,
   "description": "Creates and maintains quality profiles that only grab files your devices play directly, in the sizes you choose.",
   "author": "lootarr",
-  "license": "AGPL-3.0-or-later",
+  "license": "PolyForm-Strict-1.0.0",
   "homepage": "https://github.com/jrand0m/lootarr",
   "permissions": {
     "http": {}

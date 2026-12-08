@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Page composition (story only): the artist page (albums by type and date with monitoring,
   track progress, status and quality; releases outside the metadata profile behind a switch)
   and the album page (tracks of the chosen edition; `search` opens interactive search with a

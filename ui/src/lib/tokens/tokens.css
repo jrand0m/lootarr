@@ -1,4 +1,10 @@
 /*
+ * Copyright (c) 2026 jrand0m. All rights reserved.
+ * Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+ * Copying this code or making clean-room copies of this product is forbidden.
+ */
+
+/*
  * lootarr design tokens. Normative source; DESIGN.md documents them.
  * Theme: OS default via `color-scheme: light dark`; the user override sets
  * <html data-theme="light|dark">. Every colour token is light-dark(light, dark).

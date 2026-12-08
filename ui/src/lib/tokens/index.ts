@@ -1,3 +1,7 @@
+// Copyright (c) 2026 jrand0m. All rights reserved.
+// Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+// Copying this code or making clean-room copies of this product is forbidden.
+
 // Typed handles for the CSS tokens in tokens.css. Components take these names as props;
 // the values live only in CSS.
 export const tones = ['ok', 'warn', 'error', 'info', 'neutral', 'managed'] as const;

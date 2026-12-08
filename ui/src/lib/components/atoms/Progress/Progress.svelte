@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Progress: how far a task has come. Pass `value` (0–1) for determinate, nothing for
   indeterminate, or `done` + `total` for countable work ("12 of 13"). `label` is the
   accessible name; `showValue` prints the value beside the bar. Tone follows the task state

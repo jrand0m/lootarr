@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   VariantPickerWidget: the Telegram page body for the variant picker. Names the download being replaced, then
   the VariantPicker as a plain form (radios plus named submit buttons) posting to `formAction`.
   Works without scripts: the server picks the default at `autoAcceptAt` whether or not the page

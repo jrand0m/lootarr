@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   BulkActionBar: appears when rows are selected. Shows the count, offers "Select all
   loaded" (cursor pages: only what is loaded, said plainly), Clear, and the actions for the
   selection (`actions` snippet: Buttons, the first may be primary). A toolbar; the count is a

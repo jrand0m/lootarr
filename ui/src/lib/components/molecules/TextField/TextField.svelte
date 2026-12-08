@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   TextField (schema field: text): a single-line string. `mono` for keys, hashes and identifiers.
   `action` puts a control beside the input (a Test button); `result` shows a live check result under it.
 -->

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   Album detail: header facts, the selected edition's tracks per disc (position, title, length,
   file and quality), automatic search, and interactive search in a drawer that streams the
   decisions for this album from every indexer and direct source. A grab goes through the

@@ -1,4 +1,10 @@
 <!--
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+-->
+
+<!--
   DesirabilityGauge: how close a release is to what the quality profile aims for, from both
   sides. A score out of 100, a word for the side (above, on or below target) with an arrow, and
   a track with the target in the middle and a marker pushed left (below) or right (above) by the
