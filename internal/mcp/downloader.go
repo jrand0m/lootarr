@@ -20,6 +20,7 @@ import (
 type Downloaders interface {
 	Clients(ctx context.Context) []queue.ClientView
 	ClientTorrents(ctx context.Context) (queue.TorrentList, error)
+	Describe(ctx context.Context, items []queue.ClientTorrent) []queue.ClientTorrent
 	ListFiltered(ctx context.Context, f queue.Filter, cursor int64, limit int) ([]store.StoredDownload, int64, error)
 	Detail(ctx context.Context, id int64) (queue.Detail, error)
 	Pause(ctx context.Context, id int64) error

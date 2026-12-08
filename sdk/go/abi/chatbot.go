@@ -43,7 +43,16 @@ type ChatSetup struct {
 	// Notify names the notification groups to send: grab, import,
 	// downloadFailed, health.
 	Notify []string `json:"notify,omitempty"`
+	// Marks names the family of symbols the messages use: emoji, or text
+	// for plain symbols every font shows. Empty means emoji.
+	Marks string `json:"marks,omitempty"`
 }
+
+// Families of message marks.
+const (
+	MarksEmoji = "emoji"
+	MarksText  = "text"
+)
 
 // Notification groups a chat bot can send.
 const (
@@ -93,25 +102,41 @@ const (
 	StyleBold   = "bold"
 	StyleItalic = "italic"
 	StyleCode   = "code"
+	StyleLink   = "link" // the text links to URL (https only)
 )
 
 // ChatSpan is plain text with one style; the module escapes the text.
 type ChatSpan struct {
 	Text  string `json:"text"`
 	Style string `json:"style,omitempty"`
+	URL   string `json:"url,omitempty"` // StyleLink only
 }
 
-// ChatButton is one inline button; Data comes back in a button update.
+// ChatButton is one inline button: Data comes back in a button update, or,
+// when URL is set (https only), the button opens that page.
 type ChatButton struct {
 	Label string `json:"label"`
-	Data  string `json:"data"`
+	Data  string `json:"data,omitempty"`
+	URL   string `json:"url,omitempty"`
+}
+
+// ChatPhoto is the one picture of a message; its lines become the caption.
+type ChatPhoto struct {
+	// Source is the picture's address for lootarr; modules ignore it.
+	Source string `json:"source,omitempty"`
+	// Data is the image (JPEG or PNG) to upload.
+	Data []byte `json:"data,omitempty"`
+	// Keep says the message being edited already shows this picture: edit
+	// only its caption and buttons.
+	Keep bool `json:"keep,omitempty"`
 }
 
 // ChatMessage is a platform-neutral message: lines of spans and rows of
-// buttons. It holds no markup.
+// buttons, with an optional picture. It holds no markup.
 type ChatMessage struct {
 	Lines   [][]ChatSpan   `json:"lines"`
 	Buttons [][]ChatButton `json:"buttons,omitempty"`
+	Photo   *ChatPhoto     `json:"photo,omitempty"`
 }
 
 // ChatSendRequest sends Message to ChatID, or edits EditMessageID there.

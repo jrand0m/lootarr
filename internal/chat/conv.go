@@ -5,6 +5,7 @@
 package chat
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
@@ -54,12 +56,13 @@ const replyTTL = 10 * time.Minute
 
 // conv is the conversation of one instance.
 type conv struct {
-	inst  string
-	repo  Repo
-	tools Tools
-	setup abi.ChatSetup
-	now   func() time.Time
-	limit *limiter
+	inst   string
+	repo   Repo
+	tools  Tools
+	setup  abi.ChatSetup
+	family marks.Family // the marks the messages use
+	now    func() time.Time
+	limit  *limiter
 }
 
 // reply is one message for one chat; editID names a message to replace.
@@ -120,7 +123,7 @@ func (c *conv) slowDown(chat int64, warn bool) outcome {
 	if !warn {
 		return outcome{}
 	}
-	return answer(chat, say("Slow down a little: too many commands. Try again in a minute."))
+	return answer(chat, warnSay(c.family, "Slow down a little: too many commands. Try again in a minute."))
 }
 
 // commands maps command names onto their handlers.
@@ -132,9 +135,10 @@ func (c *conv) commands() map[string]func(context.Context, abi.ChatUpdate, strin
 	}
 	return map[string]func(context.Context, abi.ChatUpdate, string) (outcome, error){
 		"start": func(_ context.Context, u abi.ChatUpdate, _ string) (outcome, error) {
-			return answer(u.ChatID, helloMessage()), nil
+			return answer(u.ChatID, helloMessage(c.family)), nil
 		},
-		"priority": c.priorityCommand, "prio": c.priorityCommand,
+		"priority": c.priorityCommand, "prio": c.priorityCommand, "prioritise": c.priorityCommand,
+		"pause": c.downloadHandler("pause"), "resume": c.downloadHandler("resume"), "info": c.downloadHandler("info"),
 		"status": c.statusCommand, "health": c.health, "unpair": c.unpair, "remove": c.remove,
 		"search": search(""), "movie": search("movie"), "tv": search("tv"), "series": search("tv"), "music": search("music"),
 	}
@@ -144,7 +148,7 @@ func (c *conv) command(ctx context.Context, u abi.ChatUpdate, cmd command) (outc
 	if run, ok := c.commands()[cmd.name]; ok {
 		return run(ctx, u, cmd.arg)
 	}
-	return answer(u.ChatID, helpMessage()), nil
+	return answer(u.ChatID, helpMessage(c.family)), nil
 }
 
 func (c *conv) unpair(ctx context.Context, u abi.ChatUpdate, _ string) (outcome, error) {
@@ -190,7 +194,7 @@ func (c *conv) pair(ctx context.Context, u abi.ChatUpdate, code string) (outcome
 	}
 	switch {
 	case !ok || !c.now().Before(p.ExpiresAt):
-		return answer(u.ChatID, say("There is no valid pairing code. Press Pair a phone on the bot's page in lootarr for a new one.")), nil
+		return answer(u.ChatID, warnSay(c.family, "There is no valid pairing code. Press Pair a phone on the bot's page in lootarr for a new one.")), nil
 	case code == "" || !sameHash(codeHash(code), p.Hash):
 		return c.wrongCode(ctx, u, p)
 	}
@@ -200,9 +204,7 @@ func (c *conv) pair(ctx context.Context, u abi.ChatUpdate, code string) (outcome
 	if err := c.repo.DeletePairing(ctx, c.inst); err != nil {
 		return outcome{}, err
 	}
-	m := helloMessage()
-	m.Lines[0] = line(bold("Paired ✅"))
-	return answer(u.ChatID, m), nil
+	return answer(u.ChatID, greeting(marks.Of(c.family, marks.OutcomeDone)+" Paired", c.family)), nil
 }
 
 func (c *conv) wrongCode(ctx context.Context, u abi.ChatUpdate, p store.ChatPairing) (outcome, error) {
@@ -210,12 +212,12 @@ func (c *conv) wrongCode(ctx context.Context, u abi.ChatUpdate, p store.ChatPair
 		if err := c.repo.DeletePairing(ctx, c.inst); err != nil {
 			return outcome{}, err
 		}
-		return answer(u.ChatID, say("Wrong code. Too many wrong codes: that code is withdrawn; create a new one in lootarr.")), nil
+		return answer(u.ChatID, refusedSay(c.family, "Wrong code. Too many wrong codes: that code is withdrawn; create a new one in lootarr.")), nil
 	}
 	if err := c.repo.PairingFailed(ctx, c.inst); err != nil {
 		return outcome{}, err
 	}
-	return answer(u.ChatID, say("Wrong code.")), nil
+	return answer(u.ChatID, warnSay(c.family, "Wrong code.")), nil
 }
 
 // client names the bot in lootarr's History.
@@ -235,15 +237,20 @@ func (c *conv) statusCommand(ctx context.Context, u abi.ChatUpdate, _ string) (o
 }
 
 // statusView lists what the download clients hold, all categories, active
-// first, with a Refresh button that edits the message in place.
+// first, with an info button per listed download of lootarr's and a Refresh
+// button that edit the message in place.
 func (c *conv) statusView(ctx context.Context, u abi.ChatUpdate) (abi.ChatMessage, error) {
 	var st torrentStatus
 	if err := c.call(ctx, "list_client_torrents", map[string]any{"limit": statusLimit}, &st); err != nil {
-		return say("Cannot read the download clients right now: " + err.Error()), nil
+		return warnSay(c.family, "Cannot read the download clients right now: "+toolError(err)), nil
 	}
-	m := statusMessage(st)
+	m, shown := statusMessage(st, c.family, cmp.Or(c.setup.MaxText, platform.Text))
+	info, err := c.infoKeyboard(ctx, u, st.Items[:shown])
+	if err != nil {
+		return m, err
+	}
 	tok, err := c.token(ctx, u, action{Kind: actRefresh}, browseTTL, "")
-	m.Buttons = [][]abi.ChatButton{{{Label: "🔄 Refresh", Data: tok}}}
+	m.Buttons = append(info, []abi.ChatButton{{Label: marks.Of(c.family, marks.ActionRefresh) + " Refresh", Data: tok}})
 	return m, err
 }
 

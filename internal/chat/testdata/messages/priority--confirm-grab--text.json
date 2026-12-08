@@ -1,0 +1,39 @@
+{
+  "type": "priority",
+  "sample": "confirm-grab",
+  "family": "text",
+  "title": "Priority · grab a release set aside?",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Grab this release anyway? "
+        },
+        {
+          "text": "Too large",
+          "style": "bold"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Grab",
+          "data": "t:YFIOAZ6QXJYRC5IV"
+        },
+        {
+          "label": "Cancel",
+          "data": "t:5FNWC5YW3UY4GVSJ"
+        }
+      ]
+    ]
+  }
+}

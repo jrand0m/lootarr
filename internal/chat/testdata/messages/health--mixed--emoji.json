@@ -1,0 +1,80 @@
+{
+  "type": "health",
+  "sample": "mixed",
+  "family": "emoji",
+  "title": "Health · what needs a look",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "4 things need a look",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "💔 "
+        },
+        {
+          "text": "indexer x",
+          "style": "bold"
+        },
+        {
+          "text": ": failing"
+        },
+        {
+          "text": " · timeout"
+        }
+      ],
+      [
+        {
+          "text": "💛 "
+        },
+        {
+          "text": "downloader qb",
+          "style": "bold"
+        },
+        {
+          "text": ": degraded"
+        }
+      ],
+      [
+        {
+          "text": "💔 "
+        },
+        {
+          "text": "/media/tv",
+          "style": "bold"
+        },
+        {
+          "text": ": not accessible"
+        }
+      ],
+      [
+        {
+          "text": "ℹ️ movies runs in shadow mode"
+        }
+      ],
+      [
+        {
+          "text": "⏳ "
+        },
+        {
+          "text": "indexer slow",
+          "style": "bold"
+        },
+        {
+          "text": ": waiting until 12:25 (rate limit)"
+        }
+      ]
+    ]
+  }
+}

@@ -21,6 +21,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -39,6 +40,7 @@ type Deps struct {
 	Repo   Repo
 	Tools  Tools
 	Health Reporter
+	Images Images // pictures of messages; nil sends them as text
 	Log    *slog.Logger
 	// Now, Sleep and Jitter default to the real clock and randomness.
 	Now    func() time.Time
@@ -165,9 +167,10 @@ func (s *Service) run(ctx context.Context, in Instance) {
 
 // newRunner builds the runner of an instance with its setup.
 func (s *Service) newRunner(in Instance, setup abi.ChatSetup) *runner {
-	c := &conv{inst: in.Key, repo: s.d.Repo, tools: s.d.Tools, setup: setup, now: s.d.Now, limit: newLimiter(setup.CommandsPerMinute)}
+	c := &conv{inst: in.Key, repo: s.d.Repo, tools: s.d.Tools, setup: setup, family: marks.FamilyOf(setup.Marks), now: s.d.Now,
+		limit: newLimiter(setup.CommandsPerMinute)}
 	return &runner{conv: c, bot: in.Bot, repo: s.d.Repo, rep: s.d.Health, ref: s.ref(in.Key),
-		clk: clock{now: s.d.Now, sleep: s.d.Sleep, jitter: s.d.Jitter}, log: s.d.Log, wake: wake.New()}
+		clk: clock{now: s.d.Now, sleep: s.d.Sleep, jitter: s.d.Jitter}, log: s.d.Log, wake: wake.New(), images: s.d.Images}
 }
 
 // attach makes r the instance's runner for notifications, unless the

@@ -13,7 +13,7 @@ import (
 // Every tool's hints as clients see them in tools/list: W write (not read-only),
 // D destructive, I idempotent, O open world (reaches providers or indexers).
 var wantHints = map[string]string{
-	"find_media": "---O", "request_movie": "W-IO", "request_show": "W-IO", "request_music": "W-IO",
+	"find_media": "---O", "get_media_details": "---O", "request_movie": "W-IO", "request_show": "W-IO", "request_music": "W-IO",
 	"request_book": "W-I-", "request_status": "----", "cancel_request": "WDI-",
 	"search_library": "----", "get_item": "----", "list_wanted": "----", "get_calendar": "----",
 	"get_history": "----", "get_health": "----", "search_releases": "---O", "list_profiles": "----",

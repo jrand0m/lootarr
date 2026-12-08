@@ -1,0 +1,40 @@
+{
+  "type": "priority",
+  "sample": "question",
+  "family": "emoji",
+  "title": "Priority · the question answered",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Switched to "
+        },
+        {
+          "text": "Dune 1080p",
+          "style": "bold"
+        },
+        {
+          "text": " (1080p, 90 seeders)."
+        }
+      ],
+      [
+        {
+          "text": "Took 1080p as you chose."
+        }
+      ],
+      [
+        {
+          "text": "The old one waits at the bottom; the first one imported stays."
+        }
+      ]
+    ]
+  }
+}

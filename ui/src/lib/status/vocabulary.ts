@@ -232,6 +232,9 @@ export const vocabulary = {
     managed: e('Managed by config', 'lock', 'managed'),
     drifted: e('Drifted', 'diff', 'warn'),
   },
+  limit: {
+    over: e('Over', 'alert-octagon', 'error'),
+  },
 } as const satisfies Record<string, Family>;
 
 export type StatusFamily = keyof typeof vocabulary;

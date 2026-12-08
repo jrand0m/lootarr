@@ -9,15 +9,16 @@ import (
 	"sort"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/display"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // ClientTorrent is one download as its client lists it, whatever its
-// category or whether lootarr sent it. Kind is set for the downloads lootarr
-// manages; Stale marks lootarr's last known state of a client that could
-// not be reached.
+// category or whether lootarr sent it. Kind, Download and Handle are set for
+// the downloads lootarr manages; Stale marks lootarr's last known state of a
+// client that could not be reached. Display and Picture are set by Describe.
 type ClientTorrent struct {
 	Client         domain.ObjectKey `json:"client"`
 	ID             string           `json:"id"`
@@ -32,6 +33,11 @@ type ClientTorrent struct {
 	LastActivityAt *time.Time       `json:"lastActivityAt,omitempty"`
 	Kind           domain.MediaKind `json:"kind,omitempty"`
 	Stale          bool             `json:"stale,omitempty"`
+	Download       int64            `json:"downloadId,omitempty"`
+	Handle         string           `json:"handle,omitempty"`
+	Paused         bool             `json:"paused,omitempty"`
+	Display        *display.Display `json:"display,omitempty"`
+	Picture        string           `json:"picture,omitempty"`
 }
 
 // StateSeeding is the client view of a completed download that is uploading.
@@ -53,9 +59,9 @@ func (s *Service) ClientTorrents(ctx context.Context) (TorrentList, error) {
 	if err != nil {
 		return TorrentList{}, err
 	}
-	kinds := map[clientDownload]domain.MediaKind{}
+	mine := map[clientDownload]store.StoredDownload{}
 	for _, d := range known {
-		kinds[clientDownload{d.Downloader, lower(d.DownloadID)}] = d.Kind
+		mine[clientDownload{d.Downloader, lower(d.DownloadID)}] = d
 	}
 	out := TorrentList{Torrents: []ClientTorrent{}}
 	for _, c := range s.clients() {
@@ -66,7 +72,7 @@ func (s *Service) ClientTorrents(ctx context.Context) (TorrentList, error) {
 			continue
 		}
 		for _, sn := range snaps {
-			out.Torrents = append(out.Torrents, fromSnapshot(c.Key, sn, kinds[clientDownload{c.Key, lower(sn.DownloadID)}]))
+			out.Torrents = append(out.Torrents, fromSnapshot(c.Key, sn, mine[clientDownload{c.Key, lower(sn.DownloadID)}]))
 		}
 	}
 	SortTorrents(out.Torrents)
@@ -80,10 +86,12 @@ type clientDownload struct {
 	id     string
 }
 
-func fromSnapshot(client domain.ObjectKey, sn plugin.Snapshot, kind domain.MediaKind) ClientTorrent {
+// fromSnapshot is a client's view of a download; d is lootarr's download
+// of it, zero when lootarr did not send it.
+func fromSnapshot(client domain.ObjectKey, sn plugin.Snapshot, d store.StoredDownload) ClientTorrent {
 	return ClientTorrent{Client: client, ID: sn.DownloadID, Name: sn.Name, Category: sn.Category, State: torrentState(sn),
 		Progress: sn.Progress, Size: sn.Size, Speed: sn.Speed, UpSpeed: sn.UpSpeed, ETASeconds: sn.ETASeconds,
-		LastActivityAt: sn.LastActivityAt, Kind: kind}
+		LastActivityAt: sn.LastActivityAt, Kind: d.Kind, Download: d.ID, Handle: d.Handle, Paused: sn.Paused}
 }
 
 // lastKnown is lootarr's stored state of a client's downloads that are
@@ -96,7 +104,7 @@ func lastKnown(client domain.ObjectKey, known []store.StoredDownload) []ClientTo
 		}
 		out = append(out, ClientTorrent{Client: client, ID: d.DownloadID, Name: d.Title, Category: d.Category, State: string(d.State),
 			Progress: d.Progress, Size: d.Size, Speed: d.Speed, UpSpeed: d.UpSpeed, ETASeconds: d.ETASeconds,
-			LastActivityAt: d.LastActivityAt, Kind: d.Kind, Stale: true})
+			LastActivityAt: d.LastActivityAt, Kind: d.Kind, Stale: true, Download: d.ID, Handle: d.Handle})
 	}
 	return out
 }

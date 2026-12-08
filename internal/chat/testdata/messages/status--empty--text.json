@@ -1,0 +1,31 @@
+{
+  "type": "status",
+  "sample": "empty",
+  "family": "text",
+  "title": "Status · nothing in the clients",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "No torrents in the download clients"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "↻ Refresh",
+          "data": "t:F3GSTHN6OGNDQFKR"
+        }
+      ]
+    ]
+  }
+}

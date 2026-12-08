@@ -1,0 +1,38 @@
+{
+  "type": "remove",
+  "sample": "pick",
+  "family": "text",
+  "title": "Remove · which item",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Which one should be removed?",
+          "style": "bold"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "◉ Dune (2021)",
+          "data": "t:NJYBMUCCYUJPOYVR"
+        }
+      ],
+      [
+        {
+          "label": "▤ Dune Saga",
+          "data": "t:TPRSUXWYFAUMQSGP"
+        }
+      ]
+    ]
+  }
+}

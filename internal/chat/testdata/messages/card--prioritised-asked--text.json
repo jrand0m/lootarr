@@ -1,0 +1,115 @@
+{
+  "type": "card",
+  "sample": "prioritised-asked",
+  "family": "text",
+  "title": "Card · prioritised, asking for a lower quality",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "▤ ∅ ■◧□□□ "
+        },
+        {
+          "text": "k7m2",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Family Guy S18E02",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "Family.Guy.S18E02.1080p.WEB.x264-TBS[TGx]"
+        }
+      ],
+      [
+        {
+          "text": "WEB 1080p · 1.2 GB · 600.0 MB done"
+        }
+      ],
+      [
+        {
+          "text": "qbittorrent · position 3 in the queue"
+        }
+      ],
+      [
+        {
+          "text": "12 seeders · 40 peers · 230 on the trackers 05m ago"
+        }
+      ],
+      [
+        {
+          "text": "Added 27 Nov 09:00 (2d 03h ago) · active 03m ago"
+        }
+      ],
+      [
+        {
+          "text": "⇈ Priority · waiting for your answer",
+          "style": "bold"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "‖ Pause",
+          "data": "t:NYOZE4UOOERNWZLZ"
+        }
+      ],
+      [
+        {
+          "label": "1080p · 90 seeders",
+          "data": "t:Z55EFS6UEQHMYNI4"
+        }
+      ],
+      [
+        {
+          "label": "720p · 400 seeders",
+          "data": "t:2SI7X4UEZ53YDAKC"
+        }
+      ],
+      [
+        {
+          "label": "Keep waiting",
+          "data": "t:2I5DCBE4YSHKIRGM"
+        }
+      ],
+      [
+        {
+          "label": "Other releases",
+          "data": "t:IBOBS2MYUV7LHNSL"
+        }
+      ],
+      [
+        {
+          "label": "⇈ Stop priority",
+          "data": "t:W7WFSWGSQQJFFUGF"
+        }
+      ],
+      [
+        {
+          "label": "⊖ Remove",
+          "data": "t:YRADU2K6VPFHTQF2"
+        }
+      ],
+      [
+        {
+          "label": "‹ Back",
+          "data": "t:T2HIT73YMLWH6OSP"
+        }
+      ]
+    ]
+  }
+}

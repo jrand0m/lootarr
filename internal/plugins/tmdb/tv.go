@@ -16,19 +16,19 @@ import (
 
 // tvDoc is a series as /tv/{id} (and, partly, /search/tv) answers it.
 type tvDoc struct {
-	ID           int    `json:"id"`
-	Name         string `json:"name"`
-	OriginalName string `json:"original_name"`
-	FirstAirDate string `json:"first_air_date"`
-	Overview     string `json:"overview"`
-	Status       string `json:"status"`
-	PosterPath   string `json:"poster_path"`
-	BackdropPath string `json:"backdrop_path"`
-	RunTimes     []int  `json:"episode_run_time"`
-	Seasons      []struct {
-		Number int `json:"season_number"`
-	} `json:"seasons"`
-	NumberOfSeasons int `json:"number_of_seasons"`
+	ID              int             `json:"id"`
+	Name            string          `json:"name"`
+	OriginalName    string          `json:"original_name"`
+	FirstAirDate    string          `json:"first_air_date"`
+	Overview        string          `json:"overview"`
+	Status          string          `json:"status"`
+	PosterPath      string          `json:"poster_path"`
+	BackdropPath    string          `json:"backdrop_path"`
+	RunTimes        []int           `json:"episode_run_time"`
+	VoteAverage     float64         `json:"vote_average"`
+	VoteCount       int             `json:"vote_count"`
+	Seasons         []seasonSummary `json:"seasons"`
+	NumberOfSeasons int             `json:"number_of_seasons"`
 	Networks        []struct {
 		Name string `json:"name"`
 	} `json:"networks"`
@@ -50,7 +50,24 @@ type tvSearchDoc struct {
 	Results []tvDoc `json:"results"`
 }
 
+// seasonSummary is one entry of a series' seasons list.
+type seasonSummary struct {
+	Number       int     `json:"season_number"`
+	Name         string  `json:"name"`
+	Overview     string  `json:"overview"`
+	AirDate      string  `json:"air_date"`
+	EpisodeCount int     `json:"episode_count"`
+	PosterPath   string  `json:"poster_path"`
+	VoteAverage  float64 `json:"vote_average"`
+}
+
+func (s seasonSummary) record(images string) plugin.SeasonRecord {
+	return plugin.SeasonRecord{Number: s.Number, Name: s.Name, Overview: s.Overview, AirDate: airDate(s.AirDate),
+		EpisodeCount: s.EpisodeCount, PosterURL: posterURL(images, s.PosterPath), Rating: s.VoteAverage}
+}
+
 type seasonDoc struct {
+	seasonSummary
 	Episodes []struct {
 		Season  int    `json:"season_number"`
 		Number  int    `json:"episode_number"`
@@ -81,45 +98,73 @@ func (c *Client) SearchSeries(ctx context.Context, query string) ([]plugin.Serie
 	return out, nil
 }
 
-// Series returns a series with every episode of every season.
-func (c *Client) Series(ctx context.Context, ids map[string]string) (plugin.SeriesRecord, error) {
+// SeriesSummary returns a series with its seasons and no episodes.
+func (c *Client) SeriesSummary(ctx context.Context, ids map[string]string) (plugin.SeriesRecord, error) {
+	_, rec, err := c.summary(ctx, ids)
+	return rec, err
+}
+
+func (c *Client) summary(ctx context.Context, ids map[string]string) (string, plugin.SeriesRecord, error) {
 	id, err := c.resolveTV(ctx, ids)
 	if err != nil {
-		return plugin.SeriesRecord{}, err
+		return "", plugin.SeriesRecord{}, err
 	}
 	var doc tvDoc
 	q := url.Values{"append_to_response": {"external_ids,alternative_titles"}}
 	if err := c.getJSON(ctx, "/tv/"+url.PathEscape(id), q, &doc); err != nil {
-		return plugin.SeriesRecord{}, err
+		return "", plugin.SeriesRecord{}, err
 	}
 	images, err := c.imageBase(ctx)
 	if err != nil {
+		return "", plugin.SeriesRecord{}, err
+	}
+	return id, doc.record(images), nil
+}
+
+// Series returns a series with every episode of every season.
+func (c *Client) Series(ctx context.Context, ids map[string]string) (plugin.SeriesRecord, error) {
+	id, rec, err := c.summary(ctx, ids)
+	if err != nil {
 		return plugin.SeriesRecord{}, err
 	}
-	rec := doc.record(images)
-	for _, s := range doc.Seasons {
-		eps, err := c.season(ctx, id, s.Number, rec.RuntimeMin)
+	for _, s := range rec.Seasons {
+		season, err := c.season(ctx, id, s.Number, rec.RuntimeMin)
 		if err != nil {
 			return plugin.SeriesRecord{}, err
 		}
-		rec.Episodes = append(rec.Episodes, eps...)
+		rec.Episodes = append(rec.Episodes, season.Episodes...)
 	}
 	return rec, nil
 }
 
-func (c *Client) season(ctx context.Context, id string, n, runtime int) ([]plugin.EpisodeRecord, error) {
+// Season returns one season with its episodes.
+func (c *Client) Season(ctx context.Context, ids map[string]string, number int) (plugin.SeasonRecord, error) {
+	id, err := c.resolveTV(ctx, ids)
+	if err != nil {
+		return plugin.SeasonRecord{}, err
+	}
+	return c.season(ctx, id, number, 0)
+}
+
+func (c *Client) season(ctx context.Context, id string, n, runtime int) (plugin.SeasonRecord, error) {
 	var doc seasonDoc
 	if err := c.getJSON(ctx, "/tv/"+url.PathEscape(id)+"/season/"+strconv.Itoa(n), nil, &doc); err != nil {
-		return nil, err
+		return plugin.SeasonRecord{}, err
 	}
-	out := make([]plugin.EpisodeRecord, 0, len(doc.Episodes))
+	images, err := c.imageBase(ctx)
+	if err != nil {
+		return plugin.SeasonRecord{}, err
+	}
+	doc.Number = n
+	out := doc.record(images)
 	for _, e := range doc.Episodes {
 		r := plugin.EpisodeRecord{Season: e.Season, Number: e.Number, Title: e.Name, AirAt: airDate(e.AirDate), RuntimeMin: e.Runtime}
 		if r.RuntimeMin == 0 {
 			r.RuntimeMin = runtime
 		}
-		out = append(out, r)
+		out.Episodes = append(out.Episodes, r)
 	}
+	out.EpisodeCount = len(out.Episodes)
 	return out, nil
 }
 
@@ -160,7 +205,11 @@ func (c *Client) findTV(ctx context.Context, ext, source string) (string, error)
 func (d tvDoc) record(images string) plugin.SeriesRecord {
 	r := plugin.SeriesRecord{IDs: map[string]string{"tmdb": strconv.Itoa(d.ID)}, Title: d.Name, Year: yearOf(d.FirstAirDate),
 		Status: seriesStatus(d.Status), Overview: d.Overview, PosterURL: posterURL(images, d.PosterPath),
-		FanartURL: imageURL(images, backdropSize, d.BackdropPath), SeasonCount: d.NumberOfSeasons, AltTitles: d.altTitles()}
+		FanartURL: imageURL(images, backdropSize, d.BackdropPath), SeasonCount: d.NumberOfSeasons, AltTitles: d.altTitles(),
+		Rating: d.VoteAverage, Votes: d.VoteCount}
+	for _, s := range d.Seasons {
+		r.Seasons = append(r.Seasons, s.record(images))
+	}
 	if d.ExternalIDs.TVDBID > 0 {
 		r.IDs["tvdb"] = strconv.Itoa(d.ExternalIDs.TVDBID)
 	}

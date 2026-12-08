@@ -1,0 +1,56 @@
+{
+  "type": "results",
+  "sample": "in-library",
+  "family": "emoji",
+  "title": "Search · one already in lootarr",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "🔍 show · 2 found",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "1. 📺 "
+        },
+        {
+          "text": "Show (2010)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "2. 📺 "
+        },
+        {
+          "text": "Show Again (2019)",
+          "style": "bold"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Show (2010) 🏠",
+          "data": "t:ZQRYZPTAPB2HJMJV"
+        }
+      ],
+      [
+        {
+          "label": "Show Again (2019)",
+          "data": "t:FHIZAAKJO5QMCPOX"
+        }
+      ]
+    ]
+  }
+}

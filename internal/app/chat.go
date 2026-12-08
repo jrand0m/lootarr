@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/chat"
+	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/instances"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
@@ -42,8 +43,15 @@ func (t chatTools) Call(ctx context.Context, client, tool string, args, out any)
 	return json.Unmarshal(b, out)
 }
 
+// chatImages reads the pictures of chat messages through the artwork cache.
+type chatImages struct{ a *App }
+
+func (i chatImages) Photo(ctx context.Context, source string) ([]byte, error) {
+	return i.a.Images.Bytes(ctx, domain.ArtPoster, source)
+}
+
 func (a *App) newChat() *chat.Service {
-	return chat.New(chat.Deps{Repo: a.d.Store.Chat(), Tools: chatTools{a}, Health: a.d.Health, Log: a.d.Log})
+	return chat.New(chat.Deps{Repo: a.d.Store.Chat(), Tools: chatTools{a}, Health: a.d.Health, Images: chatImages{a}, Log: a.d.Log})
 }
 
 // syncChat hands the running chat-bot instances to the chat service.

@@ -1,0 +1,61 @@
+{
+  "type": "season",
+  "sample": "typical",
+  "family": "emoji",
+  "title": "A season",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Show <b> (2010) — Season 2",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "Aired 5 Jan 2012 – 1 Jun 2012"
+        }
+      ],
+      [
+        {
+          "text": "22 episodes · ⭐ 7.4/10 TMDB"
+        }
+      ],
+      [
+        {
+          "text": "Second."
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "⬇️ Download season",
+          "data": "t:WZKWULGP3OMQM7Q5"
+        },
+        {
+          "label": "Episodes ›",
+          "data": "t:M7EVMS3ZM7FJDCPR"
+        }
+      ],
+      [
+        {
+          "label": "‹ Back",
+          "data": "t:HS5S4GAAOMO22GXT"
+        }
+      ]
+    ],
+    "photo": {
+      "source": "https://img.example/show.jpg",
+      "keep": true
+    }
+  }
+}

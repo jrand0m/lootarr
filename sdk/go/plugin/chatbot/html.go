@@ -5,6 +5,7 @@
 package chatbot
 
 import (
+	"net/url"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -84,9 +85,36 @@ func joinLines(lines [][]abi.ChatSpan) string {
 func renderLine(line []abi.ChatSpan) string {
 	var b strings.Builder
 	for _, s := range line {
+		if s.Style == abi.StyleLink {
+			link(&b, s.URL, s.Text)
+			continue
+		}
 		span(&b, s.Style, s.Text)
 	}
 	return b.String()
+}
+
+// link writes text as a link to u when u is safe, else as plain text.
+func link(b *strings.Builder, u, text string) {
+	if !SafeURL(u) {
+		b.WriteString(Escape(text))
+		return
+	}
+	b.WriteString(`<a href="` + Escape(u) + `">` + Escape(text) + "</a>")
+}
+
+// maxURL bounds the length of a link or button address.
+const maxURL = 1024
+
+// SafeURL reports whether u may be a link or button address: an https URL
+// with a host, no user part, no spaces or control characters, and at most
+// maxURL bytes long.
+func SafeURL(u string) bool {
+	if len(u) > maxURL || strings.Contains(u, " ") { // url.Parse refuses control characters, not spaces
+		return false
+	}
+	p, err := url.Parse(u)
+	return err == nil && p.Scheme == "https" && p.Host != "" && p.User == nil
 }
 
 // truncated renders line cut to max-1 visible characters plus "…".

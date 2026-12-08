@@ -1,0 +1,46 @@
+{
+  "type": "rung",
+  "sample": "started-no-queue",
+  "family": "text",
+  "title": "Priority · a client without a queue",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "⇈ "
+        },
+        {
+          "text": "Dune 2160p",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "sab has no queue: it runs it as it can; lootarr keeps watching."
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Open",
+          "data": "t:VGDKCBC6H34JPIPG"
+        }
+      ],
+      [
+        {
+          "label": "⇈ Stop priority",
+          "data": "t:KGXGGNPIBM5VKXQK"
+        }
+      ]
+    ]
+  }
+}

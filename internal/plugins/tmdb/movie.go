@@ -16,16 +16,18 @@ import (
 )
 
 type movieDoc struct {
-	ID            int    `json:"id"`
-	IMDBID        string `json:"imdb_id"`
-	Title         string `json:"title"`
-	OriginalTitle string `json:"original_title"`
-	Overview      string `json:"overview"`
-	ReleaseDate   string `json:"release_date"`
-	Runtime       int    `json:"runtime"`
-	Status        string `json:"status"`
-	PosterPath    string `json:"poster_path"`
-	BackdropPath  string `json:"backdrop_path"`
+	ID            int     `json:"id"`
+	IMDBID        string  `json:"imdb_id"`
+	Title         string  `json:"title"`
+	OriginalTitle string  `json:"original_title"`
+	Overview      string  `json:"overview"`
+	ReleaseDate   string  `json:"release_date"`
+	Runtime       int     `json:"runtime"`
+	VoteAverage   float64 `json:"vote_average"`
+	VoteCount     int     `json:"vote_count"`
+	Status        string  `json:"status"`
+	PosterPath    string  `json:"poster_path"`
+	BackdropPath  string  `json:"backdrop_path"`
 	Genres        []struct {
 		Name string `json:"name"`
 	} `json:"genres"`
@@ -124,7 +126,7 @@ func (d movieDoc) record(images, region string) plugin.MovieRecord {
 		Title: d.Title, OriginalTitle: d.OriginalTitle, Year: yearOf(d.ReleaseDate),
 		Overview: d.Overview, RuntimeMin: d.Runtime, Status: d.Status,
 		PosterURL: posterURL(images, d.PosterPath), FanartURL: imageURL(images, backdropSize, d.BackdropPath),
-		AltTitles: d.altTitles(),
+		AltTitles: d.altTitles(), Rating: d.VoteAverage, Votes: d.VoteCount,
 	}
 	if imdb := firstNonEmpty(d.ExternalIDs.IMDBID, d.IMDBID); imdb != "" {
 		r.IDs["imdb"] = imdb

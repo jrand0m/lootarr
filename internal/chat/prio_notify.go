@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/rescuer"
 	"github.com/jrand0m/lootarr/internal/store"
@@ -84,7 +85,7 @@ func (c *conv) prioMessage(ctx context.Context, u abi.ChatUpdate, t domain.Event
 	var err error
 	switch t {
 	case domain.EvPriorityStarted:
-		m, err = c.withOpenStop(ctx, u, d, startedText(d))
+		m, err = c.withOpenStop(ctx, u, d, startedText(d, c.family))
 	case domain.EvPrioritySwitched:
 		m, err = c.switchedNotice(ctx, u, d)
 	case domain.EvPriorityAsked:
@@ -92,21 +93,21 @@ func (c *conv) prioMessage(ctx context.Context, u abi.ChatUpdate, t domain.Event
 	case domain.EvPriorityListed:
 		m, err = c.prioReleases(ctx, u, action{Priority: d.PriorityID, Page: 0, Title: d.Title})
 	case domain.EvPriorityNoted:
-		m, err = c.withOpenStop(ctx, u, d, notedText(d, c.now()))
+		m, err = c.withOpenStop(ctx, u, d, notedText(d, c.now(), c.family))
 	case domain.EvPriorityEnded:
-		m = say(endText(d.Title, d.Why))
+		m = say(endText(nameOf(d.Title, ""), d.Why, c.family))
 	default:
 		return m, false, nil
 	}
 	return m, true, err
 }
 
-func startedText(d domain.PriorityEventData) abi.ChatMessage {
+func startedText(d domain.PriorityEventData, f marks.Family) abi.ChatMessage {
+	head := line(plain(marks.Of(f, marks.ActionPriority)+" "), bold(nameOf(d.Title, "")))
 	if d.NoQueue {
-		return message(line(plain("⭐ "), bold(d.Title)),
-			line(plain(string(d.Downloader)+" has no queue: it runs it as it can; lootarr keeps watching.")))
+		return message(head, line(plain(string(d.Downloader)+" has no queue: it runs it as it can; lootarr keeps watching.")))
 	}
-	return message(line(plain("⭐ "), bold(d.Title), plain(fmt.Sprintf(" is at the top of %s (position %d).", d.Downloader, max(d.QueuePos, 1)))))
+	return message(append(head, plain(fmt.Sprintf(" is at the top of %s (position %d).", d.Downloader, max(d.QueuePos, 1)))))
 }
 
 // notes say what happened to a rescue that is not a rung.
@@ -115,38 +116,40 @@ var notes = map[string]string{
 	rescuer.NoteRefused:    "%s: the client refused a release; trying the next.",
 }
 
-func notedText(d domain.PriorityEventData, now time.Time) abi.ChatMessage {
+func notedText(d domain.PriorityEventData, now time.Time, f marks.Family) abi.ChatMessage {
+	name := nameOf(d.Title, "")
 	if d.Note == rescuer.NoteQueued && d.RetryAt != nil {
-		return say(fmt.Sprintf("%s: the search is queued; next try in %s.", d.Title, eta(max(int64(d.RetryAt.Sub(now).Seconds()), 60))))
+		return say(fmt.Sprintf("%s %s: the search is queued; next try in %s.", marks.Of(f, marks.OutcomeWaiting), name,
+			eta(max(int64(d.RetryAt.Sub(now).Seconds()), 60))))
 	}
-	if f, ok := notes[d.Note]; ok {
-		return say(fmt.Sprintf(f, d.Title))
+	if text, ok := notes[d.Note]; ok {
+		return say(fmt.Sprintf(text, name))
 	}
-	return say(d.Title + ": " + d.Note + ".")
+	return say(name + ": " + d.Note + ".")
 }
 
 // withOpenStop adds the Open and Stop buttons.
 func (c *conv) withOpenStop(ctx context.Context, u abi.ChatUpdate, d domain.PriorityEventData, m abi.ChatMessage) (abi.ChatMessage, error) {
 	var err error
-	m.Buttons, err = c.buttons(ctx, u, notifyTTL, "", []labeled{{"Open", action{Kind: actPrioCard, Download: d.DownloadID}},
-		{"Stop", action{Kind: actPrioStop, Priority: d.PriorityID}}})
+	m.Buttons, err = c.buttons(ctx, u, notifyTTL, "", []labeled{{"Open", action{Kind: actCard, Download: d.DownloadID}},
+		{marks.Of(c.family, marks.ActionPriority) + " Stop priority", action{Kind: actPrioStop, Priority: d.PriorityID}}})
 	return m, err
 }
 
 func (c *conv) switchedNotice(ctx context.Context, u abi.ChatUpdate, d domain.PriorityEventData) (abi.ChatMessage, error) {
 	if d.From == nil || d.To == nil {
-		return c.withOpenStop(ctx, u, d, say(d.Title+": switched to another release."))
+		return c.withOpenStop(ctx, u, d, say(nameOf(d.Title, "")+": switched to another release."))
 	}
 	sw := &rescuer.Switch{To: rescuer.Side{Title: d.To.Title, Level: d.To.Level, Seeders: d.To.Seeders}}
 	if d.Note == "downgrade" {
 		sw.Downgrade = &domain.Downgrade{To: d.To.Level}
 	}
 	m := switchedText(sw)
-	m.Lines = append([][]abi.ChatSpan{line(plain("No seeders for "), bold(d.From.Title), plain("."))}, m.Lines...)
+	m.Lines = append([][]abi.ChatSpan{line(plain("No seeders for "), bold(nameOf(d.From.Title, "")), plain("."))}, m.Lines...)
 	var err error
-	m.Buttons, err = c.buttons(ctx, u, notifyTTL, "", []labeled{{"Open", action{Kind: actPrioCard, Download: d.To.DownloadID}},
+	m.Buttons, err = c.buttons(ctx, u, notifyTTL, "", []labeled{{"Open", action{Kind: actCard, Download: d.To.DownloadID}},
 		{"Other releases", action{Kind: actPrioOthers, Priority: d.PriorityID, Title: d.To.Title}},
-		{"Stop", action{Kind: actPrioStop, Priority: d.PriorityID}}})
+		{marks.Of(c.family, marks.ActionPriority) + " Stop priority", action{Kind: actPrioStop, Priority: d.PriorityID}}})
 	return m, err
 }
 
@@ -157,7 +160,7 @@ func (c *conv) askedNotice(ctx context.Context, u abi.ChatUpdate, d domain.Prior
 	if d.From != nil {
 		from = " at " + d.From.Level
 	}
-	m := message(line(bold(d.Title), plain(" still gets no seeders"+from+". Take a lower quality?")))
+	m := message(line(bold(nameOf(d.Title, "")), plain(" still gets no seeders"+from+". Take a lower quality?")))
 	v := rescuer.View{ID: d.PriorityID, Title: d.Title, Step: d.Step}
 	for _, r := range d.Levels {
 		v.Levels = append(v.Levels, rescuer.Rung{Level: r.Level, Seeders: r.Seeders})

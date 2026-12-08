@@ -1,0 +1,55 @@
+{
+  "type": "remove",
+  "sample": "confirm-download",
+  "family": "text",
+  "title": "Remove a download · confirm",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Remove "
+        },
+        {
+          "text": "Family Guy S18E02",
+          "style": "bold"
+        },
+        {
+          "text": " from its download client?"
+        }
+      ],
+      [
+        {
+          "text": "These buttons work for two minutes."
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "⊖ Remove, keep the data",
+          "data": "t:DAPM4XSPST27ATT7"
+        }
+      ],
+      [
+        {
+          "label": "⊖ Remove and delete the data",
+          "data": "t:R2TATCDLMP3T4SLM"
+        }
+      ],
+      [
+        {
+          "label": "Cancel",
+          "data": "t:C5B6AQ6XXOI3CHBB"
+        }
+      ]
+    ]
+  }
+}

@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/wake"
@@ -284,5 +285,14 @@ func TestWaitWaitsForTheRunners(t *testing.T) {
 	case <-bot.ended:
 	default:
 		t.Fatal("Wait returned before the runner stopped")
+	}
+}
+
+func TestTheRunnersConversationUsesTheMarksOfItsSetup(t *testing.T) {
+	s := New(Deps{Repo: openRepo(t).Chat(), Tools: &fakeTools{}, Health: &lockedReports{}})
+	for setting, want := range map[string]marks.Family{"": marks.Emoji, abi.MarksEmoji: marks.Emoji, abi.MarksText: marks.Text, "bogus": marks.Emoji} {
+		if got := s.newRunner(Instance{Key: "phone", Bot: &setupBot{}}, abi.ChatSetup{Marks: setting}).conv.family; got != want {
+			t.Errorf("%q → %s", setting, got)
+		}
 	}
 }

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "families": [
+    {"key": "emoji", "name": "Emoji"},
+    {"key": "text", "name": "Character art"}
+  ],
+  "marks": [
+    {"key": "kind.movie", "group": "kind", "emoji": "🎬", "text": "◉", "description": "A movie.", "usedIn": ["status", "card", "pick", "confirm", "priority", "rung", "notify", "results", "item", "remove"]},
+    {"key": "kind.series", "group": "kind", "emoji": "📺", "text": "▤", "description": "A series, a season or episodes.", "usedIn": ["status", "card", "pick", "confirm", "priority", "rung", "notify", "results", "item", "season", "episodes", "remove"]},
+    {"key": "kind.music", "group": "kind", "emoji": "🎵", "text": "♪", "description": "An artist or an album.", "usedIn": ["status", "card", "pick", "confirm", "priority", "rung", "notify", "results", "artist", "album", "remove"]},
+    {"key": "kind.book", "group": "kind", "emoji": "📚", "text": "≡", "description": "A book.", "usedIn": ["status", "card", "pick", "confirm", "priority", "notify", "results", "remove"]},
+    {"key": "kind.other", "group": "kind", "emoji": "📦", "text": "◇", "description": "A torrent lootarr did not grab, of no known kind.", "usedIn": ["status"]},
+    {"key": "status.downloading", "group": "status", "word": "downloading", "emoji": "🟢", "text": "▼", "description": "Receiving data now.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help"]},
+    {"key": "status.seeding", "group": "status", "word": "seeding", "emoji": "🌱", "text": "▲", "description": "Finished and sending data to others now.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help"]},
+    {"key": "status.stalled", "group": "status", "word": "stalled", "emoji": "🟠", "text": "∅", "description": "Started but receiving nothing: no peers send data.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help"]},
+    {"key": "status.queued", "group": "status", "word": "queued", "emoji": "⚪", "text": "○", "description": "Waiting for its turn in the client.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help"]},
+    {"key": "status.paused", "group": "status", "word": "paused", "emoji": "⏸️", "text": "‖", "description": "Stopped by hand in the client; the Pause button leads here.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help"]},
+    {"key": "status.completed", "group": "status", "word": "completed", "emoji": "🏁", "text": "●", "description": "All data is there.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help"]},
+    {"key": "status.failed", "group": "status", "word": "failed", "emoji": "❌", "text": "✗", "description": "The download failed.", "usedIn": ["status", "card", "pick", "confirm", "priority", "notify", "help"]},
+    {"key": "progress.full", "group": "progress", "emoji": "🟩", "text": "■", "description": "A fifth of the download that is all there.", "usedIn": ["status", "card", "pick", "confirm", "priority"]},
+    {"key": "progress.partial", "group": "progress", "emoji": "🟨", "text": "◧", "description": "The fifth of the download in progress.", "usedIn": ["status", "card", "pick", "confirm", "priority"]},
+    {"key": "progress.empty", "group": "progress", "emoji": "⬜", "text": "□", "description": "A fifth of the download not started.", "usedIn": ["status", "card", "pick", "confirm", "priority"]},
+    {"key": "health.failing", "group": "health", "emoji": "💔", "text": "⊗", "description": "An integration or a folder does not work.", "usedIn": ["health", "notify"]},
+    {"key": "health.warning", "group": "health", "emoji": "💛", "text": "♡", "description": "An integration works but needs a look.", "usedIn": ["health"]},
+    {"key": "health.fine", "group": "health", "emoji": "💚", "text": "♥", "description": "Nothing needs a look.", "usedIn": ["health"]},
+    {"key": "outcome.done", "group": "outcome", "emoji": "✅", "text": "✓", "description": "Done: added, paired, resumed, imported.", "usedIn": ["confirm", "added", "pairing", "rung", "notify"]},
+    {"key": "outcome.refused", "group": "outcome", "emoji": "🚫", "text": "⊘", "description": "lootarr or a client refused what was asked.", "usedIn": ["confirm", "error", "pairing", "priority", "remove"]},
+    {"key": "outcome.waiting", "group": "outcome", "emoji": "⏳", "text": "◷", "description": "Queued until something is back, such as the indexers.", "usedIn": ["added", "health", "rung"]},
+    {"key": "action.priority", "group": "action", "emoji": "📌", "text": "⇈", "description": "A prioritised download, kept on top of its client's queue.", "usedIn": ["card", "priority", "rung", "help"]},
+    {"key": "action.download", "group": "action", "emoji": "⬇️", "text": "⇩", "description": "Download: grab or add.", "usedIn": ["item", "season", "episodes", "artist", "album", "notify"]},
+    {"key": "action.search", "group": "action", "emoji": "🔍", "text": "⌕", "description": "A search: its results or one running now.", "usedIn": ["results", "added"]},
+    {"key": "action.remove", "group": "action", "emoji": "🗑️", "text": "⊖", "description": "Remove from lootarr or the client.", "usedIn": ["card", "remove", "confirm"]},
+    {"key": "action.refresh", "group": "action", "emoji": "🔄", "text": "↻", "description": "Read again and update the message in place.", "usedIn": ["status"]},
+    {"key": "action.resume", "group": "action", "emoji": "▶️", "text": "►", "description": "Resume a paused download.", "usedIn": ["card", "confirm"]},
+    {"key": "fact.rating", "group": "fact", "emoji": "⭐", "text": "★", "description": "A community rating.", "usedIn": ["item", "season", "album"]},
+    {"key": "fact.library", "group": "fact", "emoji": "🏠", "text": "⌂", "description": "Already in lootarr's library.", "usedIn": ["results", "item"]},
+    {"key": "note.warning", "group": "note", "emoji": "⚠️", "text": "△", "description": "Something to know: a client cannot be reached, a handle is unknown, a provider note.", "usedIn": ["status", "card", "error", "results", "pairing", "added", "remove", "priority", "health", "item"]},
+    {"key": "note.info", "group": "note", "emoji": "ℹ️", "text": "ⓘ", "description": "More information: the info button, a note on hold.", "usedIn": ["status", "card", "health"]}
+  ],
+  "neutral": [
+    {"key": "speed.down", "glyph": "↓", "description": "Download speed.", "usedIn": ["status", "card"]},
+    {"key": "speed.up", "glyph": "↑", "description": "Upload speed.", "usedIn": ["status", "card"]},
+    {"key": "nav.previous", "glyph": "«", "description": "Previous page.", "usedIn": ["pick", "priority", "results", "item", "episodes"]},
+    {"key": "nav.next", "glyph": "»", "description": "Next page.", "usedIn": ["pick", "priority", "results", "item", "episodes"]},
+    {"key": "nav.back", "glyph": "‹", "description": "Back one level.", "usedIn": ["card", "item", "season", "episodes", "album", "profile", "artist"]},
+    {"key": "nav.open", "glyph": "›", "description": "Open the next level, such as the episodes of a season.", "usedIn": ["season"]},
+    {"key": "nav.outside", "glyph": "↗", "description": "Open the item's page outside lootarr.", "usedIn": ["item", "album", "artist"]},
+    {"key": "choice.on", "glyph": "☑", "description": "Chosen.", "usedIn": ["episodes"]},
+    {"key": "choice.off", "glyph": "☐", "description": "Not chosen.", "usedIn": ["episodes"]},
+    {"key": "sep", "glyph": "·", "description": "Separates the parts of a line.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help", "results", "item", "album", "artist", "health", "rung", "season"]},
+    {"key": "cut", "glyph": "…", "description": "Text cut to fit.", "usedIn": ["status", "card", "pick", "results"]}
+  ]
+}

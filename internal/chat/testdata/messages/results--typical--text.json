@@ -1,0 +1,71 @@
+{
+  "type": "results",
+  "sample": "typical",
+  "family": "text",
+  "title": "Search · results",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "⌕ dune · 3 found",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "1. ◉ "
+        },
+        {
+          "text": "Dune 1 (2021)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "2. ◉ "
+        },
+        {
+          "text": "Dune 2 (2022)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "3. ◉ "
+        },
+        {
+          "text": "Dune 3 (2023)",
+          "style": "bold"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Dune 1 (2021)",
+          "data": "t:FRKBC3WCVKMUFVXU"
+        }
+      ],
+      [
+        {
+          "label": "Dune 2 (2022)",
+          "data": "t:X5JX6NBFBUOBCEMF"
+        }
+      ],
+      [
+        {
+          "label": "Dune 3 (2023)",
+          "data": "t:PDYG4S6BFRXTG2NW"
+        }
+      ]
+    ]
+  }
+}

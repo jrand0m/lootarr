@@ -132,3 +132,26 @@ func TestServeRegistersTheKindAndOptionalActions(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestHTMLLinksOnlyToSafeAddresses(t *testing.T) {
+	m := msg([]abi.ChatSpan{{Text: "Dune"}, {Text: " · "}, {Text: "IMDb <1>", Style: abi.StyleLink, URL: "https://www.imdb.com/title/tt1/?a=1&b=\"x\""}},
+		[]abi.ChatSpan{{Text: "bad", Style: abi.StyleLink, URL: "javascript:alert(1)"}, {Text: "none", Style: abi.StyleLink}})
+	got, _ := HTML(m, 4096)
+	want := "Dune · <a href=\"https://www.imdb.com/title/tt1/?a=1&amp;b=&quot;x&quot;\">IMDb &lt;1&gt;</a>\nbadnone"
+	if got != want {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestSafeURL(t *testing.T) {
+	for u, want := range map[string]bool{
+		"https://musicbrainz.org/artist/x": true, "http://example.org/": false, "javascript:alert(1)": false, "https:///x": false,
+		"https://ex ample.org/": false, "https://example.org/\n": false, "": false, "https://example.org/" + strings.Repeat("x", 2048): false,
+		"tg://user?id=1": false, "https://user@example.org/": false, "https://example.org/a b": false, "https://example.org/a\x7f": false,
+		"https://example.org/" + strings.Repeat("x", maxURL-20): true, "https://example.org/" + strings.Repeat("x", maxURL-19): false,
+	} {
+		if got := SafeURL(u); got != want {
+			t.Errorf("%q: %v, want %v", u, got, want)
+		}
+	}
+}

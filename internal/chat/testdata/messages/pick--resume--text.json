@@ -1,0 +1,48 @@
+{
+  "type": "pick",
+  "sample": "resume",
+  "family": "text",
+  "title": "Resume · which download",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Resume which download?",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "◉ ‖ ■■◧□□ "
+        },
+        {
+          "text": "p4xw",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Dune (1984)",
+          "style": "bold"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "‖ Dune (1984) · p4xw",
+          "data": "t:SOAKIBXPVXT4S2LF"
+        }
+      ]
+    ]
+  }
+}

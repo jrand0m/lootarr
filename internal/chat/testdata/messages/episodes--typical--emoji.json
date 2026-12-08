@@ -1,0 +1,161 @@
+{
+  "type": "episodes",
+  "sample": "typical",
+  "family": "emoji",
+  "title": "Choose episodes",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Show <b> (2010) — Season 2",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "Choose episodes: 1 of 22 chosen."
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "☐ 1. Ep 1",
+          "data": "t:AX4557HGKD2TPWYC"
+        },
+        {
+          "label": "☐ 2. Ep 2",
+          "data": "t:ZQRX7BBRC2OML2OR"
+        }
+      ],
+      [
+        {
+          "label": "☑ 3. Ep 3",
+          "data": "t:WV2UD4AH3DWEO4OG"
+        },
+        {
+          "label": "☐ 4. Ep 4",
+          "data": "t:VVFHDZ66Z2MGBN65"
+        }
+      ],
+      [
+        {
+          "label": "☐ 5. Ep 5",
+          "data": "t:I5W5SJTZKJE4YRWA"
+        },
+        {
+          "label": "☐ 6. Ep 6",
+          "data": "t:7C5JWG7QGOLLAKDJ"
+        }
+      ],
+      [
+        {
+          "label": "☐ 7. Ep 7",
+          "data": "t:SOLQXSEYYA45PDDB"
+        },
+        {
+          "label": "☐ 8. Ep 8",
+          "data": "t:QNYDE7CN6GX4QUQG"
+        }
+      ],
+      [
+        {
+          "label": "☐ 9. Ep 9",
+          "data": "t:EBURRSNHIUICABAQ"
+        },
+        {
+          "label": "☐ 10. Ep 10",
+          "data": "t:5WSMBTBWVK2H3RRW"
+        }
+      ],
+      [
+        {
+          "label": "☐ 11. Ep 11",
+          "data": "t:VU3C7JA2SX6PCVCK"
+        },
+        {
+          "label": "☐ 12. Ep 12",
+          "data": "t:XDCXNU44AVOUMFLZ"
+        }
+      ],
+      [
+        {
+          "label": "☐ 13. Ep 13",
+          "data": "t:VQMW5VNIJUIMNP4W"
+        },
+        {
+          "label": "☐ 14. Ep 14",
+          "data": "t:KH4CB6YQRQWDFTSE"
+        }
+      ],
+      [
+        {
+          "label": "☐ 15. Ep 15",
+          "data": "t:PPCPKJXHU7EAXR3R"
+        },
+        {
+          "label": "☐ 16. Ep 16",
+          "data": "t:3FBUO3Y5TNHAJPYL"
+        }
+      ],
+      [
+        {
+          "label": "☐ 17. Ep 17",
+          "data": "t:SCXA7BCKD5RMZGVQ"
+        },
+        {
+          "label": "☐ 18. Ep 18",
+          "data": "t:T4GDWFTN2JOC6DDF"
+        }
+      ],
+      [
+        {
+          "label": "☐ 19. Ep 19",
+          "data": "t:OCIWABPCCT5SD6H6"
+        },
+        {
+          "label": "☐ 20. Ep 20",
+          "data": "t:T7JINMSWECCFXQZI"
+        }
+      ],
+      [
+        {
+          "label": "All",
+          "data": "t:MV4WHIOQRPOGKGFO"
+        },
+        {
+          "label": "None",
+          "data": "t:XB444XY3CPIHKDOG"
+        }
+      ],
+      [
+        {
+          "label": "Next »",
+          "data": "t:KPWL76OWMHGWSS3I"
+        }
+      ],
+      [
+        {
+          "label": "⬇️ Download 1",
+          "data": "t:JZJHFZNSKXQTXTTP"
+        },
+        {
+          "label": "Cancel",
+          "data": "t:2PGQEM73V6DO436S"
+        }
+      ]
+    ],
+    "photo": {
+      "source": "https://img.example/show.jpg",
+      "keep": true
+    }
+  }
+}

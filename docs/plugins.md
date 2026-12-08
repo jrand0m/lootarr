@@ -48,8 +48,10 @@ an offline state in health, the update cursor and the ids of handled updates
 and pairing. The module answers `chat_setup` (its settings), `chat_poll` and
 `chat_send` (one message or edit), and renders lootarr's messages, which are
 plain-text spans with a closed set of styles, through
-`sdk/go/plugin/chatbot.HTML`, the one escaping builder. Instances live under
-`chatbots.<key>`.
+`sdk/go/plugin/chatbot.HTML`, the one escaping builder. `chat_setup` also
+names the mark family (`marks`: `emoji` or `text`); lootarr draws every
+message's marks from that family of one shared vocabulary, so a module never
+picks symbols itself. Instances live under `chatbots.<key>`.
 
 ## Installing a module
 

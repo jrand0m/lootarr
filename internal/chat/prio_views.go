@@ -9,6 +9,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/chat/marks"
+	"github.com/jrand0m/lootarr/internal/display"
+	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/rescue"
 	"github.com/jrand0m/lootarr/internal/rescuer"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
@@ -33,51 +36,59 @@ var notEligible = map[string]string{
 	rescue.NotActive:     "lootarr does not manage this kind right now.",
 }
 
-// endTexts say why a priority ended.
-var endTexts = map[string]string{
-	rescuer.WhyImported: "Done: %s imported.",
-	rescuer.WhyStopped:  "Stopped prioritising %s.",
+// endTexts say why a priority ended; the done one carries its mark.
+var endTexts = map[string]struct{ mark, text string }{
+	rescuer.WhyImported: {marks.OutcomeDone, "Done: %s imported."},
+	rescuer.WhyStopped:  {"", "Stopped prioritising %s."},
 }
 
-func endText(title, why string) string {
-	if f, ok := endTexts[why]; ok {
-		return fmt.Sprintf(f, title)
+func endText(name, why string, f marks.Family) string {
+	e, ok := endTexts[why]
+	switch {
+	case !ok:
+		return fmt.Sprintf("%s: priority ended (%s).", name, why)
+	case e.mark != "":
+		return marks.Of(f, e.mark) + " " + fmt.Sprintf(e.text, name)
 	}
-	return fmt.Sprintf("%s: priority ended (%s).", title, why)
+	return fmt.Sprintf(e.text, name)
 }
-
-// percent is a progress fraction as a whole percentage.
-func percent(p float64) string { return fmt.Sprintf("%d%%", int(p*100+0.5)) }
 
 // size is a byte count in decimal units.
 func size(b int64) string { return strings.TrimSuffix(rate(b), "/s") }
 
-// seedersText is the connected seeders and the last scrape with its age.
-func seedersText(s rescuer.Seeders, now time.Time) string {
-	out := fmt.Sprintf("%d seeders", s.Connected)
-	if s.Scraped != nil && s.ScrapedAt != nil {
-		out += fmt.Sprintf(" · %d on the trackers %s ago", *s.Scraped, eta(int64(now.Sub(*s.ScrapedAt).Seconds())))
-	}
-	return out
+// nameOf is a release in the one name format.
+func nameOf(release string, kind domain.MediaKind) string {
+	return display.FromRelease(release, kind).String()
 }
 
-// listLine is one priority or download of the list.
-func listLine(v rescuer.View) []abi.ChatSpan {
-	facts := []string{percent(v.Progress), fmt.Sprintf("%d seeders", v.Seeders.Connected)}
-	if t, ok := stepTexts[v.Step]; ok {
-		facts = append([]string{t}, facts...)
-	}
-	return line(plain(kindMarks[string(v.Kind)]), bold(v.Title), plain(" · "+strings.Join(facts, " · ")))
+// viewTorrent is a priority's or download's line source when the clients
+// do not list it.
+func viewTorrent(v rescuer.View) torrent {
+	return torrent{Name: v.Title, Kind: string(v.Kind), Progress: v.Progress, Speed: v.Speed, DownloadID: v.DownloadID}
 }
 
-// listHead opens the list: the priorities and their limit.
-func listHead(l rescuer.Listing) abi.ChatMessage {
-	m := message(line(bold(fmt.Sprintf("⭐ Prioritised (%d of %d)", len(l.Priorities), l.Max))))
+// prioLine is a priority's or download's line, then its rescue step.
+func prioLine(v rescuer.View, byID map[int64]torrent, f marks.Family) []abi.ChatSpan {
+	t, ok := byID[v.DownloadID]
+	if !ok {
+		t = viewTorrent(v)
+	}
+	l := renderLine(lineOf(t), f)
+	if s, ok := stepTexts[v.Step]; ok {
+		l = append(l, plain(" "+marks.Of(f, marks.Separator)+" "+s))
+	}
+	return l
+}
+
+// listHead opens the list: the priorities and their limit, then a page of
+// downloads, each as its line.
+func listHead(l rescuer.Listing, byID map[int64]torrent, f marks.Family) abi.ChatMessage {
+	m := message(line(bold(fmt.Sprintf("%s Prioritised (%d of %d)", marks.Of(f, marks.ActionPriority), len(l.Priorities), l.Max))))
 	if len(l.Priorities) == 0 {
 		m.Lines = append(m.Lines, line(plain("Nothing yet. Open a download below to prioritise it.")))
 	}
 	for _, v := range l.Priorities {
-		m.Lines = append(m.Lines, listLine(v))
+		m.Lines = append(m.Lines, prioLine(v, byID, f))
 	}
 	head := "Downloads"
 	if l.Query != "" {
@@ -88,30 +99,7 @@ func listHead(l rescuer.Listing) abi.ChatMessage {
 		m.Lines = append(m.Lines, line(plain("No unfinished torrents.")))
 	}
 	for _, v := range l.Downloads {
-		m.Lines = append(m.Lines, listLine(v))
-	}
-	return m
-}
-
-// cardLines are one download's facts.
-func cardLines(v rescuer.View, el *rescuer.Eligibility, now time.Time) abi.ChatMessage {
-	m := message(line(plain(kindMarks[string(v.Kind)]), bold(v.Title)))
-	facts := []string{percent(v.Progress)}
-	if v.Speed > 0 {
-		facts = append(facts, rate(v.Speed))
-	}
-	m.Lines = append(m.Lines, line(plain(strings.Join(facts, " · "))), line(plain(seedersText(v.Seeders, now))))
-	switch {
-	case v.NoQueue:
-		m.Lines = append(m.Lines, line(plain("The client has no queue: it runs it as it can.")))
-	case v.QueuePosition > 0:
-		m.Lines = append(m.Lines, line(plain(fmt.Sprintf("Position %d in the client's queue", v.QueuePosition))))
-	}
-	if t, ok := stepTexts[v.Step]; ok {
-		m.Lines = append(m.Lines, line(bold("⭐ "+t)))
-	}
-	if el != nil && !el.OK {
-		m.Lines = append(m.Lines, line(plain(notEligibleText(el.Reason))))
+		m.Lines = append(m.Lines, prioLine(v, byID, f))
 	}
 	return m
 }
@@ -125,7 +113,7 @@ func notEligibleText(reason string) string {
 
 // releaseLine is one release of the list.
 func releaseLine(n int, l rescue.Line) [][]abi.ChatSpan {
-	facts := fmt.Sprintf("%s · %s · %d seeders · %s · %s", l.Quality, size(l.Size), l.Seeders, l.Indexer, eta(int64(l.AgeDays)*86400))
+	facts := fmt.Sprintf("%s · %s · %d seeders · %s · %s", l.Quality, size(l.Size), l.Seeders, l.Indexer, ageText(l.AgeDays))
 	verdict := "Accepted"
 	if !l.Accepted {
 		verdict = l.Reason
@@ -136,9 +124,18 @@ func releaseLine(n int, l rescue.Line) [][]abi.ChatSpan {
 	return [][]abi.ChatSpan{line(bold(fmt.Sprintf("%d. ", n)), plain(l.Title)), line(plain(facts)), line(plain(verdict))}
 }
 
-// releasesHead opens a page of the other releases.
+// ageText is a release's age in days: "today" for less than one.
+func ageText(days int) string {
+	if days <= 0 {
+		return "today"
+	}
+	return eta(int64(days) * 86400)
+}
+
+// releasesHead opens a page of the other releases, naming the download in
+// the one name format.
 func releasesHead(title string, p rescuer.ReleasePage) abi.ChatMessage {
-	head := fmt.Sprintf("Other releases for %s (%d)", title, p.Total)
+	head := fmt.Sprintf("Other releases for %s (%d)", nameOf(title, ""), p.Total)
 	if p.Pages > 1 {
 		head += fmt.Sprintf(" · page %d of %d", p.Page, p.Pages)
 	}

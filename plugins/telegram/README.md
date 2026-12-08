@@ -12,18 +12,66 @@ until they can be sent.
 | Command | What it does |
 | --- | --- |
 | `/start`, `/help` | the command list |
-| `/search TEXT` | find movies, series and music; results come as buttons, five a page |
+| `/search TEXT` | find movies, series and music; results come as a list, five a page, each with a link to check it (IMDb, TMDB or MusicBrainz) and a button to open it |
 | `/movie TEXT`, `/tv TEXT` (`/series`), `/music TEXT` | the same for one kind |
 | `/remove TEXT` | pick a library item, then confirm: keep files, delete files or cancel (the buttons work once, for two minutes) |
-| `/status` | what the download clients hold, in every category: a summary line, then up to ten torrents (active first) with progress, speed, ETA and state; lootarr's own are marked with their media kind; Refresh updates the message |
+| `/status` | what the download clients hold, in every category: a summary of marks and counts with the total speeds, then up to ten torrents (active first), one line each; an **ℹ️ handle** button per download of lootarr's opens its card; Refresh updates the message |
+| `/info HANDLE` | one download's card (see below); text instead of a handle lists the matching downloads to pick from |
+| `/pause HANDLE`, `/resume HANDLE` | pause or resume one of lootarr's downloads; text lists the matching ones, nothing lists them all |
 | `/health` | integrations that are not OK, root folder problems and media kinds not active |
-| `/priority [TEXT]` (`/prio`) | the prioritised downloads, then lootarr's unfinished torrents (filtered by TEXT, five a page); open one to prioritise it, stop it or see its other releases |
+| `/prioritise HANDLE` (`/priority`, `/prio`) | prioritise the download at once; with text or nothing, the prioritised downloads, then lootarr's unfinished torrents (filtered by the text, five a page) to open |
 | `/pair CODE` | pair your account with a one-time code from lootarr |
 | `/unpair` | stop using the bot from this account |
 
-Picking a search result adds it; when the kind has more than one quality
-profile, the bot asks which one first. A result already in lootarr shows its
-status instead. When lootarr cannot reach what a command needs (metadata
+## Downloads
+
+Every download reads as one line, the fixed-width parts first so a list
+reads as a table:
+
+```
+📺 🟢 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s
+```
+
+its kind, its status, a five-step progress bar, its handle (a short code, or
+`····` for a torrent lootarr did not grab), its name, the time left and the
+speed. Time left shows the two largest units with hours and minutes in two
+digits (`2w 01m`, `09h 05m`, `<1m`). The handle is what `/info`, `/pause`,
+`/resume` and `/prioritise` take. `/help` lists what every mark means.
+
+A download's card shows its line, the release name, quality, size and how
+much is done, the client and queue position, seeders and peers, speeds and
+time left, the ratio once finished, when it was added and last active, and
+notes (prioritised, on hold, a client lootarr cannot reach). Its buttons:
+**Pause** or **Resume**, **Prioritise** (or the priority's own buttons),
+**Remove** (keep or delete the data; the buttons work for two minutes) and
+**‹ Back** to where you opened it. The card carries the download's poster or
+cover when there is one.
+
+Lists page with **« Previous** and **Next »**; **‹ Back** goes one level up.
+
+## Browsing
+
+Opening a result turns the message into its own view with its picture:
+
+- a movie with its rating, runtime, genres and overview, **Download** and **↗**
+  (the page to check it);
+- a series with its seasons (six a page) and **Download all**; a season shows
+  when it aired, its episodes and rating, **Download season** and
+  **Episodes ›**, where you tick episodes (☐/☑, All, None) and download the
+  ones you chose;
+- an artist with its albums (studio albums first, then EPs, singles and the
+  rest; six a page) and **Download all**; an album shows its cover, year,
+  genres, MusicBrainz rating and track count, and **Download album**.
+
+**‹ Back** goes one level up, to the result list without searching again.
+Download adds the item when it is new, wanting exactly what you chose, or
+wants that part of an item lootarr already has, and starts a search. A new
+item asks for its quality profile first when its kind has more than one.
+Ratings are TMDB's community average (movies, series, seasons) and the
+MusicBrainz community rating (albums). Pictures come from lootarr's artwork
+cache and are uploaded with the message; when one cannot be read, the view
+arrives as text with the same buttons. Picking single songs is not possible:
+lootarr downloads whole albums. When lootarr cannot reach what a command needs (metadata
 providers for a search, indexers for the search after adding, a download
 client), the answer says so and what happens next.
 
@@ -90,6 +138,7 @@ or when its item is removed or no longer monitored.
 | `pollSeconds` | 1–25 | 25 | how long one request waits for messages |
 | `commandsPerMinute` | 1–120 | 20 | commands and button presses per account and minute (bursts of up to ten) |
 | `notifyGrab`, `notifyImport`, `notifyFailed`, `notifyHealth` | bool | false | send a message to every allowed account when a release is grabbed, something is imported, a download fails, or an integration stops working |
+| `marks` | `emoji` or `text` | `emoji` | **Message marks**: the symbols every message uses; `text` is character art (▼ ▲ ■◧□ …) for clients without colour emoji |
 
 Buttons: **Check the bot** (asks Telegram who the bot is), **Pair a phone**,
 **Forget paired users** (accounts in `allowedUsers` stay allowed).

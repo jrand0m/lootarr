@@ -31,17 +31,17 @@ func TestRemoveAsksToConfirmAndRunsOnce(t *testing.T) {
 		t.Fatal(labels(list.msg))
 	}
 	confirm := only(t)(c.handle(ctx, press(t, list.msg, "🎬 Dune (2021)", 1)))
-	if texts(confirm.msg)[0] != "Remove Dune (2021) from lootarr?" || strings.Join(labels(confirm.msg), "|") != "Remove, keep files|🗑 Remove and delete files|Cancel" {
+	if texts(confirm.msg)[0] != "Remove Dune (2021) from lootarr?" || strings.Join(labels(confirm.msg), "|") != "Remove, keep files|🗑️ Remove and delete files|Cancel" {
 		t.Fatal(texts(confirm.msg), labels(confirm.msg))
 	}
 	done := only(t)(c.handle(ctx, press(t, confirm.msg, "Remove, keep files", 1)))
-	if got := strings.Join(texts(done.msg), "\n"); got != "🗑 Removed Dune (2021)\nNo longer wanted; 1 queued downloads removed; files kept." {
+	if got := strings.Join(texts(done.msg), "\n"); got != "🗑️ Removed Dune (2021)\nNo longer wanted; 1 queued downloads removed; files kept." {
 		t.Fatal(got)
 	}
 	if a := tools.args["cancel_request"]; len(a) != 1 || a[0]["kind"] != "movie" || a[0]["id"] != 3.0 || a[0]["deleteFiles"] != false {
 		t.Fatal(a)
 	}
-	for _, label := range []string{"Remove, keep files", "🗑 Remove and delete files", "Cancel"} {
+	for _, label := range []string{"Remove, keep files", "🗑️ Remove and delete files", "Cancel"} {
 		o, err := c.handle(ctx, press(t, confirm.msg, label, 1))
 		if err != nil || len(o.replies) != 0 || o.ack == nil || o.ack.Text != "Already done." {
 			t.Fatalf("%s pressed again: %+v %v", label, o, err)
@@ -53,7 +53,7 @@ func TestRemoveAsksToConfirmAndRunsOnce(t *testing.T) {
 
 	confirm = only(t)(c.handle(ctx, press(t, list.msg, "📺 Dune Saga", 1)))
 	*now = now.Add(confirmTTL)
-	o, _ := c.handle(ctx, press(t, confirm.msg, "🗑 Remove and delete files", 1))
+	o, _ := c.handle(ctx, press(t, confirm.msg, "🗑️ Remove and delete files", 1))
 	if len(o.replies) != 0 || o.ack.Text != "This button has expired; send the command again." || len(tools.args["cancel_request"]) != 1 {
 		t.Fatalf("an expired confirmation acted: %+v", o)
 	}
@@ -65,7 +65,7 @@ func TestRemoveWithFilesCancelAndFailures(t *testing.T) {
 	c, _, _ := newConv(t, tools, 1)
 	list := only(t)(c.handle(ctx, msgFrom(1, "/remove dune")))
 	confirm := only(t)(c.handle(ctx, press(t, list.msg, "📺 Dune Saga", 1)))
-	done := only(t)(c.handle(ctx, press(t, confirm.msg, "🗑 Remove and delete files", 1)))
+	done := only(t)(c.handle(ctx, press(t, confirm.msg, "🗑️ Remove and delete files", 1)))
 	if !strings.HasSuffix(texts(done.msg)[1], "files deleted.") || tools.args["cancel_request"][0]["deleteFiles"] != true {
 		t.Fatal(texts(done.msg))
 	}
@@ -75,7 +75,7 @@ func TestRemoveWithFilesCancelAndFailures(t *testing.T) {
 	}
 	tools.errs = map[string]error{"cancel_request": errors.New("cannot reach box")}
 	confirm = only(t)(c.handle(ctx, press(t, list.msg, "🎬 Dune (2021)", 1)))
-	if got := only(t)(c.handle(ctx, press(t, confirm.msg, "Remove, keep files", 1))); texts(got.msg)[0] != "Could not remove Dune (2021): cannot reach box. Nothing was changed." {
+	if got := only(t)(c.handle(ctx, press(t, confirm.msg, "Remove, keep files", 1))); texts(got.msg)[0] != "🚫 Could not remove Dune (2021): cannot reach box. Nothing was changed." {
 		t.Fatal(texts(got.msg))
 	}
 	cases := map[string]string{"/remove": "What should I remove? For example: /remove dune"}
@@ -89,7 +89,7 @@ func TestRemoveWithFilesCancelAndFailures(t *testing.T) {
 		t.Fatal(got)
 	}
 	tools.errs["search_library"] = errors.New("busy")
-	if got := one(c.handle(ctx, msgFrom(1, "/remove zzz"))); got != "Cannot search the library right now: busy." {
+	if got := one(c.handle(ctx, msgFrom(1, "/remove zzz"))); got != "⚠️ Cannot search the library right now: busy." {
 		t.Fatal(got)
 	}
 }
@@ -141,8 +141,19 @@ func TestConfirmViewWithoutAnItem(t *testing.T) {
 	for _, f := range []func() (abi.ChatMessage, error){
 		func() (abi.ChatMessage, error) { return c.confirmView(context.Background(), msgFrom(1, ""), action{}) },
 		func() (abi.ChatMessage, error) { return c.removeItem(context.Background(), action{}) },
-		func() (abi.ChatMessage, error) { return c.picked(context.Background(), msgFrom(1, ""), action{}) },
-		func() (abi.ChatMessage, error) { return c.add(context.Background(), nil, profileChoice{}) },
+		func() (abi.ChatMessage, error) { return c.itemView(context.Background(), msgFrom(1, ""), action{}) },
+		func() (abi.ChatMessage, error) {
+			return c.itemView(context.Background(), msgFrom(1, ""), action{Pick: &candidate{Kind: "book"}})
+		},
+		func() (abi.ChatMessage, error) { return c.seasonView(context.Background(), msgFrom(1, ""), action{}) },
+		func() (abi.ChatMessage, error) { return c.episodesView(context.Background(), msgFrom(1, ""), action{}) },
+		func() (abi.ChatMessage, error) {
+			return c.albumView(context.Background(), msgFrom(1, ""), action{Pick: &candidate{}})
+		},
+		func() (abi.ChatMessage, error) {
+			return c.get(context.Background(), msgFrom(1, ""), action{Pick: &candidate{}})
+		},
+		func() (abi.ChatMessage, error) { return c.add(context.Background(), nil, download{}, profileChoice{}) },
 	} {
 		if m, err := f(); err != nil || !strings.Contains(texts(m)[0], "broken") {
 			t.Errorf("%v %v", texts(m), err)

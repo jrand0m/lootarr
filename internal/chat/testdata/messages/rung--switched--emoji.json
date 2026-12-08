@@ -1,0 +1,67 @@
+{
+  "type": "rung",
+  "sample": "switched",
+  "family": "emoji",
+  "title": "Priority · switched to a release with seeders",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "No seeders for "
+        },
+        {
+          "text": "Dune 2160p",
+          "style": "bold"
+        },
+        {
+          "text": "."
+        }
+      ],
+      [
+        {
+          "text": "Switched to "
+        },
+        {
+          "text": "Dune B 2160p",
+          "style": "bold"
+        },
+        {
+          "text": " (2160p, 140 seeders)."
+        }
+      ],
+      [
+        {
+          "text": "The old one waits at the bottom; the first one imported stays."
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Open",
+          "data": "t:FOXUF5Y3HWX3COAK"
+        }
+      ],
+      [
+        {
+          "label": "Other releases",
+          "data": "t:F2WUWUFBUJGIRA7T"
+        }
+      ],
+      [
+        {
+          "label": "📌 Stop priority",
+          "data": "t:W3ZVHE3ONKVNA4KT"
+        }
+      ]
+    ]
+  }
+}

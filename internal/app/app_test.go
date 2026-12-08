@@ -129,6 +129,9 @@ func TestAppWiresModulesJobsAndAdapters(t *testing.T) {
 	if lib, err := a.libraryArtwork(ctx); err != nil || len(lib) != 0 {
 		t.Fatal(lib, err)
 	}
+	if _, err := (chatImages{a}).Photo(ctx, "ftp://img.example/p.jpg"); err == nil {
+		t.Error("chat pictures come only from addresses the cache can fetch")
+	}
 	if link := a.art(domain.ArtPoster, "https://img.example/p.jpg"); !strings.HasPrefix(link, imagecache.LinkPrefix) {
 		t.Fatal(link)
 	}
@@ -203,6 +206,16 @@ func TestAppWiresModulesJobsAndAdapters(t *testing.T) {
 	titles := a.itemTitles(ctx, []domain.ItemRef{m.Ref(), {Kind: domain.KindMovie, ID: 99}})
 	if titles[0].Title != "Film" || titles[1].Title != "" {
 		t.Fatalf("%+v", titles)
+	}
+	lib := appShelf{a}
+	mv, _ := lib.Movie(ctx, m.ID)
+	sr, _ := lib.Series(ctx, ser.ID)
+	eps, _ := lib.Episodes(ctx, ser.ID)
+	ep, _ := lib.Episode(ctx, eps[0].ID)
+	al, _ := lib.Album(ctx, albums[0].ID)
+	art, _ := lib.Artist(ctx, ar.ID)
+	if mv.Title != "Film" || sr.Title != "Show" || ep.Number != 2 || al.Title != "Record" || art.Name != "Band" {
+		t.Fatalf("the library as labels read it: %+v %+v %+v %+v %+v", mv, sr, ep, al, art)
 	}
 	// events reach the modules: an item.available for an unknown movie is a no-op search
 	_, _ = bus.Publish(domain.Event{Type: domain.EvItemDeleted, Items: []domain.EventItem{m.EventItem()}, Data: domain.ItemEventData{}})

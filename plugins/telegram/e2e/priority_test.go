@@ -32,6 +32,8 @@ func (p *priorityTools) Call(_ context.Context, _, tool string, args, out any) e
 	}
 	var data string
 	switch tool {
+	case "get_download":
+		data = `{"id":9,"title":"Dune.2160p","kind":"movie","downloader":"qbit","state":"downloading","progress":0.2}`
 	case "list_priorities":
 		data = `{"priorities":[],"max":3,"downloads":[` + dune + `],"total":1,"download":` + dune + `,"eligible":{"ok":true}}`
 	case "prioritize_download":
@@ -71,16 +73,16 @@ func TestPrioritiseAndAnswerTheRescueWithButtons(t *testing.T) {
 
 	w.fake.Message(5, "/priority")
 	waitFor(t, "no list", count(1))
-	if txt := w.fake.Sent()[0].Text; !strings.Contains(txt, "Prioritised (0 of 3)") || !strings.Contains(txt, "Dune.2160p") {
+	if txt := w.fake.Sent()[0].Text; !strings.Contains(txt, "Prioritised (0 of 3)") || !strings.Contains(txt, "Dune 2160p") {
 		t.Fatalf("list %q", txt)
 	}
-	msg, data := buttonOf(t, w.fake, "Open Dune.2160p")
+	msg, data := buttonOf(t, w.fake, "Open Dune 2160p")
 	w.fake.Button(5, msg, data)
 	waitFor(t, "no card", count(2))
-	_, data = buttonOf(t, w.fake, "⭐ Prioritise")
+	_, data = buttonOf(t, w.fake, "📌 Prioritise")
 	w.fake.Button(5, msg, data)
 	waitFor(t, "not prioritised", count(3))
-	if card := w.fake.Sent()[2]; !card.Edited || !strings.Contains(card.Text, "⭐ Priority") {
+	if card := w.fake.Sent()[2]; !card.Edited || !strings.Contains(card.Text, "<b>📌 Priority</b>") {
 		t.Fatalf("card %+v", card)
 	}
 
@@ -93,7 +95,7 @@ func TestPrioritiseAndAnswerTheRescueWithButtons(t *testing.T) {
 		t.Fatalf("question %+v", question)
 	}
 	msg, data = buttonOf(t, w.fake, "1080p · 90 seeders")
-	_, stop := buttonOf(t, w.fake, "Stop")
+	_, stop := buttonOf(t, w.fake, "📌 Stop priority")
 	w.fake.Button(5, msg, data)
 	waitFor(t, "not answered", count(5))
 	if got := w.fake.Sent()[4].Text; !strings.Contains(got, "Switched to") || !strings.Contains(got, "Took 1080p as you chose.") {

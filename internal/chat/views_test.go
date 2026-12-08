@@ -8,8 +8,29 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
+
+func helpSamples() []sample {
+	said := func(cmd string) func(t *testing.T, f marks.Family) abi.ChatMessage {
+		return func(t *testing.T, f marks.Family) abi.ChatMessage {
+			c, _, _ := newConv(t, &fakeTools{}, 1)
+			c.family = f
+			o, err := c.handle(t.Context(), msgFrom(1, cmd))
+			if err != nil || len(o.replies) != 1 {
+				t.Fatalf("%s: %v", cmd, err)
+			}
+			return o.replies[0].msg
+		}
+	}
+	return []sample{
+		{typ: "help", name: "typical", title: "Help · the commands and the marks", render: said("/help")},
+		{typ: "help", name: "start", title: "Start · hello and the commands", render: said("/start")},
+	}
+}
+
+func init() { sampleSets = append(sampleSets, helpSamples) }
 
 func texts(m abi.ChatMessage) []string {
 	var out []string
@@ -23,46 +44,18 @@ func texts(m abi.ChatMessage) []string {
 	return out
 }
 
-func TestStatusMessageSummarisesTheClientsTorrents(t *testing.T) {
-	st := torrentStatus{
-		Items: []torrent{
-			{Name: "Dune\u202e (2021)", State: "downloading", Progress: 0.456, Speed: 2_100_000, ETA: 3720, Kind: "movie"},
-			{Name: "debian.iso", State: "seeding", Progress: 1, UpSpeed: 40_000},
-			{Name: "Show S01", State: "stalled", Progress: 0.2, Kind: "tv"},
-			{Name: "Odd", State: "checking"},
-		},
-		Total: 14, Counts: map[string]int{"downloading": 4, "seeding": 2, "stalled": 1, "queued": 3, "checking": 1, "completed": 3},
-		DownSpeed: 3_200_000, UpSpeed: 40_000, Unreachable: []string{"box"},
-	}
-	got := texts(statusMessage(st))
-	want := []string{
-		"4 downloading · 2 seeding · 1 stalled · 3 queued · 3 completed · 1 other · ↓ 3.2 MB/s · ↑ 40 kB/s",
-		"🎬 Dune  (2021) · 46% · 2.1 MB/s · 1h 2m · downloading",
-		"debian.iso · 100% · ↑ 40 kB/s · seeding",
-		"📺 Show S01 · 20% · stalled",
-		"Odd · 0% · checking",
-		"+10 more",
-		"⚠️ Last known state: cannot reach box",
-	}
-	if strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Fatalf("got\n%s", strings.Join(got, "\n"))
-	}
-	if m := statusMessage(torrentStatus{}); len(m.Lines) != 1 || texts(m)[0] != "No torrents in the download clients" {
-		t.Fatal(texts(m))
-	}
-	m := statusMessage(torrentStatus{Items: st.Items[:1], Total: 1, Counts: map[string]int{"downloading": 1}})
-	if m.Lines[0][0].Style != abi.StyleBold || m.Lines[1][1].Style != abi.StyleBold || len(m.Lines) != 2 {
-		t.Fatalf("summary and titles are bold, nothing more: %v", texts(m))
-	}
-}
-
 func TestUnits(t *testing.T) {
 	for in, want := range map[int64]string{5: "5 B/s", 1500: "2 kB/s", 3_200_000: "3.2 MB/s", 2_500_000_000: "2.5 GB/s"} {
 		if got := rate(in); got != want {
 			t.Errorf("rate(%d) = %s", in, got)
 		}
 	}
-	for in, want := range map[int64]string{30: "30s", 600: "10m", 7380: "2h 3m", 90000: "1d 1h"} {
+	const m, h, d, w = 60, 3600, 86400, 604800
+	for in, want := range map[int64]string{
+		2*w + 1*m: "2w 01m", 9*h + 5*m: "09h 05m", 3*d + 4*h + 20*m: "3d 04h", 15*h + 10*m: "15h 10m", 1*h + 2*m: "01h 02m",
+		45 * m: "45m", 7 * m: "07m", 59: "<1m", 0: "<1m", 60: "01m", 119: "01m", d: "1d", w + 6*d + 23*h + 59*m: "1w 6d",
+		10*h + 59: "10h", 2*w + 3*d + 4*h: "2w 3d", d + 30*m + 59: "1d 30m", 12 * w: "12w",
+	} {
 		if got := eta(in); got != want {
 			t.Errorf("eta(%d) = %s", in, got)
 		}
@@ -70,11 +63,33 @@ func TestUnits(t *testing.T) {
 }
 
 func TestFixedMessages(t *testing.T) {
-	if h := texts(helloMessage()); h[0] != "Hello from lootarr 👍" || h[2] != "/search TEXT find movies, series and music to add" {
+	want := []string{
+		"lootarr", "Commands:",
+		"/search TEXT find movies, series and music to add",
+		"/movie TEXT find a movie",
+		"/tv TEXT find a series",
+		"/music TEXT find an artist or album",
+		"/status what the download clients are doing",
+		"/info HANDLE one download's card: its facts and what you can do with it",
+		"/pause HANDLE pause one of lootarr's downloads",
+		"/resume HANDLE resume a paused download",
+		"/prioritise HANDLE put a download first and rescue it when it starves (also /priority, /prio; text works too)",
+		"/remove TEXT remove something from lootarr",
+		"/health what needs a look",
+		"/pair CODE pair this account with a code from lootarr",
+		"/unpair stop using the bot from this account",
+		"/help this list",
+		"Marks: 🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed",
+	}
+	if h := texts(helpMessage(marks.Emoji)); strings.Join(h, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("got\n%s", strings.Join(h, "\n"))
+	}
+	h := texts(helloMessage(marks.Text))
+	if h[0] != "Hello from lootarr" || h[len(h)-1] != "Send /help to see what the marks mean." || h[len(h)-2] != "/help this list" {
 		t.Fatal(h)
 	}
-	if h := texts(helpMessage()); h[0] != "lootarr" || len(h) != 2+len(commandHelp) {
-		t.Fatal(h)
+	if m := helpMessage(marks.Emoji); m.Lines[10][0].Style != abi.StyleCode || m.Lines[10][0].Text != "/prioritise HANDLE" {
+		t.Fatalf("commands are code spans: %+v", m.Lines[10])
 	}
 	if p := texts(privateMessage()); !strings.Contains(p[0], "private") || p[1] != "/pair CODE" {
 		t.Fatal(p)
@@ -85,13 +100,21 @@ func TestFixedMessages(t *testing.T) {
 	}
 }
 
+func TestAReleaseAgeIsInDays(t *testing.T) {
+	for in, want := range map[int]string{-1: "today", 0: "today", 1: "1d", 14: "2w", 15: "2w 1d"} {
+		if got := ageText(in); got != want {
+			t.Errorf("ageText(%d) = %s", in, got)
+		}
+	}
+}
+
 func TestUnitBoundaries(t *testing.T) {
 	for in, want := range map[int64]string{999: "999 B/s", 1000: "1 kB/s", 1_000_000: "1.0 MB/s", 1_000_000_000: "1.0 GB/s"} {
 		if got := rate(in); got != want {
 			t.Errorf("rate(%d) = %s", in, got)
 		}
 	}
-	for in, want := range map[int64]string{59: "59s", 60: "1m", 3600: "1h 0m", 86400: "1d 0h"} {
+	for in, want := range map[int64]string{59: "<1m", 60: "01m", 3600: "01h", 86400: "1d", 604800: "1w"} {
 		if got := eta(in); got != want {
 			t.Errorf("eta(%d) = %s", in, got)
 		}
@@ -103,25 +126,5 @@ func TestSpansKeepToOneLine(t *testing.T) {
 		if s.Text != "a b" {
 			t.Errorf("%q", s.Text)
 		}
-	}
-}
-
-func TestStatusEdges(t *testing.T) {
-	one := torrent{Name: "x", State: "downloading", Progress: 0.5, Speed: 1, ETA: 1}
-	st := torrentStatus{Items: []torrent{one}, Total: 2, Counts: map[string]int{"downloading": 2}, DownSpeed: 1, UpSpeed: 1}
-	got := texts(statusMessage(st))
-	if strings.Join(got, "\n") != "2 downloading · ↓ 1 B/s · ↑ 1 B/s\nx · 50% · 1 B/s · 1s · downloading\n+1 more" {
-		t.Fatalf("%q", got)
-	}
-	idle := torrentStatus{Items: []torrent{{Name: "y", State: "seeding", Progress: 1, ETA: 30}}, Total: 1, Counts: map[string]int{"seeding": 1}}
-	if got := texts(statusMessage(idle)); strings.Join(got, "\n") != "1 seeding\ny · 100% · seeding" {
-		t.Fatalf("a seed without upload shows neither ↑ nor an ETA: %q", got)
-	}
-	up := torrentStatus{Items: []torrent{{Name: "z", State: "stalled", UpSpeed: 9}}, Total: 1, Counts: map[string]int{"stalled": 1}}
-	if got := texts(statusMessage(up)); got[1] != "z · 0% · stalled" {
-		t.Fatalf("upload is shown only for seeds: %q", got)
-	}
-	if got := texts(statusMessage(torrentStatus{Unreachable: []string{"box"}})); strings.Join(got, "\n") != "No torrents listed\n⚠️ Last known state: cannot reach box" {
-		t.Fatalf("%q", got)
 	}
 }

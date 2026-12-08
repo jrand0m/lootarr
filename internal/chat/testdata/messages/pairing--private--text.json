@@ -1,0 +1,29 @@
+{
+  "type": "pairing",
+  "sample": "private",
+  "family": "text",
+  "title": "A stranger · the bot is private",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "This bot is private. To use it, open its page in lootarr, press Pair a phone and send the code here as"
+        }
+      ],
+      [
+        {
+          "text": "/pair CODE",
+          "style": "code"
+        }
+      ]
+    ]
+  }
+}

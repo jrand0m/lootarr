@@ -1,0 +1,122 @@
+{/*
+  Copyright (c) 2026 jrand0m. All rights reserved.
+  Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+  Copying this code or making clean-room copies of this product is forbidden.
+*/}
+
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as DecisionStories from './Decisions.stories.svelte';
+import * as VocabularyStories from './Vocabulary.stories.svelte';
+import { fixtureNamed } from '../fixtures';
+import { marks } from '../marks';
+
+export const limits = fixtureNamed('status--mixed').limits;
+export const group = (name) => marks.marks.filter((m) => m.group === name);
+export const mark = (key) => marks.marks.find((m) => m.key === key);
+export const glyph = (key) => marks.neutral.find((m) => m.key === key).glyph;
+
+<Meta of={DecisionStories} />
+
+# Telegram messages: decisions
+
+Every message the chat bot sends speaks one vocabulary and is built by one line builder. This page
+records the decisions behind them. The examples are the bot's own golden messages, written by its
+tests, so this page changes when the bot does.
+
+## The owner's decisions, 2026-12-08
+
+- **One vocabulary, two families.** Every mark has an emoji and a character-art form, and each bot
+  picks its family in its setup: Emoji or Character art. A message keeps to its family: emoji and
+  character art never meet in one message.
+- **One download line, read as a table.** Every download is shown in the line format below, in
+  `/status`, the pickers, the card and the priority list, with the fixed-width parts first so a list
+  lines up in columns.
+- **Time left in two units.** The two largest units that are not zero, hours and minutes always two
+  digits: `2w 01m`, `09h 05m`, `3d 04h`, `07m`; under a minute is `<1m`.
+- **A summary of marks and counts.** The `/status` summary is each status mark with its count, seeding
+  first, no words; `/help` is the legend and `/start` points to it.
+- **One info button per download.** It opens the download card, which is also the priority card.
+- **One way to speak.** Every bot message uses the vocabulary and the one line builder; lists page
+  with <code>{glyph('nav.previous')} Previous</code> and <code>Next {glyph('nav.next')}</code>, and
+  every level goes up with <code>{glyph('nav.back')} Back</code>.
+- **Decisions live beside the messages.** This section of Storybook holds them, next to every
+  message they shape.
+
+## Vocabulary
+
+The marks file is the one source: the bot embeds it and checks it when it loads (every meaning in
+both families, no glyph used twice within a family, one character per mark), and this page reads
+the same file.
+
+<Canvas of={VocabularyStories.EveryMark} />
+
+## Line anatomy
+
+```text
+<kind mark> <status mark> <5-step bar> <handle> · <Name> <SxxEyy | Sxx for a whole season | (year) for a movie> · time left · speed
+```
+
+- **Fixed-width parts first**, so a list reads as a table: the **kind mark**
+  ({group('kind').map((m) => `${m.emoji} ${m.text}`).join(' · ')}), the **status mark** alone with no
+  word, the **bar** of five steps and the **handle** in monospace. A torrent lootarr did not grab
+  keeps the handle's column with <code>····</code>, so the names stay aligned.
+- **Name** in bold, then the episode (`S18E02`), the season for a whole season (`S03`), or the
+  year in brackets for a movie (`(2024)`). Names longer than 60 characters end in `…`.
+- **Time left** and **speed** last, both only while downloading. Time left is the two largest units
+  of weeks, days, hours and minutes that are not zero, hours and minutes in two digits (`2w 01m`,
+  `09h 05m`, `3d 04h`, `15h 10m`, `07m`), and `<1m` under a minute.
+
+<Canvas of={DecisionStories.LineAnatomy} />
+
+## Progress bar
+
+- Five steps, each a fifth of the download: {mark('progress.full').emoji} full,
+  {mark('progress.partial').emoji} partial, {mark('progress.empty').emoji} empty (character art
+  {mark('progress.full').text} {mark('progress.partial').text} {mark('progress.empty').text}).
+- Full steps are the whole fifths done; a partial step follows when a fifth is under way.
+- 0 % is five empty steps; any progress above 0 shows at least a partial step; only 100 % is all
+  full; exactly 20 % is one full step and four empty ones.
+
+The bot's samples at 0 %, at 19, 20, 21 and 99 %, and at 100 %, as it renders them:
+
+<Canvas of={DecisionStories.BarSteps} />
+
+## Status marks, the summary and the legend
+
+A line carries its status as the mark alone. The bold summary line at the top of `/status` is each
+status's mark with its count, no words, seeding first: seeding, downloading, stalled, queued, paused,
+completed, failed, then how many others and the speeds. `/help` is the legend: it ends with one line
+of the seven statuses, and `/start` points to it:
+{group('status').map((m) => `${m.emoji} ${m.word}`).join(' · ')}.
+
+<Canvas of={DecisionStories.Legend} />
+
+## Handles
+
+- Four characters from `abcdefghjkmnpqrstuvwxyz23456789`: lower-case letters and digits that
+  cannot be mistaken for one another.
+- Shown in monospace, so Telegram copies one with a tap.
+- Typed back with any case and an optional leading `#`: `#K7M2` and `k7m2` name the same download.
+- A download keeps its handle for life; the handle is free again once the download is removed.
+
+## Info keyboard and the download card
+
+Under `/status`, one <code>{mark('note.info').emoji} {'<handle>'}</code> button per line with a handle, four per
+row (ten lines make at most three rows), then the Refresh row. Each opens the download card: the
+picture, the line, then its facts; priority lines while it is prioritised; then Pause or Resume,
+Prioritise, Remove and <code>{glyph('nav.back')} Back</code>. Every card the bot has written so far:
+
+<Canvas of={DecisionStories.InfoKeyboardAndCard} />
+
+## The limits designed against
+
+Telegram's limits, as the bot writes them into every golden message:
+
+- {limits.text.toLocaleString('en')} characters of text, {limits.caption.toLocaleString('en')} of a
+  picture's caption;
+- {limits.rowButtons} buttons in a row and {limits.buttons} in a message;
+- {limits.dataBytes} bytes of data behind each button.
+
+Characters count in UTF-16 units, so most emoji count two; that is JavaScript's string length, so
+the meters under every message here agree with the bot. `/status` shows ten lines at most and stops
+before the next line would pass the limit, with a "+N more" line for the rest.

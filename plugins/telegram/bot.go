@@ -39,7 +39,15 @@ func (bot) Setup() (abi.ChatSetup, error) {
 	}
 	return abi.ChatSetup{PollSeconds: positive(values[keyPollSeconds], 25), MaxText: maxText,
 		CommandsPerMinute: positive(values[keyCommandsPerMinute], 20), AllowedUsers: userIDs(values[keyAllowedUsers]),
-		Notify: notifyGroups(values)}, nil
+		Notify: notifyGroups(values), Marks: marksOf(values[keyMarks])}, nil
+}
+
+// marksOf reads the mark family, emoji unless character art is chosen.
+func marksOf(v any) string {
+	if v == abi.MarksText {
+		return abi.MarksText
+	}
+	return abi.MarksEmoji
 }
 
 // positive reads a whole-number setting, def when it is unset or not positive.
@@ -166,69 +174,12 @@ func fromMessage(id int64, typ string, m *tgMessage) abi.ChatUpdate {
 	return out
 }
 
-type sendBody struct {
-	ChatID      int64  `json:"chat_id"`
-	MessageID   int64  `json:"message_id,omitempty"`
-	Text        string `json:"text"`
-	ParseMode   string `json:"parse_mode"`
-	LinkPreview struct {
-		Disabled bool `json:"is_disabled"`
-	} `json:"link_preview_options"`
-	ReplyMarkup *keyboard `json:"reply_markup,omitempty"`
-}
-
-type keyboard struct {
-	Inline [][]button `json:"inline_keyboard"`
-}
-
-type button struct {
-	Text string `json:"text"`
-	Data string `json:"callback_data"`
-}
-
-func (bot) Send(r abi.ChatSendRequest) (int64, error) {
-	text, _ := chatbot.HTML(r.Message, maxText)
-	body := sendBody{ChatID: r.ChatID, MessageID: r.EditMessageID, Text: text, ParseMode: "HTML", ReplyMarkup: buttons(r.Message.Buttons)}
-	body.LinkPreview.Disabled = true
-	method := "sendMessage"
-	if r.EditMessageID != 0 {
-		method = "editMessageText"
-	}
-	var sent struct {
-		MessageID int64 `json:"message_id"`
-	}
-	err := call("POST", method, nil, body, &sent)
-	if err != nil && r.EditMessageID != 0 && strings.Contains(err.Error(), "message is not modified") {
-		return r.EditMessageID, nil // the message already reads like this
-	}
-	if sent.MessageID == 0 {
-		sent.MessageID = r.EditMessageID
-	}
-	return sent.MessageID, err
-}
-
 func (bot) Answer(r abi.ChatAnswerRequest) error {
 	body := map[string]any{"callback_query_id": r.ButtonID}
 	if r.Text != "" {
 		body["text"] = r.Text
 	}
 	return call("POST", "answerCallbackQuery", nil, body, nil)
-}
-
-// buttons maps rows of buttons; nil when there are none.
-func buttons(rows [][]abi.ChatButton) *keyboard {
-	if len(rows) == 0 {
-		return nil
-	}
-	k := &keyboard{}
-	for _, row := range rows {
-		var r []button
-		for _, b := range row {
-			r = append(r, button{Text: b.Label, Data: b.Data})
-		}
-		k.Inline = append(k.Inline, r)
-	}
-	return k
 }
 
 // call runs one Bot API method and decodes its result into out. The token
@@ -259,11 +210,20 @@ func request(method, name string, query url.Values, body any) (plugin.Request, e
 	if q := query.Encode(); q != "" {
 		req.URL += "?" + q
 	}
-	if body != nil {
-		req.Body, _ = json.Marshal(body)
+	setBody(&req, body)
+	return req, nil
+}
+
+// setBody writes a multipart form as it is and anything else as JSON.
+func setBody(req *plugin.Request, body any) {
+	switch b := body.(type) {
+	case nil:
+	case form:
+		req.Body, req.Headers["Content-Type"] = b.body, []string{b.contentType}
+	default:
+		req.Body, _ = json.Marshal(b)
 		req.Headers["Content-Type"] = []string{"application/json"}
 	}
-	return req, nil
 }
 
 // decodeAnswer reads the Bot API's envelope into out or a classified error.

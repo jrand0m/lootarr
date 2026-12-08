@@ -28,6 +28,7 @@ const (
 	keyNotifyImport      = "notifyImport"
 	keyNotifyFailed      = "notifyFailed"
 	keyNotifyHealth      = "notifyHealth"
+	keyMarks             = "marks"
 )
 
 // notifyKeys map the notification toggles onto lootarr's groups, in order.
@@ -41,7 +42,7 @@ const defaultAPI = "https://api.telegram.org"
 
 // manifest is plugin.json.
 var manifest = plugin.Manifest{
-	ID: "telegram", Name: "Telegram", Version: "0.2.0", Kind: abi.KindChatbot, ABIVersion: abi.Version,
+	ID: "telegram", Name: "Telegram", Version: "0.4.0", Kind: abi.KindChatbot, ABIVersion: abi.Version,
 	Description: "Talk to lootarr from Telegram: search and add movies, series and music, remove items, see the download clients and health, and get notified.",
 	Author:      "lootarr", License: "PolyForm-Strict-1.0.0", Homepage: "https://github.com/jrand0m/lootarr",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"api.telegram.org", "$setting:" + keyAPIURL}},
@@ -65,11 +66,15 @@ func settingsSchema() abi.Schema {
 		plugin.Bool(keyNotifyImport, "Tell me when something is imported").Default(false),
 		plugin.Bool(keyNotifyFailed, "Tell me when a download fails").Default(false),
 		plugin.Bool(keyNotifyHealth, "Tell me when an integration stops working").Default(false),
+		plugin.Enum(keyMarks, "Message marks", abi.Option{Value: abi.MarksEmoji, Label: "Emoji"},
+			abi.Option{Value: abi.MarksText, Label: "Character art"}).Default(abi.MarksEmoji).
+			Describe("The symbols the messages use. Character art shows on clients without colour emoji."),
 	)
 	s.Groups = []abi.Group{
 		plugin.Group("Connection", keyToken, keyAPIURL, keyPollSeconds),
 		plugin.Group("Who may use it", keyAllowedUsers, keyCommandsPerMinute),
 		plugin.Group("Notifications", keyNotifyGrab, keyNotifyImport, keyNotifyFailed, keyNotifyHealth),
+		plugin.Group("Messages", keyMarks),
 	}
 	s.Actions = []abi.Action{plugin.Action("test", "Check the bot"), plugin.Action("pair", "Pair a phone"),
 		plugin.Action("unpair", "Forget paired users")}

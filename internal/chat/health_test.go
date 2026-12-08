@@ -7,6 +7,7 @@ package chat
 import (
 	"context"
 	"errors"
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"strings"
 	"testing"
 	"time"
@@ -29,16 +30,16 @@ func TestHealthListsWhatNeedsALook(t *testing.T) {
 	}}}
 	c, _, _ := newConv(t, tools, 1)
 	got := one(c.handle(context.Background(), msgFrom(1, "/health")))
-	want := "5 things need a look\n🔴 indexer x: failing · timeout\n🟡 downloader qb: degraded\n📁 /media/tv: not accessible\n📁 /media/m: disk_full\nℹ️ movies runs in shadow mode"
+	want := "5 things need a look\n💔 indexer x: failing · timeout\n💛 downloader qb: degraded\n💔 /media/tv: not accessible\n💔 /media/m: disk_full\nℹ️ movies runs in shadow mode"
 	if got != want {
 		t.Fatalf("got\n%s", got)
 	}
 	tools.results["get_health"] = map[string]any{"integrations": []map[string]any{{"ref": map[string]string{"type": "indexer", "key": "x"}, "status": "ok"}}}
-	if got := one(c.handle(context.Background(), msgFrom(1, "/health"))); got != "✅ All good" {
+	if got := one(c.handle(context.Background(), msgFrom(1, "/health"))); got != "💚 All good" {
 		t.Fatal(got)
 	}
 	tools.errs = map[string]error{"get_health": errors.New("busy")}
-	if got := one(c.handle(context.Background(), msgFrom(1, "/health"))); got != "Cannot read lootarr's health right now: busy." {
+	if got := one(c.handle(context.Background(), msgFrom(1, "/health"))); got != "⚠️ Cannot read lootarr's health right now: busy." {
 		t.Fatal(got)
 	}
 }
@@ -51,18 +52,18 @@ func TestHealthListsRateLimitsAsWaitsApart(t *testing.T) {
 	c, _, now := newConv(t, tools, 1)
 	hhmm := until.Local().Format("15:04")
 	got := one(c.handle(context.Background(), msgFrom(1, "/health")))
-	if want := "✅ Nothing needs a look\n⏳ indexer slow: waiting until " + hhmm + " (rate limit)"; got != want {
+	if want := "💚 Nothing needs a look\n⏳ indexer slow: waiting until " + hhmm + " (rate limit)"; got != want {
 		t.Fatalf("got\n%s", got)
 	}
 	tools.results["get_health"] = map[string]any{"integrations": []map[string]any{wait,
 		{"ref": map[string]string{"type": "indexer", "key": "x"}, "status": "failing", "lastErrorMessage": "timeout"}}}
 	got = one(c.handle(context.Background(), msgFrom(1, "/health")))
-	if want := "1 thing needs a look\n🔴 indexer x: failing · timeout\n⏳ indexer slow: waiting until " + hhmm + " (rate limit)"; got != want {
+	if want := "1 thing needs a look\n💔 indexer x: failing · timeout\n⏳ indexer slow: waiting until " + hhmm + " (rate limit)"; got != want {
 		t.Fatalf("got\n%s", got)
 	}
 	*now = until.Add(time.Minute)
 	got = one(c.handle(context.Background(), msgFrom(1, "/health")))
-	if !strings.HasPrefix(got, "2 things need a look\n") || !strings.Contains(got, "🔴 indexer slow: backed_off · rate limited") {
+	if !strings.HasPrefix(got, "2 things need a look\n") || !strings.Contains(got, "💔 indexer slow: backed_off · rate limited") {
 		t.Fatalf("a wait that passed needs a look:\n%s", got)
 	}
 }
@@ -104,7 +105,7 @@ func TestRateLimitedCommandsAndPresses(t *testing.T) {
 	if got := one(c.handle(ctx, msgFrom(1, "/help"))); !strings.HasPrefix(got, "lootarr") {
 		t.Fatal(got)
 	}
-	if got := one(c.handle(ctx, msgFrom(1, "/help"))); !strings.HasPrefix(got, "Slow down") {
+	if got := one(c.handle(ctx, msgFrom(1, "/help"))); !strings.HasPrefix(got, "⚠️ Slow down") {
 		t.Fatal(got)
 	}
 	if o, _ := c.handle(ctx, msgFrom(1, "/help")); len(o.replies) != 0 {
@@ -125,17 +126,17 @@ func TestRateLimitedCommandsAndPresses(t *testing.T) {
 func TestNotificationsFollowTheToggles(t *testing.T) {
 	grab := domain.Event{Type: domain.EvGrabSent, Items: []domain.EventItem{{Title: "Dune"}},
 		Data: domain.GrabEventData{Downloader: "qb"}}
-	if _, _, ok := notification(grab, []string{abi.NotifyImport}); ok {
+	if _, _, ok := notification(grab, []string{abi.NotifyImport}, marks.Emoji); ok {
 		t.Fatal("grab sent while off")
 	}
-	m, key, ok := notification(grab, []string{abi.NotifyGrab})
-	if !ok || key != "" || texts(m)[0] != "Grabbed: Dune" || m.Lines[0][0].Style != abi.StyleBold {
+	m, key, ok := notification(grab, []string{abi.NotifyGrab}, marks.Emoji)
+	if !ok || key != "" || texts(m)[0] != "⬇️ Grabbed: Dune" || m.Lines[0][1].Style != abi.StyleBold {
 		t.Fatal(texts(m), key, ok)
 	}
 	bad := domain.Event{Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "indexer", Key: "x"},
 		"from": domain.HealthDegraded, "to": domain.HealthFailing, "message": "timeout"}}
-	m, key, ok = notification(bad, []string{abi.NotifyHealth})
-	if !ok || key != "health:indexer/x" || strings.Join(texts(m), "\n") != "🔴 indexer x stopped working (failing)\ntimeout" {
+	m, key, ok = notification(bad, []string{abi.NotifyHealth}, marks.Emoji)
+	if !ok || key != "health:indexer/x" || strings.Join(texts(m), "\n") != "💔 indexer x stopped working (failing)\ntimeout" {
 		t.Fatal(texts(m), key, ok)
 	}
 	for name, ev := range map[string]domain.Event{
@@ -146,16 +147,16 @@ func TestNotificationsFollowTheToggles(t *testing.T) {
 		"not a group":     {Type: domain.EvFileRenamed},
 		"a rate limit":    {Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "indexer"}, "from": "ok", "to": "backed_off"}},
 	} {
-		if _, _, ok := notification(ev, []string{abi.NotifyHealth, abi.NotifyGrab, abi.NotifyImport}); ok {
+		if _, _, ok := notification(ev, []string{abi.NotifyHealth, abi.NotifyGrab, abi.NotifyImport}, marks.Emoji); ok {
 			t.Errorf("%s notified", name)
 		}
 	}
 	waited := domain.Event{Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "indexer", Key: "x"},
 		"from": domain.HealthBackedOff, "to": domain.HealthFailing, "message": "timeout"}}
-	if _, _, ok := notification(waited, []string{abi.NotifyHealth}); !ok {
+	if _, _, ok := notification(waited, []string{abi.NotifyHealth}, marks.Emoji); !ok {
 		t.Fatal("failing after a rate limit is news")
 	}
-	if _, _, ok := notification(bad, []string{abi.NotifyGrab}); ok {
+	if _, _, ok := notification(bad, []string{abi.NotifyGrab}, marks.Emoji); ok {
 		t.Fatal("health sent while off")
 	}
 	if !NotifyTypes(domain.EvHealthChanged) || !NotifyTypes(domain.EvImportCompleted) || NotifyTypes(domain.EvItemUpdated) {

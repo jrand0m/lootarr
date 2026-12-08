@@ -1,0 +1,23 @@
+{
+  "type": "error",
+  "sample": "slow-down",
+  "family": "text",
+  "title": "Too many commands",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "△ Slow down a little: too many commands. Try again in a minute."
+        }
+      ]
+    ]
+  }
+}

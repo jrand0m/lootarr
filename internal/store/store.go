@@ -39,6 +39,8 @@ type Store struct {
 	closed bool
 	lock   *os.File
 	aead   *cipherBox
+
+	drawHandle func() (string, error) // a new download handle
 }
 
 // writeReq is one unit of work for the writer goroutine.
@@ -68,7 +70,8 @@ func OpenWith(ctx context.Context, dir string, p Progress) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Store{dir: dir, path: filepath.Join(dir, DBFile), lock: lock, queue: make(chan writeReq), done: make(chan struct{})}
+	s := &Store{dir: dir, path: filepath.Join(dir, DBFile), lock: lock, queue: make(chan writeReq), done: make(chan struct{}),
+		drawHandle: newHandle}
 	if err := s.open(ctx, p); err != nil {
 		s.closeHandles()
 		releaseLock(lock)

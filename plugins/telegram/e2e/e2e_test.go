@@ -16,6 +16,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -51,13 +52,17 @@ type queueTools struct{}
 
 func (queueTools) Call(_ context.Context, _, tool string, _, out any) error {
 	data := map[string]string{
-		"find_media":     `{"candidates":[{"kind":"movie","title":"Dune","year":2021,"ids":{"tmdb":"438631"}}]}`,
+		"find_media": `{"candidates":[{"kind":"movie","title":"Dune","year":2021,"ids":{"tmdb":"438631","imdb":"tt1160419"},` +
+			`"link":"https://www.imdb.com/title/tt1160419/","posterUrl":"https://img.example/dune.jpg"}]}`,
+		"get_media_details": `{"title":"Dune","year":2021,"runtimeMin":155,"posterUrl":"https://img.example/dune.jpg",` +
+			`"link":"https://www.imdb.com/title/tt1160419/","ratings":[{"source":"TMDB","value":7.8,"scale":10,"votes":900}]}`,
 		"list_profiles":  `{"profiles":[{"key":"hd","name":"HD"},{"key":"uhd","name":"4K"}]}`,
 		"request_movie":  `{"title":"Dune","created":true}`,
 		"search_library": `{"items":[{"kind":"movie","id":3,"title":"Dune","year":2021}]}`,
 		"cancel_request": `{"removedDownloads":0}`,
 		"get_health":     `{"integrations":[]}`,
-		"list_client_torrents": `{"items":[{"name":"Dune <2021>","state":"downloading","progress":0.5,"speed":2000000,"eta":90,"kind":"movie"},` +
+		"list_client_torrents": `{"items":[{"name":"Dune.2021.1080p-GRP","state":"downloading","progress":0.5,"speed":2000000,"eta":90,"kind":"movie",` +
+			`"downloadId":1,"handle":"k7m2","display":{"title":"Dune <&>","year":2021}},` +
 			`{"name":"debian.iso","state":"seeding","progress":1,"upSpeed":30000}],"total":2,"counts":{"downloading":1,"seeding":1},` +
 			`"downSpeed":2000000,"upSpeed":30000}`,
 	}[tool]
@@ -132,6 +137,11 @@ func buildWorld(t *testing.T, fake *fakebot.Server, apiURL string, transport htt
 
 func (w world) service() *chat.Service { return w.serviceScaled(0) }
 
+// posters serves every picture as a few bytes of JPEG.
+type posters struct{}
+
+func (posters) Photo(context.Context, string) ([]byte, error) { return []byte("\xff\xd8poster"), nil }
+
 // serviceScaled divides every backoff by scale (0 caps them at 50 ms).
 func (w world) serviceScaled(scale time.Duration) *chat.Service {
 	return w.serviceOf(queueTools{}, scale)
@@ -139,7 +149,7 @@ func (w world) serviceScaled(scale time.Duration) *chat.Service {
 
 // serviceOf is the chat service over tools.
 func (w world) serviceOf(tools chat.Tools, scale time.Duration) *chat.Service {
-	return chat.New(chat.Deps{Repo: w.st.Chat(), Tools: tools, Health: w.reg, Log: slog.New(slog.NewTextHandler(w.logs, nil)),
+	return chat.New(chat.Deps{Repo: w.st.Chat(), Tools: tools, Health: w.reg, Images: posters{}, Log: slog.New(slog.NewTextHandler(w.logs, nil)),
 		Sleep: func(ctx context.Context, d time.Duration) error { // keep backoffs short in tests
 			wait := min(d, 50*time.Millisecond)
 			if scale > 0 {
@@ -203,7 +213,7 @@ func TestPairThenStatusThroughFaultsAndARestart(t *testing.T) {
 	w.fake.Message(5, "/pair "+strings.ToLower(code))
 	waitFor(t, "pairing not answered", func() bool { return len(w.fake.Sent()) >= 2 })
 	got := sentTexts(w.fake)
-	if !strings.Contains(got[0], "private") || !strings.HasPrefix(got[1], "<b>Paired ✅</b>") {
+	if !strings.Contains(got[0], "private") || !strings.HasPrefix(got[1], "<b>✅ Paired</b>") {
 		t.Fatal(got)
 	}
 
@@ -214,8 +224,9 @@ func TestPairThenStatusThroughFaultsAndARestart(t *testing.T) {
 	statusID := w.fake.Message(5, "/status")
 	waitFor(t, "status not answered", func() bool { return len(w.fake.Sent()) >= 3 })
 	status := sentTexts(w.fake)[2]
-	if status != "<b>1 downloading · 1 seeding · ↓ 2.0 MB/s · ↑ 30 kB/s</b>\n🎬 <b>Dune &lt;2021&gt;</b> · 50% · 2.0 MB/s · 1m · downloading\n"+
-		"<b>debian.iso</b> · 100% · ↑ 30 kB/s · seeding" {
+	if status != "<b>🌱 1 · 🟢 1 · ↓ 2.0 MB/s · ↑ 30 kB/s</b>\n"+
+		"🎬 🟢 🟩🟩🟨⬜⬜ <code>k7m2</code> · <b>Dune &lt;&amp;&gt; (2021)</b> · 01m · 2.0 MB/s\n"+
+		"📦 🌱 🟩🟩🟩🟩🟩 <code>····</code> · <b>debian</b>" {
 		t.Fatalf("%q", status)
 	}
 	cancel()
@@ -406,39 +417,132 @@ func TestSearchAddAndRemoveWithButtons(t *testing.T) {
 
 	w.fake.Message(5, "/movie dune")
 	waitFor(t, "no results", count(1))
-	msg, data := buttonOf(t, w.fake, "🎬 Dune (2021)")
-	if len(data) > 64 {
-		t.Fatalf("button data is %d bytes", len(data))
+	list, data := buttonOf(t, w.fake, "Dune (2021)")
+	if len(data) > 64 || !strings.Contains(w.fake.Sent()[0].Text, `<a href="https://www.imdb.com/title/tt1160419/">IMDb</a>`) {
+		t.Fatalf("%d bytes of data; %q", len(data), w.fake.Sent()[0].Text)
 	}
+	// The list turns into the movie's picture: the old message is deleted
+	// and the photo sent; a failed send after the delete is repaired by
+	// sending the view as a new message.
+	w.fake.Fail(fakebot.Fault{Method: "sendPhoto", Status: 502})
+	w.fake.Button(5, list, data)
+	waitFor(t, "no movie view", count(2))
+	view := w.fake.Sent()[1]
+	if !view.HasPhoto || string(view.Photo) != "\xff\xd8poster" || !strings.HasPrefix(view.Text, "<b>🎬 Dune (2021)</b>") {
+		t.Fatalf("%+v", view)
+	}
+	if _, ok := w.fake.Live(5, list); ok || len(w.fake.Deleted()) != 1 {
+		t.Fatal("the list is still there")
+	}
+	msg, data := buttonOf(t, w.fake, "⬇️ Download")
 	w.fake.Button(5, msg, data)
-	waitFor(t, "no profile picker", count(2))
-	_, data = buttonOf(t, w.fake, "4K")
+	waitFor(t, "no profile picker", count(3))
+	msg, data = buttonOf(t, w.fake, "4K")
 	w.fake.Button(5, msg, data)
-	waitFor(t, "not added", count(3))
-	added := w.fake.Sent()[2]
-	if !added.Edited || added.MessageID != msg || !strings.HasPrefix(added.Text, "<b>✅ Added Dune (2021)</b>") {
+	waitFor(t, "not added", count(4))
+	added := w.fake.Sent()[3]
+	if !added.Edited || added.MessageID != msg || added.HasPhoto || !strings.HasPrefix(added.Text, "<b>✅ Added Dune (2021)</b>") {
 		t.Fatalf("%+v", added)
 	}
-	waitFor(t, "buttons not acknowledged", func() bool { return len(w.fake.Answers()) >= 2 })
+	if live, ok := w.fake.Live(5, msg); !ok || live.Text != added.Text || len(w.fake.Deleted()) != 2 {
+		t.Fatalf("one message stays: %+v %v", live, w.fake.Deleted())
+	}
+	waitFor(t, "buttons not acknowledged", func() bool { return len(w.fake.Answers()) >= 3 })
 
 	w.fake.Message(5, "/remove dune")
-	waitFor(t, "no library matches", count(4))
+	waitFor(t, "no library matches", count(5))
 	msg, data = buttonOf(t, w.fake, "🎬 Dune (2021)")
 	w.fake.Button(5, msg, data)
-	waitFor(t, "no confirmation", count(5))
+	waitFor(t, "no confirmation", count(6))
 	_, data = buttonOf(t, w.fake, "Remove, keep files")
 	w.fake.Button(5, msg, data)
 	w.fake.Button(5, msg, data) // pressed twice
-	waitFor(t, "not removed", count(6))
-	waitFor(t, "second press not acknowledged", func() bool { return len(w.fake.Answers()) >= 5 })
+	waitFor(t, "not removed", count(7))
+	waitFor(t, "second press not acknowledged", func() bool { return len(w.fake.Answers()) >= 6 })
 	time.Sleep(200 * time.Millisecond)
 	sent := w.fake.Sent()
-	if len(sent) != 6 || !strings.HasPrefix(sent[5].Text, "<b>🗑 Removed Dune (2021)</b>") {
+	if len(sent) != 7 || !strings.HasPrefix(sent[6].Text, "<b>🗑️ Removed Dune (2021)</b>") {
 		t.Fatalf("%d messages, last %+v", len(sent), sent[len(sent)-1])
 	}
 	if a := w.fake.Answers(); a[len(a)-1].Text != "Already done." {
 		t.Fatalf("%+v", a)
 	}
+	cancel()
+	s.Wait()
+}
+
+// musicTools answers the browse tools for one artist with one album and
+// two quality profiles, and records the order of the calls.
+type musicTools struct {
+	mu    sync.Mutex
+	calls []string
+}
+
+func (m *musicTools) Call(_ context.Context, _, tool string, _, out any) error {
+	m.mu.Lock()
+	m.calls = append(m.calls, tool)
+	m.mu.Unlock()
+	data := map[string]string{
+		"find_media": `{"candidates":[{"kind":"music","level":"artist","title":"Band","ids":{"mbid":"ar"},"link":"https://musicbrainz.org/artist/ar"}]}`,
+		"get_media_details": `{"title":"Band","artistType":"Group","country":"GB","beginYear":1990,"posterUrl":"https://img.example/band.jpg",` +
+			`"albums":[{"mbid":"g1","title":"Record","year":2010,"type":"Album"}],` +
+			`"album":{"mbid":"g1","title":"Record","year":2010,"type":"Album","genres":["rock"],"trackCount":11,` +
+			`"ratings":[{"source":"MusicBrainz","value":4.3,"scale":5,"votes":12}],"coverUrl":"https://img.example/record.jpg"}}`,
+		"list_profiles": `{"profiles":[{"key":"lossless","name":"Lossless"},{"key":"mp3","name":"MP3"}]}`,
+		"request_music": `{"title":"Band","created":true}`,
+		"get_health":    `{"integrations":[]}`,
+	}[tool]
+	return jsonInto(data, out)
+}
+
+func (m *musicTools) asked(tool string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Contains(m.calls, tool)
+}
+
+// Adding music shows the artist's page and then the album's cover and
+// facts before any quality question, through the built module and the
+// fake Bot API.
+func TestMusicShowsTheArtistAndTheAlbumBeforeTheQualityQuestion(t *testing.T) {
+	w := newWorld(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	_ = w.st.Chat().AddUser(ctx, "phone", 5, time.Now())
+	tools := &musicTools{}
+	s := w.serviceOf(tools, 0)
+	s.Sync([]chat.Instance{{Key: "phone", Bot: w.bot}}, true)
+	s.Start(ctx)
+	last := func() fakebot.Sent { sent := w.fake.Sent(); return sent[len(sent)-1] }
+	showing := func(what string) func() bool {
+		return func() bool { return len(w.fake.Sent()) > 0 && strings.Contains(last().Text, what) }
+	}
+
+	w.fake.Message(5, "/music band")
+	waitFor(t, "no results", showing("1 found"))
+	msg, data := buttonOf(t, w.fake, "Band")
+	w.fake.Button(5, msg, data)
+	waitFor(t, "no artist page", showing("Group · GB · since 1990"))
+	if artist := last(); !artist.HasPhoto || !strings.Contains(artist.Text, "🎵 Band") {
+		t.Fatalf("the artist page shows its picture: %+v", artist)
+	}
+	msg, data = buttonOf(t, w.fake, "Record (2010)")
+	w.fake.Button(5, msg, data)
+	waitFor(t, "no album page", showing("11 tracks"))
+	album := last()
+	if !album.HasPhoto || album.Photo == nil || !strings.Contains(album.Text, "Record") || !strings.Contains(album.Text, "rock") ||
+		!strings.Contains(album.Text, "⭐ 4.3/5 MusicBrainz") {
+		t.Fatalf("the album page shows its cover and facts in the caption: %+v", album)
+	}
+	if tools.asked("list_profiles") {
+		t.Fatal("the quality was asked before Download")
+	}
+	msg, data = buttonOf(t, w.fake, "⬇️ Download album")
+	w.fake.Button(5, msg, data)
+	waitFor(t, "no quality question", showing("Which quality profile for"))
+	msg, data = buttonOf(t, w.fake, "Lossless")
+	w.fake.Button(5, msg, data)
+	waitFor(t, "not added", showing("✅ Added Band · Record"))
 	cancel()
 	s.Wait()
 }
