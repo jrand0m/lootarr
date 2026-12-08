@@ -161,6 +161,7 @@ type Deps struct {
 	Plugins     Plugins     // nil leaves list_plugins out
 	Federation  Federation  // nil leaves get_federation_status out
 	Downplay    Downplayer  // nil leaves downplay_stalled out
+	Priority    Prioritiser // nil leaves the priority tools out
 	// ProfileProviders backs list_profile_providers (nil leaves it out).
 	ProfileProviders ProfileProviders
 	Library          Library
@@ -216,6 +217,7 @@ func New(d Deps) *Service {
 	s.register(s.providerTools()...)
 	s.register(s.federationTools()...)
 	s.register(s.downplayTools()...)
+	s.register(s.priorityTools()...)
 	outputs := toolOutputs()
 	for i := range s.tools {
 		if s.tools[i].Output == nil {

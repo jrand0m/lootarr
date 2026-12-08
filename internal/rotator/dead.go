@@ -40,8 +40,9 @@ func (s *Service) findDead(ctx context.Context) ([]rules.Candidate, error) {
 		return nil, err
 	}
 	var out []rules.Candidate
+	marks := s.marks()
 	for _, d := range list {
-		if r, ok := recs[d.ID]; ok && s.isDead(ctx, d, r) {
+		if r, ok := recs[d.ID]; ok && !rescued(marks, d.ID) && s.isDead(ctx, d, r) {
 			out = append(out, rules.Candidate{Key: strconv.FormatInt(d.ID, 10), Ops: []string{"remove", "blocklist", "search"},
 				Evidence: map[string]any{"title": d.Title, "trials": r.Trials, "scrapeSeeds": r.ScrapeSeeds,
 					"lastProgress": r.ProgressAt, "firstSeen": r.FirstSeen}})
@@ -77,7 +78,7 @@ func (s *Service) dead(ctx context.Context, key string) (store.StoredDownload, b
 	}
 	for _, d := range list {
 		if r, ok := recs[d.ID]; ok && d.ID == id {
-			return d, s.isDead(ctx, d, r), nil
+			return d, !rescued(s.marks(), id) && s.isDead(ctx, d, r), nil
 		}
 	}
 	return store.StoredDownload{}, false, nil

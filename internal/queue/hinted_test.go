@@ -166,3 +166,35 @@ func TestQueuedQualitiesExceptIgnoresADownloadOfAnotherItem(t *testing.T) {
 		t.Fatalf("a download of another item leaves the list as it is: %v %v", rest, err)
 	}
 }
+
+func TestRecordKeepsATorrentTheClientHoldsWithoutSending(t *testing.T) {
+	e := newEnv(t)
+	down := &domain.Downgrade{From: "2160p", To: "1080p"}
+	req := GrabRequest{Kind: domain.KindMovie, Items: []domain.EventItem{movie}, Release: release("rr"),
+		Decision: domain.Decision{Accepted: true, Downgrade: down}, Origin: domain.OriginInteractive, Replaces: 5}
+	g, err := e.svc.Record(ctx, req, "qb", "RR")
+	if err != nil || g.ID == 0 || g.Replaces != 5 || g.DownloadID != "rr" || g.Decision.Downgrade == nil || len(e.dl.snaps) != 0 {
+		t.Fatalf("%+v %v (sent %d)", g, err, len(e.dl.snaps))
+	}
+	again, err := e.svc.Record(ctx, req, "qb", "rr")
+	if err != nil || again.ID != g.ID {
+		t.Fatalf("recording twice keeps one grab: %+v %v", again, err)
+	}
+	if sent := e.rec.Of(domain.EvGrabSent); len(sent) < 1 || sent[0].Data.(domain.GrabEventData).Downloader != "qb" {
+		t.Fatalf("grab.sent: %+v", sent)
+	}
+	for _, key := range []domain.ObjectKey{"", "gone"} {
+		if _, err := e.svc.Record(ctx, req, key, "rr"); !errors.Is(err, ErrNoDownloader) {
+			t.Errorf("%q: %v", key, err)
+		}
+	}
+}
+
+func TestGrabOfAReleaseTheClientHoldsRecordsIt(t *testing.T) {
+	e := newEnv(t)
+	g, err := e.svc.Grab(ctx, GrabRequest{Kind: domain.KindMovie, Items: []domain.EventItem{movie}, Release: release("hh"),
+		Decision: domain.Decision{Accepted: true}, Origin: domain.OriginAutomatic, Downloader: "qb", Held: "HH"})
+	if err != nil || g.DownloadID != "hh" || len(e.dl.snaps) != 0 {
+		t.Fatalf("%+v %v (sent %d)", g, err, len(e.dl.snaps))
+	}
+}

@@ -258,7 +258,7 @@ func (s *Service) grabWith(ctx context.Context, m domain.Movie, d Decided, origi
 	}
 	g, err := s.d.Queue.Grab(ctx, queue.GrabRequest{Kind: domain.KindMovie, Items: items,
 		Release: d.Release, Decision: d.Decision, Origin: origin, Override: override, Downloader: to,
-		Payload: h.Payload, Replaces: h.Replaces})
+		Payload: h.Payload, Replaces: h.Replaces, Held: h.Held})
 	if err == nil {
 		s.refresh(ctx, m.ID)
 	}

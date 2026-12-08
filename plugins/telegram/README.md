@@ -17,6 +17,7 @@ until they can be sent.
 | `/remove TEXT` | pick a library item, then confirm: keep files, delete files or cancel (the buttons work once, for two minutes) |
 | `/status` | what the download clients hold, in every category: a summary line, then up to ten torrents (active first) with progress, speed, ETA and state; lootarr's own are marked with their media kind; Refresh updates the message |
 | `/health` | integrations that are not OK, root folder problems and media kinds not active |
+| `/priority [TEXT]` (`/prio`) | the prioritised downloads, then lootarr's unfinished torrents (filtered by TEXT, five a page); open one to prioritise it, stop it or see its other releases |
 | `/pair CODE` | pair your account with a one-time code from lootarr |
 | `/unpair` | stop using the bot from this account |
 
@@ -25,6 +26,31 @@ profile, the bot asks which one first. A result already in lootarr shows its
 status instead. When lootarr cannot reach what a command needs (metadata
 providers for a search, indexers for the search after adding, a download
 client), the answer says so and what happens next.
+
+## Prioritised downloads
+
+Prioritising a torrent puts it on top of its download client's queue and
+keeps it there (at most three at once by default, `automation.priority.max`).
+lootarr watches it every minute; when it has no connected seeders for 10
+minutes (unless a fresh tracker scrape shows some), or still downloads under
+2 KiB/s after 20 minutes (40 for a magnet still fetching its metadata), it
+climbs one rung and tells the chat that prioritised it:
+
+1. it searches once for a copy at the same quality or better with more
+   seeders and grabs it beside the old one; both race, the first one imported
+   stays and the other is removed;
+2. starved again, it asks whether to take a lower quality, with a button per
+   quality found and its seeders, Keep waiting, Other releases and Stop (one
+   press uses the question up; it stays valid for 24 hours);
+3. starved again, or when you ask, it lists the other releases it found, five
+   a page, with Grab buttons; a release lootarr set aside asks you first, and
+   Wider releases adds season packs for an episode. A list nobody picks from
+   for 7 days ends the priority.
+
+Searches stay polite: one per item per 30 minutes and six an hour; a search
+whose indexers are all unreachable is queued for 30 minutes and you are told.
+The priority ends when the download is imported, stopped, removed or fails,
+or when its item is removed or no longer monitored.
 
 ## Set it up
 

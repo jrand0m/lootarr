@@ -86,8 +86,12 @@ type Deps struct {
 	Remove   func(ctx context.Context, id int64, reason string) error
 	Fallback func() Fallback // nil or returning nil: no peer fallback
 	Pub      Publisher       // nil: events are dropped
-	Now      func() time.Time
-	Log      *slog.Logger
+	// Rescued are the downloads a rescue looks after (nil: none): the
+	// pinned lead every rotation and are never downplayed; pinned and kept
+	// ones are never given up as dead.
+	Rescued func() map[int64]Mark
+	Now     func() time.Time
+	Log     *slog.Logger
 }
 
 // Service is the rotator.

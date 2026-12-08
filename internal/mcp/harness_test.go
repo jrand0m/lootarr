@@ -37,6 +37,7 @@ type harness struct {
 	dl     *fakeDownloaders
 	fed    *fakeFederation
 	dp     *fakeDownplay
+	pr     *fakePriority
 	bus    *events.Bus
 	sess   *Session
 	now    time.Time
@@ -78,6 +79,7 @@ func newHarness(t *testing.T) *harness {
 	h.dl = &fakeDownloaders{c: c}
 	h.fed = &fakeFederation{}
 	h.dp = &fakeDownplay{}
+	h.pr = &fakePriority{}
 	h.bus = events.New()
 	t.Cleanup(h.bus.Close)
 	searched := day
@@ -88,7 +90,7 @@ func newHarness(t *testing.T) *harness {
 		Queue: h.q, Downloaders: h.dl, Library: fakeLibrary{}, Searches: fakeSearches{states: map[domain.ItemRef]domain.SearchState{
 			{Kind: domain.KindMovie, ID: 2}: {LastSearched: &searched, LastResult: &domain.SearchEventData{Releases: 3,
 				Rejections: []domain.ReasonCount{{RuleID: "quality.notWanted", Message: "quality not wanted", Count: 3}}}},
-		}}, History: fakeHistory{}, Health: fakeHealth{}, RootFolders: fakeRoots{}, Bus: h.bus, Plugins: fakePlugins{}, ProfileProviders: fakeProviders{}, Federation: h.fed, Downplay: h.dp,
+		}}, History: fakeHistory{}, Health: fakeHealth{}, RootFolders: fakeRoots{}, Bus: h.bus, Plugins: fakePlugins{}, ProfileProviders: fakeProviders{}, Federation: h.fed, Downplay: h.dp, Priority: h.pr,
 		Go: func(fn func(context.Context)) { fn(context.Background()) }, Now: func() time.Time { return h.now }})
 	h.sess = h.s.NewSession(KeyFull)
 	return h

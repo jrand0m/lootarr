@@ -43,6 +43,15 @@ type StoredDownload struct {
 	ContentPath string `json:"contentPath,omitempty"`
 }
 
+// LinkedItems are the items the download is linked to.
+func (d StoredDownload) LinkedItems() []domain.ItemRef {
+	refs := make([]domain.ItemRef, 0, len(d.Links))
+	for _, l := range d.Links {
+		refs = append(refs, l.Item)
+	}
+	return refs
+}
+
 // CreateGrab persists a grab with its download and links in one transaction.
 // When a live download with the same (downloader, download id) exists, that
 // one is returned and nothing is written (idempotent retry).

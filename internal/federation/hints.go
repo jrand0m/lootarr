@@ -104,7 +104,7 @@ func (s *Service) publishHints(ctx context.Context, out domain.ImportOutcome) er
 	if err != nil || !ok || !s.captures(src.grab.Kind) {
 		return err
 	}
-	units, err := s.unitsOf(ctx, src.grab.Kind, importedRefs(out))
+	units, err := s.unitsOf(ctx, src.grab.Kind, out.Imported())
 	if err != nil {
 		return err
 	}
@@ -115,16 +115,6 @@ func (s *Service) publishHints(ctx context.Context, out domain.ImportOutcome) er
 		}
 	}
 	return nil
-}
-
-func importedRefs(out domain.ImportOutcome) []domain.ItemRef {
-	var refs []domain.ItemRef
-	for _, it := range out.Items {
-		if it.Outcome == "imported" || it.Outcome == "upgraded" {
-			refs = append(refs, it.Item)
-		}
-	}
-	return refs
 }
 
 // putHint stores a hint as a change of this node when the item is

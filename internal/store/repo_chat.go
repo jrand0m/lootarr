@@ -344,3 +344,36 @@ func markUsed(ctx context.Context, tx *sql.Tx, t ChatToken, now time.Time) error
 	_, err := tx.ExecContext(ctx, "UPDATE chat_tokens SET used_at = ? WHERE instance = ? AND token = ?", ms(now), t.Instance, t.Token)
 	return err
 }
+
+// ChatFollow is the chat and user a priority's messages go to.
+type ChatFollow struct {
+	Priority  int64
+	Instance  string
+	ChatID    int64
+	UserID    int64
+	CreatedAt time.Time
+}
+
+const followSQL = `INSERT OR REPLACE INTO chat_priority_follows (priority_id, instance, chat_id, user_id, created_at)
+	VALUES (?, ?, ?, ?, ?)`
+
+// Follow makes a chat and user the follower of a priority (replacing any).
+func (r Chat) Follow(ctx context.Context, f ChatFollow) error {
+	return r.exec(ctx, followSQL, f.Priority, f.Instance, f.ChatID, f.UserID, ms(f.CreatedAt))
+}
+
+// Follower is a priority's follower, if any.
+func (r Chat) Follower(ctx context.Context, priority int64) (ChatFollow, bool, error) {
+	f := ChatFollow{Priority: priority}
+	var at int64
+	err := r.s.R().QueryRowContext(ctx, `SELECT instance, chat_id, user_id, created_at FROM chat_priority_follows WHERE priority_id = ?`,
+		priority).Scan(&f.Instance, &f.ChatID, &f.UserID, &at)
+	ok, err := found(err)
+	f.CreatedAt = fromMS(at)
+	return f, ok, err
+}
+
+// Unfollow forgets a priority's follower.
+func (r Chat) Unfollow(ctx context.Context, priority int64) error {
+	return r.exec(ctx, `DELETE FROM chat_priority_follows WHERE priority_id = ?`, priority)
+}

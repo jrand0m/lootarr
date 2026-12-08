@@ -212,7 +212,7 @@ func (s *Service) grabWith(ctx context.Context, sc scope, d automation.Decided, 
 		return domain.Grab{}, errors.New("release covers no episode of " + sc.series.Title)
 	}
 	g, err := s.d.Queue.Grab(ctx, queue.GrabRequest{Kind: domain.KindTV, Items: items, Release: d.Release,
-		Decision: d.Decision, Origin: origin, Override: override, Downloader: to, Payload: h.Payload, Replaces: h.Replaces,
+		Decision: d.Decision, Origin: origin, Override: override, Downloader: to, Payload: h.Payload, Replaces: h.Replaces, Held: h.Held,
 		Supersede: len(items) > 1}) // a pack takes over the singles it covers that have not started
 	if err == nil {
 		for _, it := range items {

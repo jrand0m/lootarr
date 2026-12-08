@@ -38,6 +38,7 @@ var commandHelp = [][2]string{
 	{"/music TEXT", "find an artist or album"},
 	{"/remove TEXT", "remove something from lootarr"},
 	{"/status", "what the download clients are doing"},
+	{"/priority TEXT", "put a download first and rescue it when it starves"},
 	{"/health", "what needs a look"},
 	{"/pair CODE", "pair this account with a code from lootarr"},
 	{"/unpair", "stop using the bot from this account"},

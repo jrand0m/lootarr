@@ -279,7 +279,7 @@ func TestOnConfigChange(t *testing.T) {
 	if h, _ := k.health.Get(configRef); h.Status != domain.HealthOK || !strings.Contains(logs.String(), "restart lootarr") {
 		t.Fatalf("ok: %+v %s", h, logs.String())
 	}
-	if len(k.jobs.List()) != 20 { // 2 kernel housekeeping + 9 movie pipeline (with the library-file check) + 2 TV + 2 music jobs + artwork cache + plugin auto-update + 3 queue rotation
+	if len(k.jobs.List()) != 21 { // 2 kernel housekeeping + 9 movie pipeline (with the library-file check) + 2 TV + 2 music jobs + artwork cache + plugin auto-update + 3 queue rotation + the priority watch
 		t.Fatalf("kernel jobs: %d", len(k.jobs.List()))
 	}
 	if err := k.ready(context.Background()); err != nil {

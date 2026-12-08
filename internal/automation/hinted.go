@@ -30,6 +30,16 @@ type HintGrab struct {
 	Replaces int64
 	// Downloader is the client to use; empty picks the first usable one.
 	Downloader domain.ObjectKey
+	// Override lets a rejected release through as a grab by hand would:
+	// "allowed" goes, "confirm" needs Confirm, "never" is refused.
+	Override bool
+	Confirm  bool
+	// Downgrade is recorded on the grab's decision (a lower quality chosen
+	// for this one grab).
+	Downgrade *domain.Downgrade
+	// Held is the client id of the release when the client already holds
+	// it (a grab sent before a restart): it is recorded, not sent again.
+	Held string
 }
 
 // Errors of a hinted grab and of a search of one indexer.
@@ -154,20 +164,35 @@ func (k Hints[U, S]) DecideHinted(ctx context.Context, u U, rel domain.Release, 
 	return k.Decide(WithReplaces(ctx, replaces), sc, rel), nil
 }
 
-// GrabHinted grabs a release for the unit when the decision accepts it, with
-// the payload and client the hint names. A rejection is ErrHintRejected with
-// its reasons; shadow mode records decision.shadowed and returns ErrShadowed.
+// GrabHinted grabs a release for the unit when the decision accepts it (or
+// the hint overrides its rejection), with the payload and client the hint
+// names. A rejection is ErrHintRejected with its reasons; shadow mode
+// records decision.shadowed and returns ErrShadowed.
 func (k Hints[U, S]) GrabHinted(ctx context.Context, u U, rel domain.Release, h HintGrab) (domain.Grab, Decided, error) {
 	sc, err := k.Scope(ctx, u)
 	if err != nil {
 		return domain.Grab{}, Decided{}, err
 	}
 	d := k.Decide(WithReplaces(ctx, h.Replaces), sc, rel)
-	if !d.Decision.Accepted {
-		return domain.Grab{}, d, HintRejected(d.Decision)
+	if err := hintAllowed(d.Decision, h); err != nil {
+		return domain.Grab{}, d, err
 	}
-	g, err := k.Grab(ctx, sc, d, domain.OriginAutomatic, false, h)
+	d.Decision.Downgrade = h.Downgrade
+	origin, override := domain.OriginAutomatic, !d.Decision.Accepted
+	if override {
+		origin = domain.OriginInteractive
+	}
+	g, err := k.Grab(ctx, sc, d, origin, override, h)
 	return g, d, err
+}
+
+// hintAllowed: an accepted release goes; a rejected one only with an
+// override that its decision allows.
+func hintAllowed(d domain.Decision, h HintGrab) error {
+	if !d.Accepted && !h.Override {
+		return HintRejected(d)
+	}
+	return overrideAllowed(d, h.Confirm)
 }
 
 // DecideHinted decides a release for a movie (see Hints.DecideHinted).

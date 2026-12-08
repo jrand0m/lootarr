@@ -117,3 +117,32 @@ func TestSearchOneHonoursTheQueryLimit(t *testing.T) {
 		t.Fatalf("the second query is over the limit: %v", err)
 	}
 }
+
+func TestGrabHintedOverride(t *testing.T) {
+	e := newEnv(t)
+	tooSmall := rel("Example.Movie.2021.1080p.WEB-DL.x264-TINY", 1e6, 10)
+	exe := rel("Example.Movie.2021.1080p.WEB-DL.x264-BAD", 4e9, 10)
+	exe.FileList = []string{"movie.mkv", "movie.exe"}
+	if _, _, err := e.svc.GrabHinted(ctx, 1, tooSmall, HintGrab{Override: true}); !errors.Is(err, ErrNeedsConfirm) {
+		t.Fatalf("confirm first: %v", err)
+	}
+	if _, _, err := e.svc.GrabHinted(ctx, 1, exe, HintGrab{Override: true, Confirm: true}); !errors.Is(err, ErrRefused) {
+		t.Fatalf("never: %v", err)
+	}
+	down := &domain.Downgrade{From: "2160p", To: "1080p", By: "chatbot:phone"}
+	g, d, err := e.svc.GrabHinted(ctx, 1, tooSmall, HintGrab{Override: true, Confirm: true, Replaces: 7, Downgrade: down, Held: "abc"})
+	if err != nil || g.ID == 0 || len(e.q.grabs) != 1 {
+		t.Fatalf("%v %+v", err, g)
+	}
+	r := e.q.grabs[0]
+	if !r.Override || r.Origin != domain.OriginInteractive || r.Replaces != 7 || r.Decision.Downgrade != down || d.Decision.Downgrade != down ||
+		r.Held != "abc" {
+		t.Fatalf("an override is a grab by hand with its downgrade: %+v", r)
+	}
+	if _, _, err := e.svc.GrabHinted(ctx, 1, rel(good, 4e9, 10), HintGrab{Override: true}); err != nil {
+		t.Fatal(err)
+	}
+	if r := e.q.grabs[1]; r.Override || r.Origin != domain.OriginAutomatic || r.Decision.Downgrade != nil {
+		t.Fatalf("an accepted release needs no override: %+v", r)
+	}
+}

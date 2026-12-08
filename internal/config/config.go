@@ -96,6 +96,9 @@ type Config struct {
 	NiceIndexing NiceIndexing
 	// RepeatedFailures is automation.repeatedFailures.
 	RepeatedFailures RepeatedFailures
+	// PriorityMax is automation.priority.max: how many downloads may be
+	// prioritised at once.
+	PriorityMax int
 	// Legacy maps a compatibility API app (sonarr, radarr, …) → enabled.
 	Legacy map[string]bool
 	// MCP is the assistant endpoint's settings.
@@ -357,6 +360,7 @@ func build(s *Schema, t tree) *Config {
 	c.Rotation = rotationOf(t)
 	c.NiceIndexing = niceIndexingOf(t)
 	c.RepeatedFailures = repeatedFailuresOf(t)
+	c.PriorityMax = intOf(t["automation"].(tree)["priority"].(tree)["max"])
 	c.Legacy = legacyApps(t)
 	c.MCP = mcpOf(t)
 	c.Cache = cacheOf(t)

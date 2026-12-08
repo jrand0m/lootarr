@@ -134,7 +134,12 @@ func (w world) service() *chat.Service { return w.serviceScaled(0) }
 
 // serviceScaled divides every backoff by scale (0 caps them at 50 ms).
 func (w world) serviceScaled(scale time.Duration) *chat.Service {
-	return chat.New(chat.Deps{Repo: w.st.Chat(), Tools: queueTools{}, Health: w.reg, Log: slog.New(slog.NewTextHandler(w.logs, nil)),
+	return w.serviceOf(queueTools{}, scale)
+}
+
+// serviceOf is the chat service over tools.
+func (w world) serviceOf(tools chat.Tools, scale time.Duration) *chat.Service {
+	return chat.New(chat.Deps{Repo: w.st.Chat(), Tools: tools, Health: w.reg, Log: slog.New(slog.NewTextHandler(w.logs, nil)),
 		Sleep: func(ctx context.Context, d time.Duration) error { // keep backoffs short in tests
 			wait := min(d, 50*time.Millisecond)
 			if scale > 0 {
