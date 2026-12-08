@@ -36,6 +36,22 @@ type releaseGroupDoc struct {
 	PrimaryType    string   `json:"primary-type"`
 	SecondaryTypes []string `json:"secondary-types"`
 	FirstRelease   string   `json:"first-release-date"`
+	Rating         struct {
+		Value float64 `json:"value"`
+		Votes int     `json:"votes-count"`
+	} `json:"rating"`
+	Genres []struct {
+		Name string `json:"name"`
+	} `json:"genres"`
+}
+
+func (g releaseGroupDoc) record() plugin.AlbumRecord {
+	rec := plugin.AlbumRecord{MBID: g.ID, Title: g.Title, PrimaryType: g.PrimaryType, SecondaryTypes: g.SecondaryTypes,
+		FirstRelease: Date(g.FirstRelease), Rating: g.Rating.Value, Votes: g.Rating.Votes}
+	for _, genre := range g.Genres {
+		rec.Genres = append(rec.Genres, genre.Name)
+	}
+	return rec
 }
 
 type releaseGroupPage struct {
@@ -123,14 +139,22 @@ func (c *Client) Artist(ctx context.Context, mbid string) (plugin.ArtistRecord, 
 			return rec, err
 		}
 		for _, g := range p.Groups {
-			rec.Albums = append(rec.Albums, plugin.AlbumRecord{MBID: g.ID, Title: g.Title, PrimaryType: g.PrimaryType,
-				SecondaryTypes: g.SecondaryTypes, FirstRelease: Date(g.FirstRelease)})
+			rec.Albums = append(rec.Albums, g.record())
 		}
 		if len(p.Groups) < pageSize || len(rec.Albums) >= p.Count {
 			break
 		}
 	}
 	return rec, nil
+}
+
+// ReleaseGroup returns one release group with its genres and community rating.
+func (c *Client) ReleaseGroup(ctx context.Context, mbid string) (plugin.AlbumRecord, error) {
+	var doc releaseGroupDoc
+	if err := c.getJSON(ctx, "/release-group/"+url.PathEscape(mbid), url.Values{"inc": {"ratings genres"}}, &doc); err != nil {
+		return plugin.AlbumRecord{}, err
+	}
+	return doc.record(), nil
 }
 
 // Releases returns up to one hundred editions of a release group with their

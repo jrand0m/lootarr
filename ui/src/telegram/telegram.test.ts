@@ -7,7 +7,9 @@ import { render, screen, within } from '@testing-library/svelte';
 import { readFileSync } from 'node:fs';
 import VariantPickerWidget from './VariantPickerWidget.svelte';
 import QueueListWidget from './QueueListWidget.svelte';
+import ChatViewWidget from './ChatViewWidget.svelte';
 import { queueListSample, variantPickerSample } from './samples';
+import { fixtures } from './fixtures';
 import {
   buildPage, htmlClasses, markCountdowns, minifyCss, parseTokens, pruneCss, shortenScopes, splitLightDark, stripComments, tokenCss, usedTokens,
 } from './inline';
@@ -127,4 +129,48 @@ describe('built widget files', () => {
       expect(html).not.toContain('light-dark(');
     });
   }
+});
+
+describe('ChatViewWidget', () => {
+  it('shows text as text, links only to https pages, and every button row', () => {
+    const { container } = render(ChatViewWidget, {
+      data: {
+        lines: [[{ text: '<b>x</b>', style: 'bold' }, { text: 'IMDb', style: 'link', url: 'https://www.imdb.com/title/tt1/' }],
+          [{ text: 'bad', style: 'link', url: 'javascript:alert(1)' }, { text: 'c', style: 'code' }, { text: 'i', style: 'italic' }]],
+        buttons: [[{ label: 'Download' }, { label: '↗', url: 'https://www.imdb.com/title/tt1/' }], [{ label: '◀ Back' }]],
+      },
+    });
+    expect(container.querySelector('strong')?.textContent).toBe('<b>x</b>');
+    const links = [...container.querySelectorAll('.caption a')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['https://www.imdb.com/title/tt1/']);
+    expect(container.querySelector('code')?.textContent).toBe('c');
+    expect(container.querySelector('em')?.textContent).toBe('i');
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Download', '◀ Back']);
+    expect(screen.getByRole('link', { name: 'Open the page to check it' }).getAttribute('href')).toBe('https://www.imdb.com/title/tt1/');
+    expect(container.querySelector('.picture')).toBeNull();
+  });
+
+  it('puts the picture above the caption', () => {
+    const { container } = render(ChatViewWidget, {
+      data: { photo: { title: 'The Long Haul', kind: 'tv' }, lines: [[{ text: 'Season 2', style: 'bold' }]], buttons: [[{ label: '☑ 2. Night Shift' }]] },
+    });
+    expect(container.querySelector('.bubble.photo .picture + .caption')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'The Long Haul' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '☑ 2. Night Shift' })).toBeTruthy();
+  });
+
+  it("renders every golden message of the bot, line by line and row by row", () => {
+    for (const { message } of fixtures) {
+      const buttons = message.buttons ?? [];
+      const { container, unmount } = render(ChatViewWidget, { data: { lines: message.lines, buttons } });
+      expect(container.querySelectorAll('.caption p').length).toBe(message.lines.length);
+      expect(container.querySelectorAll('.row').length).toBe(buttons.length);
+      unmount();
+    }
+  });
+
+  it('names page buttons by their label unless it is the arrow', () => {
+    render(ChatViewWidget, { data: { lines: [[{ text: 'x' }]], buttons: [[{ label: 'MusicBrainz', url: 'https://musicbrainz.org/' }]] } });
+    expect(screen.getByRole('link', { name: 'Open MusicBrainz' })).toBeTruthy();
+  });
 });

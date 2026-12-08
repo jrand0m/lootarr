@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"github.com/jrand0m/lootarr/internal/rescue"
 	"github.com/jrand0m/lootarr/internal/rescuer"
 	"github.com/jrand0m/lootarr/internal/store"
@@ -37,8 +38,23 @@ type (
 
 // priorityCommand runs /priority [text]: the list, filtered by text.
 func (c *conv) priorityCommand(ctx context.Context, u abi.ChatUpdate, q string) (outcome, error) {
-	m, err := c.prioListView(ctx, u, action{Kind: actPrioList, Query: strings.TrimSpace(q)})
+	m, err := c.priorityOf(ctx, u, readTarget(q))
 	return answer(u.ChatID, m), err
+}
+
+// priorityOf prioritises the download a handle names at once; text lists
+// the matching downloads, nothing all of them.
+func (c *conv) priorityOf(ctx context.Context, u abi.ChatUpdate, t target) (abi.ChatMessage, error) {
+	found, err := c.byHandle(ctx, t)
+	switch {
+	case err != nil:
+		return c.unreadable(err), nil
+	case found != nil:
+		return c.prioritise(ctx, u, action{Download: found.DownloadID})
+	case t.handleOnly():
+		return c.unknownHandle(t.Handle), nil
+	}
+	return c.prioListView(ctx, u, action{Kind: actPrioList, Query: t.Text})
 }
 
 // prioListView is the list page: the priorities, then a page of downloads
@@ -46,15 +62,21 @@ func (c *conv) priorityCommand(ctx context.Context, u abi.ChatUpdate, q string) 
 func (c *conv) prioListView(ctx context.Context, u abi.ChatUpdate, a action) (abi.ChatMessage, error) {
 	var l rescuer.Listing
 	if err := c.call(ctx, "list_priorities", map[string]any{"downloads": true, "query": a.Query, "page": a.Page + 1}, &l); err != nil {
-		return say("Cannot read the downloads right now: " + toolError(err)), nil
+		return warnSay(c.family, "Cannot read the downloads right now: "+toolError(err)), nil
 	}
-	m := listHead(l)
-	for _, v := range slices.Concat(l.Priorities, l.Downloads) {
-		tok, err := c.token(ctx, u, action{Kind: actPrioCard, Download: v.DownloadID}, browseTTL, "")
+	all := slices.Concat(l.Priorities, l.Downloads)
+	byID := c.linesOf(ctx, all)
+	m := listHead(l, byID, c.family)
+	for _, v := range all {
+		tok, err := c.token(ctx, u, action{Kind: actCard, Download: v.DownloadID, From: &a}, browseTTL, "")
 		if err != nil {
 			return m, err
 		}
-		m.Buttons = append(m.Buttons, []abi.ChatButton{{Label: buttonText("Open " + v.Title), Data: tok}})
+		t, ok := byID[v.DownloadID]
+		if !ok {
+			t = viewTorrent(v)
+		}
+		m.Buttons = append(m.Buttons, []abi.ChatButton{{Label: buttonText("Open " + lineOf(t).Name), Data: tok}})
 	}
 	pages := (l.Total + rescue.PageSize - 1) / rescue.PageSize
 	nav, err := c.navigation(ctx, u, action{Kind: actPrioList, Query: a.Query}, a.Page, pages)
@@ -64,25 +86,23 @@ func (c *conv) prioListView(ctx context.Context, u abi.ChatUpdate, a action) (ab
 	return m, err
 }
 
-// prioCardView is one download's card with what can be done with it.
-func (c *conv) prioCardView(ctx context.Context, u abi.ChatUpdate, download int64) (abi.ChatMessage, error) {
-	var l rescuer.Listing
-	if err := c.call(ctx, "list_priorities", map[string]any{"downloadId": download}, &l); err != nil {
-		return c.refusal(ctx, u, err)
+// linesOf reads the clients' lines of the views' downloads by id; without
+// them the lines are made from the views.
+func (c *conv) linesOf(ctx context.Context, views []rescuer.View) map[int64]torrent {
+	out := map[int64]torrent{}
+	if len(views) == 0 {
+		return out
 	}
-	if l.Download == nil {
-		return say("This download is gone."), nil
+	ids := make([]int64, 0, len(views))
+	for _, v := range views {
+		ids = append(ids, v.DownloadID)
 	}
-	v := *l.Download
-	m := cardLines(v, l.Eligible, c.now())
-	var err error
-	switch {
-	case v.ID != 0:
-		m.Buttons, err = c.prioButtons(ctx, u, v, "")
-	case l.Eligible != nil && l.Eligible.OK:
-		m.Buttons, err = c.buttons(ctx, u, browseTTL, "", []labeled{{"⭐ Prioritise", action{Kind: actPrioritise, Download: download}}})
+	var st torrentStatus
+	_ = c.call(ctx, "list_client_torrents", map[string]any{"downloadIds": ids}, &st)
+	for _, t := range st.Items {
+		out[t.DownloadID] = t
 	}
-	return m, err
+	return out
 }
 
 // labeled is a button to be: its label and its action.
@@ -117,21 +137,21 @@ func (c *conv) prioButtons(ctx context.Context, u abi.ChatUpdate, v rescuer.View
 		bs = append(bs, labeled{"Keep waiting", action{Kind: actPrioWait, Priority: v.ID}})
 	}
 	bs = append(bs, labeled{"Other releases", action{Kind: actPrioOthers, Priority: v.ID, Title: v.Title}},
-		labeled{"Stop", action{Kind: actPrioStop, Priority: v.ID}})
+		labeled{marks.Of(c.family, marks.ActionPriority) + " Stop priority", action{Kind: actPrioStop, Priority: v.ID}})
 	return c.buttons(ctx, u, ttl, group, bs)
 }
 
-// prioritise prioritises a download for the chat that asked; its messages
-// follow it there.
-func (c *conv) prioritise(ctx context.Context, u abi.ChatUpdate, download int64) (abi.ChatMessage, error) {
+// prioritise prioritises a's download for the chat that asked, then
+// shows its card; the priority's messages follow it there.
+func (c *conv) prioritise(ctx context.Context, u abi.ChatUpdate, a action) (abi.ChatMessage, error) {
 	var out prioritized
-	if err := c.call(ctx, "prioritize_download", map[string]any{"id": download}, &out); err != nil {
+	if err := c.call(ctx, "prioritize_download", map[string]any{"id": a.Download}, &out); err != nil {
 		return c.refusal(ctx, u, err)
 	}
 	if err := c.follow(ctx, u, out.Priority.ID); err != nil {
 		return abi.ChatMessage{}, err
 	}
-	return c.prioCardView(ctx, u, download)
+	return c.cardView(ctx, u, a)
 }
 
 func (c *conv) follow(ctx context.Context, u abi.ChatUpdate, priority int64) error {
@@ -146,7 +166,7 @@ func (c *conv) prioStop(ctx context.Context, u abi.ChatUpdate, priority int64) (
 	if !out.Ended {
 		return say("This download is not prioritised any more."), nil
 	}
-	return say("Stopped. The download keeps going in the usual queue order."), nil
+	return say(marks.Of(c.family, marks.OutcomeDone) + " Stopped. The download keeps going in the usual queue order."), nil
 }
 
 // prioAnswer answers the rescue's question: a level or keep waiting.
@@ -159,11 +179,11 @@ func (c *conv) prioAnswer(ctx context.Context, u abi.ChatUpdate, a action, answe
 	if out.Switched != nil {
 		return switchedText(out.Switched), nil
 	}
-	return say("OK, lootarr keeps waiting. Open it with /priority to pick a release."), nil
+	return say(marks.Of(c.family, marks.OutcomeWaiting) + " OK, lootarr keeps waiting. Open it with /priority to pick a release."), nil
 }
 
 func switchedText(sw *rescuer.Switch) abi.ChatMessage {
-	m := message(line(plain("Switched to "), bold(sw.To.Title), plain(fmt.Sprintf(" (%s, %d seeders).", sw.To.Level, sw.To.Seeders))))
+	m := message(line(plain("Switched to "), bold(nameOf(sw.To.Title, "")), plain(fmt.Sprintf(" (%s, %d seeders).", sw.To.Level, sw.To.Seeders))))
 	if sw.Downgrade != nil {
 		m.Lines = append(m.Lines, line(plain("Took "+sw.To.Level+" as you chose.")))
 	}
@@ -209,7 +229,7 @@ func (c *conv) releasesView(ctx context.Context, u abi.ChatUpdate, priority int6
 		bs = append(bs, labeled{"Wider releases", action{Kind: actPrioOthers, Priority: priority, Search: rescuer.SearchWider, Title: title}})
 	}
 	bs = append(bs, labeled{"Search again", action{Kind: actPrioOthers, Priority: priority, Search: rescuer.SearchAgain, Title: title}},
-		labeled{"Stop", action{Kind: actPrioStop, Priority: priority}})
+		labeled{marks.Of(c.family, marks.ActionPriority) + " Stop priority", action{Kind: actPrioStop, Priority: priority}})
 	rows, err := c.buttons(ctx, u, browseTTL, "", bs)
 	if err != nil {
 		return m, err
@@ -236,7 +256,8 @@ func (c *conv) prioGrab(ctx context.Context, u abi.ChatUpdate, a action, confirm
 		if err := c.follow(ctx, u, out.Added.ID); err != nil {
 			return abi.ChatMessage{}, err
 		}
-		return message(line(plain("Grabbed and prioritised "), bold(out.Added.Title), plain(" beside the old one."))), nil
+		return message(line(plain(marks.Of(c.family, marks.ActionPriority)+" Grabbed and prioritised "), bold(nameOf(out.Added.Title, out.Added.Kind)),
+			plain(" beside the old one."))), nil
 	}
 	if out.Switched != nil {
 		return switchedText(out.Switched), nil
@@ -276,25 +297,26 @@ func codeOf(err error) (string, string) {
 // refusal says why a rescue tool refused, in the chat's words.
 func (c *conv) refusal(ctx context.Context, u abi.ChatUpdate, err error, priority ...int64) (abi.ChatMessage, error) {
 	code, msg := codeOf(err)
+	f := c.family
 	switch code {
 	case "not_eligible":
-		return say(notEligibleText(msg)), nil
+		return refusedSay(f, notEligibleText(msg)), nil
 	case "limit":
 		return c.limitView(ctx, u, msg)
 	case "budget":
-		return say(retryText(msg, c.now())), nil
+		return say(marks.Of(f, marks.OutcomeWaiting) + " " + retryText(msg, c.now())), nil
 	case "refused":
-		return say("This release can never be grabbed: " + msg + "."), nil
+		return refusedSay(f, "This release can never be grabbed: "+msg+"."), nil
 	case "no_question":
 		return say("This question was answered already."), nil
 	case "unknown_release":
-		return say("This release is not in the list any more; search again."), nil
+		return warnSay(f, "This release is not in the list any more; search again."), nil
 	case "level_gone":
 		return c.levelGone(ctx, u, priority)
 	case "not_found":
-		return say("This download is gone."), nil
+		return warnSay(f, "This download is gone."), nil
 	}
-	return say("Cannot do that right now: " + toolError(err)), nil
+	return warnSay(f, "Cannot do that right now: "+toolError(err)), nil
 }
 
 // levelGone lists the other releases when the chosen level has none left.
@@ -309,14 +331,14 @@ func (c *conv) levelGone(ctx context.Context, u abi.ChatUpdate, priority []int64
 
 // limitView names the priorities to stop before another one.
 func (c *conv) limitView(ctx context.Context, u abi.ChatUpdate, most string) (abi.ChatMessage, error) {
-	m := say(most + " downloads are prioritised already, the most allowed. Stop one first:")
+	m := refusedSay(c.family, most+" downloads are prioritised already, the most allowed. Stop one first:")
 	var l rescuer.Listing
 	if err := c.call(ctx, "list_priorities", map[string]any{}, &l); err != nil {
 		return m, nil
 	}
 	var bs []labeled
 	for _, v := range l.Priorities {
-		bs = append(bs, labeled{"Stop " + v.Title, action{Kind: actPrioStop, Priority: v.ID}})
+		bs = append(bs, labeled{marks.Of(c.family, marks.ActionPriority) + " Stop " + nameOf(v.Title, v.Kind), action{Kind: actPrioStop, Priority: v.ID}})
 	}
 	var err error
 	m.Buttons, err = c.buttons(ctx, u, browseTTL, "", bs)
@@ -327,12 +349,6 @@ func (c *conv) limitView(ctx context.Context, u abi.ChatUpdate, most string) (ab
 func (c *conv) prioActions() map[string]func(context.Context, abi.ChatUpdate, action) (abi.ChatMessage, error) {
 	return map[string]func(context.Context, abi.ChatUpdate, action) (abi.ChatMessage, error){
 		actPrioList: c.prioListView,
-		actPrioCard: func(ctx context.Context, u abi.ChatUpdate, a action) (abi.ChatMessage, error) {
-			return c.prioCardView(ctx, u, a.Download)
-		},
-		actPrioritise: func(ctx context.Context, u abi.ChatUpdate, a action) (abi.ChatMessage, error) {
-			return c.prioritise(ctx, u, a.Download)
-		},
 		actPrioStop: func(ctx context.Context, u abi.ChatUpdate, a action) (abi.ChatMessage, error) {
 			return c.prioStop(ctx, u, a.Priority)
 		},

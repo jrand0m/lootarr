@@ -53,6 +53,7 @@ type runner struct {
 	log    *slog.Logger
 	wake   wake.Signal
 	pruned time.Time
+	images Images // nil: messages go out without pictures
 
 	failures int // poller's consecutive failures (poller goroutine only)
 }
@@ -260,7 +261,7 @@ func (r *runner) deliver(ctx context.Context, e store.ChatOutbox) (time.Time, bo
 	// sent again after the restart. Its outcome is recorded the same way.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sendBudget)
 	defer cancel()
-	id, err := r.bot.Send(ctx, abi.ChatSendRequest{ChatID: e.ChatID, EditMessageID: e.EditID, Message: e.Message})
+	id, err := r.bot.Send(ctx, abi.ChatSendRequest{ChatID: e.ChatID, EditMessageID: e.EditID, Message: r.picture(ctx, e)})
 	switch {
 	case err == nil:
 		r.note(r.repo.Sent(ctx, e.ID, id))
@@ -276,6 +277,37 @@ func (r *runner) deliver(ctx context.Context, e store.ChatOutbox) (time.Time, bo
 	at := r.clk.now().Add(Delay(attempts, plugin.RetryAfterOf(err), r.clk.jitter))
 	r.note(r.repo.Retry(ctx, e.ID, attempts, at, err.Error()))
 	return at, true
+}
+
+// Images reads a message's picture by its address (lootarr's image cache).
+type Images interface {
+	Photo(ctx context.Context, source string) ([]byte, error)
+}
+
+// picture readies an entry's picture for the platform: an edit that keeps
+// the picture on screen uploads nothing; otherwise the image is read now,
+// and a message whose picture cannot be read goes out as text.
+func (r *runner) picture(ctx context.Context, e store.ChatOutbox) abi.ChatMessage {
+	m := e.Message
+	p := m.Photo
+	switch {
+	case p == nil:
+		return m
+	case p.Keep && e.EditID != 0:
+		m.Photo = &abi.ChatPhoto{Keep: true}
+		return m
+	}
+	m.Photo = nil
+	if r.images == nil || p.Source == "" {
+		return m
+	}
+	data, err := r.images.Photo(ctx, p.Source)
+	if err != nil || len(data) == 0 {
+		r.log.Debug("chat bot picture left out", "instance", r.conv.inst, "err", err)
+		return m
+	}
+	m.Photo = &abi.ChatPhoto{Data: data}
+	return m
 }
 
 func (r *runner) note(err error) {

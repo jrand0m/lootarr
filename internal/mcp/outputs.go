@@ -136,7 +136,7 @@ type CancelOut struct {
 func toolOutputs() map[string]schema {
 	action, status := outputOf[ActionOut](), outputOf[Status]()
 	out := map[string]schema{
-		"find_media": outputOf[FindOut](), "request_movie": status, "request_show": status, "request_music": status,
+		"find_media": outputOf[FindOut](), "get_media_details": outputOf[MediaDetails](), "request_movie": status, "request_show": status, "request_music": status,
 		"request_book": status, "request_status": status, "cancel_request": outputOf[CancelOut](),
 		"search_library": outputOf[page[LibraryItem]](), "get_item": itemOutput(), "list_wanted": wantedOutput(),
 		"get_calendar": outputOf[CalendarOut](), "get_history": outputOf[page[store.HistoryEntry]](),

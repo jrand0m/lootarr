@@ -21,7 +21,8 @@ type Queue struct{ s *Store }
 func (s *Store) Queue() Queue { return Queue{s} }
 
 const downloadCols = `id, grab_id, downloader, download_id, protocol, kind, title, state, progress, size, downloaded,
-	speed, up_speed, ratio, eta, seeders, peers, category, save_path, content_path, held, status_reason, added_at, completed_at, last_activity_at`
+	speed, up_speed, ratio, eta, seeders, peers, category, save_path, content_path, held, status_reason, added_at, completed_at, last_activity_at,
+	handle`
 
 // ContentPath is kept beside the domain shape: the payload's file or folder.
 func scanDownload(sc scanner) (domain.Download, string, error) {
@@ -29,9 +30,11 @@ func scanDownload(sc scanner) (domain.Download, string, error) {
 	var content, downloader, proto, kind, state string
 	var added int64
 	var completed, activity sql.NullInt64
+	var handle sql.NullString
 	err := sc.Scan(&d.ID, &d.GrabID, &downloader, &d.DownloadID, &proto, &kind, &d.Title, &state, &d.Progress, &d.Size,
 		&d.Downloaded, &d.Speed, &d.UpSpeed, &d.Ratio, &d.ETASeconds, &d.Seeders, &d.Peers, &d.Category, &d.SavePath, &content, &d.Held,
-		&d.StatusReason, &added, &completed, &activity)
+		&d.StatusReason, &added, &completed, &activity, &handle)
+	d.Handle = handle.String
 	d.Downloader, d.Protocol, d.Kind, d.State = domain.ObjectKey(downloader), domain.Protocol(proto), domain.MediaKind(kind), domain.DownloadState(state)
 	d.AddedAt, d.CompletedAt, d.LastActivityAt = fromMS(added), ptrMS(completed), ptrMS(activity)
 	return d, content, err
@@ -77,19 +80,26 @@ func (r Queue) CreateGrab(ctx context.Context, g domain.Grab, d domain.Download)
 		}
 		g.ID, _ = res.LastInsertId()
 		d.GrabID = g.ID
-		return insertDownload(ctx, tx, &d)
+		return r.insertDownload(ctx, tx, &d)
 	})
 	return g, StoredDownload{Download: d}, err
 }
 
-func insertDownload(ctx context.Context, tx *sql.Tx, d *domain.Download) error {
-	res, err := tx.ExecContext(ctx, `INSERT INTO downloads (grab_id, downloader, download_id, protocol, kind, title, state,
-		size, category, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, d.GrabID, string(d.Downloader), d.DownloadID,
-		string(d.Protocol), string(d.Kind), d.Title, string(d.State), d.Size, d.Category, ms(d.AddedAt))
+// insertDownload writes a new download with a fresh handle.
+func (r Queue) insertDownload(ctx context.Context, tx *sql.Tx, d *domain.Download) error {
+	err := r.withHandle(func(h string) error {
+		res, err := tx.ExecContext(ctx, `INSERT INTO downloads (grab_id, downloader, download_id, protocol, kind, title, state,
+			size, category, added_at, handle) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, d.GrabID, string(d.Downloader), d.DownloadID,
+			string(d.Protocol), string(d.Kind), d.Title, string(d.State), d.Size, d.Category, ms(d.AddedAt), h)
+		if err == nil {
+			d.ID, _ = res.LastInsertId()
+			d.Handle = h
+		}
+		return err
+	})
 	if err != nil {
 		return err
 	}
-	d.ID, _ = res.LastInsertId()
 	return writeLinks(ctx, tx, d.ID, d.Links)
 }
 

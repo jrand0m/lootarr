@@ -7,18 +7,21 @@
 <!--
   Story helper (not a design-system component): renders the same content in the light and the
   dark theme side by side. Tokens are re-declared on any [data-theme] element (tokens.css), so
-  each panel carries its own theme regardless of the toolbar.
+  each panel carries its own theme regardless of the toolbar. `label` names the panels when a
+  page holds several pairs.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  let { children }: { children: Snippet } = $props();
+  let { children, label }: { children: Snippet; label?: string } = $props();
+
+  const name = (theme: string) => (label ? `${label}, ${theme.toLowerCase()} theme` : `${theme} theme`);
 </script>
 
 <div class="pair">
-  <section class="panel" data-theme="light" aria-label="Light theme">
+  <section class="panel" data-theme="light" aria-label={name('Light')}>
     {@render children()}
   </section>
-  <section class="panel" data-theme="dark" aria-label="Dark theme">
+  <section class="panel" data-theme="dark" aria-label={name('Dark')}>
     {@render children()}
   </section>
 </div>

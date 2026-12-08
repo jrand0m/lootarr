@@ -1,0 +1,55 @@
+{
+  "type": "remove",
+  "sample": "confirm",
+  "family": "text",
+  "title": "Remove · confirm",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Remove "
+        },
+        {
+          "text": "Dune (2021)",
+          "style": "bold"
+        },
+        {
+          "text": " from lootarr?"
+        }
+      ],
+      [
+        {
+          "text": "It stops being wanted and its queued downloads are removed. These buttons work for two minutes."
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Remove, keep files",
+          "data": "t:VYXWLAUW7Q4RXFUS"
+        }
+      ],
+      [
+        {
+          "label": "⊖ Remove and delete files",
+          "data": "t:77DYFN7W56ODK6HT"
+        }
+      ],
+      [
+        {
+          "label": "Cancel",
+          "data": "t:WLN36NGAIQ6JVYLQ"
+        }
+      ]
+    ]
+  }
+}

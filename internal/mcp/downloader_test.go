@@ -48,9 +48,10 @@ func (f *fakeMusicSearch) GrabReleaseTo(_ context.Context, id int64, rel string,
 // lacks the optional capabilities, and any write while shadow is set is
 // recorded instead of sent.
 type fakeDownloaders struct {
-	c      *calls
-	shadow bool
-	filter queue.Filter
+	c         *calls
+	shadow    bool
+	filter    queue.Filter
+	described []int // the number of items of each Describe call
 }
 
 func (f *fakeDownloaders) act(name string, key domain.ObjectKey) error {

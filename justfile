@@ -108,6 +108,23 @@ test kind="fast" pkg="./...":
       *) echo "unknown kind {{kind}} (fast|full|go|ui|budget|container)"; exit 2 ;;
     esac
 
+# ── fixtures ─────────────────────────────────────────────────────────────────
+# just fixtures [check|update] [chat]   the chat bot's rendered messages (internal/chat/testdata/messages):
+#                                       check fails on stale, missing or orphaned ones; update rewrites them
+fixtures action="check" target="chat":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{target}}" in
+      chat) ;;
+      *) echo "usage: just fixtures [check|update] [chat]"; exit 2 ;;
+    esac
+    run=(-run 'TestMessageFixtures|TestFixtureMarks|TestEveryMessageTypeHasFixtures|TestFixturesUseMarksWhere|TestHandlesAreOnlyCode')
+    case "{{action}}" in
+      check)  {{x}} go test -count=1 ./internal/chat/ "${run[@]}" ;;
+      update) {{x}} go test -count=1 ./internal/chat/ "${run[@]}" -update ;;
+      *) echo "usage: just fixtures [check|update] [chat]"; exit 2 ;;
+    esac
+
 # ── site ─────────────────────────────────────────────────────────────────────
 # just site [dev|build|check|preview|setup]   the public website in site/ (static files in site/dist/site)
 # SITE_BASE=/lootarr/ just site build         build for a sub-path (the Pages workflow sets it)

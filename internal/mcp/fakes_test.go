@@ -7,6 +7,7 @@ package mcp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -121,7 +122,19 @@ type fakeTV struct {
 	series   []domain.Series
 	episodes []domain.Episode
 	lookup   []tv.LookupItem
+	summary  tv.LookupItem
+	season   plugin.SeasonRecord
 	err      error
+}
+
+func (f *fakeTV) Summary(_ context.Context, ids map[string]string) (tv.LookupItem, error) {
+	f.c.add("tv.summary " + ids["tmdb"] + ids["tvdb"] + ids["imdb"])
+	return f.summary, f.err
+}
+
+func (f *fakeTV) SeasonOf(_ context.Context, ids map[string]string, n int) (plugin.SeasonRecord, error) {
+	f.c.add(fmt.Sprintf("tv.season %s %d", ids["tmdb"]+ids["tvdb"]+ids["imdb"], n))
+	return f.season, f.err
 }
 
 func (f *fakeTV) Lookup(_ context.Context, term string) ([]tv.LookupItem, error) {
@@ -250,7 +263,13 @@ type fakeMusic struct {
 	lookup  []music.LookupItem
 	disco   plugin.ArtistRecord
 	match   music.RecordingMatch
+	album   music.AlbumInfo
 	err     error
+}
+
+func (f *fakeMusic) AlbumInfo(_ context.Context, artist, album string) (music.AlbumInfo, error) {
+	f.c.add("music.album " + artist + " " + album)
+	return f.album, f.err
 }
 
 func (f *fakeMusic) Lookup(_ context.Context, term string) ([]music.LookupItem, error) {

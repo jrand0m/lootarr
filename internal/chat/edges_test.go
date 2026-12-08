@@ -6,6 +6,7 @@ package chat
 
 import (
 	"bytes"
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"testing"
 	"time"
 
@@ -43,8 +44,8 @@ func TestTheTopOfTheByteRangeIsSkipped(t *testing.T) {
 
 func TestNotificationBodiesSkipEmptyLines(t *testing.T) {
 	ev := domain.Event{Type: domain.EvImportCompleted, Items: []domain.EventItem{{Title: "Dune"}}}
-	m, _, ok := notification(ev, []string{abi.NotifyImport})
-	if !ok || len(m.Lines) != 1 || texts(m)[0] != "Imported: Dune" {
+	m, _, ok := notification(ev, []string{abi.NotifyImport}, marks.Emoji)
+	if !ok || len(m.Lines) != 1 || texts(m)[0] != "✅ Imported: Dune" {
 		t.Fatalf("%v", texts(m))
 	}
 }
@@ -52,13 +53,22 @@ func TestNotificationBodiesSkipEmptyLines(t *testing.T) {
 func TestHealthDataThatCannotBeReadIsNotSent(t *testing.T) {
 	// "from" is not text: the change cannot be read, though "to" says failing
 	ev := domain.Event{Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: "indexer", Key: "x"}, "from": 5, "to": "failing"}}
-	if _, _, ok := notification(ev, []string{abi.NotifyHealth}); ok {
+	if _, _, ok := notification(ev, []string{abi.NotifyHealth}, marks.Emoji); ok {
 		t.Fatal("sent an unreadable change")
 	}
 }
 
-func TestASlowSeedStillShowsItsUpload(t *testing.T) {
-	if got := facts(torrent{State: "seeding", UpSpeed: 1, Progress: 1}); got != "100% · ↑ 1 B/s · seeding" {
-		t.Fatal(got)
+func TestNotificationHeadsWithoutAMarkOrARelease(t *testing.T) {
+	for _, ev := range []domain.Event{{Type: domain.EvItemAdded}, {Type: "unknown.event"}} {
+		if got := notifyHead(ev, "Added: Dune", marks.Emoji); len(got) != 2 || got[0].Text != "Added: " || got[1].Text != "Dune" {
+			t.Errorf("%s: %+v", ev.Type, got)
+		}
+	}
+	items := []domain.EventItem{{Ref: domain.ItemRef{Kind: domain.KindMovie}, Title: "Dune"}}
+	if got := notifyName(domain.Event{Items: items, Data: domain.DownloadEventData{}}, "Dune as titled"); got != "Dune as titled" {
+		t.Errorf("no release: %q", got)
+	}
+	if got := notifyName(domain.Event{Data: domain.DownloadEventData{Title: "Dune.2021.1080p"}}, "Dune as titled"); got != "Dune as titled" {
+		t.Errorf("no item: %q", got)
 	}
 }

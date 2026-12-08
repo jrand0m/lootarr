@@ -327,6 +327,7 @@ type Download struct {
 	Kind           MediaKind      `json:"kind"`
 	GrabID         int64          `json:"grabId"`
 	Title          string         `json:"title"`
+	Handle         string         `json:"handle,omitempty"` // a short name in chat messages, unique among the downloads in the clients
 	State          DownloadState  `json:"state"`
 	Links          []DownloadLink `json:"links"`
 	Progress       float64        `json:"progress"`

@@ -7,6 +7,8 @@ package chat
 import (
 	"context"
 	"errors"
+	"fmt"
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"strings"
 	"testing"
 	"time"
@@ -57,14 +59,14 @@ func TestPriorityListPagesAndFilters(t *testing.T) {
 		Downloads: []rescuer.View{otherView}, Total: 7, Query: "o"}}}
 	c, _, _ := newConv(t, tools, 1)
 	m := said(t, c, "/prio o")
-	has(t, m, "⭐ Prioritised (1 of 3)", "Dune.2160p · Priority · 25% · 0 seeders", "Downloads matching “o”", "Other.1080p · 50% · 3 seeders")
-	if got := strings.Join(labels(m), "|"); got != "Open Dune.2160p|Open Other.1080p|Next ▶" {
+	has(t, m, "📌 Prioritised (1 of 3)", "🎬 ⚪ 🟩🟨⬜⬜⬜ ···· · Dune 2160p · Priority", "Downloads matching “o”", "📺 ⚪ 🟩🟩🟨⬜⬜ ···· · Other 1080p")
+	if got := strings.Join(labels(m), "|"); got != "Open Dune 2160p|Open Other 1080p|Next »" {
 		t.Fatalf("buttons %s", got)
 	}
 	if a := tools.args["list_priorities"][0]; a["query"] != "o" || a["page"] != float64(1) || a["downloads"] != true {
 		t.Fatalf("args %v", a)
 	}
-	tap(t, c, m, "Next ▶")
+	tap(t, c, m, "Next »")
 	if a := tools.args["list_priorities"][1]; a["page"] != float64(2) || a["query"] != "o" {
 		t.Fatalf("page 2 args %v", a)
 	}
@@ -83,32 +85,36 @@ func TestPriorityCardPrioritiseAndStop(t *testing.T) {
 	tools := &fakeTools{results: map[string]any{
 		"list_priorities":     rescuer.Listing{Max: 3, Downloads: []rescuer.View{otherView}, Total: 1},
 		"prioritize_download": map[string]any{"priority": map[string]any{"id": 12, "downloadId": 11}},
+		"get_download": stored{ID: 11, Title: "Other.1080p", Kind: "tv", Protocol: "torrent", Downloader: "qbittorrent", State: "downloading",
+			Progress: 0.5, Speed: 2000, Peers: 7},
 	}}
 	c, repo, _ := newConv(t, tools, 1)
-	m := said(t, c, "/priority")
+	list := said(t, c, "/priority")
 	tools.results["list_priorities"] = rescuer.Listing{Max: 3, Download: &card, Eligible: &rescuer.Eligibility{OK: true}}
-	m = tap(t, c, m, "Open Other.1080p")
-	has(t, m, "Other.1080p", "50% · 2 kB/s", "3 seeders · 5 on the trackers 3m ago", "Position 4 in the client's queue")
-	if got := strings.Join(labels(m), "|"); got != "⭐ Prioritise" {
+	m := tap(t, c, list, "Open Other 1080p")
+	has(t, m, "Other 1080p", "qbittorrent · position 4 in the queue", "3 seeders · 7 peers · 5 on the trackers 03m ago", "↓ 2 kB/s")
+	if got := strings.Join(labels(m), "|"); got != "⏸️ Pause|📌 Prioritise|🗑️ Remove|‹ Back" {
 		t.Fatalf("buttons %s", got)
 	}
 	prioritised := card
 	prioritised.ID, prioritised.Step = 12, "pinned"
 	tools.results["list_priorities"] = rescuer.Listing{Max: 3, Download: &prioritised, Eligible: &rescuer.Eligibility{OK: true}}
-	m = tap(t, c, m, "⭐ Prioritise")
-	has(t, m, "⭐ Priority")
-	if got := strings.Join(labels(m), "|"); got != "Other releases|Stop" {
+	m = tap(t, c, m, "📌 Prioritise")
+	has(t, m, "📌 Priority")
+	if got := strings.Join(labels(m), "|"); got != "⏸️ Pause|Other releases|📌 Stop priority|🗑️ Remove|‹ Back" {
 		t.Fatalf("buttons %s", got)
 	}
+	tools.results["list_priorities"] = rescuer.Listing{Max: 3, Downloads: []rescuer.View{otherView}, Total: 1}
+	has(t, tap(t, c, m, "‹ Back"), "Downloads")
 	if f, ok, _ := repo.Follower(ctx, 12); !ok || f.ChatID != 1 || f.UserID != 1 || f.Instance != "phone" {
 		t.Fatalf("follower %+v %v", f, ok)
 	}
 	tools.results["stop_priority"] = map[string]any{"ended": true}
-	has(t, tap(t, c, m, "Stop"), "Stopped. The download keeps going")
+	has(t, tap(t, c, m, "📌 Stop priority"), "Stopped. The download keeps going")
 	tools.results["stop_priority"] = map[string]any{"ended": false}
-	has(t, tap(t, c, m, "Stop"), "not prioritised any more")
+	has(t, tap(t, c, m, "📌 Stop priority"), "not prioritised any more")
 	tools.errs = map[string]error{"stop_priority": errors.New("disk full")}
-	has(t, tap(t, c, m, "Stop"), "Cannot do that right now: disk full.")
+	has(t, tap(t, c, m, "📌 Stop priority"), "Cannot do that right now: disk full.")
 }
 
 func TestPriorityCardOfADownloadThatCannotBePrioritised(t *testing.T) {
@@ -116,17 +122,19 @@ func TestPriorityCardOfADownloadThatCannotBePrioritised(t *testing.T) {
 	usenet.NoQueue = true
 	tools := &fakeTools{results: map[string]any{"list_priorities": rescuer.Listing{Download: &usenet,
 		Eligible: &rescuer.Eligibility{Reason: rescue.NotTorrent}}}}
+	tools.results["get_download"] = stored{ID: 11, Title: "Other.1080p", Protocol: "usenet", Downloader: "sab", State: "downloading"}
 	c, _, _ := newConv(t, tools, 1)
-	m, err := c.prioCardView(context.Background(), msgFrom(1, ""), 11)
-	if err != nil || len(m.Buttons) != 0 {
-		t.Fatalf("%v %v", labels(m), err)
+	m, err := c.cardView(context.Background(), msgFrom(1, ""), action{Download: 11})
+	if got := strings.Join(labels(m), "|"); err != nil || got != "⏸️ Pause|🗑️ Remove" {
+		t.Fatalf("%v %v", got, err)
 	}
-	has(t, m, "Only torrents can be prioritised.", "The client has no queue")
+	has(t, m, "Only torrents can be prioritised.", "sab · no queue")
+	lacks(t, m, "seeders")
 	tools.results["list_priorities"] = rescuer.Listing{}
-	m, _ = c.prioCardView(context.Background(), msgFrom(1, ""), 11)
-	has(t, m, "This download is gone.")
-	tools.errs = map[string]error{"list_priorities": errors.New("not_found: no such download or priority")}
-	m, _ = c.prioCardView(context.Background(), msgFrom(1, ""), 11)
+	m, _ = c.cardView(context.Background(), msgFrom(1, ""), action{Download: 11})
+	lacks(t, m, "prioritised", "Priority")
+	tools.errs = map[string]error{"get_download": errors.New("not_found: no such download")}
+	m, _ = c.cardView(context.Background(), msgFrom(1, ""), action{Download: 11})
 	has(t, m, "This download is gone.")
 }
 
@@ -135,19 +143,19 @@ func TestPrioritiseRefusals(t *testing.T) {
 		errs: map[string]error{"prioritize_download": errors.New("limit: 2")}}
 	c, _, _ := newConv(t, tools, 1)
 	u := msgFrom(1, "")
-	m, err := c.prioritise(context.Background(), u, 11)
+	m, err := c.prioritise(context.Background(), u, action{Download: 11})
 	if err != nil {
 		t.Fatal(err)
 	}
 	has(t, m, "2 downloads are prioritised already, the most allowed. Stop one first:")
-	if got := strings.Join(labels(m), "|"); got != "Stop Dune.2160p" {
+	if got := strings.Join(labels(m), "|"); got != "📌 Stop Dune 2160p" {
 		t.Fatalf("buttons %s", got)
 	}
 	tools.errs["prioritize_download"] = errors.New("not_eligible: held")
-	m, _ = c.prioritise(context.Background(), u, 11)
+	m, _ = c.prioritise(context.Background(), u, action{Download: 11})
 	has(t, m, "This download is on hold.")
 	tools.errs["prioritize_download"] = errors.New("not_eligible: foreign")
-	m, _ = c.prioritise(context.Background(), u, 11)
+	m, _ = c.prioritise(context.Background(), u, action{Download: 11})
 	has(t, m, "cannot be prioritised (foreign)")
 }
 
@@ -160,15 +168,15 @@ func TestPriorityQuestionAndAnswers(t *testing.T) {
 			Downgrade: &domain.Downgrade{From: "2160p", To: "1080p"}}},
 	}}
 	c, _, _ := newConv(t, tools, 1)
-	m, err := c.prioCardView(context.Background(), msgFrom(1, ""), 9)
+	m, err := c.cardView(context.Background(), msgFrom(1, ""), action{Download: 9})
 	if err != nil {
 		t.Fatal(err)
 	}
-	has(t, m, "⭐ Priority · waiting for your answer")
-	if got := strings.Join(labels(m), "|"); got != "1080p · 90 seeders|720p · 400 seeders|Keep waiting|Other releases|Stop" {
+	has(t, m, "📌 Priority · waiting for your answer")
+	if got := strings.Join(labels(m), "|"); got != "⏸️ Pause|1080p · 90 seeders|720p · 400 seeders|Keep waiting|Other releases|📌 Stop priority|🗑️ Remove" {
 		t.Fatalf("buttons %s", got)
 	}
-	has(t, tap(t, c, m, "1080p · 90 seeders"), "Switched to Dune.1080p (1080p, 90 seeders).", "Took 1080p as you chose.")
+	has(t, tap(t, c, m, "1080p · 90 seeders"), "Switched to Dune 1080p (1080p, 90 seeders).", "Took 1080p as you chose.")
 	if a := tools.args["answer_priority"][0]; a["id"] != float64(4) || a["answer"] != "level" || a["level"] != "1080p" {
 		t.Fatalf("args %v", a)
 	}
@@ -195,21 +203,21 @@ func TestPriorityReleasesConfirmAndGrab(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	has(t, m, "Other releases for Dune.2160p (7) · page 1 of 2", "1. Dune.A", "WEBDL-1080p · 4.0 GB · 50 seeders · ixa · 2d 0h", "Accepted",
+	has(t, m, "Other releases for Dune 2160p (7) · page 1 of 2", "1. Dune.A", "WEBDL-1080p · 4.0 GB · 50 seeders · ixa · 2d", "Accepted",
 		"Too large (+2 more reasons)", "3. Dune.C")
-	if got := strings.Join(labels(m), "|"); got != "Grab 1|Grab 2|Wider releases|Search again|Stop|Next ▶" {
+	if got := strings.Join(labels(m), "|"); got != "Grab 1|Grab 2|Wider releases|Search again|📌 Stop priority|Next »" {
 		t.Fatalf("buttons %s", got)
 	}
 	if len(tools.args["answer_priority"]) != 1 || tools.args["answer_priority"][0]["answer"] != "others" {
 		t.Fatalf("the question was not answered: %v", tools.args["answer_priority"])
 	}
-	has(t, tap(t, c, m, "Grab 1"), "Switched to Dune.A (1080p, 50 seeders).")
+	has(t, tap(t, c, m, "Grab 1"), "Switched to Dune A (1080p, 50 seeders).")
 	tools.errs["grab_priority_release"] = errors.New("needs_confirm: Too large")
 	ask := tap(t, c, m, "Grab 2")
 	has(t, ask, "Grab this release anyway? Too large")
 	delete(tools.errs, "grab_priority_release")
 	tools.results["grab_priority_release"] = rescuer.Picked{Added: &rescuer.View{ID: 13, Title: "Dune.B"}}
-	has(t, tap(t, c, ask, "Grab"), "Grabbed and prioritised Dune.B beside the old one.")
+	has(t, tap(t, c, ask, "Grab"), "📌 Grabbed and prioritised Dune B beside the old one.")
 	if a := tools.args["grab_priority_release"]; a[len(a)-1]["confirm"] != true || a[len(a)-1]["releaseId"] != "b" {
 		t.Fatalf("args %v", a)
 	}
@@ -218,7 +226,7 @@ func TestPriorityReleasesConfirmAndGrab(t *testing.T) {
 	}
 
 	tools.results["list_priority_releases"] = releasePage(2)
-	tap(t, c, m, "Next ▶")
+	tap(t, c, m, "Next »")
 	if a := tools.args["list_priority_releases"]; a[len(a)-1]["page"] != float64(2) || len(tools.args["answer_priority"]) != 1 {
 		t.Fatalf("page 2 args %v", a)
 	}
@@ -258,13 +266,25 @@ func TestCodeOf(t *testing.T) {
 	if retryText("soon", t0) != "Searched recently; try again later." {
 		t.Fatal("unreadable retry")
 	}
-	if endText("X", rescuer.WhyFailed) != "X: priority ended (failed)." || endText("X", rescuer.WhyImported) != "Done: X imported." {
+	if endText("X", rescuer.WhyFailed, marks.Emoji) != "X: priority ended (failed)." || endText("X", rescuer.WhyImported, marks.Text) != "✓ Done: X imported." ||
+		endText("X", rescuer.WhyStopped, marks.Emoji) != "Stopped prioritising X." {
 		t.Fatal("end texts")
 	}
 }
 
 func TestHelpListsPriority(t *testing.T) {
 	c, _, _ := newConv(t, &fakeTools{}, 1)
-	has(t, said(t, c, "/help"), "/priority TEXT put a download first")
-	has(t, said(t, c, "/start"), "/priority TEXT")
+	has(t, said(t, c, "/help"), "/prioritise HANDLE put a download first", "also /priority, /prio")
+	has(t, said(t, c, "/start"), "/prioritise HANDLE")
+}
+
+func TestThePriorityListReadsItsLinesFromTheClients(t *testing.T) {
+	line := torrent{Name: "Dune.2160p", Kind: "movie", State: "downloading", Progress: 0.25, DownloadID: 9, Handle: "k7m2"}
+	tools := &fakeTools{results: map[string]any{"list_priorities": rescuer.Listing{Priorities: []rescuer.View{duneView}, Max: 3},
+		"list_client_torrents": torrentStatus{Items: []torrent{line}}}}
+	c, _, _ := newConv(t, tools, 1)
+	has(t, said(t, c, "/priority"), "k7m2 · Dune 2160p · Priority")
+	if ids := fmt.Sprint(tools.args["list_client_torrents"][0]["downloadIds"]); ids != "[9]" {
+		t.Fatalf("ids %s", ids)
+	}
 }

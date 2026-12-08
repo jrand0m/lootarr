@@ -5,13 +5,17 @@
 package queue
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/display"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 func TestClientTorrentsListEveryCategoryAndMarkWhatLootarrManages(t *testing.T) {
@@ -108,5 +112,96 @@ func TestSortTorrentsByActivity(t *testing.T) {
 	want := "dl-still stalled-moving seed idle-new idle-old idle-a idle-b twinfirst twinsecond"
 	if strings.Join(got, " ") != want {
 		t.Fatalf("%v", got)
+	}
+}
+
+func TestLootarrsDownloadsCarryTheirIdHandleAndPausedState(t *testing.T) {
+	e := newEnv(t)
+	d := e.grab(t, "aaaa")
+	e.dl.set(d.DownloadID, func(s *plugin.Snapshot) { // the client writes the hash in its own case
+		s.DownloadID, s.Name, s.State, s.Paused = strings.ToLower(d.DownloadID), "Example.2021.1080p.WEB-DL-GRP", domain.StateDownloading, true
+	})
+	e.dl.set("OTHER", func(s *plugin.Snapshot) { s.DownloadID, s.Name, s.State = "OTHER", "debian.iso", domain.StateQueued })
+	got, err := e.svc.ClientTorrents(ctx)
+	if err != nil || len(got.Torrents) != 2 {
+		t.Fatal(got, err)
+	}
+	byName := map[string]ClientTorrent{}
+	for _, tr := range got.Torrents {
+		byName[tr.Name] = tr
+	}
+	mine, other := byName["Example.2021.1080p.WEB-DL-GRP"], byName["debian.iso"]
+	if mine.Download != d.ID || mine.Handle != d.Handle || mine.Handle == "" || !mine.Paused || mine.Kind != domain.KindMovie {
+		t.Fatalf("%+v", mine)
+	}
+	if other.Download != 0 || other.Handle != "" || other.Paused {
+		t.Fatalf("%+v", other)
+	}
+	e.dl.listErr = errors.New("timeout")
+	got, _ = e.svc.ClientTorrents(ctx)
+	if len(got.Torrents) != 1 || !got.Torrents[0].Stale || got.Torrents[0].Download != d.ID || got.Torrents[0].Handle != d.Handle {
+		t.Fatalf("a stale row keeps what opens its card: %+v", got.Torrents)
+	}
+}
+
+// labeler answers labels for downloads by id and records what it was asked.
+type labeler struct {
+	labels map[int64]display.Labels
+	err    error
+	asked  []int64
+}
+
+func (l *labeler) Labels(_ context.Context, d store.StoredDownload) (display.Labels, string, error) {
+	l.asked = append(l.asked, d.ID)
+	if l.err != nil {
+		return display.Labels{}, "", l.err
+	}
+	return l.labels[d.ID], fmt.Sprintf("/img/%d", d.ID), nil
+}
+
+// failingRepo cannot read a download.
+type failingRepo struct{ Repo }
+
+func (failingRepo) Download(context.Context, int64) (store.StoredDownload, bool, error) {
+	return store.StoredDownload{}, true, errors.New("disk gone")
+}
+
+func TestDescribeNamesTheGivenDownloads(t *testing.T) {
+	e := newEnv(t)
+	a, b := e.grab(t, "aaaa"), e.grab(t, "bbbb")
+	l := &labeler{labels: map[int64]display.Labels{a.ID: {Title: "Example", Year: 2021}}}
+	e.svc.d.Labels = l
+	items := []ClientTorrent{
+		{Name: "Example.2020.1080p.WEB-DL-GRP", Kind: domain.KindMovie, Download: a.ID},
+		{Name: "Some.Show.S02E07.720p.WEB.h264-GRP"},
+	}
+	got := e.svc.Describe(ctx, items)
+	if got[0].Display.String() != "Example (2021)" || got[0].Picture != fmt.Sprintf("/img/%d", a.ID) {
+		t.Fatalf("lootarr's download by the library's labels: %+v %s", got[0], got[0].Display)
+	}
+	if got[1].Display.String() != "Some Show S02E07" || got[1].Picture != "" {
+		t.Fatalf("another torrent by its release: %+v", got[1])
+	}
+	if len(l.asked) != 1 || l.asked[0] != a.ID {
+		t.Fatalf("labels only for the given managed items: %v (not %d)", l.asked, b.ID)
+	}
+	if items[0].Display != nil {
+		t.Fatal("the given items are not changed")
+	}
+	l.err = errors.New("library busy")
+	if got := e.svc.Describe(ctx, items[:1]); got[0].Display.String() != "Example (2020)" || got[0].Picture != "" {
+		t.Fatalf("a labels failure falls back to the release: %+v", got[0])
+	}
+	e.svc.d.Labels = nil
+	if got := e.svc.Describe(ctx, items[:1]); got[0].Display.String() != "Example (2020)" {
+		t.Fatalf("no labeler: %+v", got[0])
+	}
+	e.svc.d.Labels = &labeler{labels: map[int64]display.Labels{0: {Title: "Wrong"}}}
+	if got := e.svc.Describe(ctx, []ClientTorrent{{Name: "X.2020", Download: 999}}); got[0].Display.String() != "X (2020)" || got[0].Picture != "" {
+		t.Fatalf("a download gone from the queue: %+v", got[0])
+	}
+	e.svc.d.Repo = failingRepo{e.svc.d.Repo}
+	if got := e.svc.Describe(ctx, items[:1]); got[0].Display.String() != "Example (2020)" || got[0].Picture != "" {
+		t.Fatalf("the queue cannot be read: %+v", got[0])
 	}
 }

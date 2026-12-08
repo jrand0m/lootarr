@@ -7,10 +7,10 @@ package chat
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
@@ -22,6 +22,8 @@ type candidate struct {
 	Artist    string            `json:"artist,omitempty"`
 	Year      int               `json:"year,omitempty"`
 	IDs       map[string]string `json:"ids"`
+	PosterURL string            `json:"posterUrl,omitempty"`
+	Link      string            `json:"link,omitempty"` // a public page that shows what it is
 	InLibrary bool              `json:"inLibrary"`
 	LibraryID int64             `json:"libraryId,omitempty"`
 }
@@ -59,10 +61,10 @@ func (c *conv) search(ctx context.Context, u abi.ChatUpdate, kind, q string) (ou
 		args["kind"] = kind
 	}
 	if err := c.call(ctx, "find_media", args, &found); err != nil {
-		return answer(u.ChatID, say("Searching is unavailable right now: "+toolError(err)+" Try again later.")), nil
+		return answer(u.ChatID, warnSay(c.family, "Searching is unavailable right now: "+toolError(err)+" Try again later.")), nil
 	}
 	if len(found.Candidates) == 0 {
-		return answer(u.ChatID, noResults(kind, q, found.Notes)), nil
+		return answer(u.ChatID, noResults(kind, q, found.Notes, c.family)), nil
 	}
 	m, err := c.resultsView(ctx, u, action{Kind: actPage, Query: q, MediaKind: kind, Results: found.Candidates, Notes: found.Notes})
 	return answer(u.ChatID, m), err
@@ -70,201 +72,75 @@ func (c *conv) search(ctx context.Context, u abi.ChatUpdate, kind, q string) (ou
 
 // noResults explains an empty search: nothing matched, or the providers
 // could not be asked.
-func noResults(kind, q string, notes []string) abi.ChatMessage {
+func noResults(kind, q string, notes []string, f marks.Family) abi.ChatMessage {
 	if len(notes) == 0 {
 		return say(fmt.Sprintf("No %s found for “%s”.", kindNames[kind], q))
 	}
 	m := say("Searching is unavailable right now; try again later.")
 	for _, n := range notes {
-		m.Lines = append(m.Lines, line(plain("⚠️ "+n)))
+		m.Lines = append(m.Lines, line(plain(marks.Of(f, marks.NoteWarning)+" "+n)))
 	}
 	return m
 }
 
-// resultsView renders one page of results with a button per result and
-// previous/next buttons that edit the message in place.
+// resultsView renders one page of results as a numbered list, each name
+// with a link to a page that shows what it is, a button per result that
+// opens it, and previous/next buttons that edit the message in place.
 func (c *conv) resultsView(ctx context.Context, u abi.ChatUpdate, a action) (abi.ChatMessage, error) {
-	pages := (len(a.Results) + pageSize - 1) / pageSize
+	pages := pageCount(len(a.Results), pageSize)
 	p := min(max(a.Page, 0), pages-1)
-	head := fmt.Sprintf("🔍 %s · %d found", a.Query, len(a.Results))
+	head := fmt.Sprintf("%s %s · %d found", marks.Of(c.family, marks.ActionSearch), a.Query, len(a.Results))
 	if pages > 1 {
 		head += fmt.Sprintf(" · page %d of %d", p+1, pages)
 	}
-	m := message(line(bold(head)))
+	v := c.view(ctx, u, "", action{})
+	v.m = message(line(bold(head)))
 	for _, n := range a.Notes {
-		m.Lines = append(m.Lines, line(plain("⚠️ "+n)))
+		v.text(plain(marks.Of(c.family, marks.NoteWarning) + " " + n))
 	}
-	for _, r := range a.Results[p*pageSize : min((p+1)*pageSize, len(a.Results))] {
-		pick := r
-		tok, err := c.token(ctx, u, action{Kind: actPick, Pick: &pick}, browseTTL, "")
-		if err != nil {
-			return m, err
-		}
-		m.Buttons = append(m.Buttons, []abi.ChatButton{{Label: buttonText(resultLabel(r)), Data: tok}})
+	at := a
+	at.Page = p
+	for i, r := range a.Results[p*pageSize : min((p+1)*pageSize, len(a.Results))] {
+		v.text(resultLine(p*pageSize+i+1, r, c.family)...)
+		open := at
+		open.Kind, open.Pick = actItem, &r
+		v.row(v.button(resultLabel(r, c.family), open))
 	}
-	nav, err := c.navigation(ctx, u, a, p, pages)
-	if len(nav) > 0 {
-		m.Buttons = append(m.Buttons, nav)
-	}
-	return m, err
+	v.pager(at, p, pages, func(a *action, to int) { a.Page = to })
+	return v.done()
 }
 
-func resultLabel(r candidate) string {
-	label := kindMarks[r.Kind] + r.name()
+// pageCount is how many pages of size n hold total items (at least one).
+func pageCount(total, n int) int { return max((total+n-1)/n, 1) }
+
+// resultLine is a list entry: number, kind, name and the page to check it.
+func resultLine(n int, r candidate, f marks.Family) []abi.ChatSpan {
+	spans := []abi.ChatSpan{plain(fmt.Sprintf("%d. %s", n, kindPrefix(r.Kind, f))), bold(r.name())}
+	if site := siteOf(r.Link); site != "" {
+		spans = append(spans, plain(" · "), link(site, r.Link))
+	}
+	return spans
+}
+
+// sites name the pages results link to.
+var sites = map[string]string{"www.imdb.com": "IMDb", "www.themoviedb.org": "TMDB", "musicbrainz.org": "MusicBrainz"}
+
+// siteOf names the site of a link; "" for none or an unknown site.
+func siteOf(link string) string {
+	rest, ok := strings.CutPrefix(link, "https://")
+	if !ok {
+		return ""
+	}
+	host, _, _ := strings.Cut(rest, "/")
+	return sites[host]
+}
+
+func resultLabel(r candidate, f marks.Family) string {
+	label := r.name()
 	if r.InLibrary {
-		label += " ✅"
+		label += " " + marks.Of(f, marks.FactLibrary)
 	}
 	return label
-}
-
-// navigation is the previous/next row of a results page.
-func (c *conv) navigation(ctx context.Context, u abi.ChatUpdate, a action, p, pages int) ([]abi.ChatButton, error) {
-	var row []abi.ChatButton
-	for _, step := range []struct {
-		to    int
-		label string
-	}{{p - 1, "◀ Previous"}, {p + 1, "Next ▶"}} {
-		if step.to < 0 || step.to >= pages {
-			continue
-		}
-		next := a
-		next.Page = step.to
-		tok, err := c.token(ctx, u, next, browseTTL, "")
-		if err != nil {
-			return row, err
-		}
-		row = append(row, abi.ChatButton{Label: step.label, Data: tok})
-	}
-	return row, nil
-}
-
-// picked handles a chosen result: one already in lootarr shows its status;
-// otherwise a profile is asked for when there is a choice, else it is added.
-func (c *conv) picked(ctx context.Context, u abi.ChatUpdate, a action) (abi.ChatMessage, error) {
-	r := a.Pick
-	if r == nil {
-		return say("This button is broken; send the command again."), nil
-	}
-	if r.InLibrary {
-		return c.libraryStatus(ctx, r), nil
-	}
-	var profiles struct {
-		Profiles []struct {
-			Key  string `json:"key"`
-			Name string `json:"name"`
-		} `json:"profiles"`
-	}
-	if err := c.call(ctx, "list_profiles", map[string]any{"kind": r.Kind}, &profiles); err != nil || len(profiles.Profiles) < 2 {
-		return c.add(ctx, r, profileChoice{})
-	}
-	m := message(line(plain("Which quality profile for "), bold(r.name()), plain("?")))
-	for _, p := range profiles.Profiles {
-		tok, err := c.token(ctx, u, action{Kind: actProfile, Pick: r, Profile: p.Key, ProfileName: p.Name}, browseTTL, "")
-		if err != nil {
-			return m, err
-		}
-		m.Buttons = append(m.Buttons, []abi.ChatButton{{Label: buttonText(p.Name), Data: tok}})
-	}
-	return m, nil
-}
-
-// requestStatus is the part of a request's status the bot shows.
-type requestStatus struct {
-	Title   string `json:"title"`
-	State   string `json:"state"`
-	Reason  string `json:"reason"`
-	Created bool   `json:"created"`
-}
-
-func (c *conv) libraryStatus(ctx context.Context, r *candidate) abi.ChatMessage {
-	var st requestStatus
-	if err := c.call(ctx, "request_status", map[string]any{"kind": r.Kind, "id": r.LibraryID}, &st); err != nil {
-		return say(r.name() + " is already in lootarr.")
-	}
-	return statusOf(r.name()+" is already in lootarr", st)
-}
-
-func statusOf(head string, st requestStatus) abi.ChatMessage {
-	m := message(line(bold(head)))
-	if st.State != "" {
-		m.Lines = append(m.Lines, line(plain(strings.TrimSpace(st.State+": "+st.Reason))))
-	}
-	return m
-}
-
-// profileChoice is a quality profile picked for an add; empty takes the default.
-type profileChoice struct{ Key, Name string }
-
-// add requests a result through lootarr's request actions with an optional
-// profile; the answer names the profile by its name and says whether the
-// search started or waits for the indexers.
-func (c *conv) add(ctx context.Context, r *candidate, profile profileChoice) (abi.ChatMessage, error) {
-	if r == nil {
-		return say("This button is broken; send the command again."), nil
-	}
-	tool, args, ok := requestArgs(*r)
-	if !ok {
-		return say("lootarr cannot add " + r.name() + " from here; add it in the web interface."), nil
-	}
-	if profile.Key != "" {
-		args["profileKey"] = profile.Key
-	}
-	var st requestStatus
-	if err := c.call(ctx, tool, args, &st); err != nil {
-		return say("Could not add " + r.name() + ": " + toolError(err)), nil
-	}
-	head := "✅ Added " + r.name()
-	if !st.Created {
-		head = r.name() + " was already in lootarr"
-	}
-	m := message(line(bold(head)))
-	if profile.Name != "" {
-		m.Lines = append(m.Lines, line(plain("Quality profile: "+profile.Name)))
-	}
-	if c.indexersDown(ctx) {
-		m.Lines = append(m.Lines, line(plain("⏳ The indexers cannot be reached right now, so the search is queued and runs when they are back.")))
-	} else {
-		m.Lines = append(m.Lines, line(plain("🔍 Searching for it now.")))
-	}
-	return m, nil
-}
-
-// requestRule says which request tool and argument add a result of a kind
-// (and level) that carries the id; numeric ids must be positive numbers.
-type requestRule struct {
-	kind, level, id, tool, arg string
-	numeric                    bool
-}
-
-// requestRules are tried in order: TMDB before TVDB, an album before an artist.
-var requestRules = []requestRule{
-	{kind: "movie", id: "tmdb", tool: "request_movie", arg: "tmdbId", numeric: true},
-	{kind: "tv", id: "tmdb", tool: "request_show", arg: "tmdbId", numeric: true},
-	{kind: "tv", id: "tvdb", tool: "request_show", arg: "tvdbId", numeric: true},
-	{kind: "music", level: "album", id: "mbid", tool: "request_music", arg: "albumMbid"},
-	{kind: "music", id: "mbid", tool: "request_music", arg: "artistMbid"},
-}
-
-// requestArgs picks the request tool and ids for a result.
-func requestArgs(r candidate) (string, map[string]any, bool) {
-	for _, rule := range requestRules {
-		if v, ok := rule.value(r); ok {
-			return rule.tool, map[string]any{rule.arg: v}, true
-		}
-	}
-	return "", nil, false
-}
-
-func (u requestRule) value(r candidate) (any, bool) {
-	id := r.IDs[u.id]
-	if r.Kind != u.kind || (u.level != "" && r.Level != u.level) || id == "" {
-		return nil, false
-	}
-	if !u.numeric {
-		return id, true
-	}
-	n, err := strconv.ParseInt(id, 10, 64)
-	return n, err == nil && n > 0
 }
 
 // healthView is the part of get_health the bot reads.

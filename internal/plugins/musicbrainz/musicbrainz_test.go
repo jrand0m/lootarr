@@ -30,6 +30,7 @@ type fake struct {
 	reqs  []*http.Request
 	busy  int // answer this many requests with 503 first
 	pages int
+	total int // release-group-count to report; 0 = what the pages hold
 }
 
 func newFake(t *testing.T) *fake {
@@ -58,6 +59,9 @@ func (f *fake) serve(w http.ResponseWriter, r *http.Request) {
 			"disambiguation":"the band","type":"Group","country":"GB","life-span":{"begin":"1999-04"}}]}`))
 	case r.URL.Path == "/artist/"+artistMBID:
 		_, _ = w.Write([]byte(`{"id":"` + artistMBID + `","name":"Example Artist","life-span":{}}`))
+	case r.URL.Path == "/release-group/"+groupMBID && r.URL.Query().Get("inc") == "ratings genres":
+		_, _ = w.Write([]byte(`{"id":"` + groupMBID + `","title":"First Album","primary-type":"Album","first-release-date":"2020-03-01",
+			"rating":{"value":4.25,"votes-count":12},"genres":[{"name":"rock","count":5},{"name":"art rock","count":2}]}`))
 	case r.URL.Path == "/release-group":
 		f.groups(w, r)
 	case r.URL.Path == "/release" && r.URL.Query().Get("release-group") == groupMBID:
@@ -87,7 +91,11 @@ func (f *fake) groups(w http.ResponseWriter, r *http.Request) {
 	if page == 0 {
 		items[0] = `{"id":"` + groupMBID + `","title":"First Album","primary-type":"Album","first-release-date":"2020"}`
 	}
-	_, _ = fmt.Fprintf(w, `{"release-group-count":%d,"release-groups":[%s]}`, (f.pages-1)*pageSize+1, strings.Join(items, ","))
+	total := (f.pages-1)*pageSize + 1
+	if f.total > 0 {
+		total = f.total
+	}
+	_, _ = fmt.Fprintf(w, `{"release-group-count":%d,"release-groups":[%s]}`, total, strings.Join(items, ","))
 }
 
 func (f *fake) count() int { f.mu.Lock(); defer f.mu.Unlock(); return len(f.reqs) }
@@ -229,5 +237,36 @@ func TestSettingsAndDates(t *testing.T) {
 	}
 	if retryAfter(http.Header{}) != busyBackoff || retryAfter(http.Header{"Retry-After": {"999"}}) != maxRetryAfter {
 		t.Fatal("retry after")
+	}
+}
+
+func TestReleaseGroupWithRatingAndGenres(t *testing.T) {
+	f := newFake(t)
+	c := newClient(t, f.srv.URL, 1000)
+	g, err := c.ReleaseGroup(t.Context(), groupMBID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.MBID != groupMBID || g.Title != "First Album" || g.PrimaryType != "Album" || g.Rating != 4.25 || g.Votes != 12 ||
+		strings.Join(g.Genres, ",") != "rock,art rock" || g.FirstRelease == nil || g.FirstRelease.Year() != 2020 {
+		t.Fatalf("%+v", g)
+	}
+	if _, err := c.ReleaseGroup(t.Context(), "missing"); !errors.Is(err, plugin.ErrNotFound) {
+		t.Errorf("missing: %v", err)
+	}
+}
+
+func TestArtistStopsAtTheCountAndAtThePageCap(t *testing.T) {
+	f := newFake(t)
+	f.pages, f.total = 2, pageSize // the first, full page holds them all
+	rec, err := newClient(t, f.srv.URL, 1000).Artist(context.Background(), artistMBID)
+	if err != nil || len(rec.Albums) != pageSize || f.count() != 2 {
+		t.Fatalf("%v %d albums, %d requests", err, len(rec.Albums), f.count())
+	}
+	f = newFake(t)
+	f.pages, f.total = maxPages+2, 1<<20
+	rec, err = newClient(t, f.srv.URL, 1000).Artist(context.Background(), artistMBID)
+	if err != nil || len(rec.Albums) != maxPages*pageSize || f.count() != maxPages+1 {
+		t.Fatalf("%v %d albums, %d requests", err, len(rec.Albums), f.count())
 	}
 }

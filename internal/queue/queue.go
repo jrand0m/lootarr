@@ -44,6 +44,7 @@ type Repo interface {
 	CreateGrab(ctx context.Context, g domain.Grab, d domain.Download) (domain.Grab, store.StoredDownload, error)
 	Download(ctx context.Context, id int64) (store.StoredDownload, bool, error)
 	Downloads(ctx context.Context, states ...domain.DownloadState) ([]store.StoredDownload, error)
+	AssignHandles(ctx context.Context) (int, error)
 	List(ctx context.Context, cursor int64, limit int) ([]store.StoredDownload, int64, error)
 	ListFiltered(ctx context.Context, f store.QueueFilter, cursor int64, limit int) ([]store.StoredDownload, int64, error)
 	AddTransition(ctx context.Context, downloadID int64, t store.Transition) error
@@ -108,7 +109,10 @@ type Deps struct {
 	Moved func(ctx context.Context, id int64)
 	// Held reports an item whose downloads keep failing: it gets no
 	// automatic grab until a release is picked by hand; nil = none.
-	Held     func(ctx context.Context, item domain.ItemRef) bool
+	Held func(ctx context.Context, item domain.ItemRef) bool
+	// Labels names lootarr's downloads by the library's items for display;
+	// nil = by their release names.
+	Labels   Labeler
 	FastPoll time.Duration
 	SlowPoll time.Duration
 	Now      func() time.Time

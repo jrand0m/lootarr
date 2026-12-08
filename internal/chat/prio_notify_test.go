@@ -39,8 +39,8 @@ func TestPriorityRungsGoToEveryAllowedUserWhenNobodyFollows(t *testing.T) {
 	if len(p) != 2 || p[0].Coalesce != "prio:4" || !p[0].ExpiresAt.Equal(t0.Add(notifyTTL)) {
 		t.Fatalf("%+v", p)
 	}
-	has(t, p[0].Message, "⭐ Dune.2160p is at the top of qbit (position 1).")
-	if got := strings.Join(labels(p[1].Message), "|"); got != "Open|Stop" {
+	has(t, p[0].Message, "📌 Dune 2160p is at the top of qbit (position 1).")
+	if got := strings.Join(labels(p[1].Message), "|"); got != "Open|📌 Stop priority" {
 		t.Fatalf("buttons %s", got)
 	}
 	if !NotifyTypes(domain.EvPriorityStarted) || !NotifyTypes(domain.EvPriorityEnded) {
@@ -74,7 +74,7 @@ func TestPriorityRungsGoToTheFollower(t *testing.T) {
 	if last.ChatID != 1 || len(last.Message.Buttons) != 0 {
 		t.Fatalf("%+v", last)
 	}
-	has(t, last.Message, "Done: Dune.2160p imported.")
+	has(t, last.Message, "✅ Done: Dune 2160p imported.")
 	if _, ok, _ := f.repo.Follower(ctx, 4); ok {
 		t.Fatal("the ended priority is still followed")
 	}
@@ -90,12 +90,12 @@ func TestPriorityQuestionMessageIsOneShot(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := pending(t, f)[0].Message
-	has(t, m, "Dune.2160p still gets no seeders at 2160p. Take a lower quality?")
-	if got := strings.Join(labels(m), "|"); got != "1080p · 90 seeders|Keep waiting|Other releases|Stop" {
+	has(t, m, "Dune 2160p still gets no seeders at 2160p. Take a lower quality?")
+	if got := strings.Join(labels(m), "|"); got != "1080p · 90 seeders|Keep waiting|Other releases|📌 Stop priority" {
 		t.Fatalf("buttons %s", got)
 	}
 	tap(t, f.r.conv, m, "Keep waiting")
-	if o, _ := f.r.conv.handle(ctx, press(t, m, "Stop", 1)); o.ack == nil || o.ack.Text != "Already done." {
+	if o, _ := f.r.conv.handle(ctx, press(t, m, "📌 Stop priority", 1)); o.ack == nil || o.ack.Text != "Already done." {
 		t.Fatalf("the question's other buttons still work: %+v", o.ack)
 	}
 }
@@ -109,18 +109,18 @@ func TestPriorityRungMessages(t *testing.T) {
 	}{
 		{prioEvent(domain.EvPrioritySwitched, domain.PriorityEventData{From: &domain.PrioritySide{DownloadID: 9, Title: "Dune.2160p"},
 			To: &domain.PrioritySide{DownloadID: 10, Title: "Dune.B", Level: "2160p", Seeders: 140}}),
-			[]string{"No seeders for Dune.2160p.", "Switched to Dune.B (2160p, 140 seeders).", "the first one imported stays"},
-			"Open|Other releases|Stop"},
+			[]string{"No seeders for Dune 2160p.", "Switched to Dune B (2160p, 140 seeders).", "the first one imported stays"},
+			"Open|Other releases|📌 Stop priority"},
 		{prioEvent(domain.EvPrioritySwitched, domain.PriorityEventData{Note: "downgrade", From: &domain.PrioritySide{Title: "Dune.2160p"},
-			To: &domain.PrioritySide{Title: "Dune.1080p", Level: "1080p", Seeders: 90}}), []string{"Took 1080p as you chose."}, "Open|Other releases|Stop"},
-		{prioEvent(domain.EvPrioritySwitched, domain.PriorityEventData{}), []string{"Dune.2160p: switched to another release."}, "Open|Stop"},
+			To: &domain.PrioritySide{Title: "Dune.1080p", Level: "1080p", Seeders: 90}}), []string{"Took 1080p as you chose."}, "Open|Other releases|📌 Stop priority"},
+		{prioEvent(domain.EvPrioritySwitched, domain.PriorityEventData{}), []string{"Dune 2160p: switched to another release."}, "Open|📌 Stop priority"},
 		{prioEvent(domain.EvPriorityNoted, domain.PriorityEventData{Note: rescuer.NoteQueued, RetryAt: &retry}),
-			[]string{"Dune.2160p: the search is queued; next try in 30m."}, "Open|Stop"},
-		{prioEvent(domain.EvPriorityNoted, domain.PriorityEventData{Note: rescuer.NoteRefused}), []string{"refused a release; trying the next."}, "Open|Stop"},
-		{prioEvent(domain.EvPriorityNoted, domain.PriorityEventData{Note: "odd"}), []string{"Dune.2160p: odd."}, "Open|Stop"},
-		{prioEvent(domain.EvPriorityEnded, domain.PriorityEventData{Why: rescuer.WhyStopped}), []string{"Stopped prioritising Dune.2160p."}, ""},
-		{prioEvent(domain.EvPriorityListed, domain.PriorityEventData{Count: 0}), []string{"Other releases for Dune.2160p (0)", "None found."},
-			"Search again|Stop"},
+			[]string{"⏳ Dune 2160p: the search is queued; next try in 30m."}, "Open|📌 Stop priority"},
+		{prioEvent(domain.EvPriorityNoted, domain.PriorityEventData{Note: rescuer.NoteRefused}), []string{"refused a release; trying the next."}, "Open|📌 Stop priority"},
+		{prioEvent(domain.EvPriorityNoted, domain.PriorityEventData{Note: "odd"}), []string{"Dune 2160p: odd."}, "Open|📌 Stop priority"},
+		{prioEvent(domain.EvPriorityEnded, domain.PriorityEventData{Why: rescuer.WhyStopped}), []string{"Stopped prioritising Dune 2160p."}, ""},
+		{prioEvent(domain.EvPriorityListed, domain.PriorityEventData{Count: 0}), []string{"Other releases for Dune 2160p (0)", "None found."},
+			"Search again|📌 Stop priority"},
 	} {
 		f := newRunner(t, 1)
 		f.r.conv.tools = &fakeTools{results: map[string]any{"list_priority_releases": rescuer.ReleasePage{Page: 1, Pages: 1},

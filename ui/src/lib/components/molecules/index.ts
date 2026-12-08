@@ -39,6 +39,9 @@ export { default as AvailabilityLine } from './AvailabilityLine/AvailabilityLine
 export { default as DesirabilityGauge, desirabilityParts } from './DesirabilityGauge/DesirabilityGauge.svelte';
 export { default as CheckResults } from './CheckResults/CheckResults.svelte';
 export { default as SourceProgressStrip } from './SourceProgressStrip/SourceProgressStrip.svelte';
+export { default as ChatBubble } from './ChatBubble/ChatBubble.svelte';
+export { default as ChatKeyboard } from './ChatKeyboard/ChatKeyboard.svelte';
+export { default as TelegramLimits } from './TelegramLimits/TelegramLimits.svelte';
 export { default as Banner } from './Banner/Banner.svelte';
 export { default as EmptyState } from './EmptyState/EmptyState.svelte';
 export { default as ErrorState } from './ErrorState/ErrorState.svelte';

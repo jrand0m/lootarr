@@ -62,15 +62,16 @@ func TestManifestPassesHostRules(t *testing.T) {
 
 func TestSetupReadsTheSettings(t *testing.T) {
 	_, h := start(t, map[string]any{keyAllowedUsers: []any{42.0, 7.0}, keyPollSeconds: 10.0, keyCommandsPerMinute: 5.0,
-		keyNotifyGrab: true, keyNotifyHealth: true, keyNotifyImport: false})
+		keyNotifyGrab: true, keyNotifyHealth: true, keyNotifyImport: false, keyMarks: abi.MarksText})
 	var s abi.ChatSetup
 	if err := h.Call(abi.OpChatSetup, struct{}{}, &s); err != nil || s.PollSeconds != 10 || len(s.AllowedUsers) != 2 || s.AllowedUsers[0] != 42 ||
-		s.MaxText != maxText || s.CommandsPerMinute != 5 || strings.Join(s.Notify, ",") != "grab,health" {
+		s.MaxText != maxText || s.CommandsPerMinute != 5 || strings.Join(s.Notify, ",") != "grab,health" || s.Marks != abi.MarksText {
 		t.Fatalf("%+v %v", s, err)
 	}
 	_, h = start(t, nil)
 	s = abi.ChatSetup{}
-	if err := h.Call(abi.OpChatSetup, struct{}{}, &s); err != nil || s.PollSeconds != 25 || len(s.AllowedUsers) != 0 || s.CommandsPerMinute != 20 || len(s.Notify) != 0 {
+	if err := h.Call(abi.OpChatSetup, struct{}{}, &s); err != nil || s.PollSeconds != 25 || len(s.AllowedUsers) != 0 || s.CommandsPerMinute != 20 || len(s.Notify) != 0 ||
+		s.Marks != abi.MarksEmoji {
 		t.Fatalf("defaults: %+v", s)
 	}
 }

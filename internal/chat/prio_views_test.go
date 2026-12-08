@@ -6,6 +6,7 @@ package chat
 
 import (
 	"context"
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"strings"
 	"testing"
 	"time"
@@ -24,34 +25,6 @@ func lacks(t *testing.T, m abi.ChatMessage, not ...string) {
 			t.Errorf("unexpected %q in:\n%s", n, all)
 		}
 	}
-}
-
-func TestSeedersTextNeedsBothScrapeFacts(t *testing.T) {
-	n, at := 7, t0.Add(-time.Hour)
-	if got := seedersText(rescuer.Seeders{Connected: 2, Scraped: &n}, t0); got != "2 seeders" {
-		t.Fatal(got)
-	}
-	if got := seedersText(rescuer.Seeders{Connected: 2, ScrapedAt: &at}, t0); got != "2 seeders" {
-		t.Fatal(got)
-	}
-	if got := seedersText(rescuer.Seeders{Connected: 2, Scraped: &n, ScrapedAt: &at}, t0); !strings.Contains(got, "7 on the trackers") {
-		t.Fatal(got)
-	}
-}
-
-func TestCardLinesShowOnlyTheFactsThatAreThere(t *testing.T) {
-	still := cardLines(rescuer.View{Title: "X", Progress: 0.5}, nil, t0)
-	if got := texts(still)[1]; got != "50%" {
-		t.Fatalf("facts %q", got)
-	}
-	lacks(t, still, "Position", "cannot be prioritised")
-	moving := cardLines(rescuer.View{Title: "X", Progress: 0.5, Speed: 1, QueuePosition: 1}, &rescuer.Eligibility{OK: true}, t0)
-	if got := texts(moving)[1]; got != "50% · "+rate(1) {
-		t.Fatalf("facts %q", got)
-	}
-	has(t, moving, "Position 1 in the client's queue")
-	lacks(t, moving, "cannot be prioritised")
-	has(t, cardLines(rescuer.View{Title: "X"}, &rescuer.Eligibility{Reason: "odd"}, t0), "This download cannot be prioritised (odd).")
 }
 
 func TestReleaseLineCountsTheOtherReasons(t *testing.T) {
@@ -82,7 +55,7 @@ func TestOnePageHasNoNavigationRow(t *testing.T) {
 		"list_priority_releases": rescuer.ReleasePage{Page: 1, Pages: 1, Total: 1, Lines: []rescue.Line{{ReleaseID: "a", Title: "A"}}}}}
 	c, _, _ := newConv(t, tools, 1)
 	m := said(t, c, "/prio")
-	if got := strings.Join(labels(m), "|"); got != "Open Other.1080p" || len(m.Buttons) != 1 {
+	if got := strings.Join(labels(m), "|"); got != "Open Other 1080p" || len(m.Buttons) != 1 {
 		t.Fatalf("buttons %s (%d rows)", got, len(m.Buttons))
 	}
 	r, err := c.prioReleases(context.Background(), msgFrom(1, ""), action{Priority: 4, Search: rescuer.SearchAgain})
@@ -136,12 +109,12 @@ func TestListedRungShowsTheFirstPage(t *testing.T) {
 }
 
 func TestRungTextsForOddData(t *testing.T) {
-	has(t, startedText(domain.PriorityEventData{Title: "X", Downloader: "qbit"}), "X is at the top of qbit (position 1).")
+	has(t, startedText(domain.PriorityEventData{Title: "X", Downloader: "qbit"}, marks.Emoji), "X is at the top of qbit (position 1).")
 	retry := t0.Add(time.Hour)
-	if got := texts(notedText(domain.PriorityEventData{Title: "X", Note: rescuer.NoteRefused, RetryAt: &retry}, t0)); !strings.Contains(got[0], "refused a release") {
+	if got := texts(notedText(domain.PriorityEventData{Title: "X", Note: rescuer.NoteRefused, RetryAt: &retry}, t0, marks.Emoji)); !strings.Contains(got[0], "refused a release") {
 		t.Fatal(got)
 	}
-	if got := texts(notedText(domain.PriorityEventData{Title: "X", Note: rescuer.NoteQueued}, t0)); got[0] != "X: search queued." {
+	if got := texts(notedText(domain.PriorityEventData{Title: "X", Note: rescuer.NoteQueued}, t0, marks.Emoji)); got[0] != "X: search queued." {
 		t.Fatal(got)
 	}
 	c, _, _ := newConv(t, &fakeTools{}, 1)

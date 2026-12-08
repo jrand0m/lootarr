@@ -269,6 +269,8 @@ type MovieRecord struct {
 	PosterURL     string            `json:"posterUrl,omitempty"`
 	FanartURL     string            `json:"fanartUrl,omitempty"` // backdrop
 	Genres        []string          `json:"genres,omitempty"`
+	Rating        float64           `json:"rating,omitempty"` // community average, 0–10
+	Votes         int               `json:"votes,omitempty"`
 }
 
 // MovieMetadata serves movie lookups (TMDB first).
@@ -304,6 +306,31 @@ type SeriesRecord struct {
 	FanartURL   string            `json:"fanartUrl,omitempty"` // backdrop
 	SeasonCount int               `json:"seasonCount"`
 	Episodes    []EpisodeRecord   `json:"episodes,omitempty"`
+	Rating      float64           `json:"rating,omitempty"` // community average, 0–10
+	Votes       int               `json:"votes,omitempty"`
+	Seasons     []SeasonRecord    `json:"seasons,omitempty"`
+}
+
+// SeasonRecord is one season as a TV metadata provider reports it; Episodes
+// is filled only when one season is asked for.
+type SeasonRecord struct {
+	Number       int             `json:"number"`
+	Name         string          `json:"name,omitempty"`
+	Overview     string          `json:"overview,omitempty"`
+	AirDate      *time.Time      `json:"airDate,omitempty"` // premiere; nil = to be announced
+	EpisodeCount int             `json:"episodeCount"`
+	PosterURL    string          `json:"posterUrl,omitempty"`
+	Rating       float64         `json:"rating,omitempty"` // community average, 0–10
+	Episodes     []EpisodeRecord `json:"episodes,omitempty"`
+}
+
+// SeasonMetadata is offered by TV providers that can answer a series
+// without its episodes and one season on its own, each in one request.
+type SeasonMetadata interface {
+	// SeriesSummary is the series with its seasons and no episodes.
+	SeriesSummary(ctx context.Context, ids map[string]string) (SeriesRecord, error)
+	// Season is one season with its episodes.
+	Season(ctx context.Context, ids map[string]string, number int) (SeasonRecord, error)
 }
 
 // SeriesMetadata serves TV lookups.

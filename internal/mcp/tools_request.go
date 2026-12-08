@@ -108,6 +108,7 @@ type Candidate struct {
 	Type      string            `json:"type,omitempty"`
 	IDs       map[string]string `json:"ids"`
 	PosterURL string            `json:"posterUrl,omitempty"`
+	Link      string            `json:"link,omitempty"` // a public page that shows what the ids stand for
 	Overview  string            `json:"overview,omitempty"`
 	InLibrary bool              `json:"inLibrary"`
 	LibraryID int64             `json:"libraryId,omitempty"`
@@ -165,7 +166,11 @@ func (s *Service) findKind(ctx context.Context, k domain.MediaKind, in findArgs)
 		domain.KindMovie: s.findMovies, domain.KindTV: s.findShows, domain.KindMusic: s.findMusicMedia,
 	}[k]
 	list, err := find(ctx, in)
-	return list[:min(len(list), maxCandidates)], err
+	list = list[:min(len(list), maxCandidates)]
+	for i := range list {
+		list[i].Link = verifyLink(list[i].Kind, list[i].Level, list[i].IDs)
+	}
+	return list, err
 }
 
 func (s *Service) findMovies(ctx context.Context, in findArgs) ([]Candidate, error) {

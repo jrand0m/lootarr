@@ -1,0 +1,93 @@
+{
+  "type": "card",
+  "sample": "downloading",
+  "family": "emoji",
+  "title": "Card · downloading",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "📺 🟢 🟨⬜⬜⬜⬜ "
+        },
+        {
+          "text": "k7m2",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Family Guy S18E02",
+          "style": "bold"
+        },
+        {
+          "text": " · 15h 10m · 6 kB/s"
+        }
+      ],
+      [
+        {
+          "text": "Family.Guy.S18E02.1080p.WEB.x264-TBS[TGx]"
+        }
+      ],
+      [
+        {
+          "text": "WEB 1080p · 1.2 GB · 600.0 MB done"
+        }
+      ],
+      [
+        {
+          "text": "qbittorrent · position 3 in the queue"
+        }
+      ],
+      [
+        {
+          "text": "12 seeders · 40 peers · 230 on the trackers 05m ago"
+        }
+      ],
+      [
+        {
+          "text": "↓ 6 kB/s · 15h 10m left"
+        }
+      ],
+      [
+        {
+          "text": "Added 27 Nov 09:00 (2d 03h ago) · active 03m ago"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "⏸️ Pause",
+          "data": "t:YYMRM6J5CDMESJQN"
+        }
+      ],
+      [
+        {
+          "label": "📌 Prioritise",
+          "data": "t:52N5U52YLZMO7NNF"
+        }
+      ],
+      [
+        {
+          "label": "🗑️ Remove",
+          "data": "t:7AJWBEYURYU7TUH5"
+        }
+      ],
+      [
+        {
+          "label": "‹ Back",
+          "data": "t:Y7RPECOLTCB5AXOF"
+        }
+      ]
+    ]
+  }
+}

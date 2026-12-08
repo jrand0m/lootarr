@@ -5,6 +5,7 @@
 package queue
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -50,4 +51,12 @@ func rootHolding(p string, roots []string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// Start readies the queue: downloads recorded before handles existed get
+// theirs, then polling takes the cadence of the current load.
+func (s *Service) Start(ctx context.Context) error {
+	_, err := s.d.Repo.AssignHandles(ctx)
+	s.Adjust(ctx)
+	return err
 }

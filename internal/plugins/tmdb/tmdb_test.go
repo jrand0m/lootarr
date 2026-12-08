@@ -151,7 +151,7 @@ func TestMovieFullRecordUSRegion(t *testing.T) {
 		t.Fatal(err)
 	}
 	if r.IDs["imdb"] != "tt0133093" || r.Year != 1999 || r.RuntimeMin != 136 || r.Status != "Released" || len(r.Genres) != 2 ||
-		r.FanartURL != "https://image.tmdb.org/t/p/w1280/backdrop.jpg" {
+		r.FanartURL != "https://image.tmdb.org/t/p/w1280/backdrop.jpg" || r.Rating != 8.214 || r.Votes != 25000 {
 		t.Errorf("%+v", r)
 	}
 	if len(r.AltTitles) != 1 || r.AltTitles[0] != "Matrix" {

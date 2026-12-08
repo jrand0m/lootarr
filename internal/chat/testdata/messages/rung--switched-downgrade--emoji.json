@@ -1,0 +1,72 @@
+{
+  "type": "rung",
+  "sample": "switched-downgrade",
+  "family": "emoji",
+  "title": "Priority · took a lower quality as chosen",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "No seeders for "
+        },
+        {
+          "text": "Dune 2160p",
+          "style": "bold"
+        },
+        {
+          "text": "."
+        }
+      ],
+      [
+        {
+          "text": "Switched to "
+        },
+        {
+          "text": "Dune 1080p",
+          "style": "bold"
+        },
+        {
+          "text": " (1080p, 90 seeders)."
+        }
+      ],
+      [
+        {
+          "text": "Took 1080p as you chose."
+        }
+      ],
+      [
+        {
+          "text": "The old one waits at the bottom; the first one imported stays."
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Open",
+          "data": "t:4BYPUOC4IOAHFIKD"
+        }
+      ],
+      [
+        {
+          "label": "Other releases",
+          "data": "t:HCOHAEPBFYDF3LWA"
+        }
+      ],
+      [
+        {
+          "label": "📌 Stop priority",
+          "data": "t:AOPP5DMLEPKNSZYI"
+        }
+      ]
+    ]
+  }
+}

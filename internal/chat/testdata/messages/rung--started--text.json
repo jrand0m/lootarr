@@ -1,0 +1,44 @@
+{
+  "type": "rung",
+  "sample": "started",
+  "family": "text",
+  "title": "Priority · at the top of the queue",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "⇈ "
+        },
+        {
+          "text": "Dune 2160p",
+          "style": "bold"
+        },
+        {
+          "text": " is at the top of qbit (position 1)."
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Open",
+          "data": "t:FRKBC3WCVKMUFVXU"
+        }
+      ],
+      [
+        {
+          "label": "⇈ Stop priority",
+          "data": "t:X5JX6NBFBUOBCEMF"
+        }
+      ]
+    ]
+  }
+}

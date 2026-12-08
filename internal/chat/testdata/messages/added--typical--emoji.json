@@ -1,0 +1,34 @@
+{
+  "type": "added",
+  "sample": "typical",
+  "family": "emoji",
+  "title": "Download · added and searching",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "✅ Added Dune 1 (2021)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "Quality profile: 4K"
+        }
+      ],
+      [
+        {
+          "text": "🔍 Searching for it now."
+        }
+      ]
+    ]
+  }
+}

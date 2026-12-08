@@ -1,0 +1,107 @@
+{
+  "type": "item",
+  "sample": "series",
+  "family": "emoji",
+  "title": "A series with paged seasons",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "📺 Show <b> (2010)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "⭐ 8.1/10 TMDB (12,345 votes)"
+        }
+      ],
+      [
+        {
+          "text": "8 seasons · ended · Net"
+        }
+      ],
+      [
+        {
+          "text": "Drama"
+        }
+      ],
+      [
+        {
+          "text": "About a show."
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Specials · 10 episodes · 2010",
+          "data": "t:HZXKRHPRNDZJENT6"
+        }
+      ],
+      [
+        {
+          "label": "Season 1 · 10 episodes · 2011",
+          "data": "t:JON3PRLL7JMSC7LZ"
+        }
+      ],
+      [
+        {
+          "label": "Season 2 · 10 episodes · 2012",
+          "data": "t:2WP35ITLGCFM53IG"
+        }
+      ],
+      [
+        {
+          "label": "Season 3 · 10 episodes · 2013",
+          "data": "t:FUSKECATFHBC5QD6"
+        }
+      ],
+      [
+        {
+          "label": "Season 4 · 10 episodes · 2014",
+          "data": "t:S2QO23V4TIXCAJJR"
+        }
+      ],
+      [
+        {
+          "label": "Season 5 · 10 episodes · 2015",
+          "data": "t:MT6XTYBBMZ6ZV46F"
+        }
+      ],
+      [
+        {
+          "label": "Next »",
+          "data": "t:U3VKYSQCRSMR2UPK"
+        }
+      ],
+      [
+        {
+          "label": "⬇️ Download all",
+          "data": "t:2NYLHYWFWPWJRW4C"
+        },
+        {
+          "label": "↗",
+          "url": "https://www.imdb.com/title/tt7/"
+        }
+      ],
+      [
+        {
+          "label": "‹ Back",
+          "data": "t:LX6KMYPXUOGZCR7V"
+        }
+      ]
+    ],
+    "photo": {
+      "source": "https://img.example/show.jpg"
+    }
+  }
+}

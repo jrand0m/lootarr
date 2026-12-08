@@ -1,0 +1,57 @@
+{
+  "type": "status",
+  "sample": "edge-long-title",
+  "family": "emoji",
+  "title": "Status · a very long title",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "🟢 1 · ↓ 1.0 MB/s",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "🎬 🟢 🟩🟨⬜⬜⬜ "
+        },
+        {
+          "text": "k7m2",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "A Very Long Title That Goes On And On Well Past What A Phon…",
+          "style": "bold"
+        },
+        {
+          "text": " · 10m · 1.0 MB/s"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "ℹ️ k7m2",
+          "data": "t:RWCF32NZZRRCFFOF"
+        }
+      ],
+      [
+        {
+          "label": "🔄 Refresh",
+          "data": "t:GJG52WKKQNFOD46Q"
+        }
+      ]
+    ]
+  }
+}

@@ -27,21 +27,25 @@ type Fault struct {
 	Delay      time.Duration
 }
 
-// Sent is a message the bot sent or edited.
+// Sent is a message the bot sent or edited; Text is a photo's caption.
 type Sent struct {
 	ChatID    int64
 	MessageID int64
+	Method    string
 	Text      string
 	ParseMode string
 	Edited    bool
 	Buttons   [][]Button
 	NoPreview bool
+	Photo     []byte // the uploaded picture (nil when the picture was kept)
+	HasPhoto  bool   // the message shows a picture
 }
 
 // Button is one inline button of a sent message.
 type Button struct {
 	Text string `json:"text"`
-	Data string `json:"callback_data"`
+	Data string `json:"callback_data,omitempty"`
+	URL  string `json:"url,omitempty"`
 }
 
 // Answer is an acknowledged button press.
@@ -67,11 +71,13 @@ type Server struct {
 	params  []url.Values
 	answers []Answer
 	arrived chan struct{}
+	live    map[[2]int64]Sent // the messages in the chats now, by chat and id
+	deleted [][2]int64
 }
 
 // New returns a fake accepting token.
 func New(token string) *Server {
-	return &Server{Token: token, MaxWait: 2 * time.Second, nextID: 100, arrived: make(chan struct{})}
+	return &Server{Token: token, MaxWait: 2 * time.Second, nextID: 100, arrived: make(chan struct{}), live: map[[2]int64]Sent{}}
 }
 
 // Fail queues faults, used in order.
@@ -170,8 +176,8 @@ func (s *Server) Handler() http.Handler {
 			s.getUpdates(w, r)
 		case "answerCallbackQuery":
 			s.answer(w, r)
-		case "sendMessage", "editMessageText":
-			s.send(w, r, method == "editMessageText")
+		case "sendMessage", "sendPhoto", "editMessageText", "editMessageCaption", "editMessageMedia", "deleteMessage":
+			s.message(w, r, method)
 		default:
 			writeErr(w, http.StatusNotFound, "Not Found: method not found", 0)
 		}
@@ -267,46 +273,6 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 	s.answers = append(s.answers, Answer{ID: req.ID, Text: req.Text})
 	s.mu.Unlock()
 	writeOK(w, true)
-}
-
-func (s *Server) send(w http.ResponseWriter, r *http.Request, edit bool) {
-	var req struct {
-		ChatID    int64  `json:"chat_id"`
-		MessageID int64  `json:"message_id"`
-		Text      string `json:"text"`
-		ParseMode string `json:"parse_mode"`
-		Markup    struct {
-			Inline [][]Button `json:"inline_keyboard"`
-		} `json:"reply_markup"`
-		Preview struct {
-			Disabled bool `json:"is_disabled"`
-		} `json:"link_preview_options"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Text == "" {
-		writeErr(w, http.StatusBadRequest, "Bad Request: message text is empty", 0)
-		return
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if edit {
-		for i := len(s.sent) - 1; i >= 0; i-- {
-			if s.sent[i].MessageID == req.MessageID && s.sent[i].ChatID == req.ChatID {
-				if s.sent[i].Text == req.Text {
-					writeErr(w, http.StatusBadRequest, "Bad Request: message is not modified", 0)
-					return
-				}
-				s.sent = append(s.sent, Sent{ChatID: req.ChatID, MessageID: req.MessageID, Text: req.Text, ParseMode: req.ParseMode, Edited: true,
-					Buttons: req.Markup.Inline, NoPreview: req.Preview.Disabled})
-				writeOK(w, map[string]any{"message_id": req.MessageID})
-				return
-			}
-		}
-		writeErr(w, http.StatusBadRequest, "Bad Request: message to edit not found", 0)
-		return
-	}
-	s.nextMsg++
-	s.sent = append(s.sent, Sent{ChatID: req.ChatID, MessageID: s.nextMsg, Text: req.Text, ParseMode: req.ParseMode, Buttons: req.Markup.Inline, NoPreview: req.Preview.Disabled})
-	writeOK(w, map[string]any{"message_id": s.nextMsg, "chat": map[string]any{"id": req.ChatID}})
 }
 
 func writeOK(w http.ResponseWriter, result any) {

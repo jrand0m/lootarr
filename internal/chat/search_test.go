@@ -66,24 +66,27 @@ func TestSearchPagesResultsAsButtonsAndEditsInPlace(t *testing.T) {
 	if got := texts(first.msg); got[0] != "🔍 dune · 7 found · page 1 of 2" || got[1] != "⚠️ music: provider down" {
 		t.Fatal(got)
 	}
-	if l := labels(first.msg); len(l) != 6 || l[0] != "🎬 Dune 1 (2021)" || l[5] != "Next ▶" {
+	if l := labels(first.msg); len(l) != 6 || l[0] != "Dune 1 (2021)" || l[5] != "Next »" {
 		t.Fatal(l)
+	}
+	if got := texts(first.msg)[2]; got != "1. 🎬 Dune 1 (2021)" {
+		t.Fatal(got)
 	}
 	if a := tools.args["find_media"][0]; a["query"] != "dune" || a["kind"] != "movie" {
 		t.Fatal(a)
 	}
-	o, err := c.handle(ctx, press(t, first.msg, "Next ▶", 1))
+	o, err := c.handle(ctx, press(t, first.msg, "Next »", 1))
 	second := only(t)(o, err)
 	if second.editID != 77 || o.ack == nil || o.ack.ButtonID != "cb" || o.ack.Text != "" {
 		t.Fatalf("paging edits the message and acknowledges: %+v %+v", second, o.ack)
 	}
-	if l := labels(second.msg); len(l) != 3 || l[0] != "🎬 Dune 6 (2026)" || l[2] != "◀ Previous" {
+	if l := labels(second.msg); len(l) != 3 || l[0] != "Dune 6 (2026)" || l[2] != "« Previous" || texts(second.msg)[2] != "6. 🎬 Dune 6 (2026)" {
 		t.Fatal(l)
 	}
 	if len(tools.args["find_media"]) != 1 {
 		t.Fatal("paging searched again")
 	}
-	back := only(t)(c.handle(ctx, press(t, second.msg, "◀ Previous", 1)))
+	back := only(t)(c.handle(ctx, press(t, second.msg, "« Previous", 1)))
 	if texts(back.msg)[0] != "🔍 dune · 7 found · page 1 of 2" {
 		t.Fatal(texts(back.msg))
 	}
@@ -110,23 +113,33 @@ func TestSearchAnswersWhenNothingCanBeFound(t *testing.T) {
 		t.Fatal(got)
 	}
 	tools.errs = map[string]error{"find_media": errors.New("timeout")}
-	if got := one(c.handle(ctx, msgFrom(1, "/movie dune"))); got != "Searching is unavailable right now: timeout. Try again later." {
+	if got := one(c.handle(ctx, msgFrom(1, "/movie dune"))); got != "⚠️ Searching is unavailable right now: timeout. Try again later." {
 		t.Fatal(got)
 	}
 }
 
-func TestPickingAResultAsksForAProfileThenAdds(t *testing.T) {
+// openFirst searches and opens the first result's view.
+func openFirst(t *testing.T, c *conv, cmd, label string) (reply, reply) {
+	t.Helper()
+	ctx := context.Background()
+	results := only(t)(c.handle(ctx, msgFrom(1, cmd)))
+	item := only(t)(c.handle(ctx, press(t, results.msg, label, 1)))
+	return results, item
+}
+
+func TestDownloadAsksForAProfileThenAdds(t *testing.T) {
 	ctx := context.Background()
 	tools := &fakeTools{results: map[string]any{
-		"find_media":    map[string]any{"candidates": movies(1)},
-		"list_profiles": map[string]any{"profiles": []map[string]string{{"key": "hd", "name": "HD"}, {"key": "uhd", "name": "4K <best>"}}},
-		"request_movie": map[string]any{"title": "Dune 1", "created": true},
-		"get_health":    map[string]any{"integrations": []map[string]any{{"ref": map[string]string{"type": "indexer", "key": "a"}, "status": "ok"}}},
+		"find_media":        map[string]any{"candidates": movies(1)},
+		"get_media_details": map[string]any{"title": "Dune 1", "year": 2021},
+		"list_profiles":     map[string]any{"profiles": []map[string]string{{"key": "hd", "name": "HD"}, {"key": "uhd", "name": "4K <best>"}}},
+		"request_movie":     map[string]any{"title": "Dune 1", "created": true},
+		"get_health":        map[string]any{"integrations": []map[string]any{{"ref": map[string]string{"type": "indexer", "key": "a"}, "status": "ok"}}},
 	}}
 	c, _, _ := newConv(t, tools, 1)
-	results := only(t)(c.handle(ctx, msgFrom(1, "/movie dune")))
-	picker := only(t)(c.handle(ctx, press(t, results.msg, "🎬 Dune 1 (2021)", 1)))
-	if texts(picker.msg)[0] != "Which quality profile for Dune 1 (2021)?" || strings.Join(labels(picker.msg), "|") != "HD|4K <best>" {
+	_, item := openFirst(t, c, "/movie dune", "Dune 1 (2021)")
+	picker := only(t)(c.handle(ctx, press(t, item.msg, "⬇️ Download", 1)))
+	if texts(picker.msg)[0] != "Which quality profile for Dune 1 (2021)?" || strings.Join(labels(picker.msg), "|") != "HD|4K <best>|‹ Back" {
 		t.Fatal(texts(picker.msg), labels(picker.msg))
 	}
 	if a := tools.args["list_profiles"][0]; a["kind"] != "movie" {
@@ -136,25 +149,30 @@ func TestPickingAResultAsksForAProfileThenAdds(t *testing.T) {
 	if got := strings.Join(texts(added.msg), "\n"); got != "✅ Added Dune 1 (2021)\nQuality profile: 4K <best>\n🔍 Searching for it now." || added.editID != 77 {
 		t.Fatal(got)
 	}
-	if a := tools.args["request_movie"][0]; a["tmdbId"] != 101.0 || a["profileKey"] != "uhd" {
+	if a := tools.args["request_movie"][0]; a["tmdbId"] != 101.0 || a["profileKey"] != "uhd" || len(a) != 2 {
 		t.Fatal(a)
+	}
+	back := only(t)(c.handle(ctx, press(t, picker.msg, "‹ Back", 1)))
+	if texts(back.msg)[0] != "🎬 Dune 1 (2021)" {
+		t.Fatal(texts(back.msg))
 	}
 }
 
-func TestAddingWithOneProfileQueuedSearchAndFailures(t *testing.T) {
+func TestDownloadWithOneProfileQueuedSearchAndFailures(t *testing.T) {
 	ctx := context.Background()
 	tools := &fakeTools{results: map[string]any{
-		"find_media":    map[string]any{"candidates": movies(1)},
-		"list_profiles": map[string]any{"profiles": []map[string]string{{"key": "hd", "name": "HD"}}},
-		"request_movie": map[string]any{"title": "Dune 1", "created": false},
+		"find_media":        map[string]any{"candidates": movies(1)},
+		"get_media_details": map[string]any{"title": "Dune 1", "year": 2021},
+		"list_profiles":     map[string]any{"profiles": []map[string]string{{"key": "hd", "name": "HD"}}},
+		"request_movie":     map[string]any{"title": "Dune 1", "created": false},
 		"get_health": map[string]any{"integrations": []map[string]any{
 			{"ref": map[string]string{"type": "indexer", "key": "a"}, "status": "failing"},
 			{"ref": map[string]string{"type": "indexer", "key": "b"}, "status": "backed_off"}}},
 	}}
 	c, _, _ := newConv(t, tools, 1)
-	results := only(t)(c.handle(ctx, msgFrom(1, "/movie dune")))
-	added := only(t)(c.handle(ctx, press(t, results.msg, "🎬 Dune 1 (2021)", 1)))
-	want := "Dune 1 (2021) was already in lootarr\n⏳ The indexers cannot be reached right now, so the search is queued and runs when they are back."
+	_, item := openFirst(t, c, "/movie dune", "Dune 1 (2021)")
+	added := only(t)(c.handle(ctx, press(t, item.msg, "⬇️ Download", 1)))
+	want := "Dune 1 (2021) is already in lootarr\n⏳ The indexers cannot be reached right now, so the search is queued and runs when they are back."
 	if got := strings.Join(texts(added.msg), "\n"); got != want {
 		t.Fatal(got)
 	}
@@ -162,30 +180,31 @@ func TestAddingWithOneProfileQueuedSearchAndFailures(t *testing.T) {
 		t.Fatal("a single profile is not sent")
 	}
 	tools.errs = map[string]error{"request_movie": errors.New("refused: movie is disabled in lootarr"), "list_profiles": errors.New("x")}
-	again := only(t)(c.handle(ctx, press(t, results.msg, "🎬 Dune 1 (2021)", 1)))
-	if got := texts(again.msg)[0]; got != "Could not add Dune 1 (2021): refused: movie is disabled in lootarr." {
+	again := only(t)(c.handle(ctx, press(t, item.msg, "⬇️ Download", 1)))
+	if got := texts(again.msg)[0]; got != "⚠️ Could not add Dune 1 (2021): refused: movie is disabled in lootarr." {
 		t.Fatal(got)
 	}
 }
 
-func TestPickingSomethingAlreadyInTheLibraryShowsItsStatus(t *testing.T) {
+func TestDownloadOfALibraryItemAsksNoProfile(t *testing.T) {
 	ctx := context.Background()
 	tools := &fakeTools{results: map[string]any{
-		"find_media":     map[string]any{"candidates": []map[string]any{{"kind": "tv", "title": "Show", "inLibrary": true, "libraryId": 4}}},
-		"request_status": map[string]any{"title": "Show", "state": "searching", "reason": "no releases yet"},
+		"find_media":        map[string]any{"candidates": []map[string]any{{"kind": "tv", "title": "Show", "inLibrary": true, "libraryId": 4, "ids": map[string]string{"tmdb": "9"}}}},
+		"get_media_details": map[string]any{"title": "Show", "inLibrary": true, "seasons": []map[string]any{{"number": 0}, {"number": 1}, {"number": 2}}},
+		"list_profiles":     map[string]any{"profiles": []map[string]string{{"key": "hd", "name": "HD"}, {"key": "uhd", "name": "UHD"}}},
+		"request_show":      map[string]any{"title": "Show", "created": false},
 	}}
 	c, _, _ := newConv(t, tools, 1)
-	results := only(t)(c.handle(ctx, msgFrom(1, "/tv show")))
-	got := only(t)(c.handle(ctx, press(t, results.msg, "📺 Show ✅", 1)))
-	if strings.Join(texts(got.msg), "\n") != "Show is already in lootarr\nsearching: no releases yet" {
+	_, item := openFirst(t, c, "/tv show", "Show 🏠")
+	if !strings.Contains(strings.Join(texts(item.msg), "\n"), "🏠 In lootarr") {
+		t.Fatal(texts(item.msg))
+	}
+	got := only(t)(c.handle(ctx, press(t, item.msg, "⬇️ Download all", 1)))
+	if texts(got.msg)[0] != "Show is already in lootarr" || len(tools.args["list_profiles"]) != 0 {
 		t.Fatal(texts(got.msg))
 	}
-	if a := tools.args["request_status"][0]; a["kind"] != "tv" || a["id"] != 4.0 {
-		t.Fatal(a)
-	}
-	tools.errs = map[string]error{"request_status": errors.New("x")}
-	if got := only(t)(c.handle(ctx, press(t, results.msg, "📺 Show ✅", 1))); texts(got.msg)[0] != "Show is already in lootarr." {
-		t.Fatal(texts(got.msg))
+	if a := tools.args["request_show"][0]; fmt.Sprint(a["seasons"]) != "[1 2]" {
+		t.Fatalf("everything of a library series is its seasons: %v", a)
 	}
 }
 
@@ -198,7 +217,8 @@ func TestRequestArgs(t *testing.T) {
 		{candidate{Kind: "movie", IDs: map[string]string{"tmdb": "5"}}, "request_movie", "map[tmdbId:5]"},
 		{candidate{Kind: "tv", IDs: map[string]string{"tmdb": "6", "tvdb": "7"}}, "request_show", "map[tmdbId:6]"},
 		{candidate{Kind: "tv", IDs: map[string]string{"tvdb": "7"}}, "request_show", "map[tvdbId:7]"},
-		{candidate{Kind: "music", Level: "album", IDs: map[string]string{"mbid": "al"}}, "request_music", "map[albumMbid:al]"},
+		{candidate{Kind: "music", Level: "album", IDs: map[string]string{"mbid": "al", "artistMbid": "ar"}}, "request_music", "map[artistMbid:ar]"},
+		{candidate{Kind: "music", Level: "album", IDs: map[string]string{"mbid": "al"}}, "request_music", "map[artistMbid:al]"},
 		{candidate{Kind: "music", Level: "artist", IDs: map[string]string{"mbid": "ar"}}, "request_music", "map[artistMbid:ar]"},
 	}
 	for _, tc := range cases {
@@ -214,8 +234,8 @@ func TestRequestArgs(t *testing.T) {
 	}
 	tools := &fakeTools{}
 	c, _, _ := newConv(t, tools, 1)
-	m, _ := c.add(context.Background(), &candidate{Kind: "book", Title: "B"}, profileChoice{})
-	if texts(m)[0] != "lootarr cannot add B from here; add it in the web interface." || len(tools.calls) != 0 {
+	m, _ := c.add(context.Background(), &candidate{Kind: "book", Title: "B"}, download{}, profileChoice{})
+	if texts(m)[0] != "⚠️ lootarr cannot add B from here; add it in the web interface." || len(tools.calls) != 0 {
 		t.Fatal(texts(m))
 	}
 }
@@ -244,7 +264,7 @@ func TestResultPagesAtTheirEdges(t *testing.T) {
 		t.Fatalf("%v %v", texts(m), labels(m))
 	}
 	six.Page = -3
-	if m, _ := c.resultsView(ctx, u, six); texts(m)[0] != "🔍 q · 6 found · page 1 of 2" || labels(m)[5] != "Next ▶" {
+	if m, _ := c.resultsView(ctx, u, six); texts(m)[0] != "🔍 q · 6 found · page 1 of 2" || labels(m)[5] != "Next »" {
 		t.Fatalf("%v %v", texts(m), labels(m))
 	}
 	ten := action{Kind: actPage, Query: "q", Results: candidatesOf(10)}

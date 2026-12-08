@@ -1,0 +1,50 @@
+{
+  "type": "profile",
+  "sample": "typical",
+  "family": "emoji",
+  "title": "Download · which quality profile",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Which quality profile for "
+        },
+        {
+          "text": "Dune 1 (2021)",
+          "style": "bold"
+        },
+        {
+          "text": "?"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "HD",
+          "data": "t:VYXWLAUW7Q4RXFUS"
+        }
+      ],
+      [
+        {
+          "label": "4K",
+          "data": "t:77DYFN7W56ODK6HT"
+        }
+      ],
+      [
+        {
+          "label": "‹ Back",
+          "data": "t:WLN36NGAIQ6JVYLQ"
+        }
+      ]
+    ]
+  }
+}

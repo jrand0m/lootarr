@@ -176,7 +176,7 @@ func (a *App) build() {
 	a.Queue = queue.New(queue.Deps{Repo: st.Queue(), Plugins: plugins{a}, Pub: d.Bus, Jobs: d.Jobs, UIClients: d.UIClients,
 		ItemTitles: a.itemTitles, Payload: decide.PayloadPolicy{}, Modes: modes, Clients: a.downloadClients, TestClient: a.testDownloader,
 		FastPoll: d.Options.FastPoll, SlowPoll: d.Options.SlowPoll, AfterPoll: a.fed.afterPoll, Moved: a.unmark,
-		Held: a.itemHeld, Log: d.Log})
+		Held: a.itemHeld, Labels: labeler{lib: appShelf{a}}, Log: d.Log})
 	a.Rotator = a.newRotator()
 	a.warn("register dead release rule", a.Rules.Register(a.Rotator.DeadReleaseRule()))
 	a.TV = a.newTV()
@@ -293,7 +293,7 @@ func (a *App) Start(ctx context.Context) error {
 	a.warn("load the prioritised downloads", a.Rescuer.Start(ctx))
 	a.Chat.Start(ctx)
 	a.applyFederation(ctx, a.d.Config())
-	a.Queue.Adjust(ctx)
+	a.warn("give downloads their handles", a.Queue.Start(ctx))
 	return a.d.Jobs.RunNow(queue.SweepJob) // reconciliation at start
 }
 

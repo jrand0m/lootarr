@@ -12,6 +12,8 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"github.com/jrand0m/lootarr/internal/randcode"
 )
 
 // Pairing rules.
@@ -24,24 +26,11 @@ const (
 
 // newCode draws a pairing code, shown as ABCD-EFGH.
 func newCode(r io.Reader) (string, error) {
-	buf := make([]byte, codeLen)
-	out := make([]byte, 0, codeLen+1)
-	for len(out) < codeLen+1 {
-		if _, err := io.ReadFull(r, buf); err != nil {
-			return "", err
-		}
-		for _, b := range buf {
-			// reject the top of the byte range so every symbol is equally likely
-			if int(b) >= 256-256%len(codeAlphabet) || len(out) == codeLen+1 {
-				continue
-			}
-			if len(out) == codeLen/2 {
-				out = append(out, '-')
-			}
-			out = append(out, codeAlphabet[int(b)%len(codeAlphabet)])
-		}
+	c, err := randcode.Draw(r, codeAlphabet, codeLen)
+	if err != nil {
+		return "", err
 	}
-	return string(out), nil
+	return c[:codeLen/2] + "-" + c[codeLen/2:], nil
 }
 
 // normalizeCode reads a typed code: case, dashes and spaces do not matter.

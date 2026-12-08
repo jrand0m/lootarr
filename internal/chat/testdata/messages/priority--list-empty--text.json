@@ -1,0 +1,59 @@
+{
+  "type": "priority",
+  "sample": "list-empty",
+  "family": "text",
+  "title": "Priority · nothing prioritised",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "⇈ Prioritised (0 of 3)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "Nothing yet. Open a download below to prioritise it."
+        }
+      ],
+      [
+        {
+          "text": "Downloads",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "▤ ○ ■■◧□□ "
+        },
+        {
+          "text": "····",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Other 1080p",
+          "style": "bold"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Open Other 1080p",
+          "data": "t:ZQRYZPTAPB2HJMJV"
+        }
+      ]
+    ]
+  }
+}

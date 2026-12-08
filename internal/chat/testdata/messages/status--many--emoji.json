@@ -1,0 +1,242 @@
+{
+  "type": "status",
+  "sample": "many",
+  "family": "emoji",
+  "title": "Status · 700 torrents",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "🟢 40 · ⚪ 660 · ↓ 6 kB/s · ↑ 1.0 MB/s",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "📺 🟢 🟨⬜⬜⬜⬜ "
+        },
+        {
+          "text": "k7m2",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Family Guy S18E02",
+          "style": "bold"
+        },
+        {
+          "text": " · 15h 10m · 6 kB/s"
+        }
+      ],
+      [
+        {
+          "text": "📺 🟢 🟩🟨⬜⬜⬜ "
+        },
+        {
+          "text": "p4xw",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "The Expanse S03",
+          "style": "bold"
+        },
+        {
+          "text": " · 01h 02m · 2.1 MB/s"
+        }
+      ],
+      [
+        {
+          "text": "🎬 🟠 🟩🟩🟩🟨⬜ "
+        },
+        {
+          "text": "h8rt",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Dune: Part Two (2024)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "🎵 ⚪ ⬜⬜⬜⬜⬜ "
+        },
+        {
+          "text": "a2bc",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Radiohead – OK Computer",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "🎬 ⏸️ 🟩🟩🟨⬜⬜ "
+        },
+        {
+          "text": "m9n3",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Example (2021)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "📦 🌱 🟩🟩🟩🟩🟩 "
+        },
+        {
+          "text": "····",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "ubuntu-24.04-desktop-amd64",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "📦 🏁 🟩🟩🟩🟩🟩 "
+        },
+        {
+          "text": "····",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "some random pack",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "📺 ❌ 🟩🟩🟩🟩🟨 "
+        },
+        {
+          "text": "q5rs",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Some Show S02E07",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "🎬 🏁 🟩🟩🟩🟩🟩 "
+        },
+        {
+          "text": "t6uv",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Another Film (1999)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "📺 🟢 🟩🟨⬜⬜⬜ "
+        },
+        {
+          "text": "w7xy",
+          "style": "code"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "Family Guy S18E03–E04",
+          "style": "bold"
+        },
+        {
+          "text": " · 10m · 300 kB/s"
+        }
+      ],
+      [
+        {
+          "text": "+690 more"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "ℹ️ k7m2",
+          "data": "t:NJYBMUCCYUJPOYVR"
+        },
+        {
+          "label": "ℹ️ p4xw",
+          "data": "t:TPRSUXWYFAUMQSGP"
+        },
+        {
+          "label": "ℹ️ h8rt",
+          "data": "t:SJQKH3OLLJRWPZC5"
+        },
+        {
+          "label": "ℹ️ a2bc",
+          "data": "t:JG5JC7STLOCRLOHN"
+        }
+      ],
+      [
+        {
+          "label": "ℹ️ m9n3",
+          "data": "t:YHDIP4M2A5YEO5F2"
+        },
+        {
+          "label": "ℹ️ q5rs",
+          "data": "t:XDR524XLQ6HMM33O"
+        },
+        {
+          "label": "ℹ️ t6uv",
+          "data": "t:4R27O5X75AKOVCII"
+        },
+        {
+          "label": "ℹ️ w7xy",
+          "data": "t:AMCV3ILDKI7QS6H5"
+        }
+      ],
+      [
+        {
+          "label": "🔄 Refresh",
+          "data": "t:JDNJGLM6SCFZ6A37"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "type": "pairing",
+  "sample": "paired",
+  "family": "emoji",
+  "title": "Pairing · paired",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "✅ Paired",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "Commands:"
+        }
+      ],
+      [
+        {
+          "text": "/search TEXT",
+          "style": "code"
+        },
+        {
+          "text": " find movies, series and music to add"
+        }
+      ],
+      [
+        {
+          "text": "/movie TEXT",
+          "style": "code"
+        },
+        {
+          "text": " find a movie"
+        }
+      ],
+      [
+        {
+          "text": "/tv TEXT",
+          "style": "code"
+        },
+        {
+          "text": " find a series"
+        }
+      ],
+      [
+        {
+          "text": "/music TEXT",
+          "style": "code"
+        },
+        {
+          "text": " find an artist or album"
+        }
+      ],
+      [
+        {
+          "text": "/status",
+          "style": "code"
+        },
+        {
+          "text": " what the download clients are doing"
+        }
+      ],
+      [
+        {
+          "text": "/info HANDLE",
+          "style": "code"
+        },
+        {
+          "text": " one download's card: its facts and what you can do with it"
+        }
+      ],
+      [
+        {
+          "text": "/pause HANDLE",
+          "style": "code"
+        },
+        {
+          "text": " pause one of lootarr's downloads"
+        }
+      ],
+      [
+        {
+          "text": "/resume HANDLE",
+          "style": "code"
+        },
+        {
+          "text": " resume a paused download"
+        }
+      ],
+      [
+        {
+          "text": "/prioritise HANDLE",
+          "style": "code"
+        },
+        {
+          "text": " put a download first and rescue it when it starves (also /priority, /prio; text works too)"
+        }
+      ],
+      [
+        {
+          "text": "/remove TEXT",
+          "style": "code"
+        },
+        {
+          "text": " remove something from lootarr"
+        }
+      ],
+      [
+        {
+          "text": "/health",
+          "style": "code"
+        },
+        {
+          "text": " what needs a look"
+        }
+      ],
+      [
+        {
+          "text": "/pair CODE",
+          "style": "code"
+        },
+        {
+          "text": " pair this account with a code from lootarr"
+        }
+      ],
+      [
+        {
+          "text": "/unpair",
+          "style": "code"
+        },
+        {
+          "text": " stop using the bot from this account"
+        }
+      ],
+      [
+        {
+          "text": "/help",
+          "style": "code"
+        },
+        {
+          "text": " this list"
+        }
+      ],
+      [
+        {
+          "text": "Send /help to see what the marks mean."
+        }
+      ]
+    ]
+  }
+}

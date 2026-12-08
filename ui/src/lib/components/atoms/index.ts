@@ -7,6 +7,8 @@ export { default as Artwork } from './Artwork/Artwork.svelte';
 export { default as BayGrid } from './BayGrid/BayGrid.svelte';
 export { default as BrandMark } from './BrandMark/BrandMark.svelte';
 export { default as Button } from './Button/Button.svelte';
+export { default as ChatKey } from './ChatKey/ChatKey.svelte';
+export { default as ChatSpan } from './ChatSpan/ChatSpan.svelte';
 export { default as Checkbox } from './Checkbox/Checkbox.svelte';
 export { default as Chip } from './Chip/Chip.svelte';
 export { default as CopyableValue } from './CopyableValue/CopyableValue.svelte';

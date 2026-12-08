@@ -18,16 +18,26 @@ import (
 
 // Action kinds a button can carry: a closed set.
 const (
-	actPage    = "page"    // show another page of search results
-	actPick    = "pick"    // a search result was chosen
-	actProfile = "profile" // a quality profile was chosen for a pick
-	actRefresh = "refresh" // redo /status in place
-	actRemove  = "remove"  // a library item was chosen for removal
-	actConfirm = "confirm" // remove it (one-shot, expires fast)
-	actCancel  = "cancel"  // do nothing (one-shot)
+	actPage       = "page"       // show a page of search results
+	actItem       = "item"       // open a result: a movie, a series, an artist
+	actSeason     = "season"     // open a season of a series
+	actEpisodes   = "episodes"   // the episode picker of a season
+	actAlbum      = "album"      // open an album of an artist
+	actGet        = "get"        // download what was chosen
+	actProfile    = "profile"    // a quality profile was chosen for a download
+	actRefresh    = "refresh"    // redo /status in place
+	actRemove     = "remove"     // a library item was chosen for removal
+	actConfirm    = "confirm"    // remove it (one-shot, expires fast)
+	actCancel     = "cancel"     // do nothing (one-shot)
+	actPick       = "pick"       // a page of downloads to pick for a command
+	actDlPause    = "dlPause"    // pause a download
+	actDlResume   = "dlResume"   // resume a download
+	actCard       = "card"       // one download's card
+	actDlRemove   = "dlRemove"   // ask to remove a download from its client
+	actDlRemoveDo = "dlRemoveDo" // remove it (one-shot, expires fast)
 
 	actPrioList    = "prioList"    // the priorities and a page of downloads
-	actPrioCard    = "prioCard"    // one download's card
+	actPrioCard    = "prioCard"    // the card, as buttons sent before it was one card
 	actPrioritise  = "prioritise"  // prioritise a download
 	actPrioStop    = "prioStop"    // stop a priority
 	actPrioLevel   = "prioLevel"   // answer the question with a lower quality
@@ -57,6 +67,40 @@ type action struct {
 	Release     string      `json:"rl,omitempty"` // a release id
 	Search      string      `json:"s,omitempty"`  // again | wider
 	Title       string      `json:"t,omitempty"`  // the download's title, for the reply
+	Purpose     string      `json:"pp,omitempty"` // what a picker picks for: pause | resume | info
+	From        *action     `json:"fr,omitempty"` // the view a card's Back returns to
+	InCard      bool        `json:"ic,omitempty"` // pressed on a card: answer with the card again
+
+	// Browsing: the result's page of seasons or albums, the season or
+	// album open, the episode picker's episodes, choices and page, what a
+	// download asks for, and the picture of the message the button is on.
+	Sub    int          `json:"sp,omitempty"`
+	Season int          `json:"sn,omitempty"`
+	Album  *albumRef    `json:"al,omitempty"`
+	Eps    []episodeRef `json:"eps,omitempty"`
+	Chosen []int        `json:"ch,omitempty"`
+	EpPage int          `json:"epp,omitempty"`
+	Get    *download    `json:"g,omitempty"`
+	Shown  string       `json:"ph,omitempty"`
+}
+
+// parents say where Back goes from each browse view.
+var parents = map[string]string{actItem: actPage, actSeason: actItem, actAlbum: actItem, actEpisodes: actSeason,
+	actGet: actItem, actProfile: actItem}
+
+// back is the view one level up: the list keeps its page, a result its
+// page of seasons or albums, a season its picks.
+func (a action) back() action {
+	b := a
+	b.Kind = parents[a.Kind]
+	if b.Kind == actPage {
+		b.Pick = nil
+	}
+	if b.Kind == actItem {
+		b.Album, b.Eps, b.Chosen, b.EpPage = nil, nil, nil, 0
+	}
+	b.Get, b.Profile, b.ProfileName = nil, "", ""
+	return b
 }
 
 // Button lifetimes: browsing buttons live a while, a confirmation briefly.
@@ -138,34 +182,58 @@ func (c *conv) take(ctx context.Context, u abi.ChatUpdate) (action, string, erro
 	return a, "", nil
 }
 
+// goneButton answers a button that is gone or of no known action.
+const goneButton = "This button is not available; send the command again."
+
 var refusals = map[store.TokenStatus]string{
-	store.TokenUnknown: "This button is not available; send the command again.",
+	store.TokenUnknown: goneButton,
 	store.TokenExpired: "This button has expired; send the command again.",
 	store.TokenUsed:    "Already done.",
 }
 
-// act runs a button's action.
-func (c *conv) act(ctx context.Context, u abi.ChatUpdate, a action) (outcome, error) {
-	var m abi.ChatMessage
-	var err error
-	switch a.Kind {
-	case actPage:
-		m, err = c.resultsView(ctx, u, a)
-	case actPick:
-		m, err = c.picked(ctx, u, a)
-	case actProfile:
-		m, err = c.add(ctx, a.Pick, profileChoice{Key: a.Profile, Name: a.ProfileName})
-	case actRefresh:
-		m, err = c.statusView(ctx, u)
-	case actRemove:
-		m, err = c.confirmView(ctx, u, a)
-	case actConfirm:
-		m, err = c.removeItem(ctx, a)
-	case actCancel:
-		m = say("Cancelled. Nothing was removed.")
-	default:
-		m, err = c.otherAct(ctx, u, a)
+func deref(d *download) download {
+	if d == nil {
+		return download{What: getAll}
 	}
+	return *d
+}
+
+// viewFunc renders what a button's action shows.
+type viewFunc func(context.Context, abi.ChatUpdate, action) (abi.ChatMessage, error)
+
+// actions map each action kind onto what it shows.
+func (c *conv) actions() map[string]viewFunc {
+	return map[string]viewFunc{
+		actPage: c.resultsView, actItem: c.itemView, actSeason: c.seasonView, actEpisodes: c.episodesView,
+		actAlbum: c.albumView, actGet: c.get, actRemove: c.confirmView,
+		actProfile: func(ctx context.Context, _ abi.ChatUpdate, a action) (abi.ChatMessage, error) {
+			return c.add(ctx, a.Pick, deref(a.Get), profileChoice{Key: a.Profile, Name: a.ProfileName})
+		},
+		actRefresh: func(ctx context.Context, u abi.ChatUpdate, _ action) (abi.ChatMessage, error) {
+			return c.statusView(ctx, u)
+		},
+		actConfirm: func(ctx context.Context, _ abi.ChatUpdate, a action) (abi.ChatMessage, error) {
+			return c.removeItem(ctx, a)
+		},
+		actCancel: func(context.Context, abi.ChatUpdate, action) (abi.ChatMessage, error) {
+			return say("Cancelled. Nothing was removed."), nil
+		},
+		actPick: c.pickView, actDlPause: c.dlPress(purposes["pause"]), actDlResume: c.dlPress(purposes["resume"]),
+		actCard: c.cardView, actPrioCard: c.cardView, actDlRemove: c.removeConfirm,
+		actDlRemoveDo: func(ctx context.Context, _ abi.ChatUpdate, a action) (abi.ChatMessage, error) {
+			return c.removeDownload(ctx, a)
+		},
+		actPrioritise: c.prioritise,
+	}
+}
+
+// act runs a button's action; it edits the message the button was on.
+func (c *conv) act(ctx context.Context, u abi.ChatUpdate, a action) (outcome, error) {
+	run, ok := c.actions()[a.Kind]
+	if !ok {
+		run = c.otherAct
+	}
+	m, err := run(ctx, u, a)
 	return outcome{replies: []reply{{chat: u.ChatID, msg: m, editID: u.MessageID}}}, err
 }
 
@@ -173,7 +241,7 @@ func (c *conv) act(ctx context.Context, u abi.ChatUpdate, a action) (outcome, er
 func (c *conv) otherAct(ctx context.Context, u abi.ChatUpdate, a action) (abi.ChatMessage, error) {
 	m, ok, err := c.prioAct(ctx, u, a)
 	if !ok {
-		return say("This button is not available; send the command again."), err
+		return say(goneButton), err
 	}
 	return m, err
 }

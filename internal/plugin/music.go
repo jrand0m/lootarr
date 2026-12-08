@@ -31,6 +31,15 @@ type AlbumRecord struct {
 	PrimaryType    string     `json:"primaryType"`
 	SecondaryTypes []string   `json:"secondaryTypes,omitempty"`
 	FirstRelease   *time.Time `json:"firstRelease,omitempty"`
+	Genres         []string   `json:"genres,omitempty"`
+	Rating         float64    `json:"rating,omitempty"` // community average, 0–5
+	Votes          int        `json:"votes,omitempty"`
+}
+
+// ReleaseGroupMetadata is offered by music providers that can answer one
+// release group with its genres and community rating.
+type ReleaseGroupMetadata interface {
+	ReleaseGroup(ctx context.Context, mbid string) (AlbumRecord, error)
 }
 
 // TrackRecord is one track of a medium.

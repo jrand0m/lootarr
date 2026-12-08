@@ -1,0 +1,119 @@
+{
+  "type": "priority",
+  "sample": "releases",
+  "family": "emoji",
+  "title": "Priority · other releases",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Other releases for Dune 2160p (7) · page 1 of 2",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "1. ",
+          "style": "bold"
+        },
+        {
+          "text": "Dune.A"
+        }
+      ],
+      [
+        {
+          "text": "WEBDL-1080p · 4.0 GB · 50 seeders · ixa · 2d"
+        }
+      ],
+      [
+        {
+          "text": "Accepted"
+        }
+      ],
+      [
+        {
+          "text": "2. ",
+          "style": "bold"
+        },
+        {
+          "text": "Dune.B"
+        }
+      ],
+      [
+        {
+          "text": "WEBDL-1080p · 9.0 GB · 20 seeders · ixb · 1d"
+        }
+      ],
+      [
+        {
+          "text": "Too large (+2 more reasons)"
+        }
+      ],
+      [
+        {
+          "text": "3. ",
+          "style": "bold"
+        },
+        {
+          "text": "Dune.C"
+        }
+      ],
+      [
+        {
+          "text": "HDTV-720p · 1.0 GB · 9 seeders · ixa · today"
+        }
+      ],
+      [
+        {
+          "text": "Unsafe"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Grab 1",
+          "data": "t:FOXUF5Y3HWX3COAK"
+        }
+      ],
+      [
+        {
+          "label": "Grab 2",
+          "data": "t:F2WUWUFBUJGIRA7T"
+        }
+      ],
+      [
+        {
+          "label": "Wider releases",
+          "data": "t:W3ZVHE3ONKVNA4KT"
+        }
+      ],
+      [
+        {
+          "label": "Search again",
+          "data": "t:XUI5E5BHA6JIVVX2"
+        }
+      ],
+      [
+        {
+          "label": "📌 Stop priority",
+          "data": "t:UXKCKIA3WZQ5F7CG"
+        }
+      ],
+      [
+        {
+          "label": "Next »",
+          "data": "t:BFBWGNWFG3WJFQAU"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "type": "album",
+  "sample": "typical",
+  "family": "text",
+  "title": "An album",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "♪ Band – Record",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "2010 · Album"
+        }
+      ],
+      [
+        {
+          "text": "rock · art rock"
+        }
+      ],
+      [
+        {
+          "text": "★ 4.3/5 MusicBrainz (12 votes)"
+        }
+      ],
+      [
+        {
+          "text": "11 tracks"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "⇩ Download album",
+          "data": "t:WLN36NGAIQ6JVYLQ"
+        },
+        {
+          "label": "↗",
+          "url": "https://musicbrainz.org/release-group/g1"
+        }
+      ],
+      [
+        {
+          "label": "‹ Back",
+          "data": "t:INHEE7N553ROZUFF"
+        }
+      ]
+    ],
+    "photo": {
+      "source": "https://img.example/record.jpg"
+    }
+  }
+}

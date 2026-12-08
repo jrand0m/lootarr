@@ -93,10 +93,10 @@ func TestPairingWithAOneTimeCode(t *testing.T) {
 		t.Fatal(got)
 	}
 	_ = repo.SetPairing(ctx, "phone", codeHash("ABCD-EFGH"), now.Add(pairingTTL))
-	if got := one(c.handle(ctx, msgFrom(5, "/pair WRONG-CODE"))); got != "Wrong code." {
+	if got := one(c.handle(ctx, msgFrom(5, "/pair WRONG-CODE"))); got != "⚠️ Wrong code." {
 		t.Fatal(got)
 	}
-	if got := one(c.handle(ctx, msgFrom(5, "/pair abcd efgh"))); !strings.HasPrefix(got, "Paired ✅") {
+	if got := one(c.handle(ctx, msgFrom(5, "/pair abcd efgh"))); !strings.HasPrefix(got, "✅ Paired\n") {
 		t.Fatal(got)
 	}
 	if got := one(c.handle(ctx, msgFrom(5, "/start"))); !strings.HasPrefix(got, "Hello") {
@@ -150,16 +150,16 @@ func TestStatusListsTheClientsTorrents(t *testing.T) {
 	}}
 	c, _, _ := newConv(t, tools, 1)
 	got := one(c.handle(context.Background(), msgFrom(1, "/status")))
-	want := "12 downloading · ↓ 2.0 MB/s\n🎬 Dune · 50% · 2.0 MB/s · 2m · downloading\n+11 more\n⚠️ Last known state: cannot reach box"
+	want := "🟢 12 · ↓ 2.0 MB/s\n🎬 🟢 🟩🟩🟨⬜⬜ ···· · Dune · 02m · 2.0 MB/s\n+11 more\n⚠️ Last known state: cannot reach box"
 	if got != want {
 		t.Fatalf("got\n%s", got)
 	}
 	if len(tools.calls) != 1 || tools.calls[0] != "chatbot:phone list_client_torrents" {
 		t.Fatal(tools.calls)
 	}
-	has(t, tap(t, c, said(t, c, "/status"), "🔄 Refresh"), "12 downloading")
+	has(t, tap(t, c, said(t, c, "/status"), "🔄 Refresh"), "🟢 12 · ↓")
 	tools.errs = map[string]error{"list_client_torrents": errors.New("no download clients")}
-	if got := one(c.handle(context.Background(), msgFrom(1, "/status"))); got != "Cannot read the download clients right now: no download clients" {
+	if got := one(c.handle(context.Background(), msgFrom(1, "/status"))); got != "⚠️ Cannot read the download clients right now: no download clients." {
 		t.Fatal(got)
 	}
 }

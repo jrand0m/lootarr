@@ -57,6 +57,8 @@ type MovieSearch interface {
 // TV is the tv module surface (tv.Service).
 type TV interface {
 	Lookup(ctx context.Context, term string) ([]tv.LookupItem, error)
+	Summary(ctx context.Context, ids map[string]string) (tv.LookupItem, error)
+	SeasonOf(ctx context.Context, ids map[string]string, number int) (plugin.SeasonRecord, error)
 	Add(ctx context.Context, req tv.AddRequest) (domain.Series, bool, error)
 	Series(ctx context.Context, id int64) (domain.Series, error)
 	Episode(ctx context.Context, id int64) (domain.Episode, error)
@@ -85,6 +87,7 @@ type TVSearch interface {
 type Music interface {
 	Lookup(ctx context.Context, term string) ([]music.LookupItem, error)
 	Discography(ctx context.Context, artistMBID string) (plugin.ArtistRecord, error)
+	AlbumInfo(ctx context.Context, artistMBID, albumMBID string) (music.AlbumInfo, error)
 	FindRecording(ctx context.Context, artistMBID, title string) (music.RecordingMatch, error)
 	Add(ctx context.Context, req music.AddRequest) (domain.Artist, bool, error)
 	Artist(ctx context.Context, id int64) (domain.Artist, error)
@@ -211,6 +214,7 @@ func New(d Deps) *Service {
 	}
 	s := &Service{d: d, limit: newLimiter(d.Now), sessions: map[string]*Session{}}
 	s.register(s.requestTools()...)
+	s.register(s.detailsTool())
 	s.register(s.libraryTools()...)
 	s.register(s.downloaderTools()...)
 	s.register(s.pluginTools()...)

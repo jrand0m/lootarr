@@ -2,6 +2,29 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.16.0
+
+### What's new
+
+- Check what you add from Telegram: picking a search result opens its page with the poster or cover, year, rating and genres before anything is downloaded.
+- Browse a series by season and an artist by album, then download all of it, one season, a few episodes you tick or a single album.
+- Every result in the list links to IMDb, TMDB or MusicBrainz, so you can confirm it is the one you meant.
+- The quality question comes last, after you press Download.
+- See your downloads at a glance in Telegram: a tidy list with progress bars, short codes and time left, and a card per download to pause, resume, prioritise or remove it.
+
+### Details
+
+- **Browse views.** `/search`, `/movie`, `/tv` and `/music` list results five a page as buttons "Title (Year)", each with a link to its page for checking. A result opens in the same message as its own view with its picture: a movie with rating, runtime, genres and overview; a series with its seasons (six a page) and Download all; a season with when it aired, its episodes and rating, Download season and an episode picker (☐/☑, All, None, paging); an artist with its albums (studio albums first, six a page) and Download all; an album with its cover, year, type, genres, MusicBrainz rating and track count. Back goes one level up without searching again.
+- **Adding.** Download wants exactly the part chosen (everything, one season, the ticked episodes, one album) and starts a search; a new item asks for its quality profile only after Download, when its kind has more than one. An item already in lootarr says so.
+- **Pictures.** Posters and covers come from lootarr's artwork cache and are uploaded with the message; when one cannot be read the view arrives as text with the same buttons. Telegram module 0.3.0 sends photos with captions (within Telegram's 1024-character caption limit), link buttons, and edits a message between text and picture in place.
+- **Assistant tools.** `get_media_details` describes a movie, a series, a season, an artist or an album (ratings, genres, seasons, albums, pictures and a page link); `find_media` results carry their verify link.
+- **Metadata.** TMDB ratings for movies, series and seasons, season summaries, and MusicBrainz release groups with ratings, genres and track counts.
+- **Download lines.** Every download reads as one line in `/status`, pickers, the priority views and the card, the fixed-width parts first so a list reads as a table: kind, status, a five-step progress bar, the handle (a short code; `····` for a torrent lootarr did not grab), the name in one format, then time left and speed. Time left shows the two largest units with hours and minutes in two digits (`2w 01m`, `09h 05m`, `<1m`). The `/status` summary is marks and counts in a fixed order (`🌱 2 · 🟢 31 · 🟠 12 · ⚪ 45 · 🏁 599 · ❌ 1 · 3 other`) with the total speeds; `/help` is the legend.
+- **Handles.** Every download lootarr grabs gets a short handle, also for downloads recorded before. `/info`, `/pause`, `/resume` and `/prioritise` take a handle and act at once; text lists the matching downloads to pick from, five a page. `list_client_torrents` filters by handle, ids, text, managed and paused, and carries lootarr's id, handle, paused state, name and picture.
+- **Download card.** `/info HANDLE`, the **ℹ️ handle** buttons under `/status` (four a row) and every Open in the priority views open one card: the line, release name, quality, size and done, client and queue position, seeders and peers, speeds and time left, ratio, when it was added and last active, and notes (prioritised, on hold, a client lootarr cannot reach). Buttons: Pause or Resume, Prioritise or the priority's own buttons, Remove (keep or delete the data, two minutes) and ‹ Back to where it was opened. With a poster or cover the card is a photo with a caption.
+- **Marks.** One vocabulary of marks for every message, notification and button, in emoji or character art (the Telegram module's new **Message marks** setting, `marks`; module 0.4.0). Lists page with « Previous and Next », Back is ‹ Back, and errors, refusals and waits open with their mark.
+- **Message previews.** The component library has a Telegram messages section that renders every bot message type in both mark families from the same samples the tests check, against Telegram's text, caption and button limits, with pages for the design decisions and the vocabulary.
+
 ## v0.15.1
 
 ### What's new

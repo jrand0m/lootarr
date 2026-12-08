@@ -4,6 +4,7 @@
 
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { chatSources } from './.storybook/chat-sources.ts';
 
 export default defineConfig({
   plugins: [svelte()],
@@ -16,6 +17,6 @@ export default defineConfig({
     reportCompressedSize: true,
   },
   server: { proxy: { '/api': 'http://localhost:8090' } },
-  test: { environment: 'jsdom', include: ['src/**/*.test.ts'], setupFiles: ['src/test-setup.ts'], testTimeout: process.env.CI ? 30000 : 5000 },
+  test: { alias: chatSources, environment: 'jsdom', include: ['src/**/*.test.ts'], setupFiles: ['src/test-setup.ts'], testTimeout: process.env.CI ? 30000 : 5000 },
   resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
 });

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
@@ -20,22 +21,23 @@ import (
 func (c *conv) health(ctx context.Context, u abi.ChatUpdate, _ string) (outcome, error) {
 	var h healthView
 	if err := c.call(ctx, "get_health", map[string]any{}, &h); err != nil {
-		return answer(u.ChatID, say("Cannot read lootarr's health right now: "+toolError(err))), nil
+		return answer(u.ChatID, warnSay(c.family, "Cannot read lootarr's health right now: "+toolError(err))), nil
 	}
-	return answer(u.ChatID, healthMessage(h, c.now())), nil
+	return answer(u.ChatID, healthMessage(h, c.now(), c.family)), nil
 }
 
 // healthMessage lists what is not fine: integrations not OK, root folder
 // problems, media kinds that are not active; one line when all is good.
 // Rate limits being waited out are listed after, apart from the count.
-func healthMessage(h healthView, now time.Time) abi.ChatMessage {
-	look, waits := integrationLines(h.Integrations, now)
-	lines := append(append(look, folderLines(h)...), modeLines(h.Modes)...)
+func healthMessage(h healthView, now time.Time, f marks.Family) abi.ChatMessage {
+	look, waits := integrationLines(h.Integrations, now, f)
+	lines := append(append(look, folderLines(h, f)...), modeLines(h.Modes, f)...)
+	fine := marks.Of(f, marks.HealthFine)
 	switch {
 	case len(lines) == 0 && len(waits) == 0:
-		return say("✅ All good")
+		return say(fine + " All good")
 	case len(lines) == 0:
-		return abi.ChatMessage{Lines: append([][]abi.ChatSpan{line(bold("✅ Nothing needs a look"))}, waits...)}
+		return abi.ChatMessage{Lines: append([][]abi.ChatSpan{line(bold(fine + " Nothing needs a look"))}, waits...)}
 	}
 	head := fmt.Sprintf("%d things need a look", len(lines))
 	if len(lines) == 1 {
@@ -46,15 +48,15 @@ func healthMessage(h healthView, now time.Time) abi.ChatMessage {
 
 // integrationLines are the integrations that need a look and, apart, the
 // rate-limited ones whose wait is being honoured.
-func integrationLines(list []integration, now time.Time) (look, waits [][]abi.ChatSpan) {
+func integrationLines(list []integration, now time.Time, f marks.Family) (look, waits [][]abi.ChatSpan) {
 	for _, i := range list {
 		name := bold(i.Ref.Type + " " + i.Ref.Key)
 		rec := domain.IntegrationHealth{Status: domain.HealthStatus(i.Status), NextRetryAt: i.NextRetryAt}
 		switch {
 		case health.Waiting(rec, now):
-			waits = append(waits, line(plain("⏳ "), name, plain(": "+waitText(i.NextRetryAt, now))))
+			waits = append(waits, line(plain(marks.Of(f, marks.OutcomeWaiting)+" "), name, plain(": "+waitText(i.NextRetryAt, now))))
 		case health.NeedsAttention(rec, now):
-			l := line(plain(healthMark(i.Status)+" "), name, plain(": "+i.Status))
+			l := line(plain(marks.Of(f, healthMark(i.Status))+" "), name, plain(": "+i.Status))
 			if i.Message != "" {
 				l = append(l, plain(" · "+i.Message))
 			}
@@ -94,30 +96,32 @@ func sameDay(a, b time.Time) bool {
 	return ay == by && am == bm && ad == bd
 }
 
-func folderLines(h healthView) [][]abi.ChatSpan {
+func folderLines(h healthView, f marks.Family) [][]abi.ChatSpan {
 	var lines [][]abi.ChatSpan
 	for _, r := range h.RootFolders {
 		if !r.Accessible || r.Problem != "" {
-			lines = append(lines, line(plain("📁 "), bold(r.Path), plain(": "+cmp.Or(r.Problem, "not accessible"))))
+			lines = append(lines, line(plain(marks.Of(f, marks.HealthFailing)+" "), bold(r.Path), plain(": "+cmp.Or(r.Problem, "not accessible"))))
 		}
 	}
 	return lines
 }
 
 // modeLines name the media kinds in a mode other than active or disabled.
-func modeLines(modes map[string]string) [][]abi.ChatSpan {
+func modeLines(modes map[string]string, f marks.Family) [][]abi.ChatSpan {
 	var lines [][]abi.ChatSpan
 	for _, k := range slices.Sorted(maps.Keys(modes)) {
 		if mode := modes[k]; mode != "active" && mode != "disabled" {
-			lines = append(lines, line(plain(fmt.Sprintf("ℹ️ %s runs in %s mode", kindNames[k], mode))))
+			lines = append(lines, line(plain(fmt.Sprintf("%s %s runs in %s mode", marks.Of(f, marks.NoteInfo), kindNames[k], mode))))
 		}
 	}
 	return lines
 }
 
+// healthMark is the mark key of an integration's status: a warning when
+// it works but is degraded, else failing.
 func healthMark(status string) string {
 	if status == "degraded" {
-		return "🟡"
+		return marks.HealthWarning
 	}
-	return "🔴"
+	return marks.HealthFailing
 }
