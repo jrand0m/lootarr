@@ -134,12 +134,12 @@ func TestHintIsKeyedByTheQualityIDOfItsDecision(t *testing.T) {
 }
 
 func TestNoHintForADecisionOfAnUnknownQuality(t *testing.T) {
-	h := newHintNode(t, nil)
+	h, logs := loggedHintNode(t, nil)
 	m := h.movie(603)
 	h.quality = "Not A Rung"
 	h.imported(domain.KindMovie, domain.ProtoTorrent, "club", m.Ref())
-	if n := len(h.doc("movie:tmdb:603").Hints); n != 0 {
-		t.Fatalf("%d hints for an unknown quality", n)
+	if n := len(h.doc("movie:tmdb:603").Hints); n != 0 || strings.Contains(logs.String(), "publish hint") {
+		t.Fatalf("%d hints for an unknown quality, logs:\n%s", n, logs)
 	}
 }
 
