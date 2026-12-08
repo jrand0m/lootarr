@@ -3,18 +3,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jrand0m/lootarr/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jrand0m/lootarr/ci.yml?branch=master&amp;style=flat-square&amp;label=ci" alt="CI status"></a>
-  <a href="https://github.com/jrand0m/lootarr/actions/workflows/security.yml"><img src="https://img.shields.io/github/actions/workflow/status/jrand0m/lootarr/security.yml?branch=master&amp;style=flat-square&amp;label=security" alt="Security checks status"></a>
-  <a href="https://github.com/jrand0m/lootarr/releases/latest"><img src="https://img.shields.io/github/v/release/jrand0m/lootarr?sort=semver&amp;style=flat-square&amp;color=fcc535" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/jrand0m/lootarr?style=flat-square&amp;color=924e33" alt="License: AGPL-3.0"></a>
-  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/jrand0m/lootarr?style=flat-square&amp;logo=go&amp;logoColor=white" alt="Go version"></a>
-  <a href="https://github.com/jrand0m/lootarr/pkgs/container/lootarr"><img src="https://img.shields.io/badge/ghcr.io-jrand0m%2Flootarr-1d5b92?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Container image on ghcr.io"></a>
-  <a href="https://jrand0m.github.io/lootarr/"><img src="https://img.shields.io/badge/website-jrand0m.github.io%2Flootarr-1d5b92?style=flat-square" alt="Website"></a>
+  <a href="https://github.com/jrand0m/lootarr/actions/workflows/ci.yml"><img src="https://github.com/jrand0m/lootarr/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI status"></a>
+  <a href="https://github.com/jrand0m/lootarr/actions/workflows/security.yml"><img src="https://github.com/jrand0m/lootarr/actions/workflows/security.yml/badge.svg?branch=master" alt="Security checks status"></a>
+  <a href="https://github.com/jrand0m/lootarr/releases/latest"><img src="docs/assets/badges/release.svg" alt="Latest release"></a>
+  <a href="LICENSE"><img src="docs/assets/badges/license.svg" alt="License: AGPL-3.0"></a>
+  <a href="go.mod"><img src="docs/assets/badges/go.svg" alt="Built with Go"></a>
+  <a href="https://github.com/jrand0m/lootarr/pkgs/container/lootarr"><img src="docs/assets/badges/ghcr.svg" alt="Container image on ghcr.io"></a>
+  <a href="https://jrand0m.github.io/lootarr/"><img src="docs/assets/badges/website.svg" alt="Website"></a>
 </p>
 <p align="center">
-  <a href="VERIFYING.md"><img src="https://img.shields.io/badge/builds-reproducible-512919?style=flat-square" alt="Reproducible builds"></a>
-  <a href="VERIFYING.md"><img src="https://img.shields.io/badge/image-signed%20with%20cosign-512919?style=flat-square" alt="Image signed with cosign"></a>
-  <a href="VERIFYING.md"><img src="https://img.shields.io/badge/provenance-SLSA%20%2B%20SBOM-512919?style=flat-square" alt="SLSA provenance and SBOM attestations"></a>
+  <a href="VERIFYING.md"><img src="docs/assets/badges/reproducible.svg" alt="Reproducible builds"></a>
+  <a href="VERIFYING.md"><img src="docs/assets/badges/cosign.svg" alt="Image signed with cosign"></a>
+  <a href="VERIFYING.md"><img src="docs/assets/badges/provenance.svg" alt="SLSA provenance and SBOM attestations"></a>
 </p>
 
 # lootarr
