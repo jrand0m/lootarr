@@ -25,6 +25,7 @@ func (m *Manager) Sync(ctx context.Context) {
 // module copied in before the first start validate in that start.
 func (m *Manager) InstallDropIns(ctx context.Context) {
 	for _, d := range m.store.DropIns() {
+		m.logger().Info("plugin module drop-in installing", "file", d.Path)
 		if info, err := m.Install(ctx, d.Module, d.Sidecar, ""); err != nil {
 			m.logger().Warn("plugin module drop-in refused", "file", d.Path, "err", err)
 			m.store.Reject(d, err)

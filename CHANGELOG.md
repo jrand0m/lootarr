@@ -2,6 +2,16 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.16.1
+
+### What's new
+
+- Adding or updating a plugin module now shows in the log, so a module that fails to install or stops a start is easy to spot.
+
+### Details
+
+- **Module drop-ins.** A module copied into the plugins folder is installed before the configuration is read; that install now logs `plugin module drop-in installing` before it compiles, then `plugin module installed` with the plugin id and version, or `plugin module drop-in refused` with the reason. Before, these lines went nowhere, so a start that ran out of memory while compiling a new module left an empty log.
+
 ## v0.16.0
 
 ### What's new
