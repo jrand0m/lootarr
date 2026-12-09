@@ -30,7 +30,7 @@
   import { toApiError } from '../../api/client';
   import type { AlbumView, Artist, ArtistDetail, SearchSummary } from '../../api/types';
   import { albumItemStatus, albumOrder, albumTypes, albumYear, artistItemStatus, shownAlbums } from '../../music';
-  import { indexerTrouble } from '../../model';
+  import { indexerTrouble, noGrabAction } from '../../model';
   import { count } from '../../tv';
   import type { ScreenProps } from '../../screen';
   import { artSrc } from '../../art';
@@ -85,14 +85,15 @@
   }
 
   let searching = $state(false);
-  async function search(path: string) {
+  async function search(path: string, album?: number) {
     if (searching) return;
     searching = true;
     try {
       const s = await api.post<SearchSummary>(path);
       toasts.push(s.grabbed || s.shadowed
         ? { message: s.grabbed ? `Grabbed ${s.grabbed}` : `Would grab ${s.shadowed} (shadow mode)`, tone: 'ok', actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') }
-        : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: indexerTrouble(s) ? `${indexerTrouble(s)}.` : `${s.releases} releases checked across ${s.indexers} indexers.`, tone: indexerTrouble(s) ? 'warn' : 'info' });
+        : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: indexerTrouble(s) ? `${indexerTrouble(s)}.` : `${s.releases} releases checked across ${s.indexers} indexers.`, tone: indexerTrouble(s) ? 'warn' : 'info',
+          ...noGrabAction(s, { interactive: album ? () => navigate(`/library/music/albums/${album}`) : undefined, indexers: () => navigate('/settings/indexers') }) });
     } catch (e) {
       toasts.push({ message: 'The search did not run', detail: toApiError(e).message, tone: 'error' });
     } finally {
@@ -125,7 +126,7 @@
 
   function onalbum(action: string, a: AlbumView) {
     if (action === 'open') navigate(`/library/music/albums/${a.id}`);
-    else if (action === 'search') void search(`albums/${a.id}/search`);
+    else if (action === 'search') void search(`albums/${a.id}/search`, a.id);
   }
 
   const columns: Column<AlbumView>[] = [

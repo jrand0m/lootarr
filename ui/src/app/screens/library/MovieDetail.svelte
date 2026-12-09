@@ -31,7 +31,7 @@
   import { refetchOn } from '../../live.svelte';
   import { ApiError, toApiError } from '../../api/client';
   import type { Decided, Download, HistoryEntry, Movie, ReleaseLine, RootFolder, SearchSummary } from '../../api/types';
-  import { actorLabel, availableAt, eventDetail, eventView, indexerTrouble, isActiveDownload, movieStatus, parseEnvExport, queuedMovieIds, toQueueCard } from '../../model';
+  import { actorLabel, availableAt, eventDetail, eventView, indexerTrouble, isActiveDownload, noGrabAction, movieStatus, parseEnvExport, queuedMovieIds, toQueueCard } from '../../model';
   import { actionDone, pausedIds, queueAction } from '../../queue.svelte';
   import type { ScreenProps } from '../../screen';
   import { artSrc } from '../../art';
@@ -119,7 +119,7 @@
       toasts.push(s.grabbed
         ? { message: `Grabbed ${s.grabbed}`, detail: `${s.accepted} of ${s.releases} releases accepted.`, tone: 'ok', actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') }
         : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: indexerTrouble(s) ? `${indexerTrouble(s)}.` : `${s.releases} releases checked across ${s.indexers} indexers.`, tone: indexerTrouble(s) ? 'warn' : 'info',
-          actionLabel: s.releases ? 'See why' : undefined, onaction: s.releases ? () => void openInteractive() : undefined });
+          ...noGrabAction(s, { interactive: () => void openInteractive(), indexers: () => navigate('/settings/indexers') }) });
     } catch (e) {
       toasts.push({ message: 'The search did not run', detail: toApiError(e).message, tone: 'error' });
     } finally {
