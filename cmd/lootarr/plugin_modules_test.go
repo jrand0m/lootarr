@@ -106,3 +106,29 @@ func TestADroppedInModuleValidatesItsInstancesOnTheFirstStart(t *testing.T) {
 		t.Fatal("the drop-in was not installed:", err)
 	}
 }
+
+// Installing or refusing a dropped-in module happens before the configuration
+// is read, and still shows in the log.
+func TestADroppedInModuleInstallIsLogged(t *testing.T) {
+	data := t.TempDir()
+	plugins := filepath.Join(data, "plugins")
+	if err := os.MkdirAll(plugins, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	env := []string{"LOOTARR_DATA_DIR=" + data, "LOOTARR_PLUGINS_DIR=" + plugins}
+	if err := os.WriteFile(filepath.Join(plugins, "telegram.wasm"), wasmtest.Module(t, "./plugins/telegram"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(plugins, "broken.wasm"), []byte("not a module"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errs := cliRun(t, env, "config", "validate")
+	if code != 0 {
+		t.Fatalf("validate: %d\n%s\n%s", code, out, errs)
+	}
+	for _, want := range []string{"plugin module drop-in installing", "telegram.wasm", "plugin module installed", `"plugin":"telegram"`, "plugin module drop-in refused", "broken.wasm"} {
+		if !strings.Contains(errs, want) {
+			t.Errorf("the log lacks %q:\n%s", want, errs)
+		}
+	}
+}

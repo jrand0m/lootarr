@@ -76,12 +76,15 @@ func (c cli) registerModules() {
 
 func (c cli) openModules(b config.Bootstrap) error {
 	dir := b.ModulesDir()
-	eng, err := wasm.NewEngine(wasm.Options{Limits: limitsOf(b.Plugins), CacheDir: modules.Store{Dir: dir}.CacheDir(), Compiler: true})
+	// Installs made before the configuration is read log at info level to
+	// stderr; the server swaps in its configured logger once it has one.
+	log := slog.New(slog.NewJSONHandler(c.stderr, nil))
+	eng, err := wasm.NewEngine(wasm.Options{Limits: limitsOf(b.Plugins), CacheDir: modules.Store{Dir: dir}.CacheDir(), Compiler: true, Log: log})
 	if err != nil {
 		return err
 	}
 	c.mods.eng, c.mods.dir = eng, dir
-	c.mods.mgr = modules.New(modules.Options{Dir: dir, Engine: eng, Registry: plugin.Default, DisabledBuiltins: b.Plugins.DisabledBuiltins})
+	c.mods.mgr = modules.New(modules.Options{Dir: dir, Engine: eng, Registry: plugin.Default, DisabledBuiltins: b.Plugins.DisabledBuiltins, Log: log})
 	c.mods.mgr.Register()
 	c.mods.mgr.InstallDropIns(context.Background())
 	c.provision(b)
