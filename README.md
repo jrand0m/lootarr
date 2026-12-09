@@ -288,13 +288,3 @@ other noncommercial purposes as it describes.
 
 Copying this code, in whole or in part, is forbidden. Making clean-room or "white room"
 re-implementations of this product is forbidden as well.
-
-Releases up to and including v0.14.2 were published under the GNU Affero General Public
-License v3.0 or later (AGPL-3.0-or-later) and keep that licence. The PolyForm Strict
-License applies from the next commit and release onward.
-
-## Not affiliated
-
-lootarr is an independent, clean-room implementation. It is not affiliated with or
-endorsed by Sonarr, Radarr, Lidarr, Readarr, Prowlarr or their authors, and contains no
-code from those projects.
