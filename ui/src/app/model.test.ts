@@ -3,7 +3,7 @@
 // Copying this code or making clean-room copies of this product is forbidden.
 
 import { describe, expect, it } from 'vitest';
-import { actorLabel, availableAt, indexerTrouble, integrationType, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
+import { actorLabel, availableAt, indexerTrouble, noGrabAction, integrationType, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
 import { applyList, facetCounts } from './list';
 import type { Download, IntegrationHealth, Movie } from './api/types';
 import { instanceView, toSchemaField } from './screens/settings/plugin-form';
@@ -363,5 +363,26 @@ describe('indexerTrouble', () => {
     expect(indexerTrouble({ indexers: 3, failed: 0, timedOut: 1, skipped: 2 })).toBe('3 indexers: 1 timed out, 2 skipped');
     expect(indexerTrouble({ indexers: 1, failed: 1 })).toBe('1 indexer: 1 failed');
     expect(indexerTrouble({ indexers: 4, failed: 0 })).toBe('');
+  });
+});
+
+describe('noGrabAction', () => {
+  const calls: string[] = [];
+  const fixes = { interactive: () => calls.push('interactive'), indexers: () => calls.push('indexers') };
+  const run = (a: ReturnType<typeof noGrabAction>) => { calls.length = 0; a.onaction?.(); return [a.actionLabel, calls.join()]; };
+  it('releases that were all rejected: "See why" opens interactive search, also when indexers were queued', () => {
+    expect(run(noGrabAction({ indexers: 42, failed: 0, queued: 30, releases: 5 }, fixes))).toEqual(['See why', 'interactive']);
+    expect(run(noGrabAction({ indexers: 4, failed: 0, releases: 5 }, fixes))).toEqual(['See why', 'interactive']);
+  });
+  it('no releases because indexers did not answer: the quick fix is the indexer settings', () => {
+    expect(run(noGrabAction({ indexers: 42, failed: 2, queued: 30, releases: 0 }, fixes))).toEqual(['Check indexers', 'indexers']);
+  });
+  it('no releases from healthy indexers: search by hand', () => {
+    expect(run(noGrabAction({ indexers: 4, failed: 0, releases: 0 }, fixes))).toEqual(['Interactive search', 'interactive']);
+  });
+  it('a screen without interactive search still offers the indexer fix, and nothing else', () => {
+    const only = { indexers: fixes.indexers };
+    expect(run(noGrabAction({ indexers: 42, failed: 0, queued: 30, releases: 5 }, only))).toEqual(['Check indexers', 'indexers']);
+    expect(run(noGrabAction({ indexers: 4, failed: 0, releases: 5 }, only))).toEqual([undefined, '']);
   });
 });

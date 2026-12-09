@@ -239,6 +239,20 @@ export function indexerTrouble(s: IndexerCounts): string {
   return parts.length ? `${s.indexers} ${s.indexers === 1 ? 'indexer' : 'indexers'}: ${parts.join(', ')}` : '';
 }
 
+/**
+ * The toast action after a search that grabbed nothing: the place to fix it. Rejected releases →
+ * interactive search ("See why", it shows each release's reasons); no releases while indexers did
+ * not answer → Settings › Indexers; no releases from healthy indexers → search by hand. A screen
+ * without interactive search passes only `indexers`.
+ */
+export function noGrabAction(s: IndexerCounts & { releases: number }, fix: { interactive?: () => void; indexers: () => void }):
+  { actionLabel?: string; onaction?: () => void } {
+  if (s.releases && fix.interactive) return { actionLabel: 'See why', onaction: fix.interactive };
+  if (indexerTrouble(s)) return { actionLabel: 'Check indexers', onaction: fix.indexers };
+  if (!s.releases && fix.interactive) return { actionLabel: 'Interactive search', onaction: fix.interactive };
+  return {};
+}
+
 /** Settings › section that configures an integration type (for "Open settings"). */
 const generalTypes = new Set(['rootFolder', 'libraryFiles', 'disk', 'config', 'recycle', 'held']);
 export const settingsFor = (type: string) => (type === 'peer' ? '#/system/federation' : generalTypes.has(type) ? '#/settings/general' : '#/settings/plugins');

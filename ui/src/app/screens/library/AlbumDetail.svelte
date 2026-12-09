@@ -32,7 +32,7 @@
   import type { AlbumDetail, Decided, SearchSummary, Track } from '../../api/types';
   import { grabFailure, InteractiveSearch, nothingAcceptedNote, sortOptions, type SortKey } from '../../interactive.svelte';
   import { albumItemStatus, albumTypes, albumYear, duration, trackPosition } from '../../music';
-  import { indexerTrouble } from '../../model';
+  import { indexerTrouble, noGrabAction } from '../../model';
   import type { ScreenProps } from '../../screen';
   import { artSrc } from '../../art';
 
@@ -83,7 +83,7 @@
       toasts.push(s.grabbed
         ? { message: `Grabbed ${s.grabbed}`, tone: 'ok', actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') }
         : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: indexerTrouble(s) ? `${indexerTrouble(s)}.` : `${s.releases} releases checked across ${s.indexers} indexers.`,
-          tone: indexerTrouble(s) ? 'warn' : 'info', actionLabel: s.releases ? 'See why' : undefined, onaction: s.releases ? openInteractive : undefined });
+          tone: indexerTrouble(s) ? 'warn' : 'info', ...noGrabAction(s, { interactive: () => openInteractive(), indexers: () => navigate('/settings/indexers') }) });
     } catch (e) {
       toasts.push({ message: 'The search did not run', detail: toApiError(e).message, tone: 'error' });
     } finally {

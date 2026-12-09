@@ -41,7 +41,7 @@
   import { refetchOn } from '../../live.svelte';
   import { ApiError, toApiError } from '../../api/client';
   import type { Decided, Download, Episode, HistoryEntry, LiveEvent, ReleaseLine, SearchSummary, Season, Series, SeriesDetail } from '../../api/types';
-  import { actorLabel, eventDetail, eventView, indexerTrouble, isActiveDownload, parseEnvExport, toQueueCard } from '../../model';
+  import { actorLabel, eventDetail, eventView, indexerTrouble, isActiveDownload, noGrabAction, parseEnvExport, toQueueCard } from '../../model';
   import { actionDone, pausedIds, queueAction } from '../../queue.svelte';
   import {
     count, episodeCode, episodeRange, episodeState, inQueueNote, itemStatusOf, monitorModes, queueDetail, queuedEpisodes, seasonName, seasonOrder, seriesItemStatus, seriesStatusLabel,
@@ -145,7 +145,7 @@
 
   // ── searches ───────────────────────────────────────────────────────────
   let searching = $state<string | undefined>();
-  async function search(path: string, what: string) {
+  async function search(path: string, what: string, by?: Target) {
     if (searching) return;
     searching = path;
     try {
@@ -156,7 +156,8 @@
           ? { message: `Shadow mode: nothing grabbed for ${what}`, detail: 'TV is in shadow mode; History shows what lootarr would have grabbed.', tone: 'info' }
           : !s.searches && s.inQueue
             ? { message: `Already in the queue: ${what}`, detail: inQueueNote(s.inQueue), tone: 'info', actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') }
-            : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: [indexerTrouble(s) ? `${indexerTrouble(s)}.` : `${s.releases} releases checked across ${s.indexers} indexers.`, inQueueNote(s.inQueue)].filter(Boolean).join(' '), tone: indexerTrouble(s) ? 'warn' : 'info' });
+            : { message: s.releases ? 'No release was good enough to grab' : 'No releases found', detail: [indexerTrouble(s) ? `${indexerTrouble(s)}.` : `${s.releases} releases checked across ${s.indexers} indexers.`, inQueueNote(s.inQueue)].filter(Boolean).join(' '), tone: indexerTrouble(s) ? 'warn' : 'info',
+                ...noGrabAction(s, { interactive: by ? () => void openInteractive(by) : undefined, indexers: () => navigate('/settings/indexers') }) });
     } catch (e) {
       toasts.push({ message: 'The search did not run', detail: toApiError(e).message, tone: 'error' });
     } finally {
@@ -164,8 +165,8 @@
     }
   }
   const searchMissing = () => search(`series/${id}/search`, 'missing episodes');
-  const searchSeason = (n: number) => search(`series/${id}/seasons/${n}/search`, seasonName(n).toLowerCase());
-  const searchEpisode = (e: Episode) => search(`episodes/${e.id}/search`, episodeCode(e.season, e.number));
+  const searchSeason = (n: number) => search(`series/${id}/seasons/${n}/search`, seasonName(n).toLowerCase(), seasonTarget(n));
+  const searchEpisode = (e: Episode) => search(`episodes/${e.id}/search`, episodeCode(e.season, e.number), episodeTarget(e));
 
   // ── interactive search (drawer) ────────────────────────────────────
   interface Target { label: string; path: string; grab: { season?: number; episodeId?: number }; runtimeMin?: number }
