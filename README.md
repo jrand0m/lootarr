@@ -21,7 +21,7 @@
 
 **A compact media automation server, compiled to native code for the machine it runs on.**
 
-lootarr watches for the movies and series you want, searches your indexers, sends the best
+lootarr watches for the movies, series and music you want, searches your indexers, sends the best
 release to your download client, and files the result into your library: renamed,
 hardlinked and announced to your media server. Indexer management, quality decisions,
 downloads, imports and notifications live in **one process with one SQLite file**.
@@ -42,11 +42,19 @@ gigabyte of RAM. lootarr does the same job in a single static binary that idles
 
 ## Features
 
-- **Movies**: add from TMDB, automatic search on add and on release, upgrades within your
-  quality profile, RSS sync, interactive search that shows *why* each release was accepted
-  or rejected, manual grab with confirmation for overrides.
-- **Indexers**: Torznab/Newznab built in, health tracking, back-off on failing indexers.
-- **Download clients**: qBittorrent; live queue with pause, resume, priority and remove.
+- **Movies and TV**: add from TMDB, automatic search on add and on release, season packs as
+  one grab, upgrades within your quality profile, RSS sync, interactive search that shows
+  *why* each release was accepted or rejected, manual grab with confirmation for overrides.
+- **Music**: artists, albums and tracks from MusicBrainz, with the same search, decisions and
+  import.
+- **Indexers**: Torznab/Newznab and built-in tracker definitions, health tracking, back-off
+  on failing indexers.
+- **Download clients**: qBittorrent and SABnzbd-compatible clients built in, others as plugin
+  modules; live queue with pause, resume, priority and remove, and stalled torrents rotated
+  out for ones that move.
+- **Migration**: reads an existing Sonarr, Radarr, Lidarr or Prowlarr (library, queue,
+  history, profiles, custom formats, naming, indexers) and shows the plan before writing.
+- **Chat bot**: a Telegram bot for status, search, priorities and health.
 - **Import**: hardlink-first import (copy fallback), naming templates, upgrades move the old
   file to a recycle folder, media-server refresh (Plex).
 - **Safety**: releases whose payload contains executables (`.exe`, `.scr`, …) are removed,
@@ -61,7 +69,7 @@ gigabyte of RAM. lootarr does the same job in a single static binary that idles
 - **Live web UI**: pushed updates over Server-Sent Events, no polling. Under 100 KiB
   gzipped on first load.
 
-TV series are being built now. Music and books are planned.
+Movies, TV and music work today. Books are planned.
 
 ## Install
 
@@ -102,7 +110,7 @@ docker run -d --name lootarr -p 8090:8090 \
 ```
 
 The image is `scratch` plus the binary, CA roots and a non-root user (uid 65532), about
-20 MB, for `linux/amd64` and `linux/arm64`. Mount downloads and library on **one
+12 MB compressed, for `linux/amd64` and `linux/arm64`. Mount downloads and library on **one
 filesystem** at the same path your download client sees, so imports are hardlinks
 instead of copies. See [`deploy/`](deploy) for Compose, Kubernetes, systemd and more.
 
@@ -256,9 +264,10 @@ the image to `dist/`, and `just verify rebuild` builds twice from scratch and co
 
 ## Project status
 
-Early. The movie pipeline works end to end. TV, music and books, migration from existing
-installations, and a compatibility API for third-party tools are in progress. Expect
-breaking changes to the configuration and database until 1.0.
+Young. Movies, TV and music work end to end, along with migration from existing
+installations and the compatibility API for third-party tools. Books are planned. Expect
+breaking changes to the configuration and database until 1.0; read the
+[changelog](CHANGELOG.md) before upgrading.
 
 ## Contributors
 
