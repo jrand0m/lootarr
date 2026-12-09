@@ -43,10 +43,10 @@
   ];
 
   const spec: [string, string][] = [
-    ['Idle memory', '16–25 MiB RSS'],
-    ['Busy, download running and web UI open', '~45 MiB RSS'],
-    ['Binary', 'one static file, ~18 MiB, web UI embedded'],
-    ['Container image', '~20 MB, linux/amd64 and linux/arm64'],
+    ['Idle memory', '36 MiB RSS empty, 44 MiB with 5 000 movies'],
+    ['Busy, real library and ~700 torrents in the client', '~110 MiB RSS'],
+    ['Binary', 'one static file, 28–31 MiB, web UI embedded'],
+    ['Container image', '~12 MB compressed, linux/amd64 and linux/arm64'],
     ['Runtime dependencies', 'none: no runtime, interpreter or database server'],
     ['Storage', 'one SQLite file plus one key file'],
     ['Platforms', 'Linux, macOS, Windows on x86_64 and arm64'],
@@ -65,7 +65,7 @@
 
 <div class="wrap home">
   <header class="hero">
-    <h1>Your whole media stack in one process that idles at 20&nbsp;MiB.</h1>
+    <h1>Your whole media stack in one process that idles under 50&nbsp;MiB.</h1>
     <p class="sub">lootarr watches for the movies, series and music you want, searches your indexers, sends the best release to
       your download client and files it into your library. The indexer manager is built in: one static binary, one SQLite
       file.</p>
@@ -92,7 +92,7 @@
 
   <div class="story">
     <section aria-labelledby="weight-title">
-      <h2 id="weight-title">About a gigabyte, down to 20 MiB</h2>
+      <h2 id="weight-title">About a gigabyte, down to 44 MiB</h2>
       <p>Running the usual set of separate apps on managed runtimes costs about a gigabyte of RAM. lootarr does the same job in
         one native process, which leaves a Raspberry Pi, a NAS or a small VPS free for the download client and the media
         server.</p>
@@ -102,10 +102,10 @@
           <span class="bar"><span class="fill old"></span></span>
         </div>
         <div class="row">
-          <span class="label">lootarr at idle</span><span class="value num">16–25 MiB</span>
+          <span class="label">lootarr at idle, 5 000 movies</span><span class="value num">44 MiB</span>
           <span class="bar"><span class="fill new"></span></span>
         </div>
-        <figcaption>Bars to scale. Busy, with a download running and the web UI open, lootarr uses about 45 MiB.</figcaption>
+        <figcaption>Bars to scale. On a real server with a full library and about 700 torrents in its download client, lootarr uses about 110 MiB.</figcaption>
       </figure>
     </section>
 
@@ -247,7 +247,7 @@
   .bar { grid-column: 1 / -1; height: 1rem; background: var(--surface-sunken); border: var(--border-w) solid var(--line); border-radius: var(--radius-xs); overflow: hidden; }
   .fill { display: block; height: 100%; }
   .fill.old { width: 100%; background: repeating-linear-gradient(-45deg, var(--tone-neutral-solid) 0 2px, transparent 2px 6px); }
-  .fill.new { width: 2.2%; min-width: 3px; background: var(--accent); }
+  .fill.new { width: 4.3%; min-width: 3px; background: var(--accent); }
   .weight figcaption { font-size: var(--text-md); color: var(--ink-subtle); }
 
   .flow { display: grid; gap: 0; padding: 0; margin-top: var(--space-2); list-style: none; }
