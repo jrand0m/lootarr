@@ -13,7 +13,7 @@ export interface Route {
 
 export const routes: Route[] = [
   { path: '/', nav: 'Overview', title: 'lootarr: one lean binary for your whole media stack', docs: false,
-    description: 'lootarr finds, downloads, imports and organises movies, TV and music, with its own indexer manager, in one static binary that idles at about 20 MiB.' },
+    description: 'lootarr finds, downloads, imports and organises movies, TV and music, with its own indexer manager, in one static binary that idles under 50 MiB.' },
   { path: '/docs/install/', nav: 'Install', title: 'Install lootarr', docs: true,
     description: 'Copy-paste setup for Docker, Podman, Linux packages, systemd, Windows, macOS and NAS.' },
   { path: '/docs/first-run/', nav: 'First run', title: 'First run and migration', docs: true,

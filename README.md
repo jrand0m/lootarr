@@ -27,14 +27,15 @@ hardlinked and announced to your media server. Indexer management, quality decis
 downloads, imports and notifications live in **one process with one SQLite file**.
 
 Running the usual set of separate managed-runtime applications for this costs about a
-gigabyte of RAM. lootarr does the same job in a single static binary that idles at
-**~20 MiB**, which leaves a Raspberry Pi, a NAS or a small VPS free for everything else.
+gigabyte of RAM. lootarr does the same job in a single static binary that idles
+**under 50 MiB**, which leaves a Raspberry Pi, a NAS or a small VPS free for everything else.
 
 | | lootarr |
 |---|---|
-| Idle memory | ~16–25 MiB RSS |
-| Busy (download running, web UI open) | ~45 MiB RSS |
-| Binary | one static file, ~18 MiB, web UI embedded |
+| Idle memory | 36 MiB RSS empty, 44 MiB with 5 000 movies |
+| Busy (real library, ~700 torrents in the client) | ~110 MiB RSS |
+| Binary | one static file, 28–31 MiB, web UI embedded |
+| Container image | ~12 MB compressed, linux/amd64 and linux/arm64 |
 | Runtime dependencies | none: no runtime, interpreter or database server |
 | Storage | one SQLite file plus one key file |
 | Platforms | Linux, macOS, Windows on x86_64 and arm64 |
