@@ -42,8 +42,8 @@ func DecodeTiers(data []byte) (Tiers, error) { return decodeStrict[Tiers](data, 
 // resolutions each with sizes, and min < preferred <= max.
 func CheckTiers(t Tiers) []error {
 	c := &checker{}
-	if t.Schema != Schema {
-		c.add("tiers: schema is %d; this build reads %d", t.Schema, Schema)
+	if t.Schema != TiersSchema {
+		c.add("tiers: schema is %d; this build reads %d", t.Schema, TiersSchema)
 	}
 	seen := map[string]bool{}
 	for i, tier := range t.Tiers {

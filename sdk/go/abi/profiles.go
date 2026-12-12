@@ -119,6 +119,15 @@ type ProfileDecl struct {
 	CutoffScore int         `json:"cutoffScore"`
 	Step        int         `json:"step,omitempty"`
 	Sizes       []SizeDecl  `json:"sizes,omitempty"`
+	// Ceilings caps one movie and one episode in GB (a season pack is
+	// judged per episode); hosts without them ignore the field.
+	Ceilings *CeilingsDecl `json:"ceilings,omitempty"`
+}
+
+// CeilingsDecl is a profile's per-item size limit in GB; 0 means none.
+type CeilingsDecl struct {
+	Movie   float64 `json:"movie,omitempty"`
+	Episode float64 `json:"episode,omitempty"`
 }
 
 // GroupDecl is one rank of a profile's ladder.

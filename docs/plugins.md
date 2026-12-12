@@ -450,10 +450,13 @@ Field types (a closed set):
 | `list<enum>` | `options`: up to 200 `{value, label, group, exclusive}`; `minItems`, `maxItems`; `default` is a list of option values. Options with the same `group` (at most 40 characters) are shown together; one option may be `exclusive` (chosen on its own) |
 
 Every field has a `key`, a `type`, a `label` and optionally `description`,
-`hint` (shown with validation errors), `required` and `default`.
+`hint` (shown with validation errors), `required`, `default` and
+`visibleWhen: {field, equals}`: the field shows only while an earlier `enum`
+or `bool` field has that value (`"true"` or `"false"` for a bool); a hidden
+field is not required.
 
 - Keys and enum values match `^[a-z][a-zA-Z0-9]{0,47}$`.
-- At most 50 fields, 10 groups (`{title, description, fields: [keys]}`, one
+- At most 80 fields, 10 groups (`{title, description, fields: [keys]}`, one
   level, each field in at most one group) and 3 actions (`test`, `discover`
   or an identifier, each with a label).
 - Text (labels, descriptions, hints, titles, option labels, the manifest's
@@ -490,7 +493,9 @@ Operations (besides `capabilities`): `describe` and `generate`.
 The declaration has `formats` (`key`, `name`, `conditions`), `profiles`
 (`key`, `name`, `kinds` within `tv` and `movie`, `groups`, `cutoff` naming a
 group or a quality, `upgrades`, `scores` with `reject`, `minScore`,
-`cutoffScore`, `step`, `sizes` in MB per minute), `summary` lines, coded
+`cutoffScore`, `step`, `sizes` in MB per minute, optional `ceilings`
+`{movie, episode}` in GB: the most one movie or one episode may take, a season
+pack judged per episode), `summary` lines, coded
 `warnings` and `explain` sections. lootarr checks it as a whole and refuses
 all of it on any problem, with the path of every problem:
 

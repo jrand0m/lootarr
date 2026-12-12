@@ -286,7 +286,7 @@
     {
       "title": "Device data",
       "lines": [
-        "Device data version 2026.12.0.",
+        "Device data version 2026.12.1.",
         "Sources checked between 2026-11-28 and 2026-11-28; anything no source confirms counts as not playable."
       ]
     }

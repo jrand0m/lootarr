@@ -21,17 +21,16 @@ type Candidate struct {
 }
 
 // IsUpgrade decides whether a release upgrades the current file: true only when upgrades are on
-// and the candidate is a qualifying proper/repack of the same quality, or the
-// current file has not met both cutoffs and the candidate is better by
-// quality rank or by at least the minimum score increment. The string says why not.
+// and the owner chose to replace the current file, or the candidate is a
+// qualifying proper/repack of the same quality, or the current file has not
+// met both cutoffs and the candidate is better by quality rank or by at least
+// the minimum score increment. A current file above the profile (a 4K file
+// under a 1080p profile) is never replaced unless chosen. The string says why not.
 func IsUpgrade(p QualityProfile, cur CurrentFile, cand Candidate) (bool, string) {
 	s := p.Spec()
 	candRank, ok := p.Rank(cand.Quality)
-	if !ok {
-		return false, fmt.Sprintf("%s is not allowed", cand.Quality)
-	}
-	if !s.Upgrades {
-		return false, "upgrades are off in this profile"
+	if decided, up, why := profileGate(p, cur, cand, ok); decided {
+		return up, why
 	}
 	curRank := currentRank(p, cur)
 	if candRank == curRank && isQualifyingRevision(cur, cand) {
@@ -47,7 +46,24 @@ func IsUpgrade(p QualityProfile, cur CurrentFile, cand Candidate) (bool, string)
 		cand.Quality, cand.FormatScore, cur.Quality, cur.FormatScore)
 }
 
-// currentRank is -1 for a file outside the profile: any allowed quality beats it.
+// profileGate settles what the profile alone decides: a candidate it does
+// not allow, upgrades off, a file the owner chose to replace, a file above
+// the profile. decided is false when the ranks and scores must decide.
+func profileGate(p QualityProfile, cur CurrentFile, cand Candidate, allowed bool) (decided, up bool, why string) {
+	switch {
+	case !allowed:
+		return true, false, fmt.Sprintf("%s is not allowed", cand.Quality)
+	case !p.Spec().Upgrades:
+		return true, false, "upgrades are off in this profile"
+	case cur.Replace:
+		return true, true, ""
+	case p.Beyond(cur.Quality):
+		return true, false, fmt.Sprintf("current %s is above this profile; it is replaced only when you choose to replace files over your limits", cur.Quality)
+	}
+	return false, false, ""
+}
+
+// currentRank is -1 for a file below the profile: any allowed quality beats it.
 func currentRank(p QualityProfile, cur CurrentFile) int {
 	if r, ok := p.Rank(cur.Quality); ok {
 		return r
@@ -89,13 +105,6 @@ func Covers(p QualityProfile, cur CurrentFile, cand Candidate, oversized bool) (
 		return false, fmt.Sprintf("%s upgrades the library's %s", cand.Quality, cur.Quality)
 	}
 	return true, fmt.Sprintf("the profile keeps the library's %s over %s: %s", cur.Quality, cand.Quality, why)
-}
-
-// Bounds is the size range the profile allows for a quality at an item's
-// runtime (0 = the kind's default runtime): the one definition the release
-// decision and the repeat check share.
-func (p QualityProfile) Bounds(defs Definitions, id QualityID, kind domain.MediaKind, runtime int) SizeBounds {
-	return Bounds(p.Definition(defs, id), kind, runtime)
 }
 
 // TooLarge reports a size above the bounds' maximum.

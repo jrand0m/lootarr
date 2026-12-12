@@ -7,6 +7,7 @@ package app
 import (
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/importer"
+	"github.com/jrand0m/lootarr/internal/overlimits"
 	"github.com/jrand0m/lootarr/internal/rotator"
 	"github.com/jrand0m/lootarr/internal/ruleadmin"
 )
@@ -15,6 +16,7 @@ import (
 // applied through the same reload as a migration's.
 func (a *App) newRuleAdmin() *ruleadmin.Admin {
 	return ruleadmin.New(ruleadmin.Deps{Runner: a.Rules, Overrides: a.d.Store.ModeOverrides(), Config: func() *config.Config { return a.d.Config() },
-		Jobs: a.d.Jobs, Schedules: map[string]string{importer.RuleRecyclePurge: PurgeJob, rotator.RuleDeadRelease: rotator.DeadJob},
+		Jobs: a.d.Jobs, Schedules: map[string]string{importer.RuleRecyclePurge: PurgeJob, rotator.RuleDeadRelease: rotator.DeadJob,
+			overlimits.RuleID: OverLimitsJob},
 		Reload: a.ReloadOverrides, Log: a.d.Log})
 }

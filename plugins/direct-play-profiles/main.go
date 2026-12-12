@@ -40,15 +40,22 @@ func manifest() plugin.Manifest {
 
 type provider struct{}
 
-// onboarding uses group 1's fields: devices and receiver, then sizes.
+// onboarding walks place 1 the way you watch: the screen, the box, the
+// app, the sound, then sizes and upgrades.
 var onboarding = abi.Onboarding{
-	Title:       "Set up quality for the devices you watch on",
-	Description: "Pick your devices and how big files should be. You can change this later on the plugin's page.",
+	Title:       "Set up quality for the place you watch",
+	Description: "Tell us what you watch on, from the screen to the speakers. You can change this later on the plugin's page.",
 	Steps: []abi.OnboardingStep{
-		{Title: "Which devices do you watch on?", Description: "Files will play directly on every device you pick, without converting.",
-			Fields: []string{generator.DevicesKey(1), generator.ReceiverKey(1)}},
-		{Title: "How big should files be?", Description: "Each size you pick becomes a profile for series and movies.",
-			Fields: []string{generator.SizesKey(1)}},
+		{Title: "Where do you watch, and on which screen?", Description: "The screen decides the top resolution and whether HDR is worth keeping.",
+			Fields: []string{generator.NameKey(1), generator.ScreenKey(1), generator.ScreenResKey(1), generator.ScreenHDRKey(1)}},
+		{Title: "Which box plays the files?", Description: "Files will play on every box you pick.",
+			Fields: []string{generator.DevicesKey(1)}},
+		{Title: "Which app do you play with?", Description: "Plex and Jellyfin fix some files on your server; the box's own player does not.",
+			Fields: []string{generator.AppKey(1)}},
+		{Title: "What plays the sound?", Description: "It decides whether surround and Dolby Atmos are worth preferring.",
+			Fields: []string{generator.SoundKey(1), generator.SoundChannelsKey(1), generator.SoundDecodeKey(1), generator.ReceiverKey(1)}},
+		{Title: "How big, and when to upgrade?", Description: "Each size becomes a profile for series and movies; the limits keep every file under them.",
+			Fields: []string{generator.SizesKey(1), generator.MovieGBKey(1), generator.EpisodeGBKey(1), generator.UpgradesKey(1)}},
 	},
 }
 

@@ -147,7 +147,8 @@ func Current(p decide.QualityProfile, files []domain.LibraryFile) *decide.Curren
 		}
 		if cur == nil || rank < low {
 			low = rank
-			cur = &decide.CurrentFile{Quality: decide.QualityID(f.Quality), FormatScore: f.FormatScore, Group: f.Group, Revision: f.Revision}
+			c := decide.CurrentOf(f)
+			cur = &c
 		}
 	}
 	return cur

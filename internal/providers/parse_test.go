@@ -175,3 +175,20 @@ func TestParseEmptyDeclaration(t *testing.T) {
 		t.Fatalf("%v %+v", errs, v)
 	}
 }
+
+func TestParseCarriesCeilings(t *testing.T) {
+	d := goodDecl()
+	d.Profiles[0].Ceilings = &abi.CeilingsDecl{Movie: 10, Episode: 3}
+	got := mustParse(t, d).Profiles()[0].Ceilings
+	if got == nil || got.Movie != 10 || got.Episode != 3 {
+		t.Fatalf("ceilings %+v", got)
+	}
+	d.Profiles[0].Ceilings = &abi.CeilingsDecl{Movie: 80}
+	_, errs := Parse(raw(t, d), HostModel(), mod)
+	if len(errs) != 1 || errs[0].Path != "profiles.0.ceilings.movie" {
+		t.Fatalf("errors %v", errs)
+	}
+	if mustParse(t, goodDecl()).Profiles()[0].Ceilings != nil {
+		t.Fatal("no ceilings declared: none stored")
+	}
+}

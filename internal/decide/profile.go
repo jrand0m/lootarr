@@ -45,6 +45,7 @@ type ProfileSpec struct {
 	MinUpgradeIncrement int // 0 means the default of 1
 	AllowDiscImage      bool
 	Allow3D             bool
+	Ceilings            Ceilings // per-item size limits of this profile
 }
 
 // QualityProfile is a validated ProfileSpec; build it with NewQualityProfile.

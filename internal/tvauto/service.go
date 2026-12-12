@@ -110,7 +110,8 @@ func (s *Service) current(ctx context.Context, e domain.Episode) *decide.Current
 	if err != nil || !ok {
 		return nil
 	}
-	return &decide.CurrentFile{Quality: decide.QualityID(f.Quality), FormatScore: f.FormatScore, Group: f.Group, Revision: f.Revision}
+	c := decide.CurrentOf(f)
+	return &c
 }
 
 func (s *Service) entry(ctx context.Context, ser domain.Series, e domain.Episode) Entry {

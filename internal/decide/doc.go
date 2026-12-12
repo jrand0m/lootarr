@@ -78,6 +78,7 @@ type ProfileDoc struct {
 	Sizes                 []SizeDoc          `json:"sizes,omitempty"`
 	AllowDiscImage        bool               `json:"allowDiscImage,omitempty"`
 	Allow3D               bool               `json:"allow3D,omitempty"`
+	Ceilings              *CeilingsDoc       `json:"ceilings,omitempty"`
 }
 
 // DocError is one validation failure at a path inside a document
@@ -246,6 +247,7 @@ func CompileProfile(d ProfileDoc, formats map[string]CustomFormat) (QualityProfi
 	}
 	scores := checkScores(&e, d.Formats, formats)
 	sizes := checkSizes(&e, d.Sizes, allowed)
+	ceilings := checkCeilings(&e, d.Ceilings)
 	if d.MinUpgradeFormatScore < 0 {
 		e.add("minUpgradeFormatScore", "must be 1 or more")
 	}
@@ -255,7 +257,7 @@ func CompileProfile(d ProfileDoc, formats map[string]CustomFormat) (QualityProfi
 	p, err := NewQualityProfile(ProfileSpec{Key: d.Key, Name: strings.TrimSpace(d.Name), Kinds: d.Kinds, Groups: groups,
 		Cutoff: d.Cutoff, Upgrades: d.Upgrades, Formats: scores, MinFormatScore: d.MinFormatScore,
 		CutoffFormatScore: d.CutoffFormatScore, MinUpgradeIncrement: d.MinUpgradeFormatScore, Sizes: sizes,
-		AllowDiscImage: d.AllowDiscImage, Allow3D: d.Allow3D})
+		AllowDiscImage: d.AllowDiscImage, Allow3D: d.Allow3D, Ceilings: ceilings})
 	if err != nil {
 		return QualityProfile{}, []DocError{{Msg: err.Error()}}
 	}
@@ -439,7 +441,7 @@ func (p QualityProfile) Doc() ProfileDoc {
 	s := p.spec
 	d := ProfileDoc{Key: s.Key, Name: s.Name, Kinds: slices.Clone(s.Kinds), Cutoff: s.Cutoff, Upgrades: s.Upgrades,
 		MinFormatScore: s.MinFormatScore, CutoffFormatScore: s.CutoffFormatScore, MinUpgradeFormatScore: s.MinUpgradeIncrement,
-		AllowDiscImage: s.AllowDiscImage, Allow3D: s.Allow3D}
+		AllowDiscImage: s.AllowDiscImage, Allow3D: s.Allow3D, Ceilings: s.Ceilings.doc()}
 	for _, g := range s.Groups {
 		d.Groups = append(d.Groups, GroupDoc{Name: g.Name, Qualities: slices.Clone(g.Qualities)})
 	}

@@ -25,7 +25,7 @@ func Validate(s Schema, values map[string]any) Problems {
 	known := map[string]bool{}
 	for _, f := range s.Fields {
 		known[f.Key] = true
-		if msg := fieldValueProblem(f, values); msg != "" {
+		if msg := fieldValueProblem(f, values, visible(s, f, values)); msg != "" {
 			c.add(f.Key, "%s", withHint(f, msg))
 		}
 	}
@@ -42,11 +42,12 @@ func Validate(s Schema, values map[string]any) Problems {
 	return c.ps
 }
 
-// fieldValueProblem checks one field's value ("" when fine or unset).
-func fieldValueProblem(f Field, values map[string]any) string {
+// fieldValueProblem checks one field's value ("" when fine or unset); a
+// hidden field is not required.
+func fieldValueProblem(f Field, values map[string]any, shown bool) string {
 	v, set := values[f.Key]
 	if !set || v == nil || v == "" {
-		if f.Required && f.Default == nil {
+		if shown && f.Required && f.Default == nil {
 			return "is required"
 		}
 		return ""

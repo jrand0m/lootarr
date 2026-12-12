@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import PluginSettingsForm from './PluginSettingsForm.svelte';
-import { harbourSchema, hostileSchema, hostileTexts, unsupportedSchema } from '../../../storybook/plugin-module-fixtures';
+import { harbourSchema, hostileSchema, hostileTexts, screenStepSchema, unsupportedSchema } from '../../../storybook/plugin-module-fixtures';
 import { instanceMeta } from '../../../forms/plugin-schema';
 import type { ModuleSchema } from '../../../forms/plugin-types';
 
@@ -149,5 +149,19 @@ describe('PluginSettingsForm without a submit', () => {
     expect(queryByText('No changes')).toBeNull();
     expect(queryByRole('button', { name: 'Check settings' })).toBeNull();
     expect(queryByRole('button', { name: 'Cancel' })).toBeNull();
+  });
+});
+
+describe('PluginSettingsForm conditional fields', () => {
+  it('shows the manual fields only after "Enter it myself"', async () => {
+    const { queryByLabelText, getByLabelText } = render(PluginSettingsForm, { schema: screenStepSchema, label: 'Screen' });
+    expect(queryByLabelText(/^Highest resolution/)).toBeNull();
+    await fireEvent.change(getByLabelText(/^Which screen/), { target: { value: 'manual' } });
+    await waitFor(() => expect(queryByLabelText(/^Highest resolution/)).toBeTruthy());
+  });
+
+  it('shows them at once for saved manual values', () => {
+    const { getByLabelText } = render(PluginSettingsForm, { schema: screenStepSchema, values: { g1Screen: 'manual' }, label: 'Screen' });
+    expect(getByLabelText(/^Highest resolution/)).toBeTruthy();
   });
 });

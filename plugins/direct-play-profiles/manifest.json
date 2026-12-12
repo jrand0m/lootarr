@@ -1,7 +1,7 @@
 {
   "id": "directplayprofiles",
   "name": "Direct-play profiles",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "kind": "profiles",
   "abiVersion": 1,
   "description": "Creates and maintains quality profiles that only grab files your devices play directly, in the sizes you choose.",
@@ -18,15 +18,121 @@
         "key": "g1Name",
         "type": "string",
         "label": "Name",
-        "description": "Shown in the names of the profiles and rules this group makes.",
+        "description": "Shown in the names of the profiles and rules this place makes.",
         "default": "My devices",
         "maxLength": 40
       },
       {
+        "key": "g1Screen",
+        "type": "enum",
+        "label": "Screen",
+        "description": "The TV or projector you watch on. It decides the top resolution and whether HDR is worth keeping.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "tv720",
+            "label": "720p TV"
+          },
+          {
+            "value": "tv1080",
+            "label": "1080p TV, no HDR"
+          },
+          {
+            "value": "tv4kSdr",
+            "label": "4K TV, no HDR"
+          },
+          {
+            "value": "tv4kHdr10",
+            "label": "4K TV with HDR10"
+          },
+          {
+            "value": "tv4kHdr10Hlg",
+            "label": "4K TV with HDR10 and HLG"
+          },
+          {
+            "value": "tv4kDv",
+            "label": "4K TV with Dolby Vision and HDR10"
+          },
+          {
+            "value": "tv4kHdr10Plus",
+            "label": "4K TV with HDR10+ and HDR10"
+          },
+          {
+            "value": "projector1080",
+            "label": "1080p projector"
+          },
+          {
+            "value": "manual",
+            "label": "Enter your screen yourself"
+          }
+        ]
+      },
+      {
+        "key": "g1ScreenRes",
+        "type": "enum",
+        "label": "Screen resolution",
+        "default": "p1080",
+        "visibleWhen": {
+          "field": "g1Screen",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "p720",
+            "label": "720p"
+          },
+          {
+            "value": "p1080",
+            "label": "1080p (Full HD)"
+          },
+          {
+            "value": "p1440",
+            "label": "1440p"
+          },
+          {
+            "value": "p2160",
+            "label": "4K"
+          }
+        ]
+      },
+      {
+        "key": "g1ScreenHdr",
+        "type": "list\u003cenum\u003e",
+        "label": "HDR the screen shows",
+        "description": "Leave empty for a screen without HDR.",
+        "default": [],
+        "visibleWhen": {
+          "field": "g1Screen",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "hdr10",
+            "label": "HDR10"
+          },
+          {
+            "value": "hdr10plus",
+            "label": "HDR10+"
+          },
+          {
+            "value": "dv",
+            "label": "Dolby Vision"
+          },
+          {
+            "value": "hlg",
+            "label": "HLG"
+          }
+        ]
+      },
+      {
         "key": "g1Devices",
         "type": "list\u003cenum\u003e",
-        "label": "Devices",
-        "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
+        "label": "Box or player",
+        "description": "The device that plays the files: a streaming box, console or the TV itself. Pick more than one to keep files playable on all of them. Leave empty to not use this place.",
         "default": [
           "any"
         ],
@@ -265,6 +371,159 @@
         ]
       },
       {
+        "key": "g1App",
+        "type": "enum",
+        "label": "Player app",
+        "description": "The app you play with. Plex and Jellyfin repackage files and convert sound on your server when the box cannot.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "plex",
+            "label": "Plex"
+          },
+          {
+            "value": "jellyfin",
+            "label": "Jellyfin"
+          },
+          {
+            "value": "boxPlayer",
+            "label": "The box's own player"
+          }
+        ]
+      },
+      {
+        "key": "g1Sound",
+        "type": "enum",
+        "label": "Sound",
+        "description": "What plays the sound. It decides whether surround and Dolby Atmos are worth preferring.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "tvSpeakers",
+            "label": "TV speakers"
+          },
+          {
+            "value": "headphones",
+            "label": "Headphones"
+          },
+          {
+            "value": "homePod",
+            "label": "HomePod"
+          },
+          {
+            "value": "homePodPair",
+            "label": "2× HomePod, stereo pair"
+          },
+          {
+            "value": "homePodMiniPair",
+            "label": "2× HomePod mini"
+          },
+          {
+            "value": "soundbarDd",
+            "label": "Soundbar (Dolby Digital)"
+          },
+          {
+            "value": "soundbarAtmos",
+            "label": "Soundbar with Dolby Atmos"
+          },
+          {
+            "value": "soundbarDts",
+            "label": "Soundbar with DTS"
+          },
+          {
+            "value": "avrAll",
+            "label": "AV receiver (every format)"
+          },
+          {
+            "value": "avrBasic",
+            "label": "AV receiver (Dolby Digital and DTS)"
+          },
+          {
+            "value": "manual",
+            "label": "Enter your sound system yourself"
+          }
+        ]
+      },
+      {
+        "key": "g1SoundChannels",
+        "type": "enum",
+        "label": "Channels",
+        "default": "stereo",
+        "visibleWhen": {
+          "field": "g1Sound",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "stereo",
+            "label": "Stereo"
+          },
+          {
+            "value": "surround51",
+            "label": "5.1 surround"
+          },
+          {
+            "value": "surround71",
+            "label": "7.1 surround"
+          }
+        ]
+      },
+      {
+        "key": "g1SoundDecode",
+        "type": "list\u003cenum\u003e",
+        "label": "Formats it plays",
+        "description": "Leave empty when the box sends it plain sound.",
+        "default": [],
+        "visibleWhen": {
+          "field": "g1Sound",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "ac3",
+            "label": "Dolby Digital"
+          },
+          {
+            "value": "eac3",
+            "label": "Dolby Digital Plus"
+          },
+          {
+            "value": "atmos",
+            "label": "Dolby Atmos"
+          },
+          {
+            "value": "truehd",
+            "label": "Dolby TrueHD"
+          },
+          {
+            "value": "dts",
+            "label": "DTS"
+          },
+          {
+            "value": "dtsHd",
+            "label": "DTS-HD"
+          }
+        ]
+      },
+      {
+        "key": "g1Receiver",
+        "type": "bool",
+        "label": "Do you play sound through a soundbar or AV receiver?",
+        "default": false,
+        "visibleWhen": {
+          "field": "g1Sound",
+          "equals": "unset"
+        }
+      },
+      {
         "key": "g1Sizes",
         "type": "list\u003cenum\u003e",
         "label": "Sizes",
@@ -293,24 +552,172 @@
         "minItems": 1
       },
       {
-        "key": "g1Receiver",
-        "type": "bool",
-        "label": "Do you play sound through a soundbar or AV receiver?",
-        "default": false
+        "key": "g1MovieGB",
+        "type": "number",
+        "label": "Most GB per movie",
+        "description": "0 means no limit. Files over it are not grabbed; files you have over it stay until you choose to replace them.",
+        "default": 0,
+        "min": 0,
+        "max": 50,
+        "step": 0.5,
+        "decimals": 1
+      },
+      {
+        "key": "g1EpisodeGB",
+        "type": "number",
+        "label": "Most GB per episode",
+        "description": "0 means no limit. A season pack counts per episode.",
+        "default": 0,
+        "min": 0,
+        "max": 15,
+        "step": 0.5,
+        "decimals": 1
+      },
+      {
+        "key": "g1Upgrades",
+        "type": "enum",
+        "label": "Upgrades",
+        "default": "goodEnough",
+        "options": [
+          {
+            "value": "goodEnough",
+            "label": "Until good enough: stop at a file that plays directly at the top quality"
+          },
+          {
+            "value": "keepImproving",
+            "label": "Keep improving: also chase the preferred sound, within your limits"
+          },
+          {
+            "value": "never",
+            "label": "Never: keep the first file that fits"
+          }
+        ]
+      },
+      {
+        "key": "g1Overrides",
+        "type": "list\u003cstring\u003e",
+        "label": "Your own answers",
+        "description": "One per line, e.g. container/mkv=unsupported or audio/dts=penalty. They win over the device data."
       },
       {
         "key": "g2Name",
         "type": "string",
         "label": "Name",
-        "description": "Shown in the names of the profiles and rules this group makes.",
+        "description": "Shown in the names of the profiles and rules this place makes.",
         "default": "Group 2",
         "maxLength": 40
       },
       {
+        "key": "g2Screen",
+        "type": "enum",
+        "label": "Screen",
+        "description": "The TV or projector you watch on. It decides the top resolution and whether HDR is worth keeping.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "tv720",
+            "label": "720p TV"
+          },
+          {
+            "value": "tv1080",
+            "label": "1080p TV, no HDR"
+          },
+          {
+            "value": "tv4kSdr",
+            "label": "4K TV, no HDR"
+          },
+          {
+            "value": "tv4kHdr10",
+            "label": "4K TV with HDR10"
+          },
+          {
+            "value": "tv4kHdr10Hlg",
+            "label": "4K TV with HDR10 and HLG"
+          },
+          {
+            "value": "tv4kDv",
+            "label": "4K TV with Dolby Vision and HDR10"
+          },
+          {
+            "value": "tv4kHdr10Plus",
+            "label": "4K TV with HDR10+ and HDR10"
+          },
+          {
+            "value": "projector1080",
+            "label": "1080p projector"
+          },
+          {
+            "value": "manual",
+            "label": "Enter your screen yourself"
+          }
+        ]
+      },
+      {
+        "key": "g2ScreenRes",
+        "type": "enum",
+        "label": "Screen resolution",
+        "default": "p1080",
+        "visibleWhen": {
+          "field": "g2Screen",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "p720",
+            "label": "720p"
+          },
+          {
+            "value": "p1080",
+            "label": "1080p (Full HD)"
+          },
+          {
+            "value": "p1440",
+            "label": "1440p"
+          },
+          {
+            "value": "p2160",
+            "label": "4K"
+          }
+        ]
+      },
+      {
+        "key": "g2ScreenHdr",
+        "type": "list\u003cenum\u003e",
+        "label": "HDR the screen shows",
+        "description": "Leave empty for a screen without HDR.",
+        "default": [],
+        "visibleWhen": {
+          "field": "g2Screen",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "hdr10",
+            "label": "HDR10"
+          },
+          {
+            "value": "hdr10plus",
+            "label": "HDR10+"
+          },
+          {
+            "value": "dv",
+            "label": "Dolby Vision"
+          },
+          {
+            "value": "hlg",
+            "label": "HLG"
+          }
+        ]
+      },
+      {
         "key": "g2Devices",
         "type": "list\u003cenum\u003e",
-        "label": "Devices",
-        "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
+        "label": "Box or player",
+        "description": "The device that plays the files: a streaming box, console or the TV itself. Pick more than one to keep files playable on all of them. Leave empty to not use this place.",
         "default": [],
         "options": [
           {
@@ -545,6 +952,159 @@
             "group": "Browsers"
           }
         ]
+      },
+      {
+        "key": "g2App",
+        "type": "enum",
+        "label": "Player app",
+        "description": "The app you play with. Plex and Jellyfin repackage files and convert sound on your server when the box cannot.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "plex",
+            "label": "Plex"
+          },
+          {
+            "value": "jellyfin",
+            "label": "Jellyfin"
+          },
+          {
+            "value": "boxPlayer",
+            "label": "The box's own player"
+          }
+        ]
+      },
+      {
+        "key": "g2Sound",
+        "type": "enum",
+        "label": "Sound",
+        "description": "What plays the sound. It decides whether surround and Dolby Atmos are worth preferring.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "tvSpeakers",
+            "label": "TV speakers"
+          },
+          {
+            "value": "headphones",
+            "label": "Headphones"
+          },
+          {
+            "value": "homePod",
+            "label": "HomePod"
+          },
+          {
+            "value": "homePodPair",
+            "label": "2× HomePod, stereo pair"
+          },
+          {
+            "value": "homePodMiniPair",
+            "label": "2× HomePod mini"
+          },
+          {
+            "value": "soundbarDd",
+            "label": "Soundbar (Dolby Digital)"
+          },
+          {
+            "value": "soundbarAtmos",
+            "label": "Soundbar with Dolby Atmos"
+          },
+          {
+            "value": "soundbarDts",
+            "label": "Soundbar with DTS"
+          },
+          {
+            "value": "avrAll",
+            "label": "AV receiver (every format)"
+          },
+          {
+            "value": "avrBasic",
+            "label": "AV receiver (Dolby Digital and DTS)"
+          },
+          {
+            "value": "manual",
+            "label": "Enter your sound system yourself"
+          }
+        ]
+      },
+      {
+        "key": "g2SoundChannels",
+        "type": "enum",
+        "label": "Channels",
+        "default": "stereo",
+        "visibleWhen": {
+          "field": "g2Sound",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "stereo",
+            "label": "Stereo"
+          },
+          {
+            "value": "surround51",
+            "label": "5.1 surround"
+          },
+          {
+            "value": "surround71",
+            "label": "7.1 surround"
+          }
+        ]
+      },
+      {
+        "key": "g2SoundDecode",
+        "type": "list\u003cenum\u003e",
+        "label": "Formats it plays",
+        "description": "Leave empty when the box sends it plain sound.",
+        "default": [],
+        "visibleWhen": {
+          "field": "g2Sound",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "ac3",
+            "label": "Dolby Digital"
+          },
+          {
+            "value": "eac3",
+            "label": "Dolby Digital Plus"
+          },
+          {
+            "value": "atmos",
+            "label": "Dolby Atmos"
+          },
+          {
+            "value": "truehd",
+            "label": "Dolby TrueHD"
+          },
+          {
+            "value": "dts",
+            "label": "DTS"
+          },
+          {
+            "value": "dtsHd",
+            "label": "DTS-HD"
+          }
+        ]
+      },
+      {
+        "key": "g2Receiver",
+        "type": "bool",
+        "label": "Do you play sound through a soundbar or AV receiver?",
+        "default": false,
+        "visibleWhen": {
+          "field": "g2Sound",
+          "equals": "unset"
+        }
       },
       {
         "key": "g2Sizes",
@@ -575,24 +1135,172 @@
         "minItems": 1
       },
       {
-        "key": "g2Receiver",
-        "type": "bool",
-        "label": "Do you play sound through a soundbar or AV receiver?",
-        "default": false
+        "key": "g2MovieGB",
+        "type": "number",
+        "label": "Most GB per movie",
+        "description": "0 means no limit. Files over it are not grabbed; files you have over it stay until you choose to replace them.",
+        "default": 0,
+        "min": 0,
+        "max": 50,
+        "step": 0.5,
+        "decimals": 1
+      },
+      {
+        "key": "g2EpisodeGB",
+        "type": "number",
+        "label": "Most GB per episode",
+        "description": "0 means no limit. A season pack counts per episode.",
+        "default": 0,
+        "min": 0,
+        "max": 15,
+        "step": 0.5,
+        "decimals": 1
+      },
+      {
+        "key": "g2Upgrades",
+        "type": "enum",
+        "label": "Upgrades",
+        "default": "goodEnough",
+        "options": [
+          {
+            "value": "goodEnough",
+            "label": "Until good enough: stop at a file that plays directly at the top quality"
+          },
+          {
+            "value": "keepImproving",
+            "label": "Keep improving: also chase the preferred sound, within your limits"
+          },
+          {
+            "value": "never",
+            "label": "Never: keep the first file that fits"
+          }
+        ]
+      },
+      {
+        "key": "g2Overrides",
+        "type": "list\u003cstring\u003e",
+        "label": "Your own answers",
+        "description": "One per line, e.g. container/mkv=unsupported or audio/dts=penalty. They win over the device data."
       },
       {
         "key": "g3Name",
         "type": "string",
         "label": "Name",
-        "description": "Shown in the names of the profiles and rules this group makes.",
+        "description": "Shown in the names of the profiles and rules this place makes.",
         "default": "Group 3",
         "maxLength": 40
       },
       {
+        "key": "g3Screen",
+        "type": "enum",
+        "label": "Screen",
+        "description": "The TV or projector you watch on. It decides the top resolution and whether HDR is worth keeping.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "tv720",
+            "label": "720p TV"
+          },
+          {
+            "value": "tv1080",
+            "label": "1080p TV, no HDR"
+          },
+          {
+            "value": "tv4kSdr",
+            "label": "4K TV, no HDR"
+          },
+          {
+            "value": "tv4kHdr10",
+            "label": "4K TV with HDR10"
+          },
+          {
+            "value": "tv4kHdr10Hlg",
+            "label": "4K TV with HDR10 and HLG"
+          },
+          {
+            "value": "tv4kDv",
+            "label": "4K TV with Dolby Vision and HDR10"
+          },
+          {
+            "value": "tv4kHdr10Plus",
+            "label": "4K TV with HDR10+ and HDR10"
+          },
+          {
+            "value": "projector1080",
+            "label": "1080p projector"
+          },
+          {
+            "value": "manual",
+            "label": "Enter your screen yourself"
+          }
+        ]
+      },
+      {
+        "key": "g3ScreenRes",
+        "type": "enum",
+        "label": "Screen resolution",
+        "default": "p1080",
+        "visibleWhen": {
+          "field": "g3Screen",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "p720",
+            "label": "720p"
+          },
+          {
+            "value": "p1080",
+            "label": "1080p (Full HD)"
+          },
+          {
+            "value": "p1440",
+            "label": "1440p"
+          },
+          {
+            "value": "p2160",
+            "label": "4K"
+          }
+        ]
+      },
+      {
+        "key": "g3ScreenHdr",
+        "type": "list\u003cenum\u003e",
+        "label": "HDR the screen shows",
+        "description": "Leave empty for a screen without HDR.",
+        "default": [],
+        "visibleWhen": {
+          "field": "g3Screen",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "hdr10",
+            "label": "HDR10"
+          },
+          {
+            "value": "hdr10plus",
+            "label": "HDR10+"
+          },
+          {
+            "value": "dv",
+            "label": "Dolby Vision"
+          },
+          {
+            "value": "hlg",
+            "label": "HLG"
+          }
+        ]
+      },
+      {
         "key": "g3Devices",
         "type": "list\u003cenum\u003e",
-        "label": "Devices",
-        "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
+        "label": "Box or player",
+        "description": "The device that plays the files: a streaming box, console or the TV itself. Pick more than one to keep files playable on all of them. Leave empty to not use this place.",
         "default": [],
         "options": [
           {
@@ -827,6 +1535,159 @@
             "group": "Browsers"
           }
         ]
+      },
+      {
+        "key": "g3App",
+        "type": "enum",
+        "label": "Player app",
+        "description": "The app you play with. Plex and Jellyfin repackage files and convert sound on your server when the box cannot.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "plex",
+            "label": "Plex"
+          },
+          {
+            "value": "jellyfin",
+            "label": "Jellyfin"
+          },
+          {
+            "value": "boxPlayer",
+            "label": "The box's own player"
+          }
+        ]
+      },
+      {
+        "key": "g3Sound",
+        "type": "enum",
+        "label": "Sound",
+        "description": "What plays the sound. It decides whether surround and Dolby Atmos are worth preferring.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "tvSpeakers",
+            "label": "TV speakers"
+          },
+          {
+            "value": "headphones",
+            "label": "Headphones"
+          },
+          {
+            "value": "homePod",
+            "label": "HomePod"
+          },
+          {
+            "value": "homePodPair",
+            "label": "2× HomePod, stereo pair"
+          },
+          {
+            "value": "homePodMiniPair",
+            "label": "2× HomePod mini"
+          },
+          {
+            "value": "soundbarDd",
+            "label": "Soundbar (Dolby Digital)"
+          },
+          {
+            "value": "soundbarAtmos",
+            "label": "Soundbar with Dolby Atmos"
+          },
+          {
+            "value": "soundbarDts",
+            "label": "Soundbar with DTS"
+          },
+          {
+            "value": "avrAll",
+            "label": "AV receiver (every format)"
+          },
+          {
+            "value": "avrBasic",
+            "label": "AV receiver (Dolby Digital and DTS)"
+          },
+          {
+            "value": "manual",
+            "label": "Enter your sound system yourself"
+          }
+        ]
+      },
+      {
+        "key": "g3SoundChannels",
+        "type": "enum",
+        "label": "Channels",
+        "default": "stereo",
+        "visibleWhen": {
+          "field": "g3Sound",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "stereo",
+            "label": "Stereo"
+          },
+          {
+            "value": "surround51",
+            "label": "5.1 surround"
+          },
+          {
+            "value": "surround71",
+            "label": "7.1 surround"
+          }
+        ]
+      },
+      {
+        "key": "g3SoundDecode",
+        "type": "list\u003cenum\u003e",
+        "label": "Formats it plays",
+        "description": "Leave empty when the box sends it plain sound.",
+        "default": [],
+        "visibleWhen": {
+          "field": "g3Sound",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "ac3",
+            "label": "Dolby Digital"
+          },
+          {
+            "value": "eac3",
+            "label": "Dolby Digital Plus"
+          },
+          {
+            "value": "atmos",
+            "label": "Dolby Atmos"
+          },
+          {
+            "value": "truehd",
+            "label": "Dolby TrueHD"
+          },
+          {
+            "value": "dts",
+            "label": "DTS"
+          },
+          {
+            "value": "dtsHd",
+            "label": "DTS-HD"
+          }
+        ]
+      },
+      {
+        "key": "g3Receiver",
+        "type": "bool",
+        "label": "Do you play sound through a soundbar or AV receiver?",
+        "default": false,
+        "visibleWhen": {
+          "field": "g3Sound",
+          "equals": "unset"
+        }
       },
       {
         "key": "g3Sizes",
@@ -857,24 +1718,172 @@
         "minItems": 1
       },
       {
-        "key": "g3Receiver",
-        "type": "bool",
-        "label": "Do you play sound through a soundbar or AV receiver?",
-        "default": false
+        "key": "g3MovieGB",
+        "type": "number",
+        "label": "Most GB per movie",
+        "description": "0 means no limit. Files over it are not grabbed; files you have over it stay until you choose to replace them.",
+        "default": 0,
+        "min": 0,
+        "max": 50,
+        "step": 0.5,
+        "decimals": 1
+      },
+      {
+        "key": "g3EpisodeGB",
+        "type": "number",
+        "label": "Most GB per episode",
+        "description": "0 means no limit. A season pack counts per episode.",
+        "default": 0,
+        "min": 0,
+        "max": 15,
+        "step": 0.5,
+        "decimals": 1
+      },
+      {
+        "key": "g3Upgrades",
+        "type": "enum",
+        "label": "Upgrades",
+        "default": "goodEnough",
+        "options": [
+          {
+            "value": "goodEnough",
+            "label": "Until good enough: stop at a file that plays directly at the top quality"
+          },
+          {
+            "value": "keepImproving",
+            "label": "Keep improving: also chase the preferred sound, within your limits"
+          },
+          {
+            "value": "never",
+            "label": "Never: keep the first file that fits"
+          }
+        ]
+      },
+      {
+        "key": "g3Overrides",
+        "type": "list\u003cstring\u003e",
+        "label": "Your own answers",
+        "description": "One per line, e.g. container/mkv=unsupported or audio/dts=penalty. They win over the device data."
       },
       {
         "key": "g4Name",
         "type": "string",
         "label": "Name",
-        "description": "Shown in the names of the profiles and rules this group makes.",
+        "description": "Shown in the names of the profiles and rules this place makes.",
         "default": "Group 4",
         "maxLength": 40
       },
       {
+        "key": "g4Screen",
+        "type": "enum",
+        "label": "Screen",
+        "description": "The TV or projector you watch on. It decides the top resolution and whether HDR is worth keeping.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "tv720",
+            "label": "720p TV"
+          },
+          {
+            "value": "tv1080",
+            "label": "1080p TV, no HDR"
+          },
+          {
+            "value": "tv4kSdr",
+            "label": "4K TV, no HDR"
+          },
+          {
+            "value": "tv4kHdr10",
+            "label": "4K TV with HDR10"
+          },
+          {
+            "value": "tv4kHdr10Hlg",
+            "label": "4K TV with HDR10 and HLG"
+          },
+          {
+            "value": "tv4kDv",
+            "label": "4K TV with Dolby Vision and HDR10"
+          },
+          {
+            "value": "tv4kHdr10Plus",
+            "label": "4K TV with HDR10+ and HDR10"
+          },
+          {
+            "value": "projector1080",
+            "label": "1080p projector"
+          },
+          {
+            "value": "manual",
+            "label": "Enter your screen yourself"
+          }
+        ]
+      },
+      {
+        "key": "g4ScreenRes",
+        "type": "enum",
+        "label": "Screen resolution",
+        "default": "p1080",
+        "visibleWhen": {
+          "field": "g4Screen",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "p720",
+            "label": "720p"
+          },
+          {
+            "value": "p1080",
+            "label": "1080p (Full HD)"
+          },
+          {
+            "value": "p1440",
+            "label": "1440p"
+          },
+          {
+            "value": "p2160",
+            "label": "4K"
+          }
+        ]
+      },
+      {
+        "key": "g4ScreenHdr",
+        "type": "list\u003cenum\u003e",
+        "label": "HDR the screen shows",
+        "description": "Leave empty for a screen without HDR.",
+        "default": [],
+        "visibleWhen": {
+          "field": "g4Screen",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "hdr10",
+            "label": "HDR10"
+          },
+          {
+            "value": "hdr10plus",
+            "label": "HDR10+"
+          },
+          {
+            "value": "dv",
+            "label": "Dolby Vision"
+          },
+          {
+            "value": "hlg",
+            "label": "HLG"
+          }
+        ]
+      },
+      {
         "key": "g4Devices",
         "type": "list\u003cenum\u003e",
-        "label": "Devices",
-        "description": "Files are kept playable on every device you pick. Leave empty to not use this group.",
+        "label": "Box or player",
+        "description": "The device that plays the files: a streaming box, console or the TV itself. Pick more than one to keep files playable on all of them. Leave empty to not use this place.",
         "default": [],
         "options": [
           {
@@ -1111,6 +2120,159 @@
         ]
       },
       {
+        "key": "g4App",
+        "type": "enum",
+        "label": "Player app",
+        "description": "The app you play with. Plex and Jellyfin repackage files and convert sound on your server when the box cannot.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "plex",
+            "label": "Plex"
+          },
+          {
+            "value": "jellyfin",
+            "label": "Jellyfin"
+          },
+          {
+            "value": "boxPlayer",
+            "label": "The box's own player"
+          }
+        ]
+      },
+      {
+        "key": "g4Sound",
+        "type": "enum",
+        "label": "Sound",
+        "description": "What plays the sound. It decides whether surround and Dolby Atmos are worth preferring.",
+        "default": "unset",
+        "options": [
+          {
+            "value": "unset",
+            "label": "Not set"
+          },
+          {
+            "value": "tvSpeakers",
+            "label": "TV speakers"
+          },
+          {
+            "value": "headphones",
+            "label": "Headphones"
+          },
+          {
+            "value": "homePod",
+            "label": "HomePod"
+          },
+          {
+            "value": "homePodPair",
+            "label": "2× HomePod, stereo pair"
+          },
+          {
+            "value": "homePodMiniPair",
+            "label": "2× HomePod mini"
+          },
+          {
+            "value": "soundbarDd",
+            "label": "Soundbar (Dolby Digital)"
+          },
+          {
+            "value": "soundbarAtmos",
+            "label": "Soundbar with Dolby Atmos"
+          },
+          {
+            "value": "soundbarDts",
+            "label": "Soundbar with DTS"
+          },
+          {
+            "value": "avrAll",
+            "label": "AV receiver (every format)"
+          },
+          {
+            "value": "avrBasic",
+            "label": "AV receiver (Dolby Digital and DTS)"
+          },
+          {
+            "value": "manual",
+            "label": "Enter your sound system yourself"
+          }
+        ]
+      },
+      {
+        "key": "g4SoundChannels",
+        "type": "enum",
+        "label": "Channels",
+        "default": "stereo",
+        "visibleWhen": {
+          "field": "g4Sound",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "stereo",
+            "label": "Stereo"
+          },
+          {
+            "value": "surround51",
+            "label": "5.1 surround"
+          },
+          {
+            "value": "surround71",
+            "label": "7.1 surround"
+          }
+        ]
+      },
+      {
+        "key": "g4SoundDecode",
+        "type": "list\u003cenum\u003e",
+        "label": "Formats it plays",
+        "description": "Leave empty when the box sends it plain sound.",
+        "default": [],
+        "visibleWhen": {
+          "field": "g4Sound",
+          "equals": "manual"
+        },
+        "options": [
+          {
+            "value": "ac3",
+            "label": "Dolby Digital"
+          },
+          {
+            "value": "eac3",
+            "label": "Dolby Digital Plus"
+          },
+          {
+            "value": "atmos",
+            "label": "Dolby Atmos"
+          },
+          {
+            "value": "truehd",
+            "label": "Dolby TrueHD"
+          },
+          {
+            "value": "dts",
+            "label": "DTS"
+          },
+          {
+            "value": "dtsHd",
+            "label": "DTS-HD"
+          }
+        ]
+      },
+      {
+        "key": "g4Receiver",
+        "type": "bool",
+        "label": "Do you play sound through a soundbar or AV receiver?",
+        "default": false,
+        "visibleWhen": {
+          "field": "g4Sound",
+          "equals": "unset"
+        }
+      },
+      {
         "key": "g4Sizes",
         "type": "list\u003cenum\u003e",
         "label": "Sizes",
@@ -1139,50 +2301,136 @@
         "minItems": 1
       },
       {
-        "key": "g4Receiver",
-        "type": "bool",
-        "label": "Do you play sound through a soundbar or AV receiver?",
-        "default": false
+        "key": "g4MovieGB",
+        "type": "number",
+        "label": "Most GB per movie",
+        "description": "0 means no limit. Files over it are not grabbed; files you have over it stay until you choose to replace them.",
+        "default": 0,
+        "min": 0,
+        "max": 50,
+        "step": 0.5,
+        "decimals": 1
+      },
+      {
+        "key": "g4EpisodeGB",
+        "type": "number",
+        "label": "Most GB per episode",
+        "description": "0 means no limit. A season pack counts per episode.",
+        "default": 0,
+        "min": 0,
+        "max": 15,
+        "step": 0.5,
+        "decimals": 1
+      },
+      {
+        "key": "g4Upgrades",
+        "type": "enum",
+        "label": "Upgrades",
+        "default": "goodEnough",
+        "options": [
+          {
+            "value": "goodEnough",
+            "label": "Until good enough: stop at a file that plays directly at the top quality"
+          },
+          {
+            "value": "keepImproving",
+            "label": "Keep improving: also chase the preferred sound, within your limits"
+          },
+          {
+            "value": "never",
+            "label": "Never: keep the first file that fits"
+          }
+        ]
+      },
+      {
+        "key": "g4Overrides",
+        "type": "list\u003cstring\u003e",
+        "label": "Your own answers",
+        "description": "One per line, e.g. container/mkv=unsupported or audio/dts=penalty. They win over the device data."
       }
     ],
     "groups": [
       {
-        "title": "Device group 1",
+        "title": "Place 1",
         "fields": [
           "g1Name",
+          "g1Screen",
+          "g1ScreenRes",
+          "g1ScreenHdr",
           "g1Devices",
+          "g1App",
+          "g1Sound",
+          "g1SoundChannels",
+          "g1SoundDecode",
+          "g1Receiver",
           "g1Sizes",
-          "g1Receiver"
+          "g1MovieGB",
+          "g1EpisodeGB",
+          "g1Upgrades",
+          "g1Overrides"
         ]
       },
       {
-        "title": "Device group 2",
-        "description": "Optional: another set of devices that gets its own profiles.",
+        "title": "Place 2",
+        "description": "Optional: another place, with its own screen, box and sound, that gets its own profiles.",
         "fields": [
           "g2Name",
+          "g2Screen",
+          "g2ScreenRes",
+          "g2ScreenHdr",
           "g2Devices",
+          "g2App",
+          "g2Sound",
+          "g2SoundChannels",
+          "g2SoundDecode",
+          "g2Receiver",
           "g2Sizes",
-          "g2Receiver"
+          "g2MovieGB",
+          "g2EpisodeGB",
+          "g2Upgrades",
+          "g2Overrides"
         ]
       },
       {
-        "title": "Device group 3",
-        "description": "Optional: another set of devices that gets its own profiles.",
+        "title": "Place 3",
+        "description": "Optional: another place, with its own screen, box and sound, that gets its own profiles.",
         "fields": [
           "g3Name",
+          "g3Screen",
+          "g3ScreenRes",
+          "g3ScreenHdr",
           "g3Devices",
+          "g3App",
+          "g3Sound",
+          "g3SoundChannels",
+          "g3SoundDecode",
+          "g3Receiver",
           "g3Sizes",
-          "g3Receiver"
+          "g3MovieGB",
+          "g3EpisodeGB",
+          "g3Upgrades",
+          "g3Overrides"
         ]
       },
       {
-        "title": "Device group 4",
-        "description": "Optional: another set of devices that gets its own profiles.",
+        "title": "Place 4",
+        "description": "Optional: another place, with its own screen, box and sound, that gets its own profiles.",
         "fields": [
           "g4Name",
+          "g4Screen",
+          "g4ScreenRes",
+          "g4ScreenHdr",
           "g4Devices",
+          "g4App",
+          "g4Sound",
+          "g4SoundChannels",
+          "g4SoundDecode",
+          "g4Receiver",
           "g4Sizes",
-          "g4Receiver"
+          "g4MovieGB",
+          "g4EpisodeGB",
+          "g4Upgrades",
+          "g4Overrides"
         ]
       }
     ]

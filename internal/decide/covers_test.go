@@ -49,6 +49,8 @@ func TestCovers(t *testing.T) {
 			"the library's sdtv is outside the profile; replacing it is a separate decision"},
 		{"library file outside the profile, release not allowed either", on, CurrentFile{Quality: "remux-2160p"},
 			Candidate{Quality: "remux-2160p"}, false, false, "the library's remux-2160p is outside the profile; replacing it is a separate decision"},
+		{"library file chosen for replacing", on, CurrentFile{Quality: "bluray-1080p", FormatScore: 100, Replace: true},
+			Candidate{Quality: "webdl-720p"}, false, false, "webdl-720p upgrades the library's bluray-1080p"},
 	}
 	for _, c := range cases {
 		got, why := Covers(c.p, c.cur, c.cand, c.oversized)
@@ -75,5 +77,21 @@ func TestOversized(t *testing.T) {
 		if got := p.Oversized(nil, "webdl-1080p", domain.KindMovie, 100, c.size); got != c.want {
 			t.Errorf("%d: %v", c.size, got)
 		}
+	}
+}
+
+// The release decision and the repeat check share one limit: a profile's
+// own GB ceiling makes a release oversized for both.
+func TestOversizedHonoursTheProfileCeiling(t *testing.T) {
+	p, err := NewQualityProfile(ProfileSpec{Name: "p", Kind: domain.KindMovie, Upgrades: true,
+		Groups: single("bluray-1080p"), Cutoff: "bluray-1080p", Ceilings: Ceilings{Movie: 5 * gb}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Oversized(nil, "bluray-1080p", domain.KindMovie, 120, 6*gb) || p.Oversized(nil, "bluray-1080p", domain.KindMovie, 120, 4*gb) {
+		t.Fatal("5 GB ceiling")
+	}
+	if b := p.Bounds(nil, "bluray-1080p", domain.KindMovie, 120); b.Max != 5*gb || !b.Limit {
+		t.Fatalf("%+v", b)
 	}
 }

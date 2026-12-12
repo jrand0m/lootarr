@@ -21,8 +21,12 @@ import (
 	"unicode/utf8"
 )
 
-// Schema is the data format version this package reads.
-const Schema = 1
+// Schema is the devices file format this package reads; schema 2 added
+// screens, apps and sound systems next to the devices.
+const Schema = 2
+
+// TiersSchema is the tier table format this package reads.
+const TiersSchema = 1
 
 // Row states.
 const (
@@ -46,6 +50,9 @@ type Catalogue struct {
 	Families []Family `json:"families"`
 	Sources  []Source `json:"sources"`
 	Devices  []Device `json:"devices"`
+	Screens  []Part   `json:"screens"`
+	Apps     []Part   `json:"apps"`
+	Sounds   []Part   `json:"sounds"`
 }
 
 // Family groups devices in the settings form.
@@ -195,6 +202,11 @@ func Check(cat Catalogue) []error {
 	for i, d := range cat.Devices {
 		c.rows(fmt.Sprintf("devices[%d] %s", i, d.ID), d, byID, sources)
 	}
+	seen := map[string]bool{}
+	for id := range byID {
+		seen[id] = true
+	}
+	c.checkParts(cat, sources, seen)
 	return c.errs
 }
 

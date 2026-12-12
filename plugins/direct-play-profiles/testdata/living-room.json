@@ -1,0 +1,363 @@
+{
+  "formats": [
+    {
+      "key": "g1playson",
+      "name": "Plays on Living room",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h264",
+            "h265"
+          ]
+        },
+        {
+          "kind": "audio",
+          "values": [
+            "aac",
+            "ac3",
+            "eac3",
+            "dts",
+            "dts-hd",
+            "dts-x",
+            "truehd",
+            "flac",
+            "opus",
+            "mp3",
+            "lpcm"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1novideo",
+      "name": "Won't play on Living room: video",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "av1",
+            "vp9",
+            "xvid",
+            "vc1",
+            "mpeg2"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1notenbit",
+      "name": "Won't play on Living room: 10-bit video",
+      "conditions": [
+        {
+          "kind": "codec",
+          "values": [
+            "h264"
+          ],
+          "required": true
+        },
+        {
+          "kind": "bitdepth",
+          "values": [
+            "10",
+            "12"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "g1nohdr",
+      "name": "Won't play on Living room: HDR",
+      "conditions": [
+        {
+          "kind": "hdr",
+          "values": [
+            "hdr10",
+            "hdr10+",
+            "hlg"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1nodv",
+      "name": "Won't play on Living room: Dolby Vision without HDR10",
+      "conditions": [
+        {
+          "kind": "hdr",
+          "values": [
+            "dv"
+          ]
+        },
+        {
+          "kind": "hdr",
+          "values": [
+            "hdr10",
+            "hdr10+"
+          ],
+          "negate": true,
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "g1nofile",
+      "name": "Won't play on Living room: file type",
+      "conditions": [
+        {
+          "kind": "container",
+          "values": [
+            "wmv",
+            "iso"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1nodisc",
+      "name": "Won't play on Living room: discs and remuxes",
+      "conditions": [
+        {
+          "kind": "source",
+          "values": [
+            "remux",
+            "disc"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1convsound",
+      "name": "Sound converted for Living room",
+      "conditions": [
+        {
+          "kind": "audio",
+          "values": [
+            "dts",
+            "dts-hd",
+            "dts-x",
+            "truehd",
+            "opus",
+            "lpcm"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "g1surround",
+      "name": "Surround on Living room",
+      "conditions": [
+        {
+          "kind": "audio",
+          "values": [
+            "ac3",
+            "eac3"
+          ],
+          "required": true
+        },
+        {
+          "kind": "channels",
+          "values": [
+            "5.1",
+            "6.1",
+            "7.1"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "g1atmos",
+      "name": "Dolby Atmos on Living room",
+      "conditions": [
+        {
+          "kind": "title",
+          "pattern": "\\batmos\\b",
+          "required": true
+        },
+        {
+          "kind": "audio",
+          "values": [
+            "eac3"
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "key": "g1medium",
+      "name": "Medium · Living room",
+      "kinds": [
+        "tv",
+        "movie"
+      ],
+      "groups": [
+        {
+          "name": "720p WEB/Bluray",
+          "qualities": [
+            "webrip-720p",
+            "webdl-720p",
+            "bluray-720p"
+          ]
+        },
+        {
+          "name": "1080p WEB/Bluray",
+          "qualities": [
+            "webrip-1080p",
+            "webdl-1080p",
+            "bluray-1080p"
+          ]
+        }
+      ],
+      "cutoff": "1080p WEB/Bluray",
+      "upgrades": true,
+      "scores": [
+        {
+          "format": "g1playson",
+          "score": 100
+        },
+        {
+          "format": "g1novideo",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1notenbit",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nohdr",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nodv",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nofile",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1nodisc",
+          "score": 0,
+          "reject": true
+        },
+        {
+          "format": "g1convsound",
+          "score": -50
+        },
+        {
+          "format": "g1surround",
+          "score": 25
+        },
+        {
+          "format": "g1atmos",
+          "score": 25
+        }
+      ],
+      "minScore": 0,
+      "cutoffScore": 100,
+      "step": 1,
+      "sizes": [
+        {
+          "quality": "webrip-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webdl-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "bluray-720p",
+          "min": 13,
+          "preferred": 25,
+          "max": 33
+        },
+        {
+          "quality": "webrip-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 66.6
+        },
+        {
+          "quality": "webdl-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 66.6
+        },
+        {
+          "quality": "bluray-1080p",
+          "min": 25,
+          "preferred": 50,
+          "max": 66.6
+        }
+      ],
+      "ceilings": {
+        "movie": 10,
+        "episode": 3
+      }
+    }
+  ],
+  "summary": [
+    "1 profile for series and movies: Medium · Living room",
+    "10 rules that keep files playable on Apple TV 4K (1st gen, 2017)",
+    "4K releases are skipped: your screen shows up to 1080p",
+    "HDR and Dolby Vision releases are skipped: your screen shows SDR only",
+    "Surround and Dolby Atmos play through 2× HomePod, stereo pair",
+    "DTS, DTS-HD, DTS:X and Dolby TrueHD play after Plex converts the sound; releases with Dolby Digital are preferred",
+    "MKV, AVI and MPEG-TS files play after Plex repackages them on your server; nothing is converted",
+    "At most 10 GB per movie (about 5 GB per hour) and 3 GB per episode",
+    "Upgrades: until good enough: one file at the top quality that plays directly, then stop"
+  ],
+  "explain": [
+    {
+      "title": "Living room: what plays",
+      "lines": [
+        "Video: H.264, HEVC, 10-bit HEVC (up to 1080p, 60 fps)",
+        "HDR: none in common",
+        "Sound: AAC, Dolby Digital, Dolby Digital Plus, Dolby Atmos (Dolby Digital Plus), DTS, DTS-HD, DTS:X, Dolby TrueHD, Dolby Atmos (TrueHD), FLAC, Opus, MP3, LPCM",
+        "File types: MKV, MP4, AVI, MPEG-TS",
+        "Subtitles: ASS, PGS, VobSub"
+      ]
+    },
+    {
+      "title": "Living room: checked only when the title says",
+      "lines": [
+        "Video, sound, HDR and file type are checked only when a release title or its file list names them.",
+        "Frame rate, Dolby Vision profiles that a title does not name, and subtitle formats are not checked before download."
+      ]
+    },
+    {
+      "title": "Living room: playback chain",
+      "lines": [
+        "Screen: 1080p TV, no HDR",
+        "Player app: Plex",
+        "Sound: 2× HomePod, stereo pair"
+      ]
+    },
+    {
+      "title": "Sizes (MB per minute: smallest to largest, preferred)",
+      "lines": [
+        "Medium: 720p 13–33 (preferred 25), 1080p 25–67 (preferred 50)"
+      ]
+    },
+    {
+      "title": "Device data",
+      "lines": [
+        "Device data version 2026.12.1.",
+        "Sources checked between 2026-11-28 and 2026-11-28; anything no source confirms counts as not playable."
+      ]
+    }
+  ]
+}

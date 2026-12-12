@@ -16,6 +16,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/events"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/importer"
+	"github.com/jrand0m/lootarr/internal/overlimits"
 	"github.com/jrand0m/lootarr/internal/rotator"
 	"github.com/jrand0m/lootarr/internal/ruleadmin"
 	"github.com/jrand0m/lootarr/internal/rules"
@@ -33,7 +34,7 @@ func TestEveryRuleIsListedWithItsScheduleOrTrigger(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &got); code != http.StatusOK || err != nil {
 		t.Fatal(code, body)
 	}
-	jobs := map[string]string{importer.RuleRecyclePurge: PurgeJob, rotator.RuleDeadRelease: rotator.DeadJob}
+	jobs := map[string]string{importer.RuleRecyclePurge: PurgeJob, rotator.RuleDeadRelease: rotator.DeadJob, overlimits.RuleID: OverLimitsJob}
 	if len(got.Items) != len(f.a.Rules.IDs()) {
 		t.Fatalf("%d rules listed, %d registered", len(got.Items), len(f.a.Rules.IDs()))
 	}

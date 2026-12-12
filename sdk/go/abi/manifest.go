@@ -91,6 +91,9 @@ type Field struct {
 	Hint        string `json:"hint,omitempty"` // plain-text hint shown with validation errors
 	Required    bool   `json:"required,omitempty"`
 	Default     any    `json:"default,omitempty"`
+	// VisibleWhen shows the field only while an earlier enum or bool field
+	// has a value ("true"/"false" for a bool); hidden, it is not required.
+	VisibleWhen *Condition `json:"visibleWhen,omitempty"`
 
 	// string, list<string>
 	MinLength *int   `json:"minLength,omitempty"`
@@ -119,6 +122,12 @@ type Field struct {
 	MaxEntries int       `json:"maxEntries,omitempty"`
 	KeyRule    *TextRule `json:"keyRule,omitempty"`
 	ValueRule  *TextRule `json:"valueRule,omitempty"`
+}
+
+// Condition names an earlier field and the value that shows a field.
+type Condition struct {
+	Field  string `json:"field"`
+	Equals string `json:"equals"`
 }
 
 // Option is one enum choice. Group and Exclusive apply to list<enum> only:

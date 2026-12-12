@@ -53,8 +53,17 @@ func TestNoDeviceRemoved(t *testing.T) {
 			continue
 		}
 		listed[line] = true
-		if _, ok := idx[line]; !ok {
-			t.Errorf("device %s was removed; retire it instead", line)
+	}
+	for _, r := range []string{catalogue.RoleScreen, catalogue.RoleApp, catalogue.RoleSound} {
+		for _, p := range d.cat.Parts(r) {
+			idx[p.ID] = catalogue.Device{ID: p.ID}
+		}
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+			if _, ok := idx[line]; !ok {
+				t.Errorf("part %s was removed; retire it instead", line)
+			}
 		}
 	}
 	for id := range idx {
@@ -64,11 +73,16 @@ func TestNoDeviceRemoved(t *testing.T) {
 	}
 }
 
-// Media-server and review sites are not sources.
+// Media-server and review sites are not sources for what a device plays; a
+// player app's own maker documents what its server converts.
 func TestSourcesPolicy(t *testing.T) {
 	d, _ := loaded()
 	for _, s := range d.cat.Sources {
-		for _, banned := range []string{"jellyfin", "plex.tv", "emby", "kodi", "review", "news"} {
+		banned := []string{"review", "news"}
+		if usedByDevices(d.cat, s.ID) {
+			banned = append(banned, "jellyfin", "plex.tv", "emby", "kodi")
+		}
+		for _, banned := range banned {
 			if strings.Contains(strings.ToLower(s.URL), banned) {
 				t.Errorf("source %s (%s) is not a manufacturer or platform page", s.ID, s.URL)
 			}
@@ -107,5 +121,28 @@ func TestLoadReportsASingleProblem(t *testing.T) {
 	tb, _ := json.Marshal(tt)
 	if _, err := load(devicesJSON, tb); err == nil || !strings.Contains(err.Error(), "label") {
 		t.Fatalf("%v", err)
+	}
+}
+
+func usedByDevices(cat catalogue.Catalogue, source string) bool {
+	for _, dev := range cat.Devices {
+		for _, r := range dev.Rows {
+			if r.Source == source {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func TestPlayerAppSourcesAreUsedOnlyByApps(t *testing.T) {
+	d, _ := loaded()
+	for _, id := range []string{"plexDirectStream", "jellyfinCodecs"} {
+		if usedByDevices(d.cat, id) {
+			t.Errorf("%s backs a device row", id)
+		}
+	}
+	if !usedByDevices(d.cat, "appleTv4k1Specs") {
+		t.Fatal("a device source")
 	}
 }
