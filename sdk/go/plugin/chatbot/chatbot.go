@@ -36,11 +36,22 @@ type Actioner interface {
 	Action(id string, values map[string]any) (outcome, text string)
 }
 
+// Feedbacker is implemented by a Bot that shows how an update is getting
+// on (abi.ChatFeedbackRequest): it maps each state onto what its platform
+// can show and ignores the rest. Without it the host acknowledges presses
+// with Answer and shows nothing else.
+type Feedbacker interface {
+	Feedback(r abi.ChatFeedbackRequest) error
+}
+
 // Serve registers b as the module's chat bot (and its settings actions when
 // it is an Actioner).
 func Serve(b Bot) {
 	if a, ok := b.(Actioner); ok {
 		plugin.OnAction(a.Action)
+	}
+	if f, ok := b.(Feedbacker); ok {
+		plugin.Op(abi.OpChatFeedback, func(r abi.ChatFeedbackRequest) (plugin.Empty, error) { return plugin.Empty{}, f.Feedback(r) })
 	}
 	plugin.SetKind(abi.KindChatbot)
 	plugin.OnTest(b.Test)

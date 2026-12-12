@@ -50,3 +50,9 @@ func (c *Chatbot) Send(ctx context.Context, req abi.ChatSendRequest) (int64, err
 func (c *Chatbot) Answer(ctx context.Context, req abi.ChatAnswerRequest) error {
 	return c.h.Call(ctx, abi.OpChatAnswer, req, nil)
 }
+
+// Feedback implements plugin.Chatbot; a module without the operation
+// answers plugin.ErrUnsupported.
+func (c *Chatbot) Feedback(ctx context.Context, req abi.ChatFeedbackRequest) error {
+	return c.h.Call(ctx, abi.OpChatFeedback, req, nil)
+}

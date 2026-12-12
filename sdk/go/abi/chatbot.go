@@ -25,6 +25,10 @@ const (
 	// OpChatAnswer acknowledges a button press (ChatAnswerRequest), with an
 	// optional short notice for the user.
 	OpChatAnswer = "chat_answer"
+	// OpChatFeedback tells the user how an update is getting on
+	// (ChatFeedbackRequest). Optional: a module without it answers
+	// unsupported, and the host then acknowledges presses with OpChatAnswer.
+	OpChatFeedback = "chat_feedback"
 )
 
 // ChatbotRequired are the operations every chat-bot module answers.
@@ -94,6 +98,9 @@ type ChatUpdate struct {
 	MessageID int64  `json:"messageId,omitempty"`
 	ButtonID  string `json:"buttonId,omitempty"`
 	Data      string `json:"data,omitempty"`
+	// Buttons are the keyboard of the message a press was on, as the
+	// platform reports it; empty when it does not say.
+	Buttons [][]ChatButton `json:"buttons,omitempty"`
 }
 
 // Span styles: a closed set.
@@ -156,4 +163,26 @@ type ChatSendResponse struct {
 type ChatAnswerRequest struct {
 	ButtonID string `json:"buttonId"`
 	Text     string `json:"text,omitempty"`
+}
+
+// Feedback states: how the handling of one update is getting on.
+const (
+	FeedbackReceived = "received" // taken; work starts now
+	FeedbackWorking  = "working"  // still working (repeated while it lasts)
+	FeedbackDone     = "done"     // finished; put back what working changed
+	FeedbackFailed   = "failed"   // stopped without a result; put back what working changed
+)
+
+// ChatFeedbackRequest tells the user about the update in ChatID: ButtonID
+// names a press to acknowledge (received), MessageID a message whose
+// keyboard becomes Buttons (busy while working, its own again when done or
+// failed). Text is a short notice the platform may show briefly. A platform
+// shows what it can and ignores the rest.
+type ChatFeedbackRequest struct {
+	State     string         `json:"state"`
+	ChatID    int64          `json:"chatId"`
+	MessageID int64          `json:"messageId,omitempty"`
+	ButtonID  string         `json:"buttonId,omitempty"`
+	Text      string         `json:"text,omitempty"`
+	Buttons   [][]ChatButton `json:"buttons,omitempty"`
 }

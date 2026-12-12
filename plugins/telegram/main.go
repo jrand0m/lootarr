@@ -42,7 +42,7 @@ const defaultAPI = "https://api.telegram.org"
 
 // manifest is plugin.json.
 var manifest = plugin.Manifest{
-	ID: "telegram", Name: "Telegram", Version: "0.4.0", Kind: abi.KindChatbot, ABIVersion: abi.Version,
+	ID: "telegram", Name: "Telegram", Version: "0.5.0", Kind: abi.KindChatbot, ABIVersion: abi.Version,
 	Description: "Talk to lootarr from Telegram: search and add movies, series and music, remove items, see the download clients and health, and get notified.",
 	Author:      "lootarr", License: "PolyForm-Strict-1.0.0", Homepage: "https://github.com/jrand0m/lootarr",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"api.telegram.org", "$setting:" + keyAPIURL}},

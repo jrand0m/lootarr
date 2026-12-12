@@ -22,3 +22,7 @@
 <Story name="Info keyboard and card" asChild>
   <FixtureList label="Info keyboard and card" fixtures={[...samplesNamed('status--mixed'), ...fixturesOf('card')]} missing={missingTypes(['card'])} />
 </Story>
+
+<Story name="Receipt and progress" asChild>
+  <FixtureList label="Receipt and progress" fixtures={fixturesOf('progress')} missing={missingTypes(['progress'])} />
+</Story>

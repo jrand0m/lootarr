@@ -458,4 +458,7 @@ type Chatbot interface {
 	Poll(ctx context.Context, req abi.ChatPollRequest) ([]abi.ChatUpdate, error)
 	Send(ctx context.Context, req abi.ChatSendRequest) (int64, error)
 	Answer(ctx context.Context, req abi.ChatAnswerRequest) error
+	// Feedback shows how an update is getting on; a chat bot that cannot
+	// answers ErrUnsupported.
+	Feedback(ctx context.Context, req abi.ChatFeedbackRequest) error
 }

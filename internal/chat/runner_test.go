@@ -32,13 +32,36 @@ type fakeBot struct {
 	acks    []abi.ChatAnswerRequest
 	onPoll  func()
 	ackErr  error
+
+	feedback    []abi.ChatFeedbackRequest
+	feedbackErr error
+	events      []string // what reached the platform and the work, in order
 }
 
 func (b *fakeBot) Answer(_ context.Context, r abi.ChatAnswerRequest) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.acks = append(b.acks, r)
+	b.events = append(b.events, "answer")
 	return b.ackErr
+}
+
+func (b *fakeBot) Feedback(_ context.Context, r abi.ChatFeedbackRequest) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.events = append(b.events, "feedback:"+r.State)
+	if b.feedbackErr != nil {
+		return b.feedbackErr
+	}
+	b.feedback = append(b.feedback, r)
+	return nil
+}
+
+// note records an event of the work in the platform's order.
+func (b *fakeBot) note(e string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.events = append(b.events, e)
 }
 
 type pollAnswer struct {
@@ -72,10 +95,12 @@ func (b *fakeBot) Send(_ context.Context, r abi.ChatSendRequest) (int64, error) 
 		err := b.sendErr[0]
 		b.sendErr = b.sendErr[1:]
 		if err != nil {
+			b.events = append(b.events, "send failed")
 			return 0, err
 		}
 	}
 	b.sent = append(b.sent, r)
+	b.events = append(b.events, map[bool]string{true: "edit", false: "send"}[r.EditMessageID != 0])
 	return int64(100 + len(b.sent)), nil
 }
 
@@ -104,7 +129,7 @@ func newRunner(t *testing.T, allowed ...int64) fixture {
 	r := &runner{conv: c, bot: bot, repo: st.Chat(), rep: rep, ref: domain.IntegrationRef{Type: "chatbot", Key: "phone"},
 		clk: clock{now: func() time.Time { return now }, sleep: func(context.Context, time.Duration) error { return nil },
 			jitter: func(int64) int64 { return 0 }},
-		log: slog.New(slog.NewTextHandler(io.Discard, nil)), wake: wake.New()}
+		log: slog.New(slog.NewTextHandler(io.Discard, nil)), wake: wake.New(), pace: defaultPace}
 	return fixture{r: r, bot: bot, rep: rep, repo: st.Chat(), now: &now}
 }
 

@@ -28,6 +28,23 @@ type button struct {
 	URL  string `json:"url,omitempty"`
 }
 
+// neutral maps a keyboard Telegram shows back onto rows of buttons; nil
+// when there is none.
+func (k *keyboard) neutral() [][]abi.ChatButton {
+	if k == nil || len(k.Inline) == 0 {
+		return nil
+	}
+	rows := make([][]abi.ChatButton, 0, len(k.Inline))
+	for _, row := range k.Inline {
+		r := make([]abi.ChatButton, 0, len(row))
+		for _, b := range row {
+			r = append(r, abi.ChatButton{Label: b.Text, Data: b.Data, URL: b.URL})
+		}
+		rows = append(rows, r)
+	}
+	return rows
+}
+
 // buttons maps rows of buttons; a button needs data or a safe page to open,
 // others are left out. Nil when no button is left.
 func buttons(rows [][]abi.ChatButton) *keyboard {

@@ -103,6 +103,17 @@ lootarr downloads whole albums. When lootarr cannot reach what a command needs (
 providers for a search, indexers for the search after adding, a download
 client), the answer says so and what happens next.
 
+## While it works
+
+Every command and button press is acknowledged before lootarr starts on
+it: a pressed button stops spinning and the chat shows the bot typing.
+When the answer takes longer than a second, a command gets a ⏳ message
+that the answer then replaces, and a pressed message's buttons turn into
+one ⏳ until the result replaces them; typing is shown again every few
+seconds. Work stopped after a minute, or that fails, ends in a ❌ line, and
+a pressed message gets its own buttons back. With character-art marks the
+same states use ◷ and ✗.
+
 ## Prioritised downloads
 
 Prioritising a torrent puts it on top of its download client's queue and

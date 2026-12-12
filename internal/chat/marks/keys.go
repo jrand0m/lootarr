@@ -81,4 +81,4 @@ var required = []string{
 // MessageTypes are the bot's message types a mark may be used in.
 var MessageTypes = []string{"status", "card", "pick", "confirm", "priority", "rung", "notify", "health", "results", "item",
 	"season", "episodes", "artist", "album", "profile", "added", "remove", "pairing", "help", "error",
-	"cleanup", "offer", "magnet"}
+	"cleanup", "offer", "magnet", "progress"}
