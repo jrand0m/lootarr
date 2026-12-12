@@ -40,6 +40,13 @@
   </ThemePair>
 </Story>
 
+<Story name="With parse links" asChild>
+  <ThemePair>
+    <div class="w"><ReleaseResults items={[pick, second, rejected].map((decision, i) => ({ key: String(i), decision }))} sort="automation" sortOptions={options} {now}
+      ongrab={() => {}} parseHref={(key) => `#/search/parse?title=${key}`} /></div>
+  </ThemePair>
+</Story>
+
 <style>
   .w { width: min(100%, 36rem); }
 </style>

@@ -296,23 +296,41 @@ func (s *Service) GrabRelease(ctx context.Context, movieID int64, releaseID stri
 // GrabReleaseTo is GrabRelease sent to one download client; an empty key
 // picks the first usable client for the release's protocol.
 func (s *Service) GrabReleaseTo(ctx context.Context, movieID int64, releaseID string, confirm bool, to domain.ObjectKey) (domain.Grab, Decided, error) {
-	m, err := s.d.Movies.Get(ctx, movieID)
+	m, d, err := s.decideRecent(ctx, movieID, releaseID)
 	if err != nil {
-		return domain.Grab{}, Decided{}, err
+		return domain.Grab{}, d, err
 	}
-	rel, ok, err := s.d.Recent.Get(ctx, releaseID, s.d.Now().Add(-RecentTTL))
-	if err != nil {
-		return domain.Grab{}, Decided{}, err
-	}
-	if !ok {
-		return domain.Grab{}, Decided{}, ErrUnknownRelease
-	}
-	d := NewDecided(rel, s.decideOne(ctx, m, rel))
 	if err := overrideAllowed(d.Decision, confirm); err != nil {
 		return domain.Grab{}, d, err
 	}
 	g, err := s.grab(ctx, m, d, domain.OriginInteractive, !d.Decision.Accepted, to)
 	return g, d, err
+}
+
+// DecideRelease decides a release from a recent search for a movie exactly
+// as a grab of it would, without sending anything.
+func (s *Service) DecideRelease(ctx context.Context, movieID int64, releaseID string) (Decided, error) {
+	if err := s.searchable(); err != nil {
+		return Decided{}, err
+	}
+	_, d, err := s.decideRecent(ctx, movieID, releaseID)
+	return d, err
+}
+
+// decideRecent looks up the movie and the recent release and decides it.
+func (s *Service) decideRecent(ctx context.Context, movieID int64, releaseID string) (domain.Movie, Decided, error) {
+	m, err := s.d.Movies.Get(ctx, movieID)
+	if err != nil {
+		return m, Decided{}, err
+	}
+	rel, ok, err := s.d.Recent.Get(ctx, releaseID, s.d.Now().Add(-RecentTTL))
+	if err != nil {
+		return m, Decided{}, err
+	}
+	if !ok {
+		return m, Decided{}, ErrUnknownRelease
+	}
+	return m, NewDecided(rel, s.decideOne(ctx, m, rel)), nil
 }
 
 func actorOf(o domain.SearchOrigin) string {

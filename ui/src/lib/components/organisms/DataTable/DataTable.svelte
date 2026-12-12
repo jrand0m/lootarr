@@ -10,7 +10,8 @@
   cursor paging (`onloadmore` fires as the end comes into view), row selection with the
   BulkActionBar, a density switch, a sticky header, phone list mode below 768 px, and
   keyboard row navigation: j/k or arrows move, Enter opens, x selects, Shift+x selects a range,
-  Ctrl/Cmd+A selects all loaded, "." opens the row's actions.
+  Ctrl/Cmd+A selects all loaded, "." opens the row's actions. `rowKeys` adds shortcuts of the
+  page's own on the focused row ("Ctrl+Enter", "Meta+Enter", "Space"); they come first.
 
     <DataTable rows={page} {columns} rowKey={(r) => r.id} label="Series" onopen={openDrawer}>
       {#snippet cell(row, col)}{#if col.id === 'status'}<StatusBadge … />{:else}{col.value?.(row)}{/if}{/snippet}
@@ -133,13 +134,15 @@
     /** Keys of expanded rows. */
     expanded?: string[];
     onexpandchange?: (keys: string[]) => void;
+    /** Extra shortcuts on the focused row, by key name with its modifiers: "Ctrl+Enter", "Space". */
+    rowKeys?: Record<string, (row: T) => void>;
   }
   let {
     rows, columns, rowKey, label, sort = $bindable(), onsort, selectable = false, selected = $bindable([]),
     onselectionchange, density = $bindable('comfortable'), densitySwitch = false, mode = 'auto', height = '36rem',
     loading = false, error, errorCode, onretry, hasMore = false, loadingMore = false, onloadmore, total,
     noun = 'row', nounPlural, onopen, current, rowActions, onaction, cell, bulkActions, empty, toolbar,
-    expand, expanded = $bindable([]), onexpandchange,
+    expand, expanded = $bindable([]), onexpandchange, rowKeys,
   }: Props = $props();
 
   const OVERSCAN = 6;
@@ -269,6 +272,10 @@
     scroller?.querySelector<HTMLElement>(`[data-index="${focusIndex}"]`)?.focus();
   }
 
+  /** A key with its modifiers, as `rowKeys` names it: "Ctrl+Enter", "Space". */
+  const shortcut = (e: KeyboardEvent) =>
+    `${e.ctrlKey ? 'Ctrl+' : ''}${e.metaKey ? 'Meta+' : ''}${e.altKey ? 'Alt+' : ''}${e.shiftKey ? 'Shift+' : ''}${e.key === ' ' ? 'Space' : e.key}`;
+
   function onkeydown(e: KeyboardEvent) {
     const rowEl = (e.target as HTMLElement).closest<HTMLElement>('[data-index]');
     const onRow = rowEl !== null && rowEl === e.target;
@@ -280,6 +287,12 @@
     }
     if (!onRow) return;
     const i = Number(rowEl!.dataset.index);
+    const extra = rowKeys?.[shortcut(e)];
+    if (extra) {
+      e.preventDefault();
+      extra(rows[i]);
+      return;
+    }
     const moves: Record<string, number> = {
       ArrowDown: i + 1, j: i + 1, ArrowUp: i - 1, k: i - 1, Home: 0, End: rows.length - 1,
       PageDown: i + perPage, PageUp: i - perPage,

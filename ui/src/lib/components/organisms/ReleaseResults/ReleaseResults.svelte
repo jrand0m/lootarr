@@ -22,8 +22,10 @@
     note?: string;
     /** Fixed "now" (ms) for stories and tests. */
     now?: number;
+    /** Where each release's "Show parse" leads, by key. */
+    parseHref?: (key: string) => string;
   }
-  let { items, sort, sortOptions, onsort, ongrab, note, now }: Props = $props();
+  let { items, sort, sortOptions, onsort, ongrab, note, now, parseHref }: Props = $props();
 
   const id = $props.id();
   const label = $derived(sortOptions.find((o) => o.value === sort)?.label ?? '');
@@ -38,7 +40,7 @@
   {#if items.length}
     <ol class="results" aria-label="Releases, {label.toLowerCase()}">
       {#each items as it (it.key)}
-        <li><DecisionPanel decision={it.decision} {now} ongrab={ongrab ? (over) => ongrab(it.key, over) : undefined} /></li>
+        <li><DecisionPanel decision={it.decision} {now} ongrab={ongrab ? (over) => ongrab(it.key, over) : undefined} parseHref={parseHref?.(it.key)} /></li>
       {/each}
     </ol>
   {/if}

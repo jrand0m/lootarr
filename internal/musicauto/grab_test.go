@@ -7,11 +7,13 @@ package musicauto
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/music"
 )
 
 func TestAGrabRefreshesTheWantedAlbumOnlyWhenItWorked(t *testing.T) {
@@ -56,5 +58,33 @@ func TestAnUnreadableQueueIsNeverTakenForABetterRelease(t *testing.T) {
 	better, err := f.svc.queuedEqualOrBetter(ctx, domain.ItemRef{Kind: domain.KindMusic, ID: 1}, decide.QualityProfile{}, rel("Example Artist - First Album [FLAC]"))
 	if better || err == nil {
 		t.Fatalf("%v %v", better, err)
+	}
+}
+
+func TestDecideReleaseAnswersWhatTheGrabDecides(t *testing.T) {
+	f := newFixture(t)
+	albums, _ := f.mus.Albums(ctx, f.artID)
+	id := albums[0].ID
+	if _, err := f.svc.Interactive(ctx, id, automation.NopEmitter); err != nil {
+		t.Fatal(err)
+	}
+	mp3 := "Example Artist - First Album [MP3 320kbps]"
+	d, err := f.svc.DecideRelease(ctx, id, mp3)
+	if err != nil || d.Decision.Accepted || d.Decision.Override != domain.OverrideConfirm || d.Release.ID != mp3 {
+		t.Fatalf("%+v %v", d.Decision, err)
+	}
+	if _, g, _ := f.svc.GrabRelease(ctx, id, mp3, false); !reflect.DeepEqual(d, g) {
+		t.Fatalf("the grab decided otherwise:\n%+v\n%+v", d, g)
+	}
+	if _, err := f.svc.DecideRelease(ctx, id, "nope"); !errors.Is(err, automation.ErrUnknownRelease) {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.DecideRelease(ctx, 999, mp3); !errors.Is(err, music.ErrNotFound) {
+		t.Fatal(err)
+	}
+	f.mode = domain.ModeDisabled
+	var me domain.ModeError
+	if _, err := f.svc.DecideRelease(ctx, id, mp3); !errors.As(err, &me) {
+		t.Fatal(err)
 	}
 }

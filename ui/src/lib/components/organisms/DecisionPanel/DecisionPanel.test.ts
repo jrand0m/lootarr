@@ -136,3 +136,15 @@ describe('DecisionPanel', () => {
     expect(container.textContent).not.toContain('Override with confirm');
   });
 });
+
+describe('DecisionPanel parse link', () => {
+  it('links to how the title is read when given a parse link', () => {
+    const { getByRole } = render(DecisionPanel, { decision: base, now, parseHref: '#/search/parse?title=Dockside' });
+    expect(getByRole('link', { name: 'Show parse' }).getAttribute('href')).toBe('#/search/parse?title=Dockside');
+  });
+
+  it('shows no parse link without one', () => {
+    const { queryByRole } = render(DecisionPanel, { decision: base, now });
+    expect(queryByRole('link', { name: 'Show parse' })).toBeNull();
+  });
+});

@@ -61,18 +61,36 @@ func (s *Service) GrabRelease(ctx context.Context, seriesID int64, releaseID str
 // GrabReleaseTo is GrabRelease sent to one download client; an empty key
 // picks the first usable client for the release's protocol.
 func (s *Service) GrabReleaseTo(ctx context.Context, seriesID int64, releaseID string, confirm bool, to domain.ObjectKey) (domain.Grab, automation.Decided, error) {
-	sc, err := s.scopeOf(ctx, seriesID)
+	sc, d, err := s.decideRecent(ctx, seriesID, releaseID)
 	if err != nil {
-		return domain.Grab{}, automation.Decided{}, err
+		return domain.Grab{}, d, err
 	}
-	rel, ok := s.recent.Get(ctx, releaseID)
-	if !ok {
-		return domain.Grab{}, automation.Decided{}, automation.ErrUnknownRelease
-	}
-	d := s.decideOne(ctx, sc, rel)
 	if err := automation.OverrideAllowed(d.Decision, confirm); err != nil {
 		return domain.Grab{}, d, err
 	}
 	g, err := s.grab(ctx, sc, d, domain.OriginInteractive, !d.Decision.Accepted, to)
 	return g, d, err
+}
+
+// DecideRelease decides a release from a recent search for a series exactly
+// as a grab of it would, without sending anything.
+func (s *Service) DecideRelease(ctx context.Context, seriesID int64, releaseID string) (automation.Decided, error) {
+	if err := s.searchable(); err != nil {
+		return automation.Decided{}, err
+	}
+	_, d, err := s.decideRecent(ctx, seriesID, releaseID)
+	return d, err
+}
+
+// decideRecent looks up the series and the recent release and decides it.
+func (s *Service) decideRecent(ctx context.Context, seriesID int64, releaseID string) (scope, automation.Decided, error) {
+	sc, err := s.scopeOf(ctx, seriesID)
+	if err != nil {
+		return sc, automation.Decided{}, err
+	}
+	rel, ok := s.recent.Get(ctx, releaseID)
+	if !ok {
+		return sc, automation.Decided{}, automation.ErrUnknownRelease
+	}
+	return sc, s.decideOne(ctx, sc, rel), nil
 }

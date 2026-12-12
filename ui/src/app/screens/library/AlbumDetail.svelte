@@ -11,6 +11,7 @@
   override rules: 409 asks to confirm, 403 refuses, shadow mode only records it.
 -->
 <script lang="ts">
+  import { parseLink } from '../../parse';
   import { onMount } from 'svelte';
   import DetailPage from '../../../lib/components/templates/DetailPage/DetailPage.svelte';
   import Button from '../../../lib/components/atoms/Button/Button.svelte';
@@ -174,6 +175,7 @@
       {#if search.ranked.length}
         <ReleaseResults items={search.sorted.map((d) => ({ key: d.release.id, decision: search.panel(d, al?.durationSec || undefined) }))}
           sort={search.sort} {sortOptions} onsort={(v) => search.setSort(v as SortKey)} ongrab={grabKey}
+          parseHref={(key) => parseLink(search.ranked.find((d) => d.release.id === key)?.release.title ?? '')}
           note={search.summary && !search.accepted ? nothingAcceptedNote(search.ranked.length, search.summary.rejections) : undefined} />
       {/if}
       {#if search.streaming}

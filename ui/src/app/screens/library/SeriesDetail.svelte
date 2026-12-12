@@ -11,6 +11,7 @@
   confirm, 403 refuses, shadow mode only records it). Edit and delete live in the header menu.
 -->
 <script lang="ts">
+  import { parseLink } from '../../parse';
   import { onMount } from 'svelte';
   import DetailPage from '../../../lib/components/templates/DetailPage/DetailPage.svelte';
   import BayGrid, { type BayCell } from '../../../lib/components/atoms/BayGrid/BayGrid.svelte';
@@ -500,6 +501,7 @@
       {/if}
       {#if ranked.length}
         <ReleaseResults {items} {sort} {sortOptions} onsort={setSort} ongrab={grabKey}
+          parseHref={(key) => parseLink(ranked.find((d) => d.release.id === key)?.release.title ?? '')}
           note={summary && !accepted ? nothingAcceptedNote(ranked.length, summary.rejections) : undefined} />
       {/if}
       {#if streaming}

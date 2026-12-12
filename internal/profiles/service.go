@@ -396,6 +396,13 @@ type TitleResult struct {
 	Title   string              `json:"title"`
 	Parsed  parse.ParsedRelease `json:"parsed"`
 	Formats []FormatResult      `json:"formats"`
+	// Quality and AudioQuality are the title's place on the video and audio
+	// ladders, each left out when unknown; Music is its reading as a music
+	// release, for a title that names an artist and an album and no video
+	// quality.
+	Quality      *decide.Quality     `json:"quality,omitempty"`
+	AudioQuality *decide.Quality     `json:"audioQuality,omitempty"`
+	Music        *parse.MusicRelease `json:"music,omitempty"`
 }
 
 // maxTestTitles bounds one test request.
@@ -434,6 +441,16 @@ func testTitle(title string, req TestRequest, formats []decide.CustomFormat) Tit
 	p := parse.ParseRelease(title)
 	subj := decide.SubjectOf(domain.Release{Title: title, Size: req.Size, Flags: req.Flags}, p)
 	res := TitleResult{Title: title, Parsed: p, Formats: []FormatResult{}}
+	if q, _ := decide.QualityOf(p); q.ID != decide.QualityUnknown.ID {
+		res.Quality = &q
+	}
+	m := parse.ParseMusic(title)
+	if a, _ := decide.AudioQualityOf(m); a.ID != decide.AudioUnknown {
+		res.AudioQuality = &a
+	}
+	if res.Quality == nil && m.Artist != "" && m.Album != "" { // a title with a video quality reads as video
+		res.Music = &m
+	}
 	for _, f := range formats {
 		res.Formats = append(res.Formats, FormatResult{Key: f.Key(), Name: f.Name(), Matched: f.Matches(subj), Conditions: f.Explain(subj)})
 	}

@@ -483,3 +483,27 @@ func TestHTTP_DefaultsDuplicateAndUpdate(t *testing.T) {
 		t.Fatalf("bad update body: %d %s", w.Code, w.Body)
 	}
 }
+
+func TestTestResultsCarryQualityAndMusic(t *testing.T) {
+	s, _ := newService(t, newRepo(), nil)
+	res, err := s.Test(TestRequest{Titles: []string{"Dockside.2026.2160p.WEB-DL.DV.HDR10.DDP5.1.Atmos-GRP",
+		"Example Artist - First Album (2020) [FLAC]", "zzz"}})
+	if err != nil || len(res) != 3 {
+		t.Fatal(res, err)
+	}
+	if q := res[0].Quality; q == nil || q.ID != "webdl-2160p" || res[0].AudioQuality != nil || res[0].Music != nil {
+		t.Fatalf("a video title: %+v %+v %+v", q, res[0].AudioQuality, res[0].Music)
+	}
+	if a, m := res[1].AudioQuality, res[1].Music; a == nil || a.ID != "flac" || m == nil || m.Artist != "Example Artist" || m.Album != "First Album" {
+		t.Fatalf("a music title: %+v %+v", a, m)
+	}
+	if res[2].Quality != nil || res[2].AudioQuality != nil || res[2].Music != nil {
+		t.Fatalf("nothing known is left out: %+v", res[2])
+	}
+	b, _ := json.Marshal(res[2])
+	var fields map[string]json.RawMessage
+	_ = json.Unmarshal(b, &fields)
+	if len(fields) != 3 || fields["title"] == nil || fields["parsed"] == nil || fields["formats"] == nil {
+		t.Fatalf("the existing fields are unchanged: %s", b)
+	}
+}

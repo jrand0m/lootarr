@@ -213,3 +213,33 @@ func TestSearchDueSearchesTheDueIDs(t *testing.T) {
 		t.Fatalf("store error: %v, searched %v", err, got)
 	}
 }
+
+func TestQueryLimitChecksAndRecordsQueries(t *testing.T) {
+	st := testkit.Store(t)
+	now := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+	allow := QueryLimit(st.Searches(), func() time.Time { return now })
+	limited := Indexer{Key: "ix", Limit: Limit{Queries: 2, Per: time.Hour}}
+	for range 2 {
+		if err := allow(ctx, limited); err != nil {
+			t.Fatal(err)
+		}
+		now = now.Add(time.Minute)
+	}
+	var le LimitError
+	if err := allow(ctx, limited); !errors.As(err, &le) || le.Indexer != "ix" ||
+		!le.Resets.Equal(time.Date(2024, 1, 1, 13, 0, 0, 0, time.UTC)) {
+		t.Fatalf("the window is full: %v", err)
+	}
+	if n, _, _ := st.Searches().Queries(ctx, "ix", now.Add(-time.Hour)); n != 2 {
+		t.Fatalf("a refused query is not recorded: %d", n)
+	}
+	free := Indexer{Key: "free"}
+	for range 3 {
+		if err := allow(ctx, free); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n, _, _ := st.Searches().Queries(ctx, "free", now.Add(-time.Hour)); n != 3 {
+		t.Fatalf("an indexer without a limit has its queries recorded: %d", n)
+	}
+}

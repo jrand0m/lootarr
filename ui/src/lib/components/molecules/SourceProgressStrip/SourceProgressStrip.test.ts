@@ -105,3 +105,19 @@ describe('SourceProgressStrip stored answers', () => {
     }
   });
 });
+
+describe('SourceProgressStrip skips', () => {
+  it('says why a source was skipped and when it may be asked again', () => {
+    const at = new Date(2026, 10, 30, 14, 5).toISOString();
+    const { container } = render(SourceProgressStrip, {
+      sources: [
+        { id: 'a', name: 'A', state: 'skipped' as const, reason: 'waiting out a rate limit', until: at, final: true },
+        { id: 'b', name: 'B', state: 'skipped' as const, reason: 'query limit used up', until: at, untilLabel: 'resets', final: true },
+        { id: 'c', name: 'C', state: 'skipped' as const, reason: 'switched off', final: true },
+      ],
+      label: 'Indexers', now: new Date(2026, 10, 30, 13, 0).getTime(),
+    });
+    const facts = [...container.querySelectorAll('li.skipped .facts')].map((f) => f.textContent!.replace(/\s+/g, ' ').trim());
+    expect(facts).toEqual(['waiting out a rate limit until 14:05', 'query limit used up resets 14:05', 'switched off']);
+  });
+});

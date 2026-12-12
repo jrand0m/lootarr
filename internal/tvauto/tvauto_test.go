@@ -301,8 +301,8 @@ func TestEpisodeSearchAndInteractiveAndManualGrab(t *testing.T) {
 		t.Fatal(err)
 	}
 	g, d, err := e.svc.GrabRelease(ctx, s.ID, title, false)
-	if err != nil || g.ID != 1 || d.Decision.ItemRefs[0] != s2e1.Ref() {
-		t.Fatalf("manual grab %+v %v", d, err)
+	if err != nil || g.ID != 1 || d.Decision.ItemRefs[0] != s2e1.Ref() || e.q.grabs[0].Override {
+		t.Fatalf("manual grab of an accepted release is no override %+v %v", d, err)
 	}
 	// queued now: an automatic search leaves it alone
 	if sum, _ := e.svc.SearchEpisode(ctx, s2e1.ID, domain.OriginAutomatic); sum.Grabbed != "" || sum.InQueue != 1 || sum.Searches != 0 {
