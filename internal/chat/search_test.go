@@ -385,7 +385,7 @@ func TestProviderLookupsAreTimeBoxed(t *testing.T) {
 		"get_media_details": map[string]any{"title": "Dune 1"}, "list_client_torrents": map[string]any{}}}
 	c, _, _ := newConv(t, tools, 1)
 	first := only(t)(c.handle(ctx, msgFrom(1, "/movie dune")))
-	only(t)(c.handle(ctx, press(t, first.msg, "Dune 1 (2021)", 1)))
+	only(t)(c.handle(ctx, press(t, first.msg, "1", 1)))
 	for _, tool := range []string{"find_media", "get_media_details"} {
 		if b := tools.budget[tool]; b <= lookupBudget-time.Second || b > lookupBudget {
 			t.Fatalf("%s ran with %s; want about %s", tool, b, lookupBudget)

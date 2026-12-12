@@ -52,13 +52,13 @@ type fakeMovies struct {
 	movies []domain.Movie
 	recs   []plugin.MovieRecord
 	err    error
-	hold   func() // runs inside Lookup when set
+	hold   func() // runs inside a search Lookup (not an id lookup) when set
 	block  bool   // id lookups wait for their context to end
 }
 
 func (f *fakeMovies) Lookup(ctx context.Context, term string) ([]plugin.MovieRecord, error) {
 	f.c.add("movies.lookup " + term)
-	if f.hold != nil {
+	if f.hold != nil && !strings.HasPrefix(term, "tmdb:") {
 		f.hold()
 	}
 	if f.block && strings.HasPrefix(term, "tmdb:") {
