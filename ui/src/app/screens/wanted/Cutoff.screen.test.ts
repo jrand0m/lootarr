@@ -24,13 +24,13 @@ const summaryOf = (o: Partial<WantedSummary> = {}): WantedSummary => ({
   kinds: [{ kind: 'movie', mode: 'active', missing: 1, cutoffUnmet: 2 }, { kind: 'tv', mode: 'active', missing: 0, cutoffUnmet: 0 }], ...o,
 });
 
-interface Opts { rows?: WantedEntry[]; summary?: WantedSummary; connection?: string; grabbed?: boolean; screenId?: string; component?: typeof Missing }
+interface Opts { page?: (path: string, cursor?: string) => Promise<{ items: WantedEntry[]; nextCursor?: string }>; rows?: WantedEntry[]; summary?: WantedSummary; connection?: string; grabbed?: boolean; screenId?: string; component?: typeof Missing }
 
 function mount(o: Opts = {}) {
   let rows = o.rows ?? [entry(1), entry(2)];
   const handlers = new Map<string, () => void>();
   const api = {
-    page: vi.fn(async () => ({ items: rows })),
+    page: vi.fn(o.page ?? (async () => ({ items: rows }))),
     all: vi.fn(async () => rows),
     get: vi.fn(async (path: string) => (path === 'wanted/summary' ? (o.summary ?? summaryOf()) : choices)),
     post: vi.fn(async (): Promise<SearchSummary> => ({ indexers: 1, failed: 0, releases: 1, accepted: 1, grabbed: o.grabbed ? 'Rel' : undefined })),
@@ -44,6 +44,25 @@ function mount(o: Opts = {}) {
 }
 
 describe('Wanted › Cutoff unmet', () => {
+  it('loads the next page as the end of the list comes into view', async () => {
+    const { api } = mount({ page: async (_p, cursor) => (cursor ? { items: [entry(2)] } : { items: [entry(1)], nextCursor: '1' }) });
+    expect(await screen.findByText('Movie 2')).toBeTruthy();
+    expect(screen.getByText('Movie 1')).toBeTruthy();
+    expect(api.page).toHaveBeenCalledWith('wanted/cutoff', '1', 200);
+    expect(api.page).toHaveBeenCalledTimes(2);
+  });
+
+  it('says so when the next page cannot be read and keeps the rows', async () => {
+    const { toasts } = mount({
+      page: async (_p, cursor) => {
+        if (cursor) throw new Error('offline');
+        return { items: [entry(1)], nextCursor: '1' };
+      },
+    });
+    await waitFor(() => expect(toasts.push).toHaveBeenCalledWith(expect.objectContaining({ message: "Couldn't load more", detail: expect.stringContaining('not answering'), tone: 'error' })));
+    expect(screen.getByText('Movie 1')).toBeTruthy();
+  });
+
   it('reads its list and the summary and shows the quality step, last searched and last result', async () => {
     const { api } = mount();
     expect(await screen.findByRole('heading', { name: 'Cutoff unmet' })).toBeTruthy();

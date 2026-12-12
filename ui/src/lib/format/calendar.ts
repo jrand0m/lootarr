@@ -23,26 +23,6 @@ export function startOfWeek(d: Date, weekStartsOn = 1): Date {
   const s = startOfDay(d);
   return addDays(s, -((s.getDay() - weekStartsOn + 7) % 7));
 }
-/** The day shown after one step back (-1) or forward (1): a week, a month (its first day) or the agenda's span. */
-export function stepPeriod(view: 'week' | 'month' | 'agenda', d: Date, dir: 1 | -1, agendaDays = 14): Date {
-  if (view === 'month') return addMonths(d, dir);
-  return addDays(d, dir * (view === 'week' ? 7 : agendaDays));
-}
-
-type WeekInfo = { firstDay?: number };
-type LocaleWithWeek = Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo };
-
-/** The locale's first day of the week as `Date.getDay()` (0 Sunday … 6 Saturday); Monday when unknown. */
-export function firstWeekday(locale: string | undefined = globalThis.navigator?.language): number {
-  try {
-    const l = new Intl.Locale(locale ?? 'en-GB') as LocaleWithWeek;
-    const day = (l.getWeekInfo?.() ?? l.weekInfo)?.firstDay;
-    return day ? day % 7 : 1;
-  } catch {
-    return 1;
-  }
-}
-
 /** The 6×7 (or 5×7) grid of days covering the month of `d`. */
 export function monthGrid(d: Date, weekStartsOn = 1): Date[] {
   const first = new Date(d.getFullYear(), d.getMonth(), 1);

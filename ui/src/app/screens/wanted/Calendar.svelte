@@ -19,7 +19,8 @@
   import { loadCalendar } from '../../../lib/components/organisms';
   import type { CalendarEvent, CalendarView } from '../../../lib/components/organisms/Calendar/Calendar.svelte';
   import { currentRoute, replaceParams } from '../../../lib/route/hash';
-  import { firstWeekday, startOfDay, stepPeriod } from '../../../lib/format/calendar';
+  import { startOfDay } from '../../../lib/format/calendar';
+  import { firstWeekday, stepPeriod } from '../../../lib/format/period';
   import { app } from '../../context.svelte';
   import { Resource } from '../../resource.svelte';
   import { refetchOn } from '../../live.svelte';

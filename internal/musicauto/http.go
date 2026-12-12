@@ -21,8 +21,7 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("POST /api/v1/albums/{id}/search", s.searchAlbum)
 	m.Handle("GET /api/v1/albums/{id}/releases", s.releases)
 	m.Handle("POST /api/v1/albums/{id}/grabs", s.grabRelease)
-	m.Handle("GET /api/v1/wanted/missing/albums", s.wantedPage().Handler(automation.ReasonMissing))
-	m.Handle("GET /api/v1/wanted/cutoff/albums", s.wantedPage().Handler(automation.ReasonCutoffUnmet))
+	s.wantedPage().Mount(m, "/albums")
 }
 
 func writeSummary(w http.ResponseWriter) func(Summary, error) {

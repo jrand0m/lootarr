@@ -27,7 +27,7 @@ func TestMoviesReleasingBetween(t *testing.T) {
 	both := add(1, nil, at(24*time.Hour), at(48*time.Hour)) // two dates in the window: listed once
 	add(2, nil, nil, nil)
 	add(3, at(-time.Millisecond), at(7*24*time.Hour), nil) // just before and exactly at the end
-	first := add(4, at(0), nil, nil)                         // exactly at the start
+	first := add(4, at(0), nil, nil)                       // exactly at the start
 	last := add(5, nil, nil, at(7*24*time.Hour-time.Millisecond))
 	var got []int64
 	must(t, s.Movies().ReleasingBetween(ctx, from, to, func(m domain.Movie) error { got = append(got, m.ID); return nil }))

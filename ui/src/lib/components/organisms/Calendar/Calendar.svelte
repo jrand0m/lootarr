@@ -41,8 +41,9 @@
   import { toDate } from '../../../format/time';
   import {
     addDays, formatDayLong, formatMonthTitle, formatTimeOfDay, formatWeekRange, formatWeekday,
-    isoDay, monthGrid, sameDay, startOfDay, startOfWeek, stepPeriod,
+    isoDay, monthGrid, sameDay, startOfDay, startOfWeek,
   } from '../../../format/calendar';
+  import { stepPeriod } from '../../../format/period';
 
   interface Props {
     events: CalendarEvent[];

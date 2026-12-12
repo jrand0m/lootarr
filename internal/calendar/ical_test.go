@@ -29,7 +29,7 @@ func golden(t *testing.T, name string, got []byte) {
 	}
 	want, err := os.ReadFile(path)
 	if err != nil || !bytes.Equal(got, want) {
-		t.Fatalf("%s differs (run with -update to rewrite):\n%s", name, got)
+		t.Fatalf("%s differs (run with -update to rewrite):\n%q", name, got)
 	}
 }
 

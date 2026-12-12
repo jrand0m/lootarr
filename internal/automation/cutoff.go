@@ -62,6 +62,13 @@ type WantedPage[E any] struct {
 	Fill func(e *E, states map[int64]domain.SearchState)
 }
 
+// Mount registers the kind's missing and cutoff-unmet lists at
+// /api/v1/wanted/missing<suffix> and /api/v1/wanted/cutoff<suffix>.
+func (p WantedPage[E]) Mount(m api.Mounter, suffix string) {
+	m.Handle("GET /api/v1/wanted/missing"+suffix, p.Handler(ReasonMissing))
+	m.Handle("GET /api/v1/wanted/cutoff"+suffix, p.Handler(ReasonCutoffUnmet))
+}
+
 // Handler answers the page of entries wanted for reason r, reading the
 // kind's search states once per page.
 func (p WantedPage[E]) Handler(r Reason) http.HandlerFunc {

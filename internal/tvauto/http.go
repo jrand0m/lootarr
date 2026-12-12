@@ -23,8 +23,7 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("GET /api/v1/episodes/{id}/releases", s.episodeReleases)
 	m.Handle("GET /api/v1/series/{id}/seasons/{n}/releases", s.seasonReleases)
 	m.Handle("POST /api/v1/series/{id}/grabs", s.grabRelease)
-	m.Handle("GET /api/v1/wanted/missing/episodes", s.wantedPage().Handler(automation.ReasonMissing))
-	m.Handle("GET /api/v1/wanted/cutoff/episodes", s.wantedPage().Handler(automation.ReasonCutoffUnmet))
+	s.wantedPage().Mount(m, "/episodes")
 }
 
 func (s *Service) searchSeries(w http.ResponseWriter, r *http.Request) {

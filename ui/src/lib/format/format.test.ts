@@ -2,10 +2,10 @@
 // Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
 // Copying this code or making clean-room copies of this product is forbidden.
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { formatBytes, formatSpeed, formatGbPerHour, formatDuration, formatClock, formatCount, formatPercent } from './quantity';
 import { formatRelative, formatUntil } from './time';
-import { firstWeekday, stepPeriod } from './calendar';
+import { firstWeekday, stepPeriod } from './period';
 
 describe('quantity formatters', () => {
   it('formats bytes in SI units', () => {
@@ -73,5 +73,22 @@ describe('calendar periods', () => {
     expect(firstWeekday('ar-EG')).toBe(6);
     expect(firstWeekday('not a locale')).toBe(1);
     expect(firstWeekday(undefined)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('reads the week from older and newer locale data, Monday when there is none', () => {
+    const withLocale = (Locale: unknown) => vi.stubGlobal('Intl', Object.assign(Object.create(Intl), { Locale }));
+    try {
+      withLocale(class { weekInfo = { firstDay: 7 }; });
+      expect(firstWeekday('x')).toBe(0);
+      withLocale(class { getWeekInfo = () => ({ firstDay: 6 }); weekInfo = { firstDay: 1 }; });
+      expect(firstWeekday('x')).toBe(6);
+      withLocale(class {});
+      expect(firstWeekday('x')).toBe(1);
+      withLocale(class { constructor(public tag: string) { if (tag !== 'en-GB') throw new RangeError(tag); } weekInfo = { firstDay: 5 }; });
+      vi.stubGlobal('navigator', {});
+      expect(firstWeekday()).toBe(5);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

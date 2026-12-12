@@ -44,7 +44,7 @@ func RenderICS(w io.Writer, entries []Entry, now time.Time) error {
 			line(l)
 		}
 		line("SUMMARY:" + escape(summary(e)))
-		line("CATEGORIES:" + category(e.Kind))
+		line("CATEGORIES:" + categories[e.Kind])
 		line("DESCRIPTION:" + escape(statusWords[e.Status]))
 		line("END:VEVENT")
 	}
@@ -74,12 +74,8 @@ func summary(e Entry) string {
 	return e.Title + " – " + e.Detail
 }
 
-func category(k domain.MediaKind) string {
-	if k == domain.KindMovie {
-		return "Movies"
-	}
-	return "TV"
-}
+// categories names each kind the calendar shows as a calendar app category.
+var categories = map[domain.MediaKind]string{domain.KindMovie: "Movies", domain.KindTV: "TV"}
 
 var escaper = strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\r\n", `\n`, "\n", `\n`)
 
