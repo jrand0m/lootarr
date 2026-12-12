@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
@@ -325,5 +326,26 @@ func TestIndexersDown(t *testing.T) {
 	c, _, _ := newConv(t, &fakeTools{errs: map[string]error{"get_health": errors.New("x")}}, 1)
 	if c.indexersDown(context.Background()) {
 		t.Fatal("unknown health is not down")
+	}
+}
+
+// Lookups at the providers answer within a bound: a provider that stalls
+// (retrying an overloaded service, say) cannot hold the chat up for long,
+// while commands that change something run to the end.
+func TestProviderLookupsAreTimeBoxed(t *testing.T) {
+	ctx := context.Background()
+	tools := &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": movies(1)},
+		"get_media_details": map[string]any{"title": "Dune 1"}, "list_client_torrents": map[string]any{}}}
+	c, _, _ := newConv(t, tools, 1)
+	first := only(t)(c.handle(ctx, msgFrom(1, "/movie dune")))
+	only(t)(c.handle(ctx, press(t, first.msg, "Dune 1 (2021)", 1)))
+	for _, tool := range []string{"find_media", "get_media_details"} {
+		if b := tools.budget[tool]; b <= lookupBudget-time.Second || b > lookupBudget {
+			t.Fatalf("%s ran with %s; want about %s", tool, b, lookupBudget)
+		}
+	}
+	only(t)(c.handle(ctx, msgFrom(1, "/status")))
+	if b := tools.budget["list_client_torrents"]; b != 0 {
+		t.Fatalf("a lootarr read got a budget of %s", b)
 	}
 }

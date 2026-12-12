@@ -187,7 +187,7 @@ func (c *Client) learnerFor(ref *domain.IntegrationRef, hostname string) *learne
 	if c.learn == nil {
 		return nil
 	}
-	return c.learn.get(learnKey(ref, hostname))
+	return c.learn.paced(learnKey(ref, hostname))
 }
 
 func (c *Client) attempts(req *http.Request, h *host, l *learner, retries int) (*http.Response, error) {

@@ -68,13 +68,9 @@ var errRejected = errors.New("the chat platform rejected the bot's token")
 // poll runs until ctx ends or the token is rejected.
 func (r *runner) poll(ctx context.Context) {
 	for ctx.Err() == nil {
-		start := r.clk.now()
 		wait, err := r.pollOnce(ctx)
 		if errors.Is(err, errRejected) {
 			return // parked until the instance is rebuilt with other settings
-		}
-		if wait == 0 && r.clk.now().Sub(start) < minPollCycle {
-			wait = minPollCycle - r.clk.now().Sub(start) // a server ignoring the wait must not make this spin
 		}
 		if wait > 0 {
 			_ = r.clk.sleep(ctx, wait)
@@ -83,8 +79,11 @@ func (r *runner) poll(ctx context.Context) {
 }
 
 // pollOnce makes one long poll and handles what came back; it returns how
-// long to wait before the next poll.
+// long to wait before the next poll. After new updates the next poll follows
+// at once; an empty answer that came back early waits out the rest of the
+// minimum cycle, so a server ignoring the wait cannot make the poller spin.
 func (r *runner) pollOnce(ctx context.Context) (time.Duration, error) {
+	start := r.clk.now()
 	cursor, err := r.repo.Cursor(ctx, r.conv.inst)
 	if err != nil {
 		return r.failed(ctx, plugin.Wrap(plugin.ClassServerError, "read the cursor", err))
@@ -101,16 +100,21 @@ func (r *runner) pollOnce(ctx context.Context) (time.Duration, error) {
 		r.failures = 0
 		r.rep.Report(r.ref, health.Observation{OK: true})
 	}
+	fresh := 0
 	for _, u := range updates {
 		if u.ID < cursor {
 			continue // already confirmed: a duplicate from a retried request
 		}
+		fresh++
 		if err := r.handle(ctx, u); err != nil {
 			return r.failed(ctx, plugin.Wrap(plugin.ClassServerError, "handle an update", err))
 		}
 	}
 	r.prune(ctx)
-	return 0, nil
+	if fresh > 0 {
+		return 0, nil
+	}
+	return max(minPollCycle-r.clk.now().Sub(start), 0), nil
 }
 
 // failed counts a failure, reports it and returns the backoff.

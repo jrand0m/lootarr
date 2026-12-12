@@ -42,17 +42,25 @@ func (a *App) applyInstances(cfg *config.Config) {
 		cfg = a.IndexerAdmin.Merged(cfg)
 	}
 	a.Instances.Apply(cfg)
-	limiter, ok := a.d.HTTP.(rateShaper)
-	if !ok {
-		return
+	if limiter, ok := a.d.HTTP.(rateShaper); ok {
+		shapeServices(limiter, a.Instances.All)
 	}
-	for _, r := range a.Instances.All(plugin.KindIndexer) {
+}
+
+// shapeServices hands every running instance's limits to the shared client:
+// indexers' spacing and caps, the limits other services document, and chat
+// bots, which answer a person, kept out of learning.
+func shapeServices(limiter rateShaper, all func(plugin.Kind) []instances.Running) {
+	for _, r := range all(plugin.KindIndexer) {
 		shapeIndexer(limiter, r)
 	}
 	for _, k := range []plugin.Kind{plugin.KindMetadata, plugin.KindSource, plugin.KindNotifier} {
-		for _, r := range a.Instances.All(k) {
+		for _, r := range all(k) {
 			declare(limiter, r)
 		}
+	}
+	for _, r := range all(plugin.KindChatbot) {
+		limiter.Unpaced(r.Ref())
 	}
 }
 
@@ -62,6 +70,7 @@ type rateShaper interface {
 	SetProbe(domain.IntegrationRef, httpx.ProbeMode)
 	Cap(domain.IntegrationRef, time.Duration, float64)
 	Declare(domain.IntegrationRef, time.Duration, float64)
+	Unpaced(domain.IntegrationRef)
 }
 
 // shapeIndexer hands an indexer's limits to the shared client: a scraped

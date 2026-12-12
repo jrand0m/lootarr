@@ -303,3 +303,25 @@ func TestAnEntryNotDueHoldsBackItsChat(t *testing.T) {
 		t.Fatal("the second message overtook the first")
 	}
 }
+
+// A poll that brought updates is followed by the next one at once: a person
+// typing a second command right after the first is not kept waiting for the
+// rest of a poll cycle.
+func TestAPollWithUpdatesPollsAgainAtOnce(t *testing.T) {
+	f := newRunner(t)
+	start := abi.ChatUpdate{ID: 1, Type: abi.UpdateMessage, ChatID: 9, UserID: 9, Text: "/start"}
+	// the second answer repeats the first update only: nothing new, so it waits like an empty one
+	f.bot.answers = []pollAnswer{{updates: []abi.ChatUpdate{start}}, {updates: []abi.ChatUpdate{start}}}
+	ctx, cancel := context.WithCancel(context.Background())
+	polls := 0
+	f.bot.onPoll = func() {
+		if polls++; polls == 3 {
+			cancel()
+		}
+	}
+	got := sleeps(f, ctx, cancel, 99)
+	f.r.poll(ctx)
+	if len(*got) != 2 || (*got)[0] != minPollCycle {
+		t.Fatalf("slept %v over %d polls; want only the empty polls' cycles", *got, polls)
+	}
+}

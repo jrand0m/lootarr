@@ -60,7 +60,7 @@ func (c *conv) search(ctx context.Context, u abi.ChatUpdate, kind, q string) (ou
 	if kind != "" {
 		args["kind"] = kind
 	}
-	if err := c.call(ctx, "find_media", args, &found); err != nil {
+	if err := c.lookup(ctx, "find_media", args, &found); err != nil {
 		return answer(u.ChatID, warnSay(c.family, "Searching is unavailable right now: "+toolError(err)+" Try again later.")), nil
 	}
 	if len(found.Candidates) == 0 {

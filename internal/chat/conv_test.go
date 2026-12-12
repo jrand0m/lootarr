@@ -22,10 +22,18 @@ type fakeTools struct {
 	errs    map[string]error
 	calls   []string
 	args    map[string][]map[string]any
+	budget  map[string]time.Duration // the time each tool was last given; 0 = no deadline
 }
 
-func (f *fakeTools) Call(_ context.Context, client, tool string, args, out any) error {
+func (f *fakeTools) Call(ctx context.Context, client, tool string, args, out any) error {
 	f.calls = append(f.calls, client+" "+tool)
+	if f.budget == nil {
+		f.budget = map[string]time.Duration{}
+	}
+	f.budget[tool] = 0
+	if dl, ok := ctx.Deadline(); ok {
+		f.budget[tool] = time.Until(dl)
+	}
 	if f.args == nil {
 		f.args = map[string][]map[string]any{}
 	}

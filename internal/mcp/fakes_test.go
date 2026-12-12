@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/automation"
@@ -26,11 +27,16 @@ import (
 var errBoom = errors.New("boom")
 
 // calls records what the fakes were asked to do.
-type calls struct{ list []string }
+type calls struct {
+	mu   sync.Mutex
+	list []string
+}
 
-func (c *calls) add(s string) { c.list = append(c.list, s) }
+func (c *calls) add(s string) { c.mu.Lock(); defer c.mu.Unlock(); c.list = append(c.list, s) }
 
 func (c *calls) has(s string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	for _, x := range c.list {
 		if x == s {
 			return true
@@ -46,10 +52,14 @@ type fakeMovies struct {
 	movies []domain.Movie
 	recs   []plugin.MovieRecord
 	err    error
+	hold   func() // runs inside Lookup when set
 }
 
 func (f *fakeMovies) Lookup(_ context.Context, term string) ([]plugin.MovieRecord, error) {
 	f.c.add("movies.lookup " + term)
+	if f.hold != nil {
+		f.hold()
+	}
 	if strings.HasPrefix(term, "imdb:none") {
 		return nil, nil
 	}
@@ -265,6 +275,7 @@ type fakeMusic struct {
 	match   music.RecordingMatch
 	album   music.AlbumInfo
 	err     error
+	hold    func() // runs inside Lookup when set
 }
 
 func (f *fakeMusic) AlbumInfo(_ context.Context, artist, album string) (music.AlbumInfo, error) {
@@ -274,6 +285,9 @@ func (f *fakeMusic) AlbumInfo(_ context.Context, artist, album string) (music.Al
 
 func (f *fakeMusic) Lookup(_ context.Context, term string) ([]music.LookupItem, error) {
 	f.c.add("music.lookup " + term)
+	if f.hold != nil {
+		f.hold()
+	}
 	if term == "nobody" {
 		return nil, nil
 	}

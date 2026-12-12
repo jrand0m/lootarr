@@ -65,7 +65,10 @@ type shaperLog struct {
 	probes  map[domain.IntegrationRef]httpx.ProbeMode
 	caps    map[domain.IntegrationRef]float64
 	declare map[domain.IntegrationRef]float64
+	unpaced []domain.IntegrationRef
 }
+
+func (s *shaperLog) Unpaced(r domain.IntegrationRef) { s.unpaced = append(s.unpaced, r) }
 
 func (s *shaperLog) SetLimits(h string, l httpx.Limits) { s.limits[h] = l }
 func (s *shaperLog) SetProbe(r domain.IntegrationRef, m httpx.ProbeMode) {
@@ -130,5 +133,27 @@ func TestReportingRecordsFailuresTheClientCannotSee(t *testing.T) {
 	}
 	if h, _ := reg.Get(ref); h.Status != domain.HealthActionNeeded {
 		t.Errorf("expired session not action needed: %+v", h)
+	}
+}
+
+type documented struct{ plugin.Indexer }
+
+func (documented) DeclaredLimit() (time.Duration, int) { return time.Second, 3 }
+
+func TestShapeServicesCoversEveryKind(t *testing.T) {
+	s := &shaperLog{limits: map[string]httpx.Limits{}, probes: map[domain.IntegrationRef]httpx.ProbeMode{},
+		caps: map[domain.IntegrationRef]float64{}, declare: map[domain.IntegrationRef]float64{}}
+	idx := instances.Running{Key: "api", Kind: plugin.KindIndexer, Impl: slowIndexer{}}
+	meta := instances.Running{Key: "doc", Kind: plugin.KindMetadata, Impl: documented{}}
+	note := instances.Running{Key: "push", Kind: plugin.KindNotifier, Impl: documented{}}
+	bot := instances.Running{Key: "phone", Kind: plugin.KindChatbot}
+	running := map[plugin.Kind][]instances.Running{plugin.KindIndexer: {idx}, plugin.KindMetadata: {meta},
+		plugin.KindNotifier: {note}, plugin.KindChatbot: {bot}}
+	shapeServices(s, func(k plugin.Kind) []instances.Running { return running[k] })
+	if s.probes[idx.Ref()] != httpx.ProbeGentle || s.declare[meta.Ref()] != 3 || s.declare[note.Ref()] != 3 {
+		t.Fatalf("probes %v declared %v", s.probes, s.declare)
+	}
+	if len(s.unpaced) != 1 || s.unpaced[0] != bot.Ref() {
+		t.Fatalf("chat bots not kept out of learning: %v", s.unpaced)
 	}
 }

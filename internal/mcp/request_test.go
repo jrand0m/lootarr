@@ -5,7 +5,9 @@
 package mcp
 
 import (
+	"context"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -222,5 +224,49 @@ func TestCancelRequest(t *testing.T) {
 	h.fails(t, "cancel_request", map[string]any{"kind": "tv", "id": 1}, "boom")
 	if n, err := h.s.removeDownloads(t.Context(), []DownloadView{{ID: 1}}, false); n != 0 || err == nil {
 		t.Fatal("remove errors stop")
+	}
+}
+
+// The kinds are looked up side by side: a slow provider for one kind adds
+// nothing to the time the others take, and the results keep the kind order.
+func TestFindMediaLooksUpTheKindsSideBySide(t *testing.T) {
+	h := newHarness(t)
+	var started sync.WaitGroup
+	started.Add(2)
+	both := make(chan struct{})
+	go func() { started.Wait(); close(both) }()
+	meet := func() {
+		started.Done()
+		select {
+		case <-both:
+		case <-time.After(5 * time.Second): // one after the other, the first would wait here for ever
+		}
+	}
+	h.mv.hold, h.mu.hold = meet, meet
+	begin := time.Now()
+	out := h.ok(t, "find_media", map[string]any{"query": "alpha"}, "[movie] Alpha", "[tv] Show", "[music] Band")
+	if took := time.Since(begin); took > 4*time.Second {
+		t.Fatalf("movies and music were looked up one after the other (%s)", took)
+	}
+	if !strings.Contains(out.Text, "[movie] Alpha (2020) — in library tmdb=10 imdb=tt1\n- [movie] Gamma tmdb=30\n- [tv] Show") ||
+		strings.Index(out.Text, "[tv]") > strings.Index(out.Text, "[music]") {
+		t.Fatalf("kind order lost:\n%s", out.Text)
+	}
+}
+
+func TestKindNoteNamesAProviderThatRanOutOfTime(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Nanosecond)
+	defer cancel()
+	<-ctx.Done()
+	if got := kindNote(ctx, domain.KindMusic, context.DeadlineExceeded); got != "music: the provider did not answer in time" {
+		t.Fatal(got)
+	}
+	if got := kindNote(context.Background(), domain.KindMovie, errBoom); got != "movie: boom" {
+		t.Fatal(got)
+	}
+	gone, stop := context.WithCancel(context.Background())
+	stop()
+	if got := kindNote(gone, domain.KindTV, errBoom); got != "tv: boom" {
+		t.Fatal(got)
 	}
 }
