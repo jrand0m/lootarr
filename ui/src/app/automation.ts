@@ -141,7 +141,7 @@ export const runOf = (ev: LiveEvent): number | undefined => {
 /** The page of an item ref ("movie:12"); episodes and unknown kinds have none. */
 export function itemHref(ref: string): string | undefined {
   const [kind, id] = ref.split(':');
-  if (!/^\d+$/.test(id ?? '')) return undefined;
+  if (!/^\d+$/.test(id || '')) return undefined;
   const base: Record<string, string> = { movie: '#/library/movies/', series: '#/library/tv/', artist: '#/library/music/', album: '#/library/music/albums/' };
   return base[kind] ? base[kind] + id : undefined;
 }
@@ -178,7 +178,7 @@ function textOf(v: unknown): string {
 
 /** The thresholds an action crossed: each limit paired with what was seen. */
 export function thresholdsOf(evidence: Record<string, unknown> = {}): Threshold[] {
-  const limits = (evidence.limits ?? {}) as Record<string, unknown>;
+  const limits = (evidence.limits || {}) as Record<string, unknown>;
   return Object.entries(limits).map(([key, limit]) => ({
     label: labelOf(key), limit: textOf(limit), observed: textOf(evidence[key]),
     exceeded: Number(evidence[key]) >= Number(limit),
@@ -187,7 +187,7 @@ export function thresholdsOf(evidence: Record<string, unknown> = {}): Threshold[
 
 /** Every other evidence key as a plain fact. */
 export function factsOf(evidence: Record<string, unknown> = {}): { label: string; value: string }[] {
-  const limits = (evidence.limits ?? {}) as Record<string, unknown>;
+  const limits = (evidence.limits || {}) as Record<string, unknown>;
   return Object.entries(evidence)
     .filter(([key]) => key !== 'limits' && !(key in limits))
     .map(([key, v]) => ({ label: labelOf(key), value: textOf(v) }));
@@ -195,9 +195,9 @@ export function factsOf(evidence: Record<string, unknown> = {}): { label: string
 
 /** The evidence panel of an action; rule is its rule as listed now (absent when gone). */
 export function toEvidence(a: RuleAction, rule?: Rule): Evidence & { facts: { label: string; value: string }[] } {
-  const ops = a.ops ?? [];
+  const ops = a.ops || [];
   return {
-    rule: { id: a.ruleId, name: rule?.description ?? `${a.ruleId} (no longer available)`, href: rule ? `#/activity/automation?rule=${a.ruleId}` : undefined },
+    rule: { id: a.ruleId, name: rule ? rule.description : `${a.ruleId} (no longer available)`, href: rule ? `#/activity/automation?rule=${a.ruleId}` : undefined },
     mode: a.mode as StatusValue<'ruleMode'>,
     classification: a.classification as StatusValue<'classification'>,
     verdict: a.reason,

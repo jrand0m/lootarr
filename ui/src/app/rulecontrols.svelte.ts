@@ -14,7 +14,7 @@ import type { RuleMode } from '../lib/components/molecules/RuleModeControl/RuleM
 import { lookupStatus } from '../lib/status/vocabulary';
 import { liveConfirm, loadRules, toRuleRow, type Rule } from './automation';
 
-const modeLabel = (m: string) => lookupStatus('ruleMode', m)?.label ?? m;
+const modeLabel = (m: string) => lookupStatus('ruleMode', m)?.label || m;
 
 export class RuleControls {
   readonly rules: Resource<{ items: Rule[]; acted24h: number }>;
@@ -32,7 +32,7 @@ export class RuleControls {
   }
 
   get list(): Rule[] {
-    return this.rules.data?.items ?? [];
+    return this.rules.data?.items || [];
   }
 
   get rows(): RuleRow[] {

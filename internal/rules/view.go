@@ -5,8 +5,9 @@
 package rules
 
 import (
+	"cmp"
 	"context"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -38,7 +39,7 @@ func (r *Runner) Rules() []RuleInfo {
 	for _, rule := range r.rules {
 		out = append(out, r.infoOf(rule))
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	slices.SortFunc(out, func(a, b RuleInfo) int { return strings.Compare(a.ID, b.ID) })
 	return out
 }
 
@@ -113,7 +114,7 @@ func reasonOf(a store.RuleAction, cap int) string {
 		}
 		return "Left for the next run: this run's cap was reached"
 	case "aborted":
-		return "Left alone: " + leftAlone(a.Error)
+		return "Left alone: " + cmp.Or(leftAloneWords[a.Error], a.Error)
 	case "failed":
 		return "Failed: " + a.Error
 	case "undone":
@@ -122,12 +123,8 @@ func reasonOf(a store.RuleAction, cap int) string {
 	return "Acting now: " + ops
 }
 
-func leftAlone(err string) string {
-	if err == "state changed" {
-		return "the state changed before acting"
-	}
-	return err
-}
+// leftAloneWords says in words why a candidate was left alone; other reasons read as recorded.
+var leftAloneWords = map[string]string{"state changed": "the state changed before acting"}
 
 // linksOf finds the download and item an action is about (pure): the key of
 // a download rule, else the evidence's download and item.

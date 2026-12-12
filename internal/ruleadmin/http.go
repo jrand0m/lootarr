@@ -14,21 +14,21 @@ import (
 
 // Mount registers the rule list, mode changes, run now and the run reads.
 func (a *Admin) Mount(m api.Mounter) {
-	m.Handle("GET /api/v1/rules", a.list)
-	m.Handle("PUT /api/v1/rules/{id}/mode", a.setMode)
-	m.Handle("DELETE /api/v1/rules/{id}/mode", a.clearMode)
-	m.Handle("POST /api/v1/rules/{id}/run", a.runNow)
-	m.Handle("GET /api/v1/rules/runs", a.runs)
-	m.Handle("GET /api/v1/rules/runs/{id}", a.run)
+	for pattern, h := range map[string]http.HandlerFunc{
+		"GET /api/v1/rules":              a.list,
+		"PUT /api/v1/rules/{id}/mode":    a.setMode,
+		"DELETE /api/v1/rules/{id}/mode": a.clearMode,
+		"POST /api/v1/rules/{id}/run":    a.runNow,
+		"GET /api/v1/rules/runs":         a.runs,
+		"GET /api/v1/rules/runs/{id}":    a.run,
+	} {
+		m.Handle(pattern, h)
+	}
 }
 
 func (a *Admin) list(w http.ResponseWriter, req *http.Request) {
 	items, acted, err := a.List(req.Context())
-	if err != nil {
-		writeErr(w, err)
-		return
-	}
-	api.WriteJSON(w, http.StatusOK, map[string]any{"items": items, "acted24h": acted})
+	respond(w, http.StatusOK, map[string]any{"items": items, "acted24h": acted}, err)
 }
 
 func (a *Admin) setMode(w http.ResponseWriter, req *http.Request) {
@@ -39,29 +39,26 @@ func (a *Admin) setMode(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	v, err := a.SetMode(req.Context(), req.PathValue("id"), body.Mode, "user")
-	writeView(w, v, err)
+	respond(w, http.StatusOK, v, err)
 }
 
 func (a *Admin) clearMode(w http.ResponseWriter, req *http.Request) {
 	v, err := a.ClearMode(req.Context(), req.PathValue("id"), "user")
-	writeView(w, v, err)
-}
-
-func writeView(w http.ResponseWriter, v RuleView, err error) {
-	if err != nil {
-		writeErr(w, err)
-		return
-	}
-	api.WriteJSON(w, http.StatusOK, v)
+	respond(w, http.StatusOK, v, err)
 }
 
 func (a *Admin) runNow(w http.ResponseWriter, req *http.Request) {
 	job, err := a.RunNow(req.PathValue("id"), "user")
-	if err != nil {
-		writeErr(w, err)
+	respond(w, http.StatusAccepted, map[string]string{"job": job}, err)
+}
+
+// respond writes v with status when err is nil, else the answer to err.
+func respond(w http.ResponseWriter, status int, v any, err error) {
+	if err == nil {
+		api.WriteJSON(w, status, v)
 		return
 	}
-	api.WriteJSON(w, http.StatusAccepted, map[string]string{"job": job})
+	writeErr(w, err)
 }
 
 func (a *Admin) runs(w http.ResponseWriter, req *http.Request) {

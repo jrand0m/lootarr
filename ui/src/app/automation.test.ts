@@ -35,6 +35,7 @@ describe('automation model', () => {
     expect(paused.nextRun).toBeUndefined();
     expect(paused.lastRun).toBeUndefined();
     expect(toRuleRow({ ...rule, stored: undefined }).stored).toBeUndefined();
+    expect(toRuleRow({ ...rule, schedule: undefined, trigger: 'when an upgrade replaces a file' }).trigger).toBe('when an upgrade replaces a file');
   });
 
   it('keeps the tab and filters in the URL and drops unknown values', () => {
@@ -70,6 +71,7 @@ describe('automation model', () => {
   it('reads the run of an event', () => {
     expect(runOf({ eventId: 'e', type: 'rule.run_completed', occurredAt: '', actor: 'automation', data: { runId: 9 } })).toBe(9);
     expect(runOf({ eventId: 'e', type: 'rule.undone', occurredAt: '', actor: 'user', data: {} })).toBeUndefined();
+    expect(runOf({ eventId: 'e', type: 'rule.undone', occurredAt: '', actor: 'user' } as Parameters<typeof runOf>[0])).toBeUndefined();
   });
 
   it('links items that have a page', () => {
@@ -79,6 +81,7 @@ describe('automation model', () => {
     expect(itemHref('album:5')).toBe('#/library/music/albums/5');
     expect(itemHref('episode:6')).toBeUndefined();
     expect(itemHref('movie:x')).toBeUndefined();
+    expect(itemHref('movie')).toBeUndefined();
   });
 
   it('explains an action with its thresholds, facts, links and undo deadline', () => {
@@ -111,6 +114,12 @@ describe('automation model', () => {
     expect(ev.links).toEqual([{ label: 'Open the run', href: '#/activity/automation/runs/9' }]);
   });
 
+  it('reads evidence without usable limits as plain facts', () => {
+    const ev = toEvidence({ ...action, evidence: { title: 'A.Release', limits: 0 } }, rule);
+    expect(ev.thresholds).toEqual([]);
+    expect(ev.facts).toEqual([{ label: 'Title', value: 'A.Release' }]);
+  });
+
   it('says what going live means', () => {
     expect(liveConfirm(rule.mode === 'live' ? { ...rule, mode: 'dry-run' } : rule)).toEqual({
       title: 'Switch gives up a torrent proven to have no seeders to live?',
@@ -120,6 +129,7 @@ describe('automation model', () => {
     const c = liveConfirm({ description: 'Moves files', cap: 0, reversible: true, mode: 'off' });
     expect(c.body.slice(1)).toEqual(['It acts on every match.', 'Each action can be undone for 30 days.']);
     expect(c.cancel).toBe('Keep off');
+    expect(liveConfirm({ description: 'Moves files', cap: 1, reversible: true, mode: 'off' }).body[1]).toBe('It acts on at most 1 per run.');
   });
 
   it('reads the download a link narrows the queue to', () => {
@@ -127,6 +137,7 @@ describe('automation model', () => {
     expect(linkedDownload(new URLSearchParams(''))).toBeUndefined();
     expect(linkedDownload(new URLSearchParams('download=abc'))).toBeUndefined();
     expect(linkedDownload(new URLSearchParams('download=0'))).toBeUndefined();
+    expect(linkedDownload(new URLSearchParams('download=1'))).toBe(1);
   });
 
   it('counts the rule actions of the last day for the dashboard and links to them', () => {

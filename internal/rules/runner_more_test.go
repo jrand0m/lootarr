@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
@@ -84,6 +85,9 @@ func TestRulesListsTheRegisteredRules(t *testing.T) {
 	}
 	if info, ok := r.Info("purge"); !ok || info != want[1] {
 		t.Fatalf("%+v %v", info, ok)
+	}
+	if ids := r.IDs(); len(ids) != 2 || ids[0] != "onevent" || ids[1] != "purge" {
+		t.Fatal(ids)
 	}
 	if _, ok := r.Info("nope"); ok {
 		t.Fatal("unknown rule")
@@ -182,5 +186,41 @@ func TestUndoFailureKeepsTheAction(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "already exists") {
 		t.Fatal(err)
+	}
+}
+
+func TestRunningUntilTheLastOverlappingRunEnds(t *testing.T) {
+	entered, release := make(chan struct{}), make(chan struct{})
+	r, _ := newRunner(t, blockingRule(entered, release))
+	done := make(chan struct{})
+	for range 2 {
+		go func() { _, _ = r.Run(ctx, "slow"); done <- struct{}{} }()
+		<-entered
+	}
+	release <- struct{}{}
+	<-done
+	if !r.Running("slow") {
+		t.Fatal("one run is still inside")
+	}
+	release <- struct{}{}
+	<-done
+	if r.Running("slow") {
+		t.Fatal("both runs ended")
+	}
+}
+
+func TestOnlyAnActedActionWithItsTimeCanBeUndone(t *testing.T) {
+	at := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	rule := Rule{ID: "r", Undo: func(context.Context, string) error { return nil }}
+	for _, a := range []store.RuleAction{
+		{Status: "failed", ActedAt: &at, Undo: "u"},
+		{Status: "acted", Undo: "u"},
+	} {
+		if e := undoRefusal(a, rule, true, at); e == nil || e.Reason != ReasonNotActed {
+			t.Errorf("%+v: %+v", a, e)
+		}
+	}
+	if e := undoRefusal(store.RuleAction{Status: "acted", ActedAt: &at, Undo: "u"}, rule, true, at); e != nil {
+		t.Fatal(e)
 	}
 }

@@ -66,7 +66,7 @@ describe('Settings › Automation', () => {
     await screen.findByText('automation.rotation.band');
     expect(screen.getByText('10')).toBeTruthy();
     expect(screen.getByText('How many torrents download at once.')).toBeTruthy();
-    expect(document.body.innerHTML).toContain('Managed by automation.rotation.mode via config file /config/lootarr.yml');
+    expect(document.querySelector('[title="Managed by automation.rotation.mode via config file /config/lootarr.yml"]')).not.toBeNull();
     expect(screen.getByText(/Thresholds and limits are set in the config/)).toBeTruthy();
   });
 

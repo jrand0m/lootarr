@@ -27,6 +27,7 @@ function setup(o: { put?: () => Promise<unknown>; post?: () => Promise<unknown> 
 describe('RuleControls', () => {
   it('loads the rules as rows', async () => {
     const { c } = setup();
+    expect(c.list).toEqual([]);
     await c.rules.load();
     expect(c.list.map((r) => r.id)).toEqual(['deadrelease', 'recyclepurge']);
     expect(c.rows[0]).toMatchObject({ id: 'deadrelease', mode: 'dry-run', cap: 5 });
@@ -70,6 +71,9 @@ describe('RuleControls', () => {
     await c.reset(c.rows[0]);
     expect(api.del).toHaveBeenCalledWith('rules/deadrelease/mode');
     expect(toasts.push).toHaveBeenCalledWith(expect.objectContaining({ message: 'Gives up a torrent proven to have no seeders: back to Dry run' }));
+    api.del.mockResolvedValueOnce(rule({ mode: 'paused' as Rule['mode'] }));
+    await c.reset(c.rows[0]);
+    expect(toasts.push).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Gives up a torrent proven to have no seeders: back to paused' }));
   });
 
   it('runs a rule now, or says why not in the server words', async () => {

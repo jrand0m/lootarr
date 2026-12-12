@@ -384,5 +384,6 @@ describe('noGrabAction', () => {
     const only = { indexers: fixes.indexers };
     expect(run(noGrabAction({ indexers: 42, failed: 0, queued: 30, releases: 5 }, only))).toEqual(['Check indexers', 'indexers']);
     expect(run(noGrabAction({ indexers: 4, failed: 0, releases: 5 }, only))).toEqual([undefined, '']);
+    expect(noGrabAction({ indexers: 4, failed: 0, releases: 0 }, only)).toEqual({});
   });
 });

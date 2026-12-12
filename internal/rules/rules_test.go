@@ -91,7 +91,7 @@ func TestLiveRunHonoursCapAndUndo(t *testing.T) {
 		}
 	}
 	a, err := r.Undo(ctx, acted)
-	if err != nil || a.Status != "undone" || !w.files[a.Candidate] || len(rec.Of(domain.EvRuleUndone)) != 1 {
+	if err != nil || a.Status != "undone" || a.UndoAvailable || !w.files[a.Candidate] || len(rec.Of(domain.EvRuleUndone)) != 1 {
 		t.Fatalf("undo %+v %v", a, err)
 	}
 	if _, err := r.Undo(ctx, acted); !errors.Is(err, ErrNoUndo) {

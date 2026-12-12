@@ -61,7 +61,7 @@ func sameIDs(got []int64, want ...int64) bool {
 func TestActionsWhereFiltersAndPages(t *testing.T) {
 	ctx := context.Background()
 	r := open(t, t.TempDir()).Rules()
-	_, runA2, runB := seedRules(t, r)
+	runA1, runA2, runB := seedRules(t, r)
 	cases := []struct {
 		name string
 		f    ActionFilter
@@ -72,6 +72,7 @@ func TestActionsWhereFiltersAndPages(t *testing.T) {
 		{"classification", ActionFilter{Classification: "acted"}, []int64{5, 3, 2}},
 		{"status", ActionFilter{Status: "acted"}, []int64{5, 2}},
 		{"run", ActionFilter{Run: runA2}, []int64{4, 3, 2}},
+		{"first run", ActionFilter{Run: runA1}, []int64{1}},
 		{"since", ActionFilter{Since: t0.Add(2 * time.Hour)}, []int64{7, 6, 5}},
 		{"rule and classification", ActionFilter{Rule: "a", Classification: "acted"}, []int64{3, 2}},
 		{"run and status", ActionFilter{Run: runB, Status: "aborted"}, []int64{6}},
@@ -95,6 +96,9 @@ func TestActionsWhereFiltersAndPages(t *testing.T) {
 	page, next, _ = r.ActionsWhere(ctx, ActionFilter{Rule: "a"}, next, 2)
 	if len(page) != 0 || next != 0 {
 		t.Fatalf("last page %v next %d", ids(page), next)
+	}
+	if page, next, err := r.ActionsWhere(ctx, ActionFilter{}, 0, 0); err != nil || len(page) != 0 || next != 0 {
+		t.Fatalf("empty page %v next %d %v", ids(page), next, err)
 	}
 	all, n1, _ := r.Actions(ctx, 6, 3)
 	where, n2, _ := r.ActionsWhere(ctx, ActionFilter{}, 6, 3)
@@ -185,4 +189,18 @@ func TestRuleReadIndexesOnAnOlderDatabase(t *testing.T) {
 		t.Fatalf("data kept: %d %v", runs, err)
 	}
 	_ = db.Close()
+}
+
+func TestRulePagesReportAClosedDatabase(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, t.TempDir())
+	r := s.Rules()
+	seedRules(t, r)
+	_ = s.Close()
+	if got, next, err := r.ActionsWhere(ctx, ActionFilter{}, 0, 10); err == nil || got != nil || next != 0 {
+		t.Fatalf("actions %v %d %v", got, next, err)
+	}
+	if got, next, err := r.Runs(ctx, "a", 0, 10); err == nil || got != nil || next != 0 {
+		t.Fatalf("runs %v %d %v", got, next, err)
+	}
 }

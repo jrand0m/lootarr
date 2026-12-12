@@ -5,6 +5,8 @@
 package importer
 
 import (
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -48,5 +50,23 @@ func TestPurgeEvidenceCarriesItsLimit(t *testing.T) {
 	limits, _ := ev["limits"].(map[string]any)
 	if ev["recycledAt"] == nil || ev["from"] != path || limits["ageDays"] != float64(7) || ev["ageDays"] != float64(9) {
 		t.Fatalf("%+v", ev)
+	}
+}
+
+func TestPurgeSkipsARecycledFileThatIsAlreadyGone(t *testing.T) {
+	e := newEnv(t)
+	path := write(t, filepath.Join(e.lib, "Gone (2002)", "gone.mkv"), "gone")
+	a, err := e.runner.Apply(ctx, RuleItemDelete, rules.Candidate{Key: path})
+	if err != nil || a.Status != "acted" {
+		t.Fatal(a, err)
+	}
+	var m moveRecord
+	if err := json.Unmarshal([]byte(a.Undo), &m); err != nil || os.Remove(m.To) != nil {
+		t.Fatalf("recycled copy %q: %v", m.To, err)
+	}
+	e.svc.d.Now = func() time.Time { return time.Now().Add(RecycleKeep + time.Hour) }
+	counts, err := e.runner.Run(ctx, RuleRecyclePurge)
+	if err != nil || len(counts) != 0 {
+		t.Fatal(counts, err)
 	}
 }

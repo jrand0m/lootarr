@@ -304,3 +304,21 @@ func TestRegisteredJobListsItsFirstRun(t *testing.T) {
 		}
 	}
 }
+
+func TestRegisterNeedsANameAFuncAndAPositiveInterval(t *testing.T) {
+	run := func(context.Context) error { return nil }
+	s := New(Options{})
+	for _, j := range []Job{
+		{Interval: time.Hour, Run: run},
+		{Name: "no-func", Interval: time.Hour},
+		{Name: "zero", Run: run},
+		{Name: "negative", Interval: -time.Second, Run: run},
+	} {
+		if s.Register(context.Background(), j) == nil {
+			t.Errorf("accepted %+v", j.Name)
+		}
+	}
+	if err := s.Register(context.Background(), Job{Name: "tiny", Interval: time.Nanosecond, Run: run}); err != nil {
+		t.Fatal(err)
+	}
+}
