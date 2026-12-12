@@ -75,12 +75,12 @@ var groupNames = map[string]string{"imported-stopped": "Imported and stopped", "
 
 func groupName(key string) string { return cmp.Or(groupNames[key], key) }
 
-// unfinished are the groups whose torrents never finished: their files go,
+// unfinishedGroups are the groups whose torrents never finished: their files go,
 // where the other groups delete only what the library holds a copy of.
-var unfinished = map[string]bool{"given-up": true, "stuck-untracked": true}
+var unfinishedGroups = map[string]bool{"given-up": true, "stuck-untracked": true}
 
 func deletesText(key string) string {
-	if unfinished[key] {
+	if unfinishedGroups[key] {
 		return "unfinished files are deleted"
 	}
 	return "duplicates are deleted"

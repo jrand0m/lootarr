@@ -156,22 +156,23 @@ func (c *conv) token(ctx context.Context, u abi.ChatUpdate, a action, ttl time.D
 func buttonText(s string) string { return plain(s).Text }
 
 // button handles a press: the token must exist, be fresh, belong to this
-// chat and user, and the user must still be allowed. Every press is
-// acknowledged; what it does edits the message it was on.
-func (c *conv) button(ctx context.Context, u abi.ChatUpdate) (outcome, error) {
+// chat and user, and the user must still be allowed. A refused press is
+// answered with why; what an accepted one does edits the message it was on.
+func (c *conv) button(ctx context.Context, u abi.ChatUpdate) (outcome, work, error) {
 	ack := &abi.ChatAnswerRequest{ButtonID: u.ButtonID}
+	if u.Data == busyData {
+		return outcome{ack: ack}, nil, nil // pressed while its message is busy: nothing to do
+	}
 	if ok, warn := c.allow(u.UserID); !ok {
 		ack.Text = map[bool]string{true: "Slow down a little: too many presses."}[warn]
-		return outcome{ack: ack}, nil
+		return outcome{ack: ack}, nil, nil
 	}
 	a, why, err := c.take(ctx, u)
 	if err != nil || why != "" {
 		ack.Text = why
-		return outcome{ack: ack}, err
+		return outcome{ack: ack}, nil, err
 	}
-	out, err := c.act(ctx, u, a)
-	out.ack = ack
-	return out, err
+	return outcome{}, func(ctx context.Context) (outcome, error) { return c.act(ctx, u, a) }, nil
 }
 
 // take reads the pressed button's action; why explains a refusal.

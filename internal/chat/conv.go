@@ -83,32 +83,46 @@ func answer(chat int64, m abi.ChatMessage) outcome {
 	return outcome{replies: []reply{{chat: chat, msg: m}}}
 }
 
+// work is the slow part of handling an update (a command, a button's
+// action); it runs after the update was acknowledged.
+type work func(context.Context) (outcome, error)
+
 // handle answers one update; edits and other updates answer nothing.
 func (c *conv) handle(ctx context.Context, u abi.ChatUpdate) (outcome, error) {
+	out, w, err := c.accept(ctx, u)
+	if w == nil || err != nil {
+		return out, err
+	}
+	return w(ctx)
+}
+
+// accept makes the quick checks of an update: it returns either the final
+// outcome (a refusal, nothing to do) or the work to run.
+func (c *conv) accept(ctx context.Context, u abi.ChatUpdate) (outcome, work, error) {
 	switch {
 	case u.ChatID == 0:
-		return outcome{}, nil
+		return outcome{}, nil, nil
 	case u.Type == abi.UpdateMessage:
 		return c.message(ctx, u)
 	case u.Type == abi.UpdateButton:
 		return c.button(ctx, u)
 	}
-	return outcome{}, nil
+	return outcome{}, nil, nil
 }
 
-func (c *conv) message(ctx context.Context, u abi.ChatUpdate) (outcome, error) {
+func (c *conv) message(ctx context.Context, u abi.ChatUpdate) (outcome, work, error) {
 	if ok, warn := c.allow(u.UserID); !ok {
-		return c.slowDown(u.ChatID, warn), nil
+		return c.slowDown(u.ChatID, warn), nil, nil
 	}
 	cmd, _ := parseCommand(u.Text)
 	if cmd.name == "pair" {
-		return c.pair(ctx, u, cmd.arg)
+		return outcome{}, func(ctx context.Context) (outcome, error) { return c.pair(ctx, u, cmd.arg) }, nil
 	}
 	ok, err := c.allowed(ctx, u.UserID)
 	if err != nil || !ok {
-		return answer(u.ChatID, privateMessage()), err
+		return answer(u.ChatID, privateMessage()), nil, err
 	}
-	return c.command(ctx, u, cmd)
+	return outcome{}, func(ctx context.Context) (outcome, error) { return c.command(ctx, u, cmd) }, nil
 }
 
 // allow applies the rate limit (none when the conversation has no limiter).

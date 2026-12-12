@@ -16,6 +16,7 @@ export const claims = {
   Browse: ['results', 'item', 'season', 'episodes', 'artist', 'album', 'profile', 'added'],
   Other: ['remove', 'pairing', 'help', 'error'],
   Cleanup: ['cleanup'],
+  Progress: ['progress'],
 } as const satisfies Record<string, readonly string[]>;
 
 /** The golden messages of the types, and the types the bot has not written yet. */

@@ -170,7 +170,8 @@ func (s *Service) newRunner(in Instance, setup abi.ChatSetup) *runner {
 	c := &conv{inst: in.Key, repo: s.d.Repo, tools: s.d.Tools, setup: setup, family: marks.FamilyOf(setup.Marks), now: s.d.Now,
 		limit: newLimiter(setup.CommandsPerMinute)}
 	return &runner{conv: c, bot: in.Bot, repo: s.d.Repo, rep: s.d.Health, ref: s.ref(in.Key),
-		clk: clock{now: s.d.Now, sleep: s.d.Sleep, jitter: s.d.Jitter}, log: s.d.Log, wake: wake.New(), images: s.d.Images}
+		clk: clock{now: s.d.Now, sleep: s.d.Sleep, jitter: s.d.Jitter}, log: s.d.Log, wake: wake.New(), images: s.d.Images,
+		pace: defaultPace}
 }
 
 // attach makes r the instance's runner for notifications, unless the

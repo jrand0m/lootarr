@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -54,6 +55,9 @@ type runner struct {
 	wake   wake.Signal
 	pruned time.Time
 	images Images // nil: messages go out without pictures
+	pace   pace
+
+	noFeedback atomic.Bool // the module answered feedback as unsupported
 
 	failures int // poller's consecutive failures (poller goroutine only)
 }
@@ -153,7 +157,7 @@ func (r *runner) handle(ctx context.Context, u abi.ChatUpdate) error {
 			out = answer(u.ChatID, say("That command was interrupted by a restart and was not run again. Check /status before trying again."))
 		}
 	default:
-		out, err = r.conv.handle(ctx, u)
+		out, err = r.run(ctx, u)
 		if err != nil {
 			return err
 		}
@@ -169,10 +173,16 @@ func (r *runner) handle(ctx context.Context, u abi.ChatUpdate) error {
 	return nil
 }
 
-// ackBudget bounds acknowledging a button press; a lost acknowledgement
-// only leaves the button's spinner turning a little longer.
-const ackBudget = 5 * time.Second
+// run answers an update: refusals at once, accepted work with its feedback.
+func (r *runner) run(ctx context.Context, u abi.ChatUpdate) (outcome, error) {
+	out, w, err := r.conv.accept(ctx, u)
+	if w == nil || err != nil {
+		return out, err
+	}
+	return r.attend(ctx, u, w)
+}
 
+// acknowledge answers a refused button press with its notice.
 func (r *runner) acknowledge(ctx context.Context, ack *abi.ChatAnswerRequest) {
 	if ack == nil || ack.ButtonID == "" {
 		return

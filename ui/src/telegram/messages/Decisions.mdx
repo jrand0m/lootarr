@@ -108,6 +108,22 @@ Prioritise, Remove and <code>{glyph('nav.back')} Back</code>. Every card the bot
 
 <Canvas of={DecisionStories.InfoKeyboardAndCard} />
 
+## Receipt and progress, 2026-12-12
+
+- **Taken at once.** A command or a button press is acknowledged before any work starts: a press's
+  spinner stops, and the chat shows the bot typing.
+- **Seen being worked on.** Work still running after a second shows the waiting mark
+  <code>{mark('outcome.waiting').emoji}</code> (<code>{mark('outcome.waiting').text}</code>): a command
+  gets a message holding the mark alone, which its answer then replaces; a pressed message keeps its
+  text and picture, and its buttons become one <code>{mark('outcome.waiting').emoji}</code> button
+  until the result replaces them. Typing is shown again every four seconds while it lasts.
+- **Never silent.** Work stopped after a minute, or that fails, ends in one line opening with the
+  failed mark <code>{mark('status.failed').emoji}</code>; a pressed message gets its own buttons back.
+- **Marks, no words.** The waiting states carry the mark alone; only the failure lines say what
+  happened.
+
+<Canvas of={DecisionStories.ReceiptAndProgress} />
+
 ## The limits designed against
 
 Telegram's limits, as the bot writes them into every golden message:

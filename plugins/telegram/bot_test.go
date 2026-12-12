@@ -55,7 +55,7 @@ func TestManifestPassesHostRules(t *testing.T) {
 		t.Fatalf("%+v", m.Permissions)
 	}
 	caps, _ := plugintest.New(plugintest.Host{}).Capabilities()
-	if caps.Kind != abi.KindChatbot || len(caps.Ops) != len(abi.ChatbotRequired)+1 { // + action
+	if caps.Kind != abi.KindChatbot || len(caps.Ops) != len(abi.ChatbotRequired)+2 { // + action, feedback
 		t.Fatalf("%+v", caps)
 	}
 }

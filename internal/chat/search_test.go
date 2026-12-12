@@ -77,8 +77,8 @@ func TestSearchPagesResultsAsButtonsAndEditsInPlace(t *testing.T) {
 	}
 	o, err := c.handle(ctx, press(t, first.msg, "Next »", 1))
 	second := only(t)(o, err)
-	if second.editID != 77 || o.ack == nil || o.ack.ButtonID != "cb" || o.ack.Text != "" {
-		t.Fatalf("paging edits the message and acknowledges: %+v %+v", second, o.ack)
+	if second.editID != 77 || o.ack != nil {
+		t.Fatalf("paging edits the message (the runner sends its receipt): %+v %+v", second, o.ack)
 	}
 	if l := labels(second.msg); len(l) != 3 || l[0] != "Dune 6 (2026)" || l[2] != "« Previous" || texts(second.msg)[2] != "6. 🎬 Dune 6 (2026)" {
 		t.Fatal(l)

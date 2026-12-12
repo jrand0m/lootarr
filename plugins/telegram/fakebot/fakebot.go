@@ -54,6 +54,12 @@ type Answer struct {
 	Text string
 }
 
+// Action is a chat action the bot showed ("typing").
+type Action struct {
+	ChatID int64
+	Action string
+}
+
 // Server is the fake. Token is the only token it accepts.
 type Server struct {
 	Token string
@@ -73,6 +79,7 @@ type Server struct {
 	arrived chan struct{}
 	live    map[[2]int64]Sent // the messages in the chats now, by chat and id
 	deleted [][2]int64
+	actions []Action
 }
 
 // New returns a fake accepting token.
@@ -98,10 +105,15 @@ func (s *Server) Edited(user int64, text string) int64 {
 	return s.push("edited_message", map[string]any{"message_id": 1, "from": map[string]any{"id": user}, "chat": map[string]any{"id": user, "type": "private"}, "text": text})
 }
 
-// Button queues a button press on message in user's chat.
+// Button queues a button press on message in user's chat; the press
+// carries the message's keyboard when the chat shows that message.
 func (s *Server) Button(user, message int64, data string) int64 {
+	msg := map[string]any{"message_id": message, "chat": map[string]any{"id": user}}
+	if m, ok := s.Live(user, message); ok && len(m.Buttons) > 0 {
+		msg["reply_markup"] = map[string]any{"inline_keyboard": m.Buttons}
+	}
 	return s.push("callback_query", map[string]any{"id": "cb" + strconv.FormatInt(s.peekID(), 10), "from": map[string]any{"id": user},
-		"message": map[string]any{"message_id": message, "chat": map[string]any{"id": user}}, "data": data})
+		"message": msg, "data": data})
 }
 
 // Repeat queues an update with the id of an earlier one again (a duplicate).
@@ -176,7 +188,9 @@ func (s *Server) Handler() http.Handler {
 			s.getUpdates(w, r)
 		case "answerCallbackQuery":
 			s.answer(w, r)
-		case "sendMessage", "sendPhoto", "editMessageText", "editMessageCaption", "editMessageMedia", "deleteMessage":
+		case "sendChatAction":
+			s.chatAction(w, r)
+		case "sendMessage", "sendPhoto", "editMessageText", "editMessageCaption", "editMessageMedia", "editMessageReplyMarkup", "deleteMessage":
 			s.message(w, r, method)
 		default:
 			writeErr(w, http.StatusNotFound, "Not Found: method not found", 0)
@@ -271,6 +285,28 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	s.answers = append(s.answers, Answer{ID: req.ID, Text: req.Text})
+	s.mu.Unlock()
+	writeOK(w, true)
+}
+
+// Actions lists the chat actions shown, in order.
+func (s *Server) Actions() []Action {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]Action{}, s.actions...)
+}
+
+func (s *Server) chatAction(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ChatID int64  `json:"chat_id"`
+		Action string `json:"action"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ChatID == 0 || req.Action == "" {
+		writeErr(w, http.StatusBadRequest, "Bad Request: chat not found", 0)
+		return
+	}
+	s.mu.Lock()
+	s.actions = append(s.actions, Action{ChatID: req.ChatID, Action: req.Action})
 	s.mu.Unlock()
 	writeOK(w, true)
 }

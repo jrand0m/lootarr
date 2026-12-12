@@ -44,6 +44,9 @@ func (b *quietBot) Send(context.Context, abi.ChatSendRequest) (int64, error) {
 	return 1, nil
 }
 func (b *quietBot) Answer(context.Context, abi.ChatAnswerRequest) error { return nil }
+func (b *quietBot) Feedback(context.Context, abi.ChatFeedbackRequest) error {
+	return nil
+}
 
 func TestChatBotInstancesRunAndPairFromTheSettingsAction(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())

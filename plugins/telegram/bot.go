@@ -119,7 +119,8 @@ type tgMessage struct {
 	Chat struct {
 		ID int64 `json:"id"`
 	} `json:"chat"`
-	Text string `json:"text"`
+	Text        string    `json:"text"`
+	ReplyMarkup *keyboard `json:"reply_markup"`
 }
 
 type tgCallback struct {
@@ -159,7 +160,7 @@ func convert(u update) abi.ChatUpdate {
 		c := u.CallbackQuery
 		out := abi.ChatUpdate{ID: u.ID, Type: abi.UpdateButton, UserID: c.From.ID, ButtonID: c.ID, Data: c.Data}
 		if c.Message != nil {
-			out.ChatID, out.MessageID = c.Message.Chat.ID, c.Message.MessageID
+			out.ChatID, out.MessageID, out.Buttons = c.Message.Chat.ID, c.Message.MessageID, c.Message.ReplyMarkup.neutral()
 		}
 		return out
 	}

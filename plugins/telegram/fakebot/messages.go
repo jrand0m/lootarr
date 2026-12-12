@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 )
@@ -109,7 +110,8 @@ var methods = map[string]func(s *Server, o outgoing) (Sent, *refusal){
 		}
 		return s.edit(o, o.Caption, true, "there is no media in the message to edit")
 	},
-	"deleteMessage": func(s *Server, o outgoing) (Sent, *refusal) { return Sent{}, s.remove(o) },
+	"editMessageReplyMarkup": func(s *Server, o outgoing) (Sent, *refusal) { return s.rekey(o) },
+	"deleteMessage":          func(s *Server, o outgoing) (Sent, *refusal) { return Sent{}, s.remove(o) },
 }
 
 func (s *Server) message(w http.ResponseWriter, r *http.Request, method string) {
@@ -169,6 +171,21 @@ func (s *Server) edit(o outgoing, text string, photo bool, mismatch string) (Sen
 	m.Edited = true
 	s.sent = append(s.sent, m)
 	return m, nil
+}
+
+// rekey changes only the keyboard of a live message, text or photo.
+func (s *Server) rekey(o outgoing) (Sent, *refusal) {
+	cur, ok := s.live[[2]int64{o.ChatID, o.MessageID}]
+	switch {
+	case !ok:
+		return Sent{}, badRequest("message to edit not found")
+	case reflect.DeepEqual(cur.Buttons, o.Markup.Inline):
+		return Sent{}, badRequest("message is not modified")
+	}
+	cur.Buttons, cur.Edited = o.Markup.Inline, true
+	s.live[[2]int64{o.ChatID, o.MessageID}] = cur
+	s.sent = append(s.sent, cur)
+	return cur, nil
 }
 
 func (s *Server) remove(o outgoing) *refusal {

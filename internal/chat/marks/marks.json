@@ -5,7 +5,7 @@
     {"key": "text", "name": "Character art"}
   ],
   "marks": [
-    {"key": "kind.movie", "group": "kind", "emoji": "🎬", "text": "◉", "description": "A movie.", "usedIn": ["status", "card", "pick", "confirm", "priority", "rung", "notify", "results", "item", "remove", "offer"]},
+    {"key": "kind.movie", "group": "kind", "emoji": "🎬", "text": "◉", "description": "A movie.", "usedIn": ["status", "card", "pick", "confirm", "priority", "rung", "notify", "results", "item", "remove", "offer", "progress"]},
     {"key": "kind.series", "group": "kind", "emoji": "📺", "text": "▤", "description": "A series, a season or episodes.", "usedIn": ["status", "card", "pick", "confirm", "priority", "rung", "notify", "results", "item", "season", "episodes", "remove", "offer"]},
     {"key": "kind.music", "group": "kind", "emoji": "🎵", "text": "♪", "description": "An artist or an album.", "usedIn": ["status", "card", "pick", "confirm", "priority", "rung", "notify", "results", "artist", "album", "remove", "offer"]},
     {"key": "kind.book", "group": "kind", "emoji": "📚", "text": "≡", "description": "A book.", "usedIn": ["status", "card", "pick", "confirm", "priority", "notify", "results", "remove", "offer"]},
@@ -16,7 +16,7 @@
     {"key": "status.queued", "group": "status", "word": "queued", "emoji": "⚪", "text": "○", "description": "Waiting for its turn in the client.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help"]},
     {"key": "status.paused", "group": "status", "word": "paused", "emoji": "⏸️", "text": "‖", "description": "Stopped by hand in the client; the Pause button leads here.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help"]},
     {"key": "status.completed", "group": "status", "word": "completed", "emoji": "🏁", "text": "●", "description": "All data is there.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help"]},
-    {"key": "status.failed", "group": "status", "word": "failed", "emoji": "❌", "text": "✗", "description": "The download failed.", "usedIn": ["status", "card", "pick", "confirm", "priority", "notify", "help"]},
+    {"key": "status.failed", "group": "status", "word": "failed", "emoji": "❌", "text": "✗", "description": "The download failed.", "usedIn": ["status", "card", "pick", "confirm", "priority", "notify", "help", "progress"]},
     {"key": "status.removed", "group": "status", "word": "removed", "emoji": "🧹", "text": "⊟", "description": "Left its download client: lootarr removed the torrent; library files stay.", "usedIn": ["card", "help"]},
     {"key": "progress.full", "group": "progress", "emoji": "🟩", "text": "■", "description": "A fifth of the download that is all there.", "usedIn": ["status", "card", "pick", "confirm", "priority"]},
     {"key": "progress.partial", "group": "progress", "emoji": "🟨", "text": "◧", "description": "The fifth of the download in progress.", "usedIn": ["status", "card", "pick", "confirm", "priority"]},
@@ -26,10 +26,10 @@
     {"key": "health.fine", "group": "health", "emoji": "💚", "text": "♥", "description": "Nothing needs a look.", "usedIn": ["health"]},
     {"key": "outcome.done", "group": "outcome", "emoji": "✅", "text": "✓", "description": "Done: added, paired, resumed, imported.", "usedIn": ["confirm", "added", "pairing", "rung", "notify", "cleanup", "offer"]},
     {"key": "outcome.refused", "group": "outcome", "emoji": "🚫", "text": "⊘", "description": "lootarr or a client refused what was asked.", "usedIn": ["confirm", "error", "pairing", "priority", "remove", "cleanup", "offer"]},
-    {"key": "outcome.waiting", "group": "outcome", "emoji": "⏳", "text": "◷", "description": "Queued until something is back, such as the indexers.", "usedIn": ["added", "health", "rung", "cleanup"]},
+    {"key": "outcome.waiting", "group": "outcome", "emoji": "⏳", "text": "◷", "description": "Queued until something is back, such as the indexers.", "usedIn": ["added", "health", "rung", "cleanup", "progress"]},
     {"key": "action.priority", "group": "action", "emoji": "📌", "text": "⇈", "description": "A prioritised download, kept on top of its client's queue.", "usedIn": ["card", "priority", "rung", "help"]},
     {"key": "action.download", "group": "action", "emoji": "⬇️", "text": "⇩", "description": "Download: grab or add.", "usedIn": ["item", "season", "episodes", "artist", "album", "notify"]},
-    {"key": "action.search", "group": "action", "emoji": "🔍", "text": "⌕", "description": "A search: its results or one running now.", "usedIn": ["results", "added"]},
+    {"key": "action.search", "group": "action", "emoji": "🔍", "text": "⌕", "description": "A search: its results or one running now.", "usedIn": ["results", "added", "progress"]},
     {"key": "action.remove", "group": "action", "emoji": "🗑️", "text": "⊖", "description": "Remove from lootarr or the client.", "usedIn": ["card", "remove", "confirm", "cleanup"]},
     {"key": "action.refresh", "group": "action", "emoji": "🔄", "text": "↻", "description": "Read again and update the message in place.", "usedIn": ["status"]},
     {"key": "action.resume", "group": "action", "emoji": "▶️", "text": "►", "description": "Resume a paused download.", "usedIn": ["card", "confirm"]},
@@ -49,7 +49,7 @@
     {"key": "nav.outside", "glyph": "↗", "description": "Open the item's page outside lootarr.", "usedIn": ["item", "album", "artist"]},
     {"key": "choice.on", "glyph": "☑", "description": "Chosen.", "usedIn": ["episodes"]},
     {"key": "choice.off", "glyph": "☐", "description": "Not chosen.", "usedIn": ["episodes"]},
-    {"key": "sep", "glyph": "·", "description": "Separates the parts of a line.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help", "results", "item", "album", "artist", "health", "rung", "season", "cleanup", "offer"]},
+    {"key": "sep", "glyph": "·", "description": "Separates the parts of a line.", "usedIn": ["status", "card", "pick", "confirm", "priority", "help", "results", "item", "album", "artist", "health", "rung", "season", "cleanup", "offer", "progress"]},
     {"key": "cut", "glyph": "…", "description": "Text cut to fit.", "usedIn": ["status", "card", "pick", "results"]}
   ]
 }

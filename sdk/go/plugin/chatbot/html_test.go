@@ -133,6 +133,35 @@ func TestServeRegistersTheKindAndOptionalActions(t *testing.T) {
 	}
 }
 
+type feedingBot struct {
+	serveBot
+	got *[]abi.ChatFeedbackRequest
+}
+
+func (b feedingBot) Feedback(r abi.ChatFeedbackRequest) error {
+	*b.got = append(*b.got, r)
+	return nil
+}
+
+func TestServeAnswersFeedbackOnlyForABotThatGivesIt(t *testing.T) {
+	h := plugintest.New(plugintest.Host{})
+	Serve(serveBot{})
+	err := h.Call(abi.OpChatFeedback, abi.ChatFeedbackRequest{State: abi.FeedbackWorking, ChatID: 1}, nil)
+	if e, ok := err.(*abi.Error); !ok || e.Class != abi.ClassUnsupported {
+		t.Fatalf("a bot without feedback answers unsupported: %v", err)
+	}
+	var got []abi.ChatFeedbackRequest
+	Serve(feedingBot{got: &got})
+	caps, _ := h.Capabilities()
+	if !strings.Contains(strings.Join(caps.Ops, ","), abi.OpChatFeedback) {
+		t.Fatalf("%+v", caps.Ops)
+	}
+	want := abi.ChatFeedbackRequest{State: abi.FeedbackWorking, ChatID: 4, MessageID: 5, Buttons: [][]abi.ChatButton{{{Label: "x", Data: "d"}}}}
+	if err := h.Call(abi.OpChatFeedback, want, nil); err != nil || len(got) != 1 || got[0].MessageID != 5 || got[0].Buttons[0][0].Data != "d" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
+
 func TestHTMLLinksOnlyToSafeAddresses(t *testing.T) {
 	m := msg([]abi.ChatSpan{{Text: "Dune"}, {Text: " · "}, {Text: "IMDb <1>", Style: abi.StyleLink, URL: "https://www.imdb.com/title/tt1/?a=1&b=\"x\""}},
 		[]abi.ChatSpan{{Text: "bad", Style: abi.StyleLink, URL: "javascript:alert(1)"}, {Text: "none", Style: abi.StyleLink}})
