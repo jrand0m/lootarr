@@ -56,8 +56,8 @@ describe('Wanted › Calendar', () => {
 
   it('asks for the shown window and shows episodes and all-day releases with their status', async () => {
     const { api } = mount();
-    expect(await screen.findByRole('button', { name: /21:00, TV, The Long Haul, S02E05 · Crossing, Missing/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Movie, Quay Lights, Digital release, Not available yet' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /21:00, The Long Haul, S02E05 · Crossing, TV, Missing/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Quay Lights, Digital release, Movie, Not available yet' })).toBeTruthy();
     const [, q] = api.get.mock.calls.find(([p]) => p === 'calendar') as unknown as [string, { from: string; to: string }];
     expect(Date.parse(q.to) - Date.parse(q.from)).toBeGreaterThanOrEqual(7 * 86_400_000);
     expect(Date.parse(q.from)).toBeLessThanOrEqual(new Date(2026, 11, 7).getTime());
@@ -105,7 +105,7 @@ describe('Wanted › Calendar', () => {
     await screen.findByRole('button', { name: /Missing/ });
     m.setItems([{ ...ep, status: 'queued' }, mv]);
     m.handlers.get('grab.sent')?.();
-    expect(await screen.findByRole('button', { name: /The Long Haul, S02E05 · Crossing, Queued/ }, { timeout: 2000 })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /The Long Haul, S02E05 · Crossing, TV, Queued/ }, { timeout: 2000 })).toBeTruthy();
     const before = m.api.get.mock.calls.length;
     m.reconnect();
     await waitFor(() => expect(m.api.get.mock.calls.length).toBeGreaterThan(before));

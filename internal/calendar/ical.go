@@ -5,6 +5,7 @@
 package calendar
 
 import (
+	"bufio"
 	"io"
 	"strings"
 	"time"
@@ -28,8 +29,11 @@ const (
 // their air time in UTC for their runtime, movie releases as all-day
 // events; lines end in CRLF and fold at 75 octets (pure).
 func RenderICS(w io.Writer, entries []Entry, now time.Time) error {
-	var b strings.Builder
-	line := func(s string) { b.WriteString(fold(s) + "\r\n") }
+	b := bufio.NewWriter(w)
+	line := func(s string) {
+		_, _ = b.WriteString(fold(s))
+		_, _ = b.WriteString("\r\n")
+	}
 	line("BEGIN:VCALENDAR")
 	line("VERSION:2.0")
 	line("PRODID:-//lootarr//calendar//EN")
@@ -49,8 +53,7 @@ func RenderICS(w io.Writer, entries []Entry, now time.Time) error {
 		line("END:VEVENT")
 	}
 	line("END:VCALENDAR")
-	_, err := io.WriteString(w, b.String())
-	return err
+	return b.Flush()
 }
 
 // when is an event's start and end: all-day releases end the next day;

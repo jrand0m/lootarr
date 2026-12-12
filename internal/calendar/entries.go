@@ -110,7 +110,7 @@ type Input struct {
 // Build lists the monitored episodes and the monitored movies' release
 // dates, ordered by time, then episodes before movies, then item id (pure).
 func Build(in Input) []Entry {
-	out := []Entry{}
+	out := make([]Entry, 0, len(in.Episodes)+len(in.Movies))
 	for _, it := range in.Episodes {
 		if it.Episode.Monitored {
 			out = append(out, episodeEntry(it, in))

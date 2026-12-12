@@ -103,8 +103,9 @@
   );
   const timeOf = (e: CalendarEvent & { d: Date }) => (e.allDay ? '' : formatTimeOfDay(e.d));
   const statusText = (e: CalendarEvent) => (e.status ? (lookupStatus(e.status.family, e.status.value)?.label ?? e.status.value) : undefined);
+  // The name starts with what the chip shows, so speech input can name it.
   const chipName = (e: CalendarEvent & { d: Date }) =>
-    [timeOf(e), kindLabels[e.kind], e.title, e.detail, statusText(e)].filter(Boolean).join(', ');
+    [timeOf(e), e.title, e.detail, kindLabels[e.kind], statusText(e)].filter(Boolean).join(', ');
 </script>
 
 {#snippet chip(e: CalendarEvent & { d: Date }, dense: boolean)}

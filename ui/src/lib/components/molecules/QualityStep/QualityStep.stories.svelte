@@ -32,7 +32,7 @@
 <Story name="Long names at 375 px" asChild>
   <ThemePair>
     <Row label="Wraps inside a phone column">
-      <div style="width: 375px; max-width: 100%">
+      <div style="max-width: 375px">
         <QualityStep current={{ quality: 'Remux-2160p HDR Dolby Vision', score: 1250 }} cutoff={{ quality: 'Bluray-2160p HDR10+ Atmos', score: 2500 }} />
       </div>
     </Row>

@@ -26,11 +26,11 @@ describe('calendar maths', () => {
 });
 
 describe('Calendar', () => {
-  it('shows the week with chips named by time, kind, title and status', async () => {
+  it('shows the week with chips named by what they show, then kind and status', async () => {
     const onopen = vi.fn();
     const { getByRole, getByText } = render(Calendar, { props: { events, view: 'week', date: now, now, onopen } });
     expect(getByRole('heading', { level: 2 }).textContent).toBe('16 – 22 Nov 2026');
-    const chip = getByRole('button', { name: '21:00, TV, The Long Haul, S02E03, On disk' });
+    const chip = getByRole('button', { name: '21:00, The Long Haul, S02E03, TV, On disk' });
     await fireEvent.click(chip);
     expect(onopen).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
     expect(getByText('22').closest('li')?.getAttribute('aria-current')).toBe('date');
@@ -57,7 +57,7 @@ describe('Calendar', () => {
   it('shows no time for an all-day release in chips, agenda rows and names', async () => {
     const release: CalendarEvent = { id: 'r', title: 'Quay Lights', detail: 'Digital release', kind: 'movie', at: new Date(2026, 10, 18), allDay: true };
     const { getByRole, unmount, container } = render(Calendar, { props: { events: [release], view: 'week', date: now, now } });
-    expect(getByRole('button', { name: 'Movie, Quay Lights, Digital release' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Quay Lights, Digital release, Movie' })).toBeTruthy();
     expect(container.querySelector('.chip .time')).toBeNull();
     unmount();
     const r = render(Calendar, { props: { events: [release], view: 'agenda', date: new Date(2026, 10, 18), now, agendaDays: 3 } });
