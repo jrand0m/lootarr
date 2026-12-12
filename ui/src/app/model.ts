@@ -75,6 +75,7 @@ export function toQueueCard(d: Download, titleOf: (id: number) => string | undef
     speed: orNone(d.speed),
     eta: d.eta > 0 ? d.eta : undefined,
     href: item.movieId === undefined ? undefined : `#/library/movies/${item.movieId}`,
+    attention: d.attention,
   };
 }
 
@@ -108,6 +109,7 @@ const eventViews: Record<string, EventView> = {
   'download.removed': { label: 'Removed', family: 'download', value: 'removed' },
   'torrent.removed': { label: 'Torrent removed', family: 'download', value: 'removed' },
   'torrent.redownload_offered': { label: 'Re-download offered', family: 'torrentOffer', value: 'open' },
+  'download.assigned': { label: 'Assigned', family: 'link', value: 'pending' },
   'import.completed': { label: 'Imported', family: 'importOutcome', value: 'imported' },
   'import.blocked': { label: 'Import blocked', family: 'importOutcome', value: 'blocked' },
   'import.failed': { label: 'Import failed', family: 'importOutcome', value: 'failed' },

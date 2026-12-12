@@ -8,11 +8,15 @@
 export { default as Dialog } from './Dialog/Dialog.svelte';
 export { default as Drawer } from './Drawer/Drawer.svelte';
 export { default as ConfirmDialog } from './ConfirmDialog/ConfirmDialog.svelte';
+export { default as AssignDialog } from './AssignDialog/AssignDialog.svelte';
+export { default as BulkAssignDialog } from './BulkAssignDialog/BulkAssignDialog.svelte';
+export { default as UntrackedDownloads } from './UntrackedDownloads/UntrackedDownloads.svelte';
 export { default as Wizard } from './Wizard/Wizard.svelte';
 export { default as ToastRegion } from './ToastRegion/ToastRegion.svelte';
 export { ToastQueue, type ToastInput, type ToastEntry } from '../../toast/toasts.svelte';
 export type { DialogCloseReason } from './Dialog/Dialog.svelte';
 export type { ConfirmChoice } from './ConfirmDialog/ConfirmDialog.svelte';
+export type { AssignSubmit } from './AssignDialog/AssignDialog.svelte';
 export type { WizardStep } from './Wizard/Wizard.svelte';
 
 // Lane B: explanation and decision.

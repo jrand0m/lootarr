@@ -52,6 +52,10 @@ describe('queue mapping', () => {
     expect(c).toMatchObject({ id: '5', title: 'The Matrix', subtitle: 'The.Matrix.1999.1080p', state: 'downloading', progress: 0.4, eta: 300, href: '#/library/movies/1' });
     expect(toQueueCard(dl({ links: null, eta: 0 }), () => undefined)).toMatchObject({ title: 'The.Matrix.1999.1080p', subtitle: undefined, eta: undefined });
   });
+  it('carries why a download is stuck', () => {
+    const attention = { reason: 'unlinked' as const, message: 'Not linked', assignable: true };
+    expect(toQueueCard(dl({ attention }), () => undefined).attention).toEqual(attention);
+  });
   it('names a TV download by its episodes, never by a movie with the same id', () => {
     const links = Array.from({ length: 10 }, (_, i) => ({ item: { kind: 'tv' as const, id: i + 1 }, status: 'pending' }));
     const d = dl({ kind: 'tv', title: 'Example.Show.S01.1080p', links });

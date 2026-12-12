@@ -103,6 +103,20 @@ type RedownloadOfferData struct {
 	Path      string  `json:"path"` // the missing library file
 }
 
+// DownloadAssignedData is the data of download.assigned: what the user made
+// a download for, before and after.
+type DownloadAssignedData struct {
+	DownloadID   int64     `json:"downloadId"`
+	Title        string    `json:"title"`
+	Downloader   ObjectKey `json:"downloader"`
+	FromKind     MediaKind `json:"fromKind,omitempty"`
+	ToKind       MediaKind `json:"toKind"`
+	FromCategory string    `json:"fromCategory,omitempty"`
+	ToCategory   string    `json:"toCategory"`
+	Links        []ItemRef `json:"links"`
+	Imported     bool      `json:"imported,omitempty"` // handed to the import at once
+}
+
 // ClientActionData is the data of downloader.shadowed: the write that would
 // have been sent to a download client.
 type ClientActionData struct {

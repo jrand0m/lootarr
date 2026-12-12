@@ -21,6 +21,11 @@ import (
 //	GET  /api/v1/queue                       ?downloader=&kind=&state=a,b
 //	GET  /api/v1/queue/{id}                  files, trackers, state history
 //	POST /api/v1/queue/{id}/{action}         pause|resume|priority|recheck|reannounce|category|remove|retry-import|hold|release
+//	GET  /api/v1/queue/{id}/assign           ?kind=&q= kinds, parsed name, library candidates
+//	POST /api/v1/queue/assign                assign downloads to a kind and library items
+//	GET  /api/v1/queue/untracked             client downloads lootarr has no record of
+//	GET  /api/v1/downloaders/{key}/torrents/{id}/adopt  ?kind=&q= options to adopt one
+//	POST /api/v1/downloaders/{key}/torrents/{id}/adopt  track it under a kind, linked to library items
 //	GET  /api/v1/downloaders                 health, protocols, capabilities, stats
 //	GET  /api/v1/downloaders/{key}
 //	POST /api/v1/downloaders/{key}/{action}  pause-all|resume-all|speed-limits|alt-speed|test
@@ -28,6 +33,11 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("GET /api/v1/queue", s.list)
 	m.Handle("GET /api/v1/queue/{id}", s.detail)
 	m.Handle("POST /api/v1/queue/{id}/{action}", s.action)
+	m.Handle("GET /api/v1/queue/{id}/assign", s.assignOptions)
+	m.Handle("POST /api/v1/queue/assign", s.assign)
+	m.Handle("GET /api/v1/queue/untracked", s.untracked)
+	m.Handle("GET /api/v1/downloaders/{key}/torrents/{id}/adopt", s.adoptOptions)
+	m.Handle("POST /api/v1/downloaders/{key}/torrents/{id}/adopt", s.adopt)
 	m.Handle("GET /api/v1/downloaders", s.listClients)
 	m.Handle("GET /api/v1/downloaders/{key}", s.getClient)
 	m.Handle("POST /api/v1/downloaders/{key}/{action}", s.clientAction)
@@ -49,7 +59,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Wake() // the Queue is open: poll now
-	api.WritePage(w, items, next)
+	api.WritePage(w, s.Rows(items), next)
 }
 
 var knownStates = map[domain.DownloadState]bool{
@@ -232,6 +242,9 @@ var errorStatuses = []struct {
 	{ErrHeld, http.StatusConflict, "held"},
 	{ErrShadowed, http.StatusConflict, "shadowed"},
 	{ErrNotImportable, http.StatusConflict, "not_importable"},
+	{ErrNotAssignable, http.StatusConflict, "not_assignable"},
+	{ErrTracked, http.StatusConflict, "tracked"},
+	{ErrNotInClient, http.StatusNotFound, "not_found"},
 	{plugin.ErrUnsupported, http.StatusNotImplemented, "unsupported"},
 	{ErrNoDownloader, http.StatusServiceUnavailable, "no_downloader"},
 }

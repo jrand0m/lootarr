@@ -156,6 +156,11 @@ func (s *Service) RetryImport(ctx context.Context, id int64) error {
 	if err != nil {
 		return err
 	}
+	return s.retry(ctx, d)
+}
+
+// retry is RetryImport for a loaded download, with the queue lock held.
+func (s *Service) retry(ctx context.Context, d store.StoredDownload) error {
 	retryFailed, err := s.retryable(ctx, d)
 	if err != nil {
 		return err

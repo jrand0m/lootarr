@@ -16,8 +16,9 @@
 <script lang="ts" module>
   import type { MediaKind } from '../../../tokens';
   import type { StatusValue } from '../../../status/vocabulary';
+  import type { Attention } from '../../../assign/model';
 
-  export type QueueAction = 'pause' | 'resume' | 'top' | 'up' | 'down' | 'bottom' | 'replace' | 'replace-lower' | 'kill';
+  export type QueueAction = 'pause' | 'resume' | 'top' | 'up' | 'down' | 'bottom' | 'replace' | 'replace-lower' | 'kill' | 'assign';
 
   export interface QueueCardData {
     id: string;
@@ -46,6 +47,8 @@
     rule?: { badge: StatusValue<'ruleBadge'>; at: Date | string | number; action: string; dryRun?: boolean };
     /** Detail drawer link. */
     href?: string;
+    /** Why lootarr will not process it on its own; offers Assign when that helps. */
+    attention?: Attention;
   }
 </script>
 
@@ -57,6 +60,7 @@
   import Countdown from '../../atoms/Countdown/Countdown.svelte';
   import Button from '../../atoms/Button/Button.svelte';
   import ActionMenu, { type ActionItem } from '../ActionMenu/ActionMenu.svelte';
+  import AttentionLine from '../AttentionLine/AttentionLine.svelte';
   import { formatBytes, formatSpeed, formatDuration } from '../../../format/quantity';
   import type { Tone } from '../../../tokens';
 
@@ -73,7 +77,7 @@
   let { download: d, actions, onaction, art, now }: Props = $props();
 
   const finished = $derived(['imported', 'removed', 'failed'].includes(d.state));
-  const allowed = $derived(new Set<QueueAction>(actions ?? ['pause', 'resume', 'top', 'up', 'down', 'bottom', 'replace', 'replace-lower', 'kill']));
+  const allowed = $derived(new Set<QueueAction>(actions ?? ['pause', 'resume', 'top', 'up', 'down', 'bottom', 'replace', 'replace-lower', 'kill', 'assign']));
   const toneFor: Partial<Record<string, Tone>> = { stalled: 'warn', failed: 'error', 'import-blocked': 'error', completed: 'ok', imported: 'ok' };
   const barTone = $derived(d.paused || d.held ? 'neutral' : (toneFor[d.state] ?? 'info'));
   const menu = $derived<ActionItem[]>(
@@ -118,6 +122,10 @@
     {#if d.downplayed}<StatusBadge family="downloadModifier" value="downplayed" size="sm" />{/if}
     {#if d.position}<span class="pos num">#{d.position} in the queue</span>{/if}
   </div>
+
+  {#if d.attention}
+    <AttentionLine attention={d.attention} title={d.title} onassign={onaction && allowed.has('assign') ? () => act('assign') : undefined} />
+  {/if}
 
   {#if !finished && (d.progress !== undefined || d.state === 'downloading')}
     <div class="progress">
