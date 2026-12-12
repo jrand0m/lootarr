@@ -118,11 +118,13 @@ func WantedReason(ar domain.Artist, al domain.Album, files []domain.LibraryFile,
 
 // Entry is one wanted album.
 type Entry struct {
-	Album  domain.Album        `json:"album"`
-	Artist music.ArtistRef     `json:"artist"`
-	Reason automation.Reason   `json:"reason"`
-	Files  int                 `json:"files"`
-	Cur    *decide.CurrentFile `json:"current,omitempty"`
+	Album   domain.Album           `json:"album"`
+	Artist  music.ArtistRef        `json:"artist"`
+	Reason  automation.Reason      `json:"reason"`
+	Files   int                    `json:"files"`
+	Cur     *decide.CurrentFile    `json:"current,omitempty"`
+	Search  *domain.SearchState    `json:"search,omitempty"` // set by the wanted lists, never stored
+	Upgrade *automation.UpgradeGap `json:"upgrade,omitempty"`
 }
 
 // Index is the in-memory wanted index of albums.
@@ -223,6 +225,11 @@ func (x *Index) Page(reason automation.Reason, cursor int64, limit int) ([]Entry
 	return out, next
 }
 
+// Count is the number of wanted albums with reason r.
+func (x *Index) Count(r automation.Reason) int {
+	return automation.LockedCount(&x.mu, x.albums, func(e Entry) automation.Reason { return e.Reason }, r)
+}
+
 // Len is the number of wanted albums.
 func (x *Index) Len() int {
 	x.mu.RLock()
@@ -235,8 +242,8 @@ func (s *Service) entry(ctx context.Context, ar domain.Artist, al domain.Album) 
 	files, err := s.d.Music.AlbumFiles(ctx, al.ID)
 	s.warn("album files", err, "album", al.ID)
 	p := music.ProfileOrDefault(ar.ProfileKey)
-	return Entry{Album: al, Artist: music.RefOf(ar), Reason: WantedReason(ar, al, files, s.d.Now()), Files: len(files),
-		Cur: music.Current(p, files)}
+	r, cur := WantedReason(ar, al, files, s.d.Now()), music.Current(p, files)
+	return Entry{Album: al, Artist: music.RefOf(ar), Reason: r, Files: len(files), Cur: cur, Upgrade: automation.GapOf(p, cur, r)}
 }
 
 // Rebuild fills the index from every artist (start-up).

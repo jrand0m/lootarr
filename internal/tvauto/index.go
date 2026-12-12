@@ -40,11 +40,13 @@ func WantedReason(s domain.Series, e domain.Episode, cur *decide.CurrentFile, no
 
 // Entry is one wanted episode.
 type Entry struct {
-	Episode   tv.EpisodeView      `json:"episode"`
-	Series    tv.SeriesRef        `json:"series"`
-	Reason    automation.Reason   `json:"reason"`
-	Available bool                `json:"available"`
-	Current   *decide.CurrentFile `json:"current,omitempty"`
+	Episode   tv.EpisodeView         `json:"episode"`
+	Series    tv.SeriesRef           `json:"series"`
+	Reason    automation.Reason      `json:"reason"`
+	Available bool                   `json:"available"`
+	Current   *decide.CurrentFile    `json:"current,omitempty"`
+	Search    *domain.SearchState    `json:"search,omitempty"` // set by the wanted lists, never stored
+	Upgrade   *automation.UpgradeGap `json:"upgrade,omitempty"`
 }
 
 // Index is the in-memory wanted index: wanted episodes by id, and every
@@ -181,6 +183,11 @@ func (x *Index) Page(reason automation.Reason, cursor int64, limit int) ([]Entry
 		out[i] = x.episodes[id]
 	}
 	return out, next
+}
+
+// Count is the number of wanted episodes with reason r.
+func (x *Index) Count(r automation.Reason) int {
+	return automation.LockedCount(&x.mu, x.episodes, func(e Entry) automation.Reason { return e.Reason }, r)
 }
 
 // Len is the number of wanted episodes.

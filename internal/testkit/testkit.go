@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/store"
 )
@@ -110,4 +111,25 @@ func Eventually(t testing.TB, timeout time.Duration, what string, cond func() bo
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
+}
+
+// Profiles puts a catalog with these custom profiles (and the built-ins) in
+// force until the test ends.
+func Profiles(t testing.TB, docs ...decide.ProfileDoc) {
+	t.Helper()
+	c, errs := decide.BuildCatalog(nil, docs)
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	t.Cleanup(decide.WithCatalog(c))
+}
+
+// Profile is a custom profile of one kind ranking the qualities worst
+// first, with the cutoff and upgrades as given.
+func Profile(key string, kind domain.MediaKind, cutoff decide.QualityID, upgrades bool, qualities ...decide.QualityID) decide.ProfileDoc {
+	groups := make([]decide.GroupDoc, len(qualities))
+	for i, q := range qualities {
+		groups[i] = decide.GroupDoc{Qualities: []decide.QualityID{q}}
+	}
+	return decide.ProfileDoc{Key: key, Name: key, Kinds: []domain.MediaKind{kind}, Groups: groups, Cutoff: cutoff, Upgrades: upgrades}
 }

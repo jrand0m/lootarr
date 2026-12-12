@@ -80,3 +80,4 @@ export { default as RemovalNote, removalParts, removalText } from './RemovalNote
 export { default as CleanupGroup } from './CleanupGroup/CleanupGroup.svelte';
 export { default as ClassificationCounts } from './ClassificationCounts/ClassificationCounts.svelte';
 export { default as RuleModeControl } from './RuleModeControl/RuleModeControl.svelte';
+export { default as QualityStep } from './QualityStep/QualityStep.svelte';

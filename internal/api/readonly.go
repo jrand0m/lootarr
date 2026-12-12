@@ -54,8 +54,18 @@ func sameKey(got, want string) bool {
 }
 
 // KeyScope classifies the key a request presents in a header.
-func (s *Server) KeyScope(r *http.Request) KeyScope {
-	got := presentedKey(r)
+func (s *Server) KeyScope(r *http.Request) KeyScope { return s.scopeOf(presentedKey(r)) }
+
+// feedScope classifies the key a feed request presents in a header or in
+// the apikey query parameter.
+func (s *Server) feedScope(r *http.Request) KeyScope {
+	if sc := s.KeyScope(r); sc != ScopeNone {
+		return sc
+	}
+	return s.scopeOf(r.URL.Query().Get("apikey"))
+}
+
+func (s *Server) scopeOf(got string) KeyScope {
 	switch {
 	case sameKey(got, *s.apiKey.Load()):
 		return ScopeFull

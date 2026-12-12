@@ -409,7 +409,7 @@ func (a *App) Mounts() []func(api.Mounter) {
 	return []func(api.Mounter){a.Movies.Mount, a.Queue.Mount, a.Automation.Mount, a.Rules.Mount,
 		a.Roots.Mount, a.Notify.Mount, a.TV.Mount, a.TVAuto.Mount, a.IndexerAdmin.Mount, a.Migrate.Mount,
 		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount, a.mountFederation,
-		a.Rotator.Mount, a.Keeper.Mount, a.RuleAdmin.Mount, a.Importer.Mount, a.Librarian.Mount}
+		a.Rotator.Mount, a.Keeper.Mount, a.RuleAdmin.Mount, a.Importer.Mount, a.Librarian.Mount, a.mountWanted}
 }
 
 func typeIn(types ...domain.EventType) func(domain.EventType) bool {

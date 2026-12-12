@@ -4,7 +4,7 @@
   Copying this code or making clean-room copies of this product is forbidden.
 -->
 
-<!-- Wanted › Missing › TV: monitored episodes that aired with no file, and whether a download in the queue covers them; search one or the selection. -->
+<!-- Wanted › Missing and Cutoff unmet (TV): monitored episodes that aired with no file, or with a file below the cutoff; search one, the selection or all. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import ListPage from '../../../lib/components/templates/ListPage/ListPage.svelte';
@@ -18,119 +18,95 @@
   import { app } from '../../context.svelte';
   import { Resource } from '../../resource.svelte';
   import { refetchOn } from '../../live.svelte';
-  import { toApiError } from '../../api/client';
-  import type { Download, SearchSummary, WantedEpisode } from '../../api/types';
+  import type { Download, WantedEpisode } from '../../api/types';
+  import type { ScreenProps } from '../../screen';
   import { applyList } from '../../list';
-  import { count, episodeCode, inQueueNote, queueDetail, queuedEpisodes } from '../../tv';
+  import { episodeCode, queueDetail, queuedEpisodes } from '../../tv';
+  import { reasonOf, wantedPath } from '../../wanted';
+  import { WantedList } from '../../wanted.svelte';
   import KindSwitch from './KindSwitch.svelte';
+  import WantedBanners from './WantedBanners.svelte';
+  import CutoffCell, { cutoffCells } from './CutoffCell.svelte';
+  import SearchAllDialog from './SearchAllDialog.svelte';
 
-  const { api, live, toasts, navigate } = app();
-
-  let pages = $state<WantedEpisode[]>([]);
-  let cursor = $state<string | undefined>();
-  let loadingMore = $state(false);
-  const first = new Resource(async (s) => {
-    const p = await api.page<WantedEpisode>('wanted/missing/episodes', undefined, 200, undefined, s);
-    pages = p.items;
-    cursor = p.nextCursor;
-    return p;
-  });
-  async function more() {
-    if (!cursor || loadingMore) return;
-    loadingMore = true;
-    try {
-      const p = await api.page<WantedEpisode>('wanted/missing/episodes', cursor, 200);
-      pages = [...pages, ...p.items];
-      cursor = p.nextCursor;
-    } catch (e) {
-      toasts.push({ message: "Couldn't load more", detail: toApiError(e).message, tone: 'error' });
-    } finally {
-      loadingMore = false;
-    }
-  }
-
+  let { screen }: ScreenProps = $props();
+  const ctx = app();
+  const { api, live, navigate } = ctx;
+  // svelte-ignore state_referenced_locally
+  const list = new WantedList<WantedEpisode>(ctx, 'tv', reasonOf(screen));
+  const cutoff = list.reason === 'cutoff_unmet';
   const queue = new Resource((s) => api.all<Download>('queue', { signal: s }));
   const queued = $derived(queuedEpisodes(queue.data ?? []));
 
   onMount(() => {
-    void first.load();
-    void queue.load();
-    const offs = [
-      refetchOn(live, ['item.*', 'import.completed', 'search.completed', 'file.deleted'], () => void first.load(true), 800),
-      refetchOn(live, ['download.*', 'grab.sent', 'import.*'], () => void queue.load(true), 800),
-    ];
+    const offs = [list.start()];
+    if (!cutoff) {
+      void queue.load();
+      offs.push(refetchOn(live, ['download.*', 'grab.sent', 'import.*'], () => void queue.load(true), 800));
+    }
     return () => offs.forEach((off) => off());
   });
 
   let filter = $state<FilterState>(emptyFilter());
-  let sort = $state<SortState | undefined>({ column: 'air', direction: 'desc' });
+  let sort = $state<SortState | undefined>(cutoff ? { column: 'series', direction: 'asc' } : { column: 'air', direction: 'desc' });
   let selected = $state<string[]>([]);
   const facets = $derived<FilterFacet[]>([
-    { id: 'series', label: 'Series', options: [...new Map(pages.map((p) => [String(p.series.id), p.series.title]))].map(([value, label]) => ({ value, label })) },
-    { id: 'reason', label: 'Reason', options: [{ value: 'missing', label: 'No file' }, { value: 'cutoff_unmet', label: 'Below cutoff' }] },
+    { id: 'series', label: 'Series', options: [...new Map(list.rows.map((p) => [String(p.series.id), p.series.title]))].map(([value, label]) => ({ value, label })) },
   ]);
   const code = (r: WantedEpisode) => episodeCode(r.episode.season, r.episode.number);
   const aired = (r: WantedEpisode) => (r.episode.airAt ? Date.parse(r.episode.airAt) : 0);
-  const rows = $derived(applyList(pages, filter, sort, {
+  const rows = $derived(applyList(list.rows, filter, sort, {
     text: (r) => `${r.series.title} ${code(r)} ${r.episode.title}`,
-    facets: { series: (r) => String(r.series.id), reason: (r) => r.reason },
-    sortKeys: { series: (r) => `${r.series.title} ${code(r)}`, air: aired },
+    facets: { series: (r) => String(r.series.id) },
+    sortKeys: { series: (r) => `${r.series.title} ${code(r)}`, air: aired, searched: (r) => Date.parse(r.search?.lastSearched ?? '') || 0 },
   }));
-
-  const columns: Column<WantedEpisode>[] = [
+  const head: Column<WantedEpisode>[] = [
     { id: 'series', label: 'Series', sortable: true, value: (r) => r.series.title, phone: 'title' },
     { id: 'code', label: 'Episode', width: '6rem', value: code, phone: 'meta' },
     { id: 'title', label: 'Title', value: (r) => r.episode.title || 'To be announced', phone: 'hidden' },
+  ];
+  const columns: Column<WantedEpisode>[] = cutoff ? [...head,
+    { id: 'quality', label: 'Quality', width: '14rem', phone: 'meta' },
+    { id: 'searched', label: 'Last searched', width: '8.5rem', sortable: true, value: (r) => r.search?.lastSearched ?? '', phone: 'trailing' },
+    { id: 'result', label: 'Last result', width: '10rem', phone: 'hidden' },
+  ] : [...head,
     { id: 'status', label: 'Status', width: '11rem', value: (r) => (queued.has(r.episode.id) ? 'Queued' : 'Missing'), phone: 'meta' },
     { id: 'air', label: 'Aired', width: '8rem', sortable: true, value: (r) => r.episode.airAt ?? '—', phone: 'trailing' },
   ];
-
-  let searching = $state(false);
-  async function search(ids: number[]) {
-    searching = true;
-    const results = await Promise.allSettled(ids.map((id) => api.post<SearchSummary>(`episodes/${id}/search`)));
-    searching = false;
-    const ok = results.filter((r): r is PromiseFulfilledResult<SearchSummary> => r.status === 'fulfilled');
-    const grabbed = ok.filter((r) => r.value.grabbed).length;
-    const inQueue = ok.reduce((n, r) => n + (r.value.inQueue ?? 0), 0);
-    const failed = results.length - ok.length;
-    toasts.push({
-      message: `Searched ${count(ids.length, 'episode')}: ${grabbed} grabbed`,
-      detail: [failed ? `${count(failed, 'search', 'searches')} failed; check System › Health.` : grabbed + inQueue < ids.length ? 'The rest had no release good enough yet; lootarr keeps watching the feeds.' : undefined,
-        inQueueNote(inQueue)].filter(Boolean).join(' ') || undefined,
-      tone: failed ? 'warn' : grabbed ? 'ok' : 'info',
-      ...(grabbed ? { actionLabel: 'Open queue', onaction: () => navigate('/activity/queue') } : {}),
-    });
-    void first.load(true);
-  }
 </script>
 
 {#snippet cell(r: WantedEpisode, c: Column<WantedEpisode>)}
   {#if c.id === 'series'}
     <span class="title"><MediaKindIcon kind="tv" /><a href="#/library/tv/{r.series.id}">{r.series.title}</a></span>
   {:else if c.id === 'code'}<span class="num">{code(r)}</span>
+  {:else if cutoff && cutoffCells.has(c.id)}<CutoffCell row={r} column={c.id} names={list.names} />
   {:else if c.id === 'status'}{@const d = queued.get(r.episode.id)}<StatusBadge family="item" value={d ? 'queued' : 'missing'} detail={d && queueDetail(d)} size="sm" appearance="plain" />
   {:else if c.id === 'air'}{#if r.episode.airAt}<Timestamp value={r.episode.airAt} />{:else}—{/if}
   {:else}{c.value?.(r)}{/if}
 {/snippet}
 
-<ListPage title="Missing" description={pages.length ? `${pages.length}${cursor ? '+' : ''} monitored ${pages.length === 1 && !cursor ? 'episode' : 'episodes'} aired with no file yet` : undefined}
-  {facets} bind:filter bind:sort bind:selected syncUrl searchLabel="Filter missing episodes" placeholder="Filter by series or episode"
+<ListPage title={list.copy.title} description={list.rows.length ? list.copy.describe(list.rows.length, !!list.cursor) : undefined}
+  {facets} bind:filter bind:sort bind:selected syncUrl searchLabel="Filter wanted episodes" placeholder="Filter by series or episode"
   {rows} {columns} rowKey={(r) => String(r.episode.id)} {cell} selectable noun="episode"
-  loading={first.loading && !first.data} error={first.error?.message} errorCode={first.error?.label} onretry={first.retry}
-  hasMore={!!cursor} {loadingMore} onloadmore={more} onopen={(r) => navigate(`/library/tv/${r.series.id}`)}
-  onaction={(a, r) => (a === 'search' ? search([r.episode.id]) : navigate(`/library/tv/${r.series.id}`))}
-  rowActions={() => [{ id: 'search', label: 'Search now', icon: 'search', hint: 'S' }, { id: 'open', label: 'Open series', icon: 'arrow-right' }]}>
-  {#snippet actions()}<KindSwitch current="tv" />{/snippet}
+  loading={list.first.loading && !list.first.data} error={list.first.error?.message} errorCode={list.first.error?.label} onretry={list.first.retry}
+  hasMore={!!list.cursor} loadingMore={list.loadingMore} onloadmore={() => list.more()} onopen={(r) => navigate(`/library/tv/${r.series.id}`)}
+  onaction={(a, r) => (a === 'search' ? list.search.run([r.episode.id]) : navigate(`/library/tv/${r.series.id}`))}
+  rowActions={() => [{ id: 'search', label: `${list.verb} now`, icon: 'search', hint: 'S' }, { id: 'open', label: 'Open series', icon: 'arrow-right' }]}>
+  {#snippet banner()}<WantedBanners connection={live.connection} loadedAt={list.loadedAt} shadow={list.shadow} />{/snippet}
+  {#snippet actions()}<KindSwitch current="tv" reason={list.reason} kinds={list.kinds} />{#if list.rows.length}<Button variant="primary" icon="search" loading={list.search.searching}
+    disabled={list.search.searching} onclick={() => list.search.all<WantedEpisode>(list.copy.endpoint, (r) => r.episode.id)}>{list.verb} all</Button>{/if}{/snippet}
   {#snippet bulkActions(keys)}
-    <Button size="sm" variant="primary" icon="search" disabled={searching} onclick={() => { void search(keys.map(Number)); selected = []; }}>Search {keys.length}</Button>
+    <Button size="sm" variant="primary" icon="search" disabled={list.search.searching} onclick={() => { void list.search.run(keys.map(Number)); selected = []; }}>{list.verb} {keys.length}</Button>
   {/snippet}
   {#snippet empty()}
-    <EmptyState title="No episodes are missing" icon="check-circle" level={2}>
-      Monitored episodes appear here once they have aired and are not on disk yet.
+    <EmptyState title={list.copy.emptyTitle} icon="check-circle" level={2}>
+      {list.copy.emptyBody}
+      {#snippet actions()}{#if cutoff}<Button href="#{wantedPath('missing', 'tv')}">Open Missing</Button>{/if}{/snippet}
     </EmptyState>
   {/snippet}
 </ListPage>
+
+<SearchAllDialog search={list.search} noun={list.copy.noun} />
 
 <style>
   .title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }

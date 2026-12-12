@@ -147,7 +147,7 @@ export interface Episode {
 
 export interface SeriesDetail { series: SeriesSummary; seasons: Season[] | null; episodes: Episode[] | null }
 
-export interface WantedEpisode {
+export interface WantedEpisode extends CutoffFields {
   episode: Episode;
   series: { id: number; title: string; year: number; posterUrl?: string };
   reason: 'missing' | 'cutoff_unmet';
@@ -377,7 +377,7 @@ export interface SearchState {
   lastResult?: { indexers: number; failed: number; releases: number; accepted: number; grabbed?: string; rejections?: ReasonCount[] };
 }
 
-export interface WantedEntry { movie: Movie; reason: string; available: boolean; search?: SearchState }
+export interface WantedEntry extends CutoffFields { movie: Movie; reason: string; available: boolean }
 
 export interface BlocklistEntry {
   id: number;
@@ -973,3 +973,31 @@ export interface UnmappedSummary {
 export type AdoptOutcome = 'adopted' | 'would-adopt' | 'occupied' | 'state-changed' | 'no-suggestion' | 'kind-inactive' | 'failed';
 export interface AdoptResult { id: number; outcome: AdoptOutcome; items?: LibraryItem[]; current?: string[]; replaced?: string[]; message?: string }
 export interface IgnoreResult { id: number; ignored: boolean }
+
+// Wanted › Cutoff unmet and Calendar.
+/** What an item below its cutoff has and works towards (quality ids). */
+export interface UpgradeGap { currentQuality: string; currentScore: number; cutoffQuality: string; cutoffScore: number }
+/** Fields the wanted lists add to each row: the last search and, below cutoff, the upgrade gap. */
+export interface CutoffFields { search?: SearchState; upgrade?: UpgradeGap }
+export interface WantedAlbum extends CutoffFields { album: Album; artist: { id: number; name: string }; reason: string; files: number }
+export type WantedKind = 'movie' | 'tv' | 'music';
+export interface WantedSummary {
+  backlog: { perRun: number; intervalSeconds: number };
+  kinds: { kind: WantedKind; mode: 'active' | 'shadow'; missing: number; cutoffUnmet: number }[];
+}
+export type CalendarStatus = 'has_file' | 'queued' | 'not_available' | 'wanted';
+export interface CalendarEntry {
+  id: string;
+  kind: 'tv' | 'movie';
+  item: ItemRef;
+  parent?: { id: number; title: string };
+  title: string;
+  /** "S02E05 · Title" for episodes; empty for movies. */
+  detail: string;
+  at: string;
+  /** Movie release dates: a date, not a time of day. */
+  allDay: boolean;
+  dateType: 'airs' | 'inCinemas' | 'digital' | 'physical';
+  status: CalendarStatus;
+  runtimeMin?: number;
+}

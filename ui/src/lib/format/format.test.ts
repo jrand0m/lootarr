@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { formatBytes, formatSpeed, formatGbPerHour, formatDuration, formatClock, formatCount, formatPercent } from './quantity';
 import { formatRelative, formatUntil } from './time';
+import { firstWeekday, stepPeriod } from './calendar';
 
 describe('quantity formatters', () => {
   it('formats bytes in SI units', () => {
@@ -52,5 +53,25 @@ describe('formatUntil', () => {
     expect(formatUntil(new Date(2026, 11, 2, 15, 6), now)).toBe('2 Dec 15:06');
     expect(formatUntil(new Date(2026, 10, 29, 9, 0), now)).toBe('29 Nov 09:00');
     expect(formatUntil(new Date(2027, 0, 1, 15, 6), now)).toBe('1 Jan 2027 15:06');
+  });
+});
+
+describe('calendar periods', () => {
+  const d = new Date(2026, 10, 22, 14, 5);
+  it('steps a week, a month or the agenda span in either direction', () => {
+    expect(stepPeriod('week', d, 1)).toEqual(new Date(2026, 10, 29));
+    expect(stepPeriod('week', d, -1)).toEqual(new Date(2026, 10, 15));
+    expect(stepPeriod('month', d, 1)).toEqual(new Date(2026, 11, 1));
+    expect(stepPeriod('month', d, -1)).toEqual(new Date(2026, 9, 1));
+    expect(stepPeriod('agenda', d, 1)).toEqual(new Date(2026, 11, 6));
+    expect(stepPeriod('agenda', d, -1, 7)).toEqual(new Date(2026, 10, 15));
+  });
+
+  it('takes the first weekday from the locale, Monday when it is unknown', () => {
+    expect(firstWeekday('en-GB')).toBe(1);
+    expect(firstWeekday('en-US')).toBe(0);
+    expect(firstWeekday('ar-EG')).toBe(6);
+    expect(firstWeekday('not a locale')).toBe(1);
+    expect(firstWeekday(undefined)).toBeGreaterThanOrEqual(0);
   });
 });

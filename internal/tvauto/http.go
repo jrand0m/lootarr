@@ -23,7 +23,8 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("GET /api/v1/episodes/{id}/releases", s.episodeReleases)
 	m.Handle("GET /api/v1/series/{id}/seasons/{n}/releases", s.seasonReleases)
 	m.Handle("POST /api/v1/series/{id}/grabs", s.grabRelease)
-	m.Handle("GET /api/v1/wanted/missing/episodes", s.missing)
+	m.Handle("GET /api/v1/wanted/missing/episodes", s.wantedPage().Handler(automation.ReasonMissing))
+	m.Handle("GET /api/v1/wanted/cutoff/episodes", s.wantedPage().Handler(automation.ReasonCutoffUnmet))
 }
 
 func (s *Service) searchSeries(w http.ResponseWriter, r *http.Request) {
@@ -140,21 +141,12 @@ func (s *Service) grabRelease(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Service) missing(w http.ResponseWriter, r *http.Request) {
-	cursor, limit, ok := api.Page(w, r)
-	if !ok {
-		return
-	}
-	items, next := s.index.Page(automation.ReasonMissing, cursor, limit)
-	api.WritePage(w, s.withArt(items), next)
-}
-
-// withArt points each entry's series poster at the artwork cache.
-func (s *Service) withArt(items []Entry) []Entry {
-	out := make([]Entry, len(items))
-	for i, e := range items {
-		e.Series = tv.WithArt(s.d.Art, e.Series)
-		out[i] = e
-	}
-	return out
+// wantedPage serves the episode lists, each series poster pointed at the
+// artwork cache.
+func (s *Service) wantedPage() automation.WantedPage[Entry] {
+	return automation.WantedPage[Entry]{Kind: domain.KindTV, States: s.d.Searches, Page: s.index.Page,
+		Fill: func(e *Entry, st map[int64]domain.SearchState) {
+			e.Series = tv.WithArt(s.d.Art, e.Series)
+			e.Search = automation.StateOf(st, e.Episode.ID)
+		}}
 }
