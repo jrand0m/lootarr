@@ -56,6 +56,7 @@ func TestRemovingAKindAndAddingItBackLogsNothingNew(t *testing.T) {
 	before := len(n.own())
 	sharing(domain.KindMusic)(&n.cfg)
 	n.s.Reconfigured(bg)
+	n.s.Settle()
 	sharing(domain.KindMusic, domain.KindMovie)(&n.cfg)
 	n.s.Reconfigured(bg)
 	n.s.Settle()

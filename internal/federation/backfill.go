@@ -7,6 +7,7 @@ package federation
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -76,8 +77,13 @@ func (s *Service) backfillPairs() []sharePair {
 	return out
 }
 
-// backfillSoon runs a pass in the background.
+// backfillSoon runs a pass in the background when a peer backfills. The
+// check runs on the caller, so the pass reads the settings only when it can
+// do something.
 func (s *Service) backfillSoon() {
+	if !slices.ContainsFunc(slices.Collect(maps.Keys(s.d.Config().Peers)), s.backfills) {
+		return
+	}
 	s.spawn(func(ctx context.Context) { s.warnErr("backfill", s.Backfill(ctx)) })
 }
 
