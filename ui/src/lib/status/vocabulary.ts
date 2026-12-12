@@ -286,6 +286,23 @@ export const vocabulary = {
     running: e('Running', 'refresh', 'info', true),
     interrupted: e('Interrupted', 'alert-triangle', 'warn'),
   },
+  matchConfidence: {
+    high: { ...e('High', 'check-circle', 'ok'), hint: 'Title, year and folder agree' },
+    medium: { ...e('Medium', 'approx', 'warn'), hint: 'Likely; check before adopting' },
+    low: { ...e('Low', 'help-circle', 'neutral'), hint: 'Only the folder matches' },
+    none: e('No match', 'minus-circle', 'neutral'),
+  },
+  recycleReason: {
+    'upgrade-replaced': e('Replaced by an upgrade', 'swap', 'info'),
+    'item-deleted': e('Item deleted', 'trash', 'neutral'),
+    restore: e('Replaced by a restore', 'undo', 'info'),
+    adopt: e('Replaced by an adopted file', 'link', 'info'),
+  },
+  fileAvailability: {
+    available: e('Available', 'check', 'ok'),
+    unavailable: e('Root folder unavailable', 'alert-triangle', 'warn'),
+    gone: e('Already gone', 'file-x', 'neutral'),
+  },
 } as const satisfies Record<string, Family>;
 
 export type StatusFamily = keyof typeof vocabulary;

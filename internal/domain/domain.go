@@ -389,7 +389,13 @@ type ImportItem struct {
 	ReplacedPaths []string `json:"replacedPaths,omitempty"`
 	Quality       string   `json:"quality,omitempty"`
 	Reason        string   `json:"reason,omitempty"`
+	// Placement is PlacementInPlace for a file linked where it already lay
+	// in a root folder; empty for downloads.
+	Placement string `json:"placement,omitempty"`
 }
+
+// PlacementInPlace marks an import that linked a file where it lies.
+const PlacementInPlace = "in-place"
 
 // ImportOutcome is reported back to the queue and published as import.* events.
 type ImportOutcome struct {

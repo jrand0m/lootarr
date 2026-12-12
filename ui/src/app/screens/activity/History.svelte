@@ -71,12 +71,13 @@
   });
   const persisted = new Set(['item.added', 'item.deleted', 'grab.sent', 'grab.failed', 'decision.shadowed', 'downloader.shadowed', 'download.failed', 'download.removed', 'torrent.removed', 'torrent.redownload_offered', 'import.completed', 'import.blocked',
     'import.failed', 'payload.rejected', 'file.renamed', 'file.deleted', 'blocklist.added', 'blocklist.removed', 'rule.acted', 'rule.undone', 'health.changed',
-    'config.applied', 'config.apply_failed', 'config.drifted', 'mediakind.mode_changed', 'queue.downplayed', 'search.bundled']);
+    'config.applied', 'config.apply_failed', 'config.drifted', 'mediakind.mode_changed', 'queue.downplayed', 'search.bundled',
+    'file.restored', 'library.scanned', 'unmapped.adopted', 'unmapped.ignored']);
 
   let filter = $state<FilterState>(emptyFilter());
   const typeGroups: Record<string, string[]> = {
-    grabs: ['grab.sent', 'grab.failed', 'decision.shadowed'], searches: ['search.bundled'], imports: ['import.completed', 'import.blocked', 'import.failed', 'file.renamed', 'file.deleted'],
-    downloads: ['download.failed', 'download.removed', 'torrent.removed', 'torrent.redownload_offered', 'payload.rejected', 'downloader.shadowed', 'queue.downplayed'], library: ['item.added', 'item.deleted'],
+    grabs: ['grab.sent', 'grab.failed', 'decision.shadowed'], searches: ['search.bundled'], imports: ['import.completed', 'import.blocked', 'import.failed', 'file.renamed', 'file.deleted', 'file.restored', 'unmapped.adopted', 'unmapped.ignored'],
+    downloads: ['download.failed', 'download.removed', 'torrent.removed', 'torrent.redownload_offered', 'payload.rejected', 'downloader.shadowed', 'queue.downplayed'], library: ['item.added', 'item.deleted', 'library.scanned'],
     blocklist: ['blocklist.added', 'blocklist.removed'], rules: ['rule.acted', 'rule.undone'], health: ['health.changed'],
     config: ['config.applied', 'config.apply_failed', 'config.drifted', 'mediakind.mode_changed'],
   };

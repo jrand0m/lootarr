@@ -124,6 +124,15 @@ func Ladder() []Quality { return append([]Quality(nil), ladder...) }
 // LookupQuality finds a ladder rung by id.
 func LookupQuality(id QualityID) (Quality, bool) { q, ok := byID[id]; return q, ok }
 
+// QualityName is the display name of a quality id on either ladder, or the
+// id itself when no rung has it.
+func QualityName(id string) string {
+	if q, ok := LookupQuality(QualityID(id)); ok {
+		return q.Name
+	}
+	return id
+}
+
 // QualityIDByName finds the id of a rung on either ladder by its display
 // name, the form a Decision carries.
 func QualityIDByName(name string) (QualityID, bool) { id, ok := byName[name]; return id, ok }

@@ -126,6 +126,10 @@ const eventViews: Record<string, EventView> = {
   'mcp.called': { label: 'Assistant call', family: 'check', value: 'pass' },
   'queue.downplayed': { label: 'Downplayed the stalled', family: 'downloadModifier', value: 'downplayed' },
   'search.bundled': { label: 'Searched together', family: 'source', value: 'ok' },
+  'file.restored': { label: 'File restored', family: 'importOutcome', value: 'imported' },
+  'library.scanned': { label: 'Root folders scanned', family: 'check', value: 'pass' },
+  'unmapped.adopted': { label: 'File adopted', family: 'importOutcome', value: 'imported' },
+  'unmapped.ignored': { label: 'File ignored', family: 'link', value: 'skipped' },
 };
 
 /** Label and badge for a History event; health changes take the new health state. */

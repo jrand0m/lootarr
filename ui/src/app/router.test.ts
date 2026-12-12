@@ -83,3 +83,22 @@ describe('areaLoaders', () => {
     }
   }, 30_000); // cold-transforms every screen of the app; slow under a full parallel run
 });
+
+describe('library navigation', () => {
+  it('opens a screen for every Library link except books, which comes later', async () => {
+    const { shellNav } = await import('../lib/components/templates/AppShell/AppShell.svelte');
+    const links = shellNav(['tv', 'movie', 'music', 'book']).find((a) => a.path === '/library')!.children!.map((l) => l.path);
+    expect(links).toContain('/library/recycle');
+    expect(links).toContain('/library/unmapped');
+    const mod = await areaLoaders.library();
+    for (const path of links) {
+      const r = resolve(path);
+      if (path === '/library/books') {
+        expect(r).toEqual({ later: path });
+        continue;
+      }
+      expect(r, path).toMatchObject({ area: 'library' });
+      expect(mod.screens[(r as { screen: string }).screen], path).toBeTypeOf('function');
+    }
+  }, 30_000);
+});

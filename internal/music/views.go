@@ -169,12 +169,7 @@ func albumView(ar domain.Artist, al domain.Album, files []domain.LibraryFile, no
 	return v
 }
 
-func qualityName(id string) string {
-	if q, ok := decide.LookupQuality(decide.QualityID(id)); ok {
-		return q.Name
-	}
-	return id
-}
+var qualityName = decide.QualityName
 
 func belowCutoff(p decide.QualityProfile, cur decide.CurrentFile) bool {
 	cut, _ := p.Rank(p.Spec().Cutoff)

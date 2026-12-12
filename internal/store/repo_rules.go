@@ -23,7 +23,7 @@ type RuleAction struct {
 	Ops            []string       `json:"ops"`
 	Undo           string         `json:"-"` // opaque undo payload of the rule
 	UndoAvailable  bool           `json:"undoAvailable"`
-	Status         string         `json:"status"` // planned | acted | failed | undone | would-act | deferred | aborted
+	Status         string         `json:"status"` // planned | acted | failed | undone | purged | would-act | deferred | aborted
 	Error          string         `json:"error,omitempty"`
 	Cause          error          `json:"-"` // the act's own error, kept for errors.Is; not stored
 	CreatedAt      time.Time      `json:"createdAt"`
@@ -128,10 +128,15 @@ func (r Rules) Actions(ctx context.Context, cursor int64, limit int) ([]RuleActi
 // cursor of the following page, 0 on the last one.
 func (r Rules) ActionsWhere(ctx context.Context, f ActionFilter, cursor int64, limit int) ([]RuleAction, int64, error) {
 	cond, args := f.where()
+	return r.actionPage(ctx, "id < ?"+cond, append([]any{startCursor(cursor)}, args...), limit)
+}
+
+// actionPage lists the actions matching where newest first, at most limit;
+// next is the last id when the page is full.
+func (r Rules) actionPage(ctx context.Context, where string, args []any, limit int) ([]RuleAction, int64, error) {
 	out := []RuleAction{}
 	err := eachRow(ctx, r.s.R(), scanAction, func(a RuleAction) error { out = append(out, a); return nil },
-		"SELECT "+actionCols+" FROM rule_actions WHERE id < ?"+cond+" ORDER BY id DESC LIMIT ?",
-		append(append([]any{startCursor(cursor)}, args...), limit)...)
+		"SELECT "+actionCols+" FROM rule_actions WHERE "+where+" ORDER BY id DESC LIMIT ?", append(args, limit)...)
 	if err != nil {
 		return nil, 0, err
 	}

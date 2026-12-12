@@ -32,6 +32,7 @@
     'queue.poll': { name: 'Poll download clients', note: 'Runs while downloads are active; live updates come from it.' },
     'queue.sweep': { name: 'Queue sweep', note: 'Reconciles the queue with each download client.' },
     'rules.recyclepurge': { name: 'Empty recycle area', note: 'Deletes recycled files past their expiry.' },
+    'library.scan': { name: 'Scan root folders', note: 'Lists the files in your root folders that belong to no item.' },
     'sessions.prune': { name: 'Prune sign-ins', note: 'Removes expired sign-in sessions.' },
   };
   const label = (j: JobState) => names[j.name]?.name ?? j.name;

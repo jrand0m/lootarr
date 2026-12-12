@@ -209,14 +209,14 @@ func TestRecycleStaysOnTheRootFolder(t *testing.T) {
 		t.Fatalf("recycled into the root folder: %v", found)
 	}
 	acts, _, _ := e.runner.Actions(ctx, 0, 10)
-	if _, err := e.runner.Undo(ctx, acts[0].ID); err != nil || !exists(old) || exists(found[0]) {
-		t.Fatal("undo restores", err)
+	if _, err := e.svc.Restore(ctx, acts[0].ID, true, "user"); err != nil || !exists(old) || exists(found[0]) {
+		t.Fatal("restore puts it back", err)
 	}
 	if _, err := e.runner.Apply(ctx, RuleItemDelete, rules.Candidate{Key: old}); err != nil || exists(old) {
 		t.Fatal("recycled again", err)
 	}
 	e.svc.d.Now = func() time.Time { return time.Now().Add(RecycleKeep + time.Hour) }
-	if counts, err := e.runner.Run(ctx, RuleRecyclePurge); err != nil || counts[rules.ClassActed] != 2 {
+	if counts, err := e.runner.Run(ctx, RuleRecyclePurge); err != nil || counts[rules.ClassActed] != 3 {
 		t.Fatal("both areas purged", counts, err)
 	}
 	for _, area := range []string{filepath.Join(e.lib, RecycleFolder), filepath.Join(e.data, "recycle")} {

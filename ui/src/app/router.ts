@@ -30,6 +30,8 @@ const routes: [pattern: string, area: Area, screen: string][] = [
   ['/library/music/add', 'library', 'addArtist'],
   ['/library/music/albums/:id', 'library', 'album'],
   ['/library/music/:id', 'library', 'artist'],
+  ['/library/recycle', 'library', 'recycle'],
+  ['/library/unmapped', 'library', 'unmapped'],
   ['/wanted/missing', 'wanted', 'missing'],
   ['/wanted/missing/tv', 'wanted', 'missingTv'],
   ['/wanted/missing/music', 'wanted', 'missingMusic'],

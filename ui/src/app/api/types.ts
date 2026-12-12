@@ -918,3 +918,58 @@ export interface FederationOffer {
   quality?: string;
   createdAt: string;
 }
+
+// Library › Recycle area and Unmapped files.
+export interface LibraryItem { ref: ItemRef & { variant?: string }; title: string; series?: string }
+export type RecycleReason = 'upgrade-replaced' | 'item-deleted' | 'restore' | 'adopt';
+export type FileAvailability = 'available' | 'unavailable' | 'gone';
+export interface RecycledFile {
+  id: number;
+  originalPath: string;
+  recyclePath: string;
+  items: LibraryItem[] | null;
+  kind: MediaKind;
+  reason: RecycleReason;
+  size: number;
+  recycledAt: string;
+  /** Null while the file is kept (purge off or in dry-run). */
+  expiresAt: string | null;
+  kept: boolean;
+  availability: FileAvailability;
+  restorable: boolean;
+  /** A file sits at the original path: restoring moves it to the recycle area. */
+  occupied: boolean;
+}
+export interface RecycleSummary { count: number; size: number; purgeMode: 'off' | 'dry-run' | 'live'; keepDays: number }
+export interface RestoreResult { id: number; path: string; items: LibraryItem[] | null; relinked: boolean; replaced?: string; replacedAction?: number }
+export type PurgeOutcome = 'purged' | 'already-gone' | 'unavailable' | 'kind-inactive' | 'not-found' | 'failed';
+export interface PurgeResult { id: number; outcome: PurgeOutcome; size: number; message?: string }
+/** '' is no suggestion; filters and badges call it 'none'. */
+export type MatchConfidence = 'high' | 'medium' | 'low' | '';
+export interface Suggestion { items: LibraryItem[]; label: string; confidence: MatchConfidence; reasons: string[] | null; hasFile: boolean }
+export interface UnmappedEntry {
+  id: number;
+  root: string;
+  kind: MediaKind;
+  path: string;
+  /** The file's folder relative to its root ('' at the top). */
+  folder: string;
+  size: number;
+  modifiedAt: string;
+  firstSeen: string;
+  lastSeen: string;
+  suggestions: Suggestion[] | null;
+  ignored: boolean;
+  available: boolean;
+}
+export interface UnmappedSummary {
+  count: number;
+  ignored: number;
+  byConfidence: Record<'high' | 'medium' | 'low' | 'none', number>;
+  lastScan: { at: string; tookMs: number; result: string } | null;
+  scanning: boolean;
+  roots: { path: string; kind: MediaKind; available: boolean; count: number }[];
+}
+export type AdoptOutcome = 'adopted' | 'would-adopt' | 'occupied' | 'state-changed' | 'no-suggestion' | 'kind-inactive' | 'failed';
+export interface AdoptResult { id: number; outcome: AdoptOutcome; items?: LibraryItem[]; current?: string[]; replaced?: string[]; message?: string }
+export interface IgnoreResult { id: number; ignored: boolean }

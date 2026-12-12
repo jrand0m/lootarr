@@ -49,6 +49,16 @@ describe('StatusBadge', () => {
     expect(badge.textContent).toContain('sends nothing to the download client');
   });
 
+  it('names match confidence, recycle reasons and file availability with a hint', () => {
+    const { container } = render(StatusBadge, { family: 'matchConfidence', value: 'medium' });
+    const badge = container.querySelector('.badge')!;
+    expect(badge.textContent).toContain('Medium');
+    expect(badge.classList.contains('warn')).toBe(true);
+    expect(badge.getAttribute('title')).toBe('Likely; check before adopting');
+    expect(render(StatusBadge, { family: 'recycleReason', value: 'upgrade-replaced' }).container.textContent).toContain('Replaced by an upgrade');
+    expect(render(StatusBadge, { family: 'fileAvailability', value: 'unavailable' }).container.textContent).toContain('Root folder unavailable');
+  });
+
   it('shows no tooltip for values without a hint', () => {
     const { container } = render(StatusBadge, { family: 'download', value: 'queued' });
     expect(container.querySelector('.badge')!.hasAttribute('title')).toBe(false);

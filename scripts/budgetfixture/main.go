@@ -2,8 +2,9 @@
 // Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
 // Copying this code or making clean-room copies of this product is forbidden.
 
-// Command budgetfixture fills a data directory with a library of movies
-// for the footprint budget run, and optionally with archived torrents.
+// Command budgetfixture fills a data directory with a library of movies,
+// a recycle area and a list of files no item holds, for the footprint
+// budget run, and optionally with archived torrents.
 //
 //	go run ./scripts/budgetfixture [-torrents n] [-metadata=false] <data-dir> [count]
 //
@@ -21,11 +22,17 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
+	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/store"
 )
 
-const defaultCount = 5000
+const (
+	defaultCount = 5000
+	recycled     = 200  // files in the recycle area
+	unmapped     = 2000 // files in root folders no item holds
+)
 
 // options are the fixture's arguments.
 type options struct {
@@ -86,13 +93,22 @@ func run(o options) error {
 	return err
 }
 
-// fill migrates a database in dir and adds count movies to it.
+// fill migrates a database in dir and adds count movies, a recycle area and
+// unmapped files to it.
 func fill(dir string, count int) error {
-	st, err := store.Open(context.Background(), dir)
+	ctx := context.Background()
+	st, err := store.Open(ctx, dir)
 	if err != nil {
 		return err
 	}
-	if err := st.Close(); err != nil {
+	err = addRecycled(ctx, st.Rules())
+	if err == nil {
+		err = addUnmapped(ctx, st.Unmapped())
+	}
+	if cerr := st.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
 		return err
 	}
 	db, err := sql.Open("sqlite", "file:"+filepath.Join(dir, store.DBFile))
@@ -108,3 +124,31 @@ const insertMovies = `
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
 INSERT INTO movies (tmdb_id, title, year, profile_key, root_folder, path, file_id, added_at)
 SELECT i, 'Fixture Movie ' || i, 1950 + i % 75, 'any', '/media/movies', '/media/movies/Fixture Movie ' || i, i, 1700000000 + i FROM n`
+
+// addRecycled records upgrade replacements whose old files wait in the recycle area.
+func addRecycled(ctx context.Context, r store.Rules) error {
+	at := time.Unix(1700000000, 0)
+	run, err := r.StartRun(ctx, "upgradereplace", "live", at)
+	for i := 1; i <= recycled && err == nil; i++ {
+		from := fmt.Sprintf("/media/movies/Fixture Movie %d/Fixture Movie %d.mkv", i, i)
+		to := fmt.Sprintf("/media/movies/.lootarr-recycle/%d/Fixture Movie %d.mkv", i, i)
+		_, err = r.AddAction(ctx, store.RuleAction{RunID: run, RuleID: "upgradereplace", Mode: "live", Candidate: from, Classification: "acted",
+			Evidence: map[string]any{"item": fmt.Sprintf("movie:%d", i), "title": fmt.Sprintf("Fixture Movie %d", i), "cause": "upgrade", "size": 1 << 30},
+			Undo:     fmt.Sprintf(`{"from":%q,"to":%q}`, from, to), Status: "acted", CreatedAt: at})
+	}
+	return err
+}
+
+// addUnmapped lists files in the movie root folder that no item holds.
+func addUnmapped(ctx context.Context, u store.Unmapped) error {
+	at := time.Unix(1700000000, 0)
+	list := make([]domain.UnmappedEntry, unmapped)
+	for i := range list {
+		list[i] = domain.UnmappedEntry{Root: "/media/movies", Kind: domain.KindMovie, Size: 1 << 30, ModifiedAt: at, FirstSeen: at, LastSeen: at,
+			Path: fmt.Sprintf("/media/movies/Loose Movie %d (2001)/Loose.Movie.%d.2001.1080p.mkv", i, i),
+			Suggestions: []domain.Suggestion{{Items: []domain.EventItem{{Ref: domain.ItemRef{Kind: domain.KindMovie, ID: int64(i + 1)}, Title: "Fixture"}},
+				Label: "Fixture", Confidence: domain.ConfidenceMedium, Reasons: []string{"title matches"}}}}
+	}
+	_, err := u.UpsertAll(ctx, list)
+	return err
+}

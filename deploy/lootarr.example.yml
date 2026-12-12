@@ -415,6 +415,13 @@ automation:
     # How many downloads may be prioritised at once.
     max: 3
 
+# How lootarr looks after the files in your root folders.
+import:
+  # How often lootarr looks through your root folders for files that belong to no item (Library
+  # › Unmapped files); 0 scans only when you press Scan now. A duration such as 90s, 15m or
+  # 2h.
+  scanInterval: 12h0m0s
+
 # Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>;
 # each app is off until enabled.
 legacy:

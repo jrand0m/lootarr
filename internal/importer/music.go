@@ -25,6 +25,7 @@ type Music interface {
 	EnsureEdition(ctx context.Context, albumID int64) (domain.Album, []domain.Track, error)
 	FitEdition(ctx context.Context, albumID int64, files []music.AudioFile) (music.EditionFit, error)
 	SetTrackFile(ctx context.Context, trackID, fileID int64) error
+	Track(ctx context.Context, id int64) (domain.Track, error)
 }
 
 // musicImport is one music download being imported.

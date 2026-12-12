@@ -34,11 +34,25 @@ var groupsByType = map[domain.EventType][]string{
 
 // Groups maps an event onto notification groups.
 func Groups(ev domain.Event) []string {
+	d, isImport := ev.Data.(domain.ImportEventData)
+	if isImport && inPlace(d.Outcome) {
+		return nil // files linked where they lay were already in the library
+	}
 	out := append([]string(nil), groupsByType[ev.Type]...)
-	if d, ok := ev.Data.(domain.ImportEventData); ok && upgraded(d.Outcome) {
+	if isImport && upgraded(d.Outcome) {
 		out = append(out, "upgrade")
 	}
 	return out
+}
+
+// inPlace reports whether every file of an import was linked where it lay.
+func inPlace(o domain.ImportOutcome) bool {
+	for _, it := range o.Items {
+		if it.Placement != domain.PlacementInPlace {
+			return false
+		}
+	}
+	return len(o.Items) > 0
 }
 
 func upgraded(o domain.ImportOutcome) bool {

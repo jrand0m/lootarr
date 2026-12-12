@@ -73,6 +73,7 @@ type entry struct {
 	state   domain.JobState
 	due     time.Time // monotonic
 	running bool
+	asked   bool // run once on request, paused or not
 }
 
 // ErrUnknownJob is returned for names that are not registered.
@@ -196,7 +197,7 @@ func (s *Scheduler) startDue(now time.Time) time.Duration {
 	defer s.mu.Unlock()
 	next := time.Hour
 	for _, e := range s.jobs {
-		if !e.state.Enabled || e.running {
+		if !(e.state.Enabled || e.asked) || e.running {
 			continue // a tick while running coalesces into the running run
 		}
 		if d := e.due.Sub(now); d > 0 {
@@ -210,7 +211,7 @@ func (s *Scheduler) startDue(now time.Time) time.Duration {
 
 // start launches one run; caller holds mu.
 func (s *Scheduler) start(e *entry) {
-	e.running = true
+	e.running, e.asked = true, false
 	s.runs.Add(1)
 	go s.run(e)
 }
@@ -280,9 +281,10 @@ func (s *Scheduler) publish(st domain.JobState, persist bool) {
 	}
 }
 
-// RunNow makes a job due immediately; a running job coalesces the request.
+// RunNow makes a job due immediately, and runs a paused job once; a running
+// job coalesces the request.
 func (s *Scheduler) RunNow(name string) error {
-	return s.update(name, func(e *entry) { e.due = time.Now() })
+	return s.update(name, func(e *entry) { e.due, e.asked = time.Now(), !e.running })
 }
 
 // SetInterval changes a job's interval live; the next run is rescheduled

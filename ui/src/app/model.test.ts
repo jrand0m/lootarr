@@ -382,6 +382,7 @@ describe('noGrabAction', () => {
   });
   it('a screen without interactive search still offers the indexer fix, and nothing else', () => {
     const only = { indexers: fixes.indexers };
+    expect(run(noGrabAction({ indexers: 4, failed: 0, releases: 0 }, only))).toEqual([undefined, '']);
     expect(run(noGrabAction({ indexers: 42, failed: 0, queued: 30, releases: 5 }, only))).toEqual(['Check indexers', 'indexers']);
     expect(run(noGrabAction({ indexers: 4, failed: 0, releases: 5 }, only))).toEqual([undefined, '']);
     expect(noGrabAction({ indexers: 4, failed: 0, releases: 0 }, only)).toEqual({});

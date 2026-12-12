@@ -50,7 +50,10 @@ func (q *fakeQueue) ReportImport(_ context.Context, o domain.ImportOutcome) erro
 	return nil
 }
 
-type fakeMovies struct{ m domain.Movie }
+type fakeMovies struct {
+	m      domain.Movie
+	setErr error // SetFile fails with it
+}
 
 func (f *fakeMovies) Get(_ context.Context, id int64) (domain.Movie, error) {
 	if id != f.m.ID {
@@ -59,6 +62,9 @@ func (f *fakeMovies) Get(_ context.Context, id int64) (domain.Movie, error) {
 	return f.m, nil
 }
 func (f *fakeMovies) SetFile(_ context.Context, _, fileID int64) error {
+	if f.setErr != nil {
+		return f.setErr
+	}
 	f.m.FileID = fileID
 	return nil
 }
@@ -244,8 +250,11 @@ func TestUpgradeRecyclesOldFileAndUndoRestores(t *testing.T) {
 	if len(e.rec.Of(domain.EvFileDeleted)) != 1 || len(e.rec.Of(domain.EvRuleActed)) != 1 {
 		t.Fatal("file.deleted and rule.acted")
 	}
-	if _, err := e.runner.Undo(ctx, acts[0].ID); err != nil || !exists(oldPath) {
-		t.Fatalf("undo restores: %v", err)
+	if _, err := e.runner.Undo(ctx, acts[0].ID); !errors.Is(err, ErrOccupied) || exists(oldPath) {
+		t.Fatalf("undo never replaces the current file: %v", err)
+	}
+	if r, err := e.svc.Restore(ctx, acts[0].ID, true, "user"); err != nil || !exists(oldPath) || !r.Relinked || r.Replaced == "" {
+		t.Fatalf("restore puts the old file back as current: %+v %v", r, err)
 	}
 	// a worse release is blocked as not an upgrade
 	e.q.d.Title, e.q.title = "Example.Movie.2021.720p.HDTV.x264-OLD2", "Example.Movie.2021.720p.HDTV.x264-OLD2"
@@ -392,12 +401,17 @@ func TestDeletedItemFilesAreRecycledAndPurged(t *testing.T) {
 }
 
 func TestRestoreRefusesToOverwrite(t *testing.T) {
+	e := newEnv(t)
 	dir := t.TempDir()
 	from := write(t, filepath.Join(dir, "a"), "a")
-	if err := restore(`{"from":"` + from + `","to":"x"}`); err == nil {
-		t.Fatal("restore over an existing file")
+	to := write(t, filepath.Join(dir, "r", "1", "a"), "old")
+	if err := e.svc.undoRecycle(ctx, `{"from":"`+from+`","to":"`+to+`"}`); !errors.Is(err, ErrOccupied) {
+		t.Fatalf("restore over an existing file: %v", err)
 	}
-	if err := restore("{"); err == nil {
+	if err := e.svc.undoRecycle(ctx, `{"from":"`+from+`","to":"`+filepath.Join(dir, "gone")+`"}`); !errors.Is(err, ErrStateChanged) {
+		t.Fatalf("restore of a gone file: %v", err)
+	}
+	if err := e.svc.undoRecycle(ctx, "{"); err == nil {
 		t.Fatal("bad payload")
 	}
 }

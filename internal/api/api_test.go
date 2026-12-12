@@ -481,3 +481,16 @@ func TestRSSHelpers(t *testing.T) {
 		t.Fatal("rusage")
 	}
 }
+
+type routeRecorder map[string]bool
+
+func (r routeRecorder) Handle(pattern string, _ http.HandlerFunc) { r[pattern] = true }
+
+func TestMountAllRegistersEveryRoute(t *testing.T) {
+	got := routeRecorder{}
+	h := func(http.ResponseWriter, *http.Request) {}
+	MountAll(got, map[string]http.HandlerFunc{"GET /a": h, "POST /b": h})
+	if len(got) != 2 || !got["GET /a"] || !got["POST /b"] {
+		t.Fatalf("routes %v", got)
+	}
+}

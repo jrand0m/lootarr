@@ -193,25 +193,33 @@ func (s *Service) record(ctx context.Context, d store.StoredDownload, m domain.M
 
 // replace recycles the file an upgrade replaced.
 func (s *Service) replace(ctx context.Context, f domain.LibraryFile) error {
-	return s.recycleFile(ctx, RuleUpgradeReplace, f)
+	_, err := s.recycleFile(ctx, RuleUpgradeReplace, CauseUpgrade, f)
+	return err
 }
 
-// recycleFile recycles a library file through a recycling rule and drops its record.
-func (s *Service) recycleFile(ctx context.Context, rule string, f domain.LibraryFile) error {
-	a, err := s.d.Rules.Apply(ctx, rule, rules.Candidate{Key: f.Path,
-		Evidence: map[string]any{"item": f.Item.String(), "quality": f.Quality}, Ops: []string{"move " + f.Path + " to the recycle area"}})
+// recycleFile recycles a library file through a recycling rule and drops its
+// record; it returns the recycle action's id. The evidence names the item,
+// its title, the file's size and quality and why it was recycled, and keeps
+// what a restore needs to link the file again.
+func (s *Service) recycleFile(ctx context.Context, rule, cause string, f domain.LibraryFile) (int64, error) {
+	a, err := s.d.Rules.Apply(ctx, rule, rules.Candidate{Key: f.Path, Evidence: s.recycleEvidence(ctx, cause, f),
+		Ops: []string{"move " + f.Path + " to the recycle area"}})
 	if err == nil && a.Status != "acted" {
 		err = fmt.Errorf("recycling %s: %w", f.Path, notRecycled(a))
 	}
 	s.reportRecycle(f.Path, err)
 	if err != nil {
-		return err
+		return a.ID, err
 	}
-	if err := s.d.Library.DeleteFile(ctx, f.ID); err != nil {
-		return err
+	var items []domain.EventItem
+	if f.ID != 0 {
+		if err := s.d.Library.DeleteFile(ctx, f.ID); err != nil {
+			return a.ID, err
+		}
+		items = []domain.EventItem{{Ref: f.Item}}
 	}
-	s.publish(domain.EvFileDeleted, []domain.EventItem{{Ref: f.Item}}, domain.FileEventData{Path: f.Path, Reason: "recycled"})
-	return nil
+	s.publish(domain.EvFileDeleted, items, domain.FileEventData{Path: f.Path, Reason: "recycled"})
+	return a.ID, nil
 }
 
 // notRecycled is why the rule did not move a file: the act's own error, or
@@ -248,7 +256,8 @@ func (s *Service) OnItemDeleted(ctx context.Context, ev domain.Event) {
 		files, err := s.d.Library.FilesOf(ctx, it.Ref)
 		s.warn("list item files", err, "item", it.Ref.String())
 		for _, f := range files {
-			s.warn("recycle file", s.recycleFile(ctx, RuleItemDelete, f), "path", f.Path)
+			_, err := s.recycleFile(ctx, RuleItemDelete, CauseDelete, f)
+			s.warn("recycle file", err, "path", f.Path)
 		}
 	}
 }

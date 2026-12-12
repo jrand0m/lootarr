@@ -181,6 +181,39 @@ type FileEventData struct {
 	RecyclePath string `json:"recyclePath,omitempty"`
 }
 
+// ScanReport is the data of library.scanned: what one scan of the root
+// folders found.
+type ScanReport struct {
+	Roots       []ScanRoot `json:"roots"`
+	Unmapped    int        `json:"unmapped"`    // entries listed after the scan
+	Added       int        `json:"added"`       // entries new in this scan
+	Removed     int        `json:"removed"`     // entries whose file went away
+	Ignored     int        `json:"ignored"`     // entries the owner ignored
+	Unavailable int        `json:"unavailable"` // root folders skipped as unreachable
+	TookMS      int64      `json:"tookMs"`
+	Reason      string     `json:"reason"`
+}
+
+// ScanRoot is one root folder of a scan.
+type ScanRoot struct {
+	Path      string    `json:"path"`
+	Kind      MediaKind `json:"kind"`
+	Available bool      `json:"available"`
+	Files     int       `json:"files"` // media files seen
+	Unmapped  int       `json:"unmapped"`
+	Added     int       `json:"added"`
+	Removed   int       `json:"removed"`
+}
+
+// UnmappedEventData is the data of unmapped.adopted|ignored.
+type UnmappedEventData struct {
+	Path         string `json:"path"`
+	Root         string `json:"root"`
+	Confidence   string `json:"confidence,omitempty"`
+	ReplacedPath string `json:"replacedPath,omitempty"` // the file that moved to the recycle area
+	Ignored      *bool  `json:"ignored,omitempty"`      // set for unmapped.ignored
+}
+
 // BlocklistEventData is the data of blocklist.added|removed.
 type BlocklistEventData struct {
 	Entry BlocklistEntry `json:"entry"`

@@ -12,6 +12,7 @@
 package importer
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -46,15 +47,20 @@ type Library interface {
 	SaveFile(ctx context.Context, f domain.LibraryFile) (domain.LibraryFile, error)
 	File(ctx context.Context, id int64) (domain.LibraryFile, bool, error)
 	FilesOf(ctx context.Context, item domain.ItemRef) ([]domain.LibraryFile, error)
+	FileByPath(ctx context.Context, path string) (domain.LibraryFile, bool, error)
 	DeleteFile(ctx context.Context, id int64) error
 	SetPath(ctx context.Context, id int64, path string) error
 	ImportRecord(ctx context.Context, downloadID int64, source string) (string, int64, bool, error)
 	RecordImport(ctx context.Context, downloadID int64, source, dest string, fileID int64) error
 }
 
-// RuleStore lets the purge rule find old recycle entries (store.Rules).
+// RuleStore reads the recycle actions: old entries for the purge rule and
+// the recycle area's list (store.Rules).
 type RuleStore interface {
 	ActedBefore(ctx context.Context, ruleID string, t time.Time, fn func(store.RuleAction) error) error
+	Action(ctx context.Context, id int64) (store.RuleAction, bool, error)
+	Recycled(ctx context.Context, q store.RecycleQuery) ([]store.RuleAction, int64, error)
+	RecycledTotals(ctx context.Context) (int, int64, error)
 }
 
 // Publisher is the event bus.
@@ -89,6 +95,9 @@ type Deps struct {
 	Modes  domain.Modes // media-kind modes; nil = all active
 	// Naming is each kind's file naming; nil = the built-in naming.
 	Naming func(domain.MediaKind) naming.Scheme
+	// Titles names items for recycle records, events and answers; nil
+	// leaves them unnamed.
+	Titles func(ctx context.Context, refs []domain.ItemRef) []domain.EventItem
 	Now    func() time.Time
 	Log    *slog.Logger
 }
@@ -211,7 +220,11 @@ func (s *Service) announce(r result) {
 }
 
 func (s *Service) publish(t domain.EventType, items []domain.EventItem, data any) {
-	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: "automation", Kind: domain.KindOf(items, domain.KindMovie), Items: items, Data: data})
+	s.publishAs("automation", t, items, data)
+}
+
+func (s *Service) publishAs(actor string, t domain.EventType, items []domain.EventItem, data any) {
+	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: cmp.Or(actor, "automation"), Kind: domain.KindOf(items, domain.KindMovie), Items: items, Data: data})
 }
 
 func (s *Service) warn(msg string, err error, args ...any) {
