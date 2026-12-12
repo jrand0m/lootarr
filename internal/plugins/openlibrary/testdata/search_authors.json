@@ -1,0 +1,4 @@
+{"numFound": 2, "start": 0, "docs": [
+ {"key": "OL100A", "type": "author", "name": "Ada Quill", "birth_date": "1950", "top_work": "Glass Rivers", "work_count": 6},
+ {"key": "OL101A", "type": "author", "name": "Ada Quillon", "work_count": 1}
+]}

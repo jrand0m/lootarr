@@ -345,7 +345,8 @@ func TestService_ProfileOriginsAndKeys(t *testing.T) {
 	}
 	rows, _ := s.Profiles(ctx, "")
 	for _, r := range rows {
-		want := map[string][]domain.MediaKind{"hd1080p": {domain.KindTV, domain.KindMovie}, "standard": {domain.KindMusic}}[r.Key]
+		want := map[string][]domain.MediaKind{"hd1080p": {domain.KindTV, domain.KindMovie}, "standard": {domain.KindMusic},
+			"ebook": {domain.KindBook}}[r.Key]
 		if !slices.Equal(r.Default, want) {
 			t.Errorf("%s defaults %v", r.Key, r.Default)
 		}
@@ -505,5 +506,30 @@ func TestTestResultsCarryQualityAndMusic(t *testing.T) {
 	_ = json.Unmarshal(b, &fields)
 	if len(fields) != 3 || fields["title"] == nil || fields["parsed"] == nil || fields["formats"] == nil {
 		t.Fatalf("the existing fields are unchanged: %s", b)
+	}
+}
+
+func TestBookProfiles(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t, newRepo(), nil)
+	rows, err := s.Profiles(ctx, domain.KindBook)
+	if err != nil || len(rows) != 2 || rows[0].Key != "ebook" || rows[1].Key != "audiobook" || rows[0].Kinds[0] != domain.KindBook || !rows[0].Builtin {
+		t.Fatalf("book rows %+v %v", rows, err)
+	}
+	if s.DefaultKey(ctx, domain.KindBook) != "ebook" || len(rows[0].Default) != 1 {
+		t.Fatalf("book default %q %v", s.DefaultKey(ctx, domain.KindBook), rows[0].Default)
+	}
+	books := EditorChoices().Qualities[domain.KindBook]
+	if len(books) != 10 || books[0].ID != "ebook-unknown" || !books[0].BelowFloor || books[9].ID != "audiobook-flac" {
+		t.Fatalf("book choices %+v", books)
+	}
+	doc := decide.ProfileDoc{Key: "epubonly", Name: "EPUB only", Kinds: []domain.MediaKind{domain.KindBook},
+		Groups: []decide.GroupDoc{{Qualities: []decide.QualityID{"ebook-epub"}}}, Cutoff: "ebook-epub"}
+	created, err := s.CreateProfile(ctx, doc)
+	if err != nil || created.Key != "epubonly" {
+		t.Fatalf("create %+v %v", created, err)
+	}
+	if rows, _ := s.Profiles(ctx, domain.KindBook); len(rows) != 3 || rows[2].Key != "epubonly" {
+		t.Fatalf("book rows after create %+v", rows)
 	}
 }

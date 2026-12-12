@@ -74,6 +74,7 @@ type Deps struct {
 	Movies    Movies
 	TV        TV    // nil = no TV imports
 	Music     Music // nil = no music imports
+	Books     Books // nil = no book imports
 	Library   Library
 	Rules     *rules.Runner
 	RuleStore RuleStore
@@ -166,30 +167,37 @@ func (s *Service) laneOf(ctx context.Context, downloadID int64) string {
 
 // Import imports one download; re-running it after a crash ends in the same state.
 func (s *Service) Import(ctx context.Context, downloadID int64) error {
+	_, err := s.ImportNow(ctx, downloadID)
+	return err
+}
+
+// ImportNow imports one download and answers its outcome (empty when the
+// import was skipped).
+func (s *Service) ImportNow(ctx context.Context, downloadID int64) (domain.ImportOutcome, error) {
 	d, err := s.d.Queue.Get(ctx, downloadID)
 	if err != nil {
-		return err
+		return domain.ImportOutcome{}, err
 	}
 	if !s.d.Modes.Active(d.Kind) {
 		// shadow/disabled: no import, no exception; it waits in completed
 		// and the reconciliation sweep picks it up once the kind is active
 		s.d.Log.Info("import skipped: media kind not active", "download", downloadID, "kind", d.Kind)
-		return nil
+		return domain.ImportOutcome{}, nil
 	}
 	if d.OnHold() {
 		// held: no automatic import; releasing the hold hands it back
 		s.d.Log.Info("import skipped: download on hold", "download", downloadID)
-		return nil
+		return domain.ImportOutcome{}, nil
 	}
 	if !s.begin(ctx, d) {
-		return nil
+		return domain.ImportOutcome{}, nil
 	}
 	r := s.run(ctx, d)
 	if err := s.d.Queue.ReportImport(ctx, r.outcome); err != nil {
-		return err
+		return domain.ImportOutcome{}, err
 	}
 	s.announce(r)
-	return nil
+	return r.outcome, nil
 }
 
 // begin requests import-pending → importing, resuming an interrupted import.
@@ -254,6 +262,8 @@ func (s *Service) run(ctx context.Context, d store.StoredDownload) result {
 		return s.runTV(ctx, d)
 	case domain.KindMusic:
 		return s.runMusic(ctx, d)
+	case domain.KindBook:
+		return s.runBooks(ctx, d)
 	}
 	m, err := s.linkedMovie(ctx, d)
 	items := []domain.EventItem{m.EventItem()}
@@ -353,6 +363,8 @@ func (s *Service) naming(k domain.MediaKind) naming.Scheme {
 		return naming.DefaultTV()
 	case domain.KindMusic:
 		return naming.DefaultMusic()
+	case domain.KindBook:
+		return naming.DefaultBook()
 	}
 	return naming.DefaultMovie()
 }

@@ -10,7 +10,7 @@ describe('settings sections', () => {
   it('lists the shipped sections with the instance count on plugins', () => {
     const s = settingsSections(3);
     expect(s.map((x) => x.id)).toEqual([
-      'general', 'plugins', 'indexers', 'download-clients', 'import', 'connections', 'metadata', 'profiles', 'custom-formats', 'automation', 'configuration',
+      'general', 'plugins', 'indexers', 'download-clients', 'import', 'connections', 'metadata', 'profiles', 'custom-formats', 'automation', 'configuration', 'metadata-books',
     ]);
     expect(s.find((x) => x.id === 'plugins')?.count).toBe(3);
     expect(s.find((x) => x.id === 'download-clients')?.count).toBeUndefined();

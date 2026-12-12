@@ -1,0 +1,123 @@
+# Invented book release titles (clean room). Format: title|field=value;...
+# Fields: author title year container family bitrate isbn retail collection; absent = unknown/false.
+# Lines with other=true are titles of other kinds: only family (unknown) and bitrate are compared.
+Ada Quill - Glass Rivers (1990) [EPUB]|author=Ada Quill;title=Glass Rivers;year=1990;container=epub;family=ebook
+Ada Quill - Glass Rivers (1990) [Retail] [AZW3]|author=Ada Quill;title=Glass Rivers;year=1990;container=azw3;family=ebook;retail=true
+Glass Rivers by Ada Quill (Unabridged) [M4B]|author=Ada Quill;title=Glass Rivers;container=m4b;family=audiobook
+Ada.Quill.-.Salt.Engines.1991.RETAIL.EPUB.eBook-BKS|author=Ada Quill;title=Salt Engines;year=1991;container=epub;family=ebook;retail=true
+Ada Quill - Salt Engines [MP3 64kbps] Audiobook|author=Ada Quill;title=Salt Engines;container=mp3;family=audiobook;bitrate=64
+Ada Quill - Salt Engines (1991) [PDF]|author=Ada Quill;title=Salt Engines;year=1991;container=pdf;family=ebook
+Ada Quill - The Copper Moon ISBN 0306406152 (epub)|author=Ada Quill;title=The Copper Moon;container=epub;family=ebook;isbn=0306406152
+Ada Quill - The Copper Moon - narrated by Rae Lin [MP3 128 kbps]|author=Ada Quill;title=The Copper Moon;container=mp3;family=audiobook;bitrate=128
+Ada Quill - The Copper Moon (1992) [MOBI]|author=Ada Quill;title=The Copper Moon;year=1992;container=mobi;family=ebook
+Ada Quill - A Map of Lanterns Books 1-3 Box Set [EPUB]|author=Ada Quill;title=A Map of Lanterns Books 1-3 Box Set;container=epub;family=ebook;collection=true
+Ada Quill - A Map of Lanterns (1993) Unabridged FLAC|author=Ada Quill;title=A Map of Lanterns;year=1993;container=flac;family=audiobook
+Ada Quill - A Map of Lanterns ISBN 978-0-306-40615-8 [EPUB]|author=Ada Quill;title=A Map of Lanterns;container=epub;family=ebook
+Ada Quill - The Orchard Omnibus (1994) [EPUB]|author=Ada Quill;title=The Orchard Omnibus;year=1994;container=epub;family=ebook;collection=true
+Ada Quill - Winter Orchard (1994) read by Sam Holt [M4B 64k]|author=Ada Quill;title=Winter Orchard;year=1994;container=m4b;family=audiobook;bitrate=64
+Ada Quill - Winter Orchard (1994) eBook|author=Ada Quill;title=Winter Orchard;year=1994;family=ebook
+Ada Quill - Nine Bells (1995) [EPUB]|author=Ada Quill;title=Nine Bells;year=1995;container=epub;family=ebook
+Ada Quill - Nine Bells (1995) [Retail] [AZW3]|author=Ada Quill;title=Nine Bells;year=1995;container=azw3;family=ebook;retail=true
+Nine Bells by Ada Quill (Unabridged) [M4B]|author=Ada Quill;title=Nine Bells;container=m4b;family=audiobook
+Bram.Oakes.-.Glass.Rivers.1996.RETAIL.EPUB.eBook-BKS|author=Bram Oakes;title=Glass Rivers;year=1996;container=epub;family=ebook;retail=true
+Bram Oakes - Glass Rivers [MP3 64kbps] Audiobook|author=Bram Oakes;title=Glass Rivers;container=mp3;family=audiobook;bitrate=64
+Bram Oakes - Glass Rivers (1996) [PDF]|author=Bram Oakes;title=Glass Rivers;year=1996;container=pdf;family=ebook
+Bram Oakes - Salt Engines ISBN 080442957X (epub)|author=Bram Oakes;title=Salt Engines;container=epub;family=ebook;isbn=080442957X
+Bram Oakes - Salt Engines - narrated by Rae Lin [MP3 128 kbps]|author=Bram Oakes;title=Salt Engines;container=mp3;family=audiobook;bitrate=128
+Bram Oakes - Salt Engines (1997) [MOBI]|author=Bram Oakes;title=Salt Engines;year=1997;container=mobi;family=ebook
+Bram Oakes - The Copper Moon Books 1-3 Box Set [EPUB]|author=Bram Oakes;title=The Copper Moon Books 1-3 Box Set;container=epub;family=ebook;collection=true
+Bram Oakes - The Copper Moon (1998) Unabridged FLAC|author=Bram Oakes;title=The Copper Moon;year=1998;container=flac;family=audiobook
+Bram Oakes - The Copper Moon ISBN 978-0-306-40615-8 [EPUB]|author=Bram Oakes;title=The Copper Moon;container=epub;family=ebook
+Bram Oakes - The Lanterns Omnibus (1999) [EPUB]|author=Bram Oakes;title=The Lanterns Omnibus;year=1999;container=epub;family=ebook;collection=true
+Bram Oakes - A Map of Lanterns (1999) read by Sam Holt [M4B 64k]|author=Bram Oakes;title=A Map of Lanterns;year=1999;container=m4b;family=audiobook;bitrate=64
+Bram Oakes - A Map of Lanterns (1999) eBook|author=Bram Oakes;title=A Map of Lanterns;year=1999;family=ebook
+Bram Oakes - Winter Orchard (2000) [EPUB]|author=Bram Oakes;title=Winter Orchard;year=2000;container=epub;family=ebook
+Bram Oakes - Winter Orchard (2000) [Retail] [AZW3]|author=Bram Oakes;title=Winter Orchard;year=2000;container=azw3;family=ebook;retail=true
+Winter Orchard by Bram Oakes (Unabridged) [M4B]|author=Bram Oakes;title=Winter Orchard;container=m4b;family=audiobook
+Bram.Oakes.-.Nine.Bells.2001.RETAIL.EPUB.eBook-BKS|author=Bram Oakes;title=Nine Bells;year=2001;container=epub;family=ebook;retail=true
+Bram Oakes - Nine Bells [MP3 64kbps] Audiobook|author=Bram Oakes;title=Nine Bells;container=mp3;family=audiobook;bitrate=64
+Bram Oakes - Nine Bells (2001) [PDF]|author=Bram Oakes;title=Nine Bells;year=2001;container=pdf;family=ebook
+Corin Vale - Glass Rivers ISBN 9780306406157 (epub)|author=Corin Vale;title=Glass Rivers;container=epub;family=ebook;isbn=9780306406157
+Corin Vale - Glass Rivers - narrated by Rae Lin [MP3 128 kbps]|author=Corin Vale;title=Glass Rivers;container=mp3;family=audiobook;bitrate=128
+Corin Vale - Glass Rivers (2002) [MOBI]|author=Corin Vale;title=Glass Rivers;year=2002;container=mobi;family=ebook
+Corin Vale - Salt Engines Books 1-3 Box Set [EPUB]|author=Corin Vale;title=Salt Engines Books 1-3 Box Set;container=epub;family=ebook;collection=true
+Corin Vale - Salt Engines (2003) Unabridged FLAC|author=Corin Vale;title=Salt Engines;year=2003;container=flac;family=audiobook
+Corin Vale - Salt Engines ISBN 978-0-306-40615-8 [EPUB]|author=Corin Vale;title=Salt Engines;container=epub;family=ebook
+Corin Vale - The Moon Omnibus (2004) [EPUB]|author=Corin Vale;title=The Moon Omnibus;year=2004;container=epub;family=ebook;collection=true
+Corin Vale - The Copper Moon (2004) read by Sam Holt [M4B 64k]|author=Corin Vale;title=The Copper Moon;year=2004;container=m4b;family=audiobook;bitrate=64
+Corin Vale - The Copper Moon (2004) eBook|author=Corin Vale;title=The Copper Moon;year=2004;family=ebook
+Corin Vale - A Map of Lanterns (2005) [EPUB]|author=Corin Vale;title=A Map of Lanterns;year=2005;container=epub;family=ebook
+Corin Vale - A Map of Lanterns (2005) [Retail] [AZW3]|author=Corin Vale;title=A Map of Lanterns;year=2005;container=azw3;family=ebook;retail=true
+A Map of Lanterns by Corin Vale (Unabridged) [M4B]|author=Corin Vale;title=A Map of Lanterns;container=m4b;family=audiobook
+Corin.Vale.-.Winter.Orchard.2006.RETAIL.EPUB.eBook-BKS|author=Corin Vale;title=Winter Orchard;year=2006;container=epub;family=ebook;retail=true
+Corin Vale - Winter Orchard [MP3 64kbps] Audiobook|author=Corin Vale;title=Winter Orchard;container=mp3;family=audiobook;bitrate=64
+Corin Vale - Winter Orchard (2006) [PDF]|author=Corin Vale;title=Winter Orchard;year=2006;container=pdf;family=ebook
+Corin Vale - Nine Bells ISBN 9781861972712 (epub)|author=Corin Vale;title=Nine Bells;container=epub;family=ebook;isbn=9781861972712
+Corin Vale - Nine Bells - narrated by Rae Lin [MP3 128 kbps]|author=Corin Vale;title=Nine Bells;container=mp3;family=audiobook;bitrate=128
+Corin Vale - Nine Bells (2007) [MOBI]|author=Corin Vale;title=Nine Bells;year=2007;container=mobi;family=ebook
+Delia Marsh - Glass Rivers Books 1-3 Box Set [EPUB]|author=Delia Marsh;title=Glass Rivers Books 1-3 Box Set;container=epub;family=ebook;collection=true
+Delia Marsh - Glass Rivers (2008) Unabridged FLAC|author=Delia Marsh;title=Glass Rivers;year=2008;container=flac;family=audiobook
+Delia Marsh - Glass Rivers ISBN 978-0-306-40615-8 [EPUB]|author=Delia Marsh;title=Glass Rivers;container=epub;family=ebook
+Delia Marsh - The Engines Omnibus (2009) [EPUB]|author=Delia Marsh;title=The Engines Omnibus;year=2009;container=epub;family=ebook;collection=true
+Delia Marsh - Salt Engines (2009) read by Sam Holt [M4B 64k]|author=Delia Marsh;title=Salt Engines;year=2009;container=m4b;family=audiobook;bitrate=64
+Delia Marsh - Salt Engines (2009) eBook|author=Delia Marsh;title=Salt Engines;year=2009;family=ebook
+Delia Marsh - The Copper Moon (2010) [EPUB]|author=Delia Marsh;title=The Copper Moon;year=2010;container=epub;family=ebook
+Delia Marsh - The Copper Moon (2010) [Retail] [AZW3]|author=Delia Marsh;title=The Copper Moon;year=2010;container=azw3;family=ebook;retail=true
+The Copper Moon by Delia Marsh (Unabridged) [M4B]|author=Delia Marsh;title=The Copper Moon;container=m4b;family=audiobook
+Delia.Marsh.-.A.Map.of.Lanterns.2011.RETAIL.EPUB.eBook-BKS|author=Delia Marsh;title=A Map of Lanterns;year=2011;container=epub;family=ebook;retail=true
+Delia Marsh - A Map of Lanterns [MP3 64kbps] Audiobook|author=Delia Marsh;title=A Map of Lanterns;container=mp3;family=audiobook;bitrate=64
+Delia Marsh - A Map of Lanterns (2011) [PDF]|author=Delia Marsh;title=A Map of Lanterns;year=2011;container=pdf;family=ebook
+Delia Marsh - Winter Orchard ISBN 0306406152 (epub)|author=Delia Marsh;title=Winter Orchard;container=epub;family=ebook;isbn=0306406152
+Delia Marsh - Winter Orchard - narrated by Rae Lin [MP3 128 kbps]|author=Delia Marsh;title=Winter Orchard;container=mp3;family=audiobook;bitrate=128
+Delia Marsh - Winter Orchard (2012) [MOBI]|author=Delia Marsh;title=Winter Orchard;year=2012;container=mobi;family=ebook
+Delia Marsh - Nine Bells Books 1-3 Box Set [EPUB]|author=Delia Marsh;title=Nine Bells Books 1-3 Box Set;container=epub;family=ebook;collection=true
+Delia Marsh - Nine Bells (2013) Unabridged FLAC|author=Delia Marsh;title=Nine Bells;year=2013;container=flac;family=audiobook
+Delia Marsh - Nine Bells ISBN 978-0-306-40615-8 [EPUB]|author=Delia Marsh;title=Nine Bells;container=epub;family=ebook
+Evan Thorne - The Rivers Omnibus (2014) [EPUB]|author=Evan Thorne;title=The Rivers Omnibus;year=2014;container=epub;family=ebook;collection=true
+Evan Thorne - Glass Rivers (2014) read by Sam Holt [M4B 64k]|author=Evan Thorne;title=Glass Rivers;year=2014;container=m4b;family=audiobook;bitrate=64
+Evan Thorne - Glass Rivers (2014) eBook|author=Evan Thorne;title=Glass Rivers;year=2014;family=ebook
+Evan Thorne - Salt Engines (2015) [EPUB]|author=Evan Thorne;title=Salt Engines;year=2015;container=epub;family=ebook
+Evan Thorne - Salt Engines (2015) [Retail] [AZW3]|author=Evan Thorne;title=Salt Engines;year=2015;container=azw3;family=ebook;retail=true
+Salt Engines by Evan Thorne (Unabridged) [M4B]|author=Evan Thorne;title=Salt Engines;container=m4b;family=audiobook
+Evan.Thorne.-.The.Copper.Moon.2016.RETAIL.EPUB.eBook-BKS|author=Evan Thorne;title=The Copper Moon;year=2016;container=epub;family=ebook;retail=true
+Evan Thorne - The Copper Moon [MP3 64kbps] Audiobook|author=Evan Thorne;title=The Copper Moon;container=mp3;family=audiobook;bitrate=64
+Evan Thorne - The Copper Moon (2016) [PDF]|author=Evan Thorne;title=The Copper Moon;year=2016;container=pdf;family=ebook
+Evan Thorne - A Map of Lanterns ISBN 080442957X (epub)|author=Evan Thorne;title=A Map of Lanterns;container=epub;family=ebook;isbn=080442957X
+Evan Thorne - A Map of Lanterns - narrated by Rae Lin [MP3 128 kbps]|author=Evan Thorne;title=A Map of Lanterns;container=mp3;family=audiobook;bitrate=128
+Evan Thorne - A Map of Lanterns (2017) [MOBI]|author=Evan Thorne;title=A Map of Lanterns;year=2017;container=mobi;family=ebook
+Evan Thorne - Winter Orchard Books 1-3 Box Set [EPUB]|author=Evan Thorne;title=Winter Orchard Books 1-3 Box Set;container=epub;family=ebook;collection=true
+Evan Thorne - Winter Orchard (2018) Unabridged FLAC|author=Evan Thorne;title=Winter Orchard;year=2018;container=flac;family=audiobook
+Evan Thorne - Winter Orchard ISBN 978-0-306-40615-8 [EPUB]|author=Evan Thorne;title=Winter Orchard;container=epub;family=ebook
+Evan Thorne - The Bells Omnibus (2019) [EPUB]|author=Evan Thorne;title=The Bells Omnibus;year=2019;container=epub;family=ebook;collection=true
+Evan Thorne - Nine Bells (2019) read by Sam Holt [M4B 64k]|author=Evan Thorne;title=Nine Bells;year=2019;container=m4b;family=audiobook;bitrate=64
+Evan Thorne - Nine Bells (2019) eBook|author=Evan Thorne;title=Nine Bells;year=2019;family=ebook
+Fay Linden - Glass Rivers (2020) [EPUB]|author=Fay Linden;title=Glass Rivers;year=2020;container=epub;family=ebook
+Fay Linden - Glass Rivers (2020) [Retail] [AZW3]|author=Fay Linden;title=Glass Rivers;year=2020;container=azw3;family=ebook;retail=true
+Glass Rivers by Fay Linden (Unabridged) [M4B]|author=Fay Linden;title=Glass Rivers;container=m4b;family=audiobook
+Fay.Linden.-.Salt.Engines.2021.RETAIL.EPUB.eBook-BKS|author=Fay Linden;title=Salt Engines;year=2021;container=epub;family=ebook;retail=true
+Fay Linden - Salt Engines [MP3 64kbps] Audiobook|author=Fay Linden;title=Salt Engines;container=mp3;family=audiobook;bitrate=64
+Fay Linden - Salt Engines (2021) [PDF]|author=Fay Linden;title=Salt Engines;year=2021;container=pdf;family=ebook
+Fay Linden - The Copper Moon ISBN 9780306406157 (epub)|author=Fay Linden;title=The Copper Moon;container=epub;family=ebook;isbn=9780306406157
+Fay Linden - The Copper Moon - narrated by Rae Lin [MP3 128 kbps]|author=Fay Linden;title=The Copper Moon;container=mp3;family=audiobook;bitrate=128
+Fay Linden - The Copper Moon (2022) [MOBI]|author=Fay Linden;title=The Copper Moon;year=2022;container=mobi;family=ebook
+Fay Linden - A Map of Lanterns Books 1-3 Box Set [EPUB]|author=Fay Linden;title=A Map of Lanterns Books 1-3 Box Set;container=epub;family=ebook;collection=true
+Fay Linden - A Map of Lanterns (2023) Unabridged FLAC|author=Fay Linden;title=A Map of Lanterns;year=2023;container=flac;family=audiobook
+Fay Linden - A Map of Lanterns ISBN 978-0-306-40615-8 [EPUB]|author=Fay Linden;title=A Map of Lanterns;container=epub;family=ebook
+Fay Linden - The Orchard Omnibus (2024) [EPUB]|author=Fay Linden;title=The Orchard Omnibus;year=2024;container=epub;family=ebook;collection=true
+Fay Linden - Winter Orchard (2024) read by Sam Holt [M4B 64k]|author=Fay Linden;title=Winter Orchard;year=2024;container=m4b;family=audiobook;bitrate=64
+Fay Linden - Winter Orchard (2024) eBook|author=Fay Linden;title=Winter Orchard;year=2024;family=ebook
+Fay Linden - Nine Bells (2025) [EPUB]|author=Fay Linden;title=Nine Bells;year=2025;container=epub;family=ebook
+Fay Linden - Nine Bells (2025) [Retail] [AZW3]|author=Fay Linden;title=Nine Bells;year=2025;container=azw3;family=ebook;retail=true
+Nine Bells by Fay Linden (Unabridged) [M4B]|author=Fay Linden;title=Nine Bells;container=m4b;family=audiobook
+The.Quiet.Valley.2019.1080p.BluRay.x264-SPARKS|other=true
+Example Artist - First Album (2020) [FLAC]|other=true
+Example Artist - First Album 2019 MP3 320kbps|other=true;bitrate=320
+Iron.Harbor.2021.WEB-DL.1080p-GRP|other=true
+Example Artist - Third (2017) [AAC 256]|other=true;bitrate=256
+Some Show S01E02 720p HDTV x264-GRP|other=true
+Example Artist - Live Set (2022) [24-96 FLAC]|other=true
+Another Movie (2018) 2160p WEB-DL|other=true
+Example Artist - Discography 2001-2020 [MP3 320]|other=true;bitrate=320
+Band Name - Greatest Hits (1999) [MP3 V0]|other=true
+Documentary.2015.720p.WEB.h264-DOC|other=true
+Concert Film (2011) 1080p BluRay|other=true

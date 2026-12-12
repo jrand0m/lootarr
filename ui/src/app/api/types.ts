@@ -1164,3 +1164,55 @@ export interface NamingView {
     managedBy: Record<string, ManagedSource>;
   };
 }
+
+// Books: authors, works, and one wanted unit per work and format (ebook, audiobook).
+export type BookFormat = 'ebook' | 'audiobook';
+export type BookUnitStatus = 'missing' | 'have' | 'cutoff_unmet' | 'unreleased' | 'not_wanted';
+export type BookNewWorks = 'all' | 'new' | 'none';
+export interface BookAuthor {
+  id: number; olId: string; name: string; sortName: string; rootFolder: string; path: string;
+  ebookProfile: string; audiobookProfile: string; metadataProfile: string; newWorks: BookNewWorks;
+  monitored: boolean; tags: string[]; addedAt: string; refreshedAt: string; nextRefresh: string;
+}
+export interface BookFormatCount { wanted: number; have: number }
+export interface BookAuthorRow extends BookAuthor { ebook: BookFormatCount; audiobook: BookFormatCount; sizeBytes: number; coverUrl?: string }
+export interface BookWork {
+  id: number; authorId: number; olId: string; local: boolean; title: string; sortTitle: string; firstYear: number;
+  publishDate: string | null; series: string; seriesPosition: string; collection: boolean; languages: string[] | null;
+  pages: number; coverId: string; otherAuthors: string[] | null; aliasOf?: number; editionsFetchedAt: string;
+}
+export interface BookFileView { fileId: number; path: string; size: number; quality: string; part: number }
+export interface BookUnitView {
+  unitId: number; format: BookFormat; wanted: boolean; monitored: boolean; status: BookUnitStatus;
+  quality?: string; sizeBytes?: number; parts?: number; files?: BookFileView[];
+}
+export interface BookWorkRow extends BookWork { coverUrl?: string; units: Partial<Record<BookFormat, BookUnitView>> }
+export interface BookSeries { name: string; workIds: number[] }
+export interface BookAuthorDetail { author: BookAuthor; works: BookWorkRow[]; series: BookSeries[] }
+export interface BookEdition {
+  id: number; workId: number; olId: string; local: boolean; isbn10?: string; isbn13?: string; asin?: string; format: BookFormat | '';
+  language?: string; publisher?: string; publishDate?: string; pages?: number; durationSec?: number; narrator?: string;
+}
+export interface BookWorkDetail { work: BookWork; author: BookAuthor; coverUrl?: string; editions: BookEdition[]; units: BookUnitView[]; stale: boolean }
+export interface BookAuthorHit { id: string; name: string; sortName?: string; birthYear?: number; deathYear?: number; workCount?: number; topWork?: string; libraryId: number }
+export interface BookEditionHit { id: string; workId: string; title?: string; isbn13?: string[]; format?: string; publishers?: string[]; published?: string }
+export interface BookWorkHit {
+  id: string; title: string; subtitle?: string; authorIds?: string[]; authorNames?: string[]; firstYear?: number; series?: string;
+  libraryId: number; authorName: string; coverUrl?: string; edition?: BookEditionHit;
+}
+export interface BookLookup { authors: BookAuthorHit[]; works: BookWorkHit[] }
+export interface BookProfileChoice { key: string; name: string; cutoff: string; isDefault: boolean }
+export interface BookMetadataProfile { key: string; name: string; minPages: number; languages: string[] | null; excludeCollections: boolean; builtin: boolean }
+export interface BookMetadataProfileView extends BookMetadataProfile { inUse: number }
+export interface BookProfiles { ebook: BookProfileChoice[]; audiobook: BookProfileChoice[]; metadata: BookMetadataProfile[]; defaults: Record<string, string> }
+export interface BookCandidate { editionId: number; score: number; evidence: string }
+export interface BookPayloadFile { rel: string; size: number; part: number }
+export interface BookPendingImport {
+  downloadId: number; unit: { id: number; workId: number; format: BookFormat }; work: BookWork; author: BookAuthor;
+  reason: 'low-confidence' | 'different-book' | 'no-files' | 'owner'; candidates: BookCandidate[]; files: BookPayloadFile[];
+}
+export interface BookRename { fileId: number; from: string; to: string }
+export interface BookImportOutcome {
+  downloadId: number; status: 'imported' | 'partial' | 'blocked' | 'failed'; reasonCode?: string;
+  items: { outcome: string; newPaths?: string[]; quality?: string; reason?: string }[] | null;
+}

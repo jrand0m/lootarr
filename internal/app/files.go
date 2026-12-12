@@ -75,6 +75,7 @@ func (a *App) backlog(ctx context.Context) error {
 	}{
 		{domain.KindTV, func() []int64 { return a.backlogTV(ctx) }, a.TVAuto.SearchWanted},
 		{domain.KindMusic, a.MusicAuto.Index().IDs, a.MusicAuto.SearchWanted},
+		{domain.KindBook, a.bookWanted, a.searchBooks},
 	} {
 		if a.mode(k.kind) == domain.ModeDisabled {
 			continue

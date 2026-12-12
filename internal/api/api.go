@@ -17,6 +17,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -264,6 +265,25 @@ type ErrorDetail struct {
 	Field   string `json:"field,omitempty"`
 }
 
+// PathInt parses a positive (or, with zeroOK, non-negative) path value,
+// answering 400 when it is not one.
+func PathInt(w http.ResponseWriter, r *http.Request, name string, zeroOK bool) (int64, bool) {
+	v, err := strconv.ParseInt(r.PathValue(name), 10, 64)
+	if err != nil || v < 0 || (v == 0 && !zeroOK) {
+		WriteError(w, http.StatusBadRequest, "invalid", name+" must be a positive number", name)
+		return 0, false
+	}
+	return v, true
+}
+
+// NonNil lists none instead of null.
+func NonNil[T any](list []T) []T {
+	if list == nil {
+		return []T{}
+	}
+	return list
+}
+
 // WriteError writes `{error:{code,message,field?}}`.
 func WriteError(w http.ResponseWriter, status int, code, msg, field string) {
 	WriteJSON(w, status, ErrorBody{Error: ErrorDetail{Code: code, Message: msg, Field: field}})
@@ -276,6 +296,26 @@ func Respond(w http.ResponseWriter, status int, v any, err error, fail func(http
 		return
 	}
 	WriteJSON(w, status, v)
+}
+
+// WriteLibraryErr answers an error of a media library module: a refused
+// kind mode is 409, a field error 400, notFound 404, noMetadata (no metadata
+// source configured) 503 and anything else, an upstream failure, 502.
+func WriteLibraryErr(w http.ResponseWriter, err, notFound, noMetadata error) {
+	var fe domain.FieldError
+	var me domain.ModeError
+	switch {
+	case errors.As(err, &me):
+		WriteError(w, http.StatusConflict, "kind_mode", err.Error(), "")
+	case errors.As(err, &fe):
+		WriteError(w, http.StatusBadRequest, "invalid", fe.Msg, fe.Field)
+	case errors.Is(err, notFound):
+		WriteError(w, http.StatusNotFound, "not_found", err.Error(), "id")
+	case errors.Is(err, noMetadata):
+		WriteError(w, http.StatusServiceUnavailable, "no_metadata", err.Error(), "")
+	default:
+		WriteError(w, http.StatusBadGateway, "upstream", err.Error(), "")
+	}
 }
 
 // WriteJSON writes v with status.

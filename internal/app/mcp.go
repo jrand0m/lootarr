@@ -18,5 +18,5 @@ func (a *App) newMCP() *mcp.Service {
 		Searches: st.Searches(), History: st.History(), Health: a.d.Health, RootFolders: a.Roots, Bus: a.d.Bus,
 		CheckFiles: a.checkItemFiles, Go: a.background, Log: a.d.Log, Plugins: mcpPlugins{a},
 		ProfileProviders: mcpProviders{a}, Federation: mcpFederation{a}, Downplay: a.Rotator, Priority: a.Rescuer,
-		Torrents: a.Keeper, Indexers: a.IndexerAdmin})
+		Torrents: a.Keeper, Indexers: a.IndexerAdmin, Books: a.mcpBooks})
 }

@@ -8,7 +8,6 @@ import (
 	"context"
 	"maps"
 	"slices"
-	"sort"
 	"sync"
 	"time"
 
@@ -104,10 +103,16 @@ func (x *Index) drop(id int64) {
 		return
 	}
 	delete(x.byID, id)
-	for _, k := range movies.IndexKeys(e.Movie) {
-		x.byKey[k] = without(x.byKey[k], id)
-		if len(x.byKey[k]) == 0 {
-			delete(x.byKey, k)
+	Unkey(x.byKey, movies.IndexKeys(e.Movie), id)
+}
+
+// Unkey drops id from the title keys it is filed under; a key left with no
+// id goes.
+func Unkey(byKey map[string][]int64, keys []string, id int64) {
+	for _, k := range keys {
+		byKey[k] = without(byKey[k], id)
+		if len(byKey[k]) == 0 {
+			delete(byKey, k)
 		}
 	}
 }
@@ -149,26 +154,7 @@ func (x *Index) Match(p parse.ParsedRelease) []Entry {
 
 // Page lists wanted entries of one reason by ascending movie id after cursor.
 func (x *Index) Page(reason Reason, cursor int64, limit int) ([]Entry, int64) {
-	x.mu.RLock()
-	ids := make([]int64, 0, len(x.byID))
-	for id, e := range x.byID {
-		if id > cursor && e.Reason == reason {
-			ids = append(ids, id)
-		}
-	}
-	x.mu.RUnlock()
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	var next int64
-	if len(ids) > limit {
-		ids, next = ids[:limit], ids[limit-1]
-	}
-	out := make([]Entry, 0, len(ids))
-	for _, id := range ids {
-		if e, ok := x.Get(id); ok {
-			out = append(out, e)
-		}
-	}
-	return out, next
+	return lockedPage(&x.mu, x.byID, func(e Entry) bool { return e.Reason == reason }, cursor, limit)
 }
 
 // IDs lists the wanted movie ids.

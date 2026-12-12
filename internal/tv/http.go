@@ -5,9 +5,7 @@
 package tv
 
 import (
-	"errors"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/api"
@@ -42,30 +40,7 @@ func (s *Service) Enabled(h http.HandlerFunc) http.HandlerFunc {
 
 // WriteErr maps module errors onto the API error shape.
 func WriteErr(w http.ResponseWriter, err error) {
-	var fe FieldError
-	var me domain.ModeError
-	switch {
-	case errors.As(err, &me):
-		api.WriteError(w, http.StatusConflict, "kind_mode", err.Error(), "")
-	case errors.As(err, &fe):
-		api.WriteError(w, http.StatusBadRequest, "invalid", fe.Msg, fe.Field)
-	case errors.Is(err, ErrNotFound):
-		api.WriteError(w, http.StatusNotFound, "not_found", err.Error(), "id")
-	case errors.Is(err, ErrNoMetadata):
-		api.WriteError(w, http.StatusServiceUnavailable, "no_metadata", err.Error(), "")
-	default:
-		api.WriteError(w, http.StatusBadGateway, "upstream", err.Error(), "")
-	}
-}
-
-// PathInt parses a positive (or, with zeroOK, non-negative) path value.
-func PathInt(w http.ResponseWriter, r *http.Request, name string, zeroOK bool) (int64, bool) {
-	v, err := strconv.ParseInt(r.PathValue(name), 10, 64)
-	if err != nil || v < 0 || (v == 0 && !zeroOK) {
-		api.WriteError(w, http.StatusBadRequest, "invalid", name+" must be a positive number", name)
-		return 0, false
-	}
-	return v, true
+	api.WriteLibraryErr(w, err, ErrNotFound, ErrNoMetadata)
 }
 
 func (s *Service) list(w http.ResponseWriter, r *http.Request) {
@@ -132,7 +107,7 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) get(w http.ResponseWriter, r *http.Request) {
-	if id, ok := PathInt(w, r, "id", false); ok {
+	if id, ok := api.PathInt(w, r, "id", false); ok {
 		s.writeDetail(w, r, id)
 	}
 }
@@ -148,7 +123,7 @@ func (s *Service) writeDetail(w http.ResponseWriter, r *http.Request, id int64) 
 }
 
 func (s *Service) update(w http.ResponseWriter, r *http.Request) {
-	id, ok := PathInt(w, r, "id", false)
+	id, ok := api.PathInt(w, r, "id", false)
 	var p Patch
 	if !ok || !api.DecodeJSON(w, r, &p) {
 		return
@@ -162,7 +137,7 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) remove(w http.ResponseWriter, r *http.Request) {
-	id, ok := PathInt(w, r, "id", false)
+	id, ok := api.PathInt(w, r, "id", false)
 	if !ok {
 		return
 	}
@@ -178,11 +153,11 @@ type monitoredBody struct {
 }
 
 func (s *Service) season(w http.ResponseWriter, r *http.Request) {
-	id, ok1 := PathInt(w, r, "id", false)
+	id, ok1 := api.PathInt(w, r, "id", false)
 	if !ok1 {
 		return
 	}
-	n, ok2 := PathInt(w, r, "n", true)
+	n, ok2 := api.PathInt(w, r, "n", true)
 	var b monitoredBody
 	if !ok2 || !api.DecodeJSON(w, r, &b) {
 		return
@@ -195,7 +170,7 @@ func (s *Service) season(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) refresh(w http.ResponseWriter, r *http.Request) {
-	id, ok := PathInt(w, r, "id", false)
+	id, ok := api.PathInt(w, r, "id", false)
 	if !ok {
 		return
 	}

@@ -56,12 +56,7 @@ func (a *App) giveUp(ctx context.Context, id int64, reason string) error {
 }
 
 // peerFallback is the running federation, or nil (never a typed nil).
-func (a *App) peerFallback() rotator.Fallback {
-	if svc := a.fed.current(); svc != nil {
-		return svc
-	}
-	return nil
-}
+func (a *App) peerFallback() rotator.Fallback { return orNil[rotator.Fallback](a.fed.current()) }
 
 func (a *App) rotationJobs() []scheduler.Job {
 	return []scheduler.Job{

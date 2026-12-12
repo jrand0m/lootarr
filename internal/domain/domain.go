@@ -60,6 +60,15 @@ func (m Modes) Of(k MediaKind) KindMode {
 // files and notify.
 func (m Modes) Active(k MediaKind) bool { return m.Of(k) == ModeActive }
 
+// Usable refuses a disabled kind with a ModeError; shadow and active kinds
+// pass (they may be read and searched).
+func (m Modes) Usable(k MediaKind) error {
+	if mode := m.Of(k); mode == ModeDisabled {
+		return ModeError{Kind: k, Mode: mode}
+	}
+	return nil
+}
+
 // AllActive reports whether every item of an event belongs to an active kind.
 func (m Modes) AllActive(items []EventItem) bool {
 	for _, it := range items {
@@ -79,6 +88,11 @@ type ModeError struct {
 func (e ModeError) Error() string {
 	return fmt.Sprintf("%s is in %s mode: lootarr does not change anything for it", e.Kind, e.Mode)
 }
+
+// FieldError is a validation failure on one input field.
+type FieldError struct{ Field, Msg string }
+
+func (e FieldError) Error() string { return e.Field + ": " + e.Msg }
 
 // CheckActive returns a ModeError unless the kind is active.
 func (m Modes) CheckActive(k MediaKind) error {

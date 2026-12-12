@@ -38,15 +38,7 @@ func (a *App) musicMetadata() (plugin.MusicMetadata, bool) {
 	return list[0].Impl, true
 }
 
-func (a *App) musicRoots() []string {
-	var out []string
-	for _, r := range a.roots() {
-		if r.Kind == domain.KindMusic {
-			out = append(out, r.Path)
-		}
-	}
-	return out
-}
+func (a *App) musicRoots() []string { return a.rootsOf(domain.KindMusic) }
 
 func (a *App) musicJobs() []scheduler.Job {
 	return []scheduler.Job{

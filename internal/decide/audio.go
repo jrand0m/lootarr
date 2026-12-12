@@ -86,8 +86,11 @@ func AudioLadder() []Quality { return append([]Quality(nil), audioLadder...) }
 // AudioTierOf is the size tier of an audio quality (ok=false for video ids).
 func AudioTierOf(id QualityID) (AudioTier, bool) { t, ok := audioTiers[id]; return t, ok }
 
-// shippedDefinition is the default size bound of any quality on either ladder.
+// shippedDefinition is the default size bound of any quality on any ladder.
 func shippedDefinition(id QualityID) QualityDefinition {
+	if d, ok := bookDefs[id]; ok {
+		return d
+	}
 	if t, ok := audioTiers[id]; ok {
 		return audioTierDefaults[t]
 	}
@@ -165,8 +168,11 @@ func aacID(m parse.MusicRelease) (QualityID, bool) {
 
 // qualityFor reads the release's quality on its kind's ladder.
 func qualityFor(in Input) (Quality, bool) {
-	if in.Item.Ref.Kind == domain.KindMusic {
+	switch in.Item.Ref.Kind {
+	case domain.KindMusic:
 		return AudioQualityOf(parse.ParseMusic(in.Release.Title))
+	case domain.KindBook:
+		return BookQualityOf(parse.ParseBook(in.Release.Title), in.Release.Categories, parse.BookFamily(in.Item.Ref.Variant))
 	}
 	return QualityOf(in.Parsed)
 }

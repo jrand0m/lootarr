@@ -62,7 +62,7 @@ func (s *Service) remonitor(ctx context.Context, ser domain.Series, mode *string
 	}
 	m, err := domain.ParseMonitorMode(*mode)
 	if err != nil {
-		return nil, nil, FieldError{"monitor", err.Error()}
+		return nil, nil, FieldError{Field: "monitor", Msg: err.Error()}
 	}
 	stored, err := s.d.Repo.Episodes(ctx, ser.ID)
 	if err != nil {
@@ -101,7 +101,7 @@ func patchProfile(ser *domain.Series, p Patch) (string, error) {
 		return "", nil
 	}
 	if _, ok := ProfileByKey(*p.ProfileKey); !ok {
-		return "", FieldError{"profileKey", "unknown quality profile " + *p.ProfileKey}
+		return "", FieldError{Field: "profileKey", Msg: "unknown quality profile " + *p.ProfileKey}
 	}
 	ser.ProfileKey = *p.ProfileKey
 	return "profile", nil
@@ -113,7 +113,7 @@ func patchMonitorNew(ser *domain.Series, p Patch) (string, error) {
 	}
 	m, err := domain.ParseMonitorNew(*p.MonitorNew)
 	if err != nil {
-		return "", FieldError{"monitorNew", err.Error()}
+		return "", FieldError{Field: "monitorNew", Msg: err.Error()}
 	}
 	ser.MonitorNew = m
 	return "monitorNew", nil
@@ -133,7 +133,7 @@ func patchType(ser *domain.Series, p Patch) (string, error) {
 	}
 	t, err := domain.ParseSeriesType(*p.SeriesType)
 	if err != nil {
-		return "", FieldError{"seriesType", err.Error()}
+		return "", FieldError{Field: "seriesType", Msg: err.Error()}
 	}
 	ser.Type = t
 	return "seriesType", nil

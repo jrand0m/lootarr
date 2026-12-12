@@ -156,14 +156,18 @@ func clean(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 // cleanAlbum drops bracketed tags and everything from the year or format on.
 func cleanAlbum(s string) string {
-	s = bracketRe.ReplaceAllString(s, "")
-	if loc := yearRe.FindStringIndex(s); loc != nil && loc[0] > 0 {
-		s = s[:loc[0]]
-	}
+	s = cutAt(bracketRe.ReplaceAllString(s, ""), yearRe)
 	for _, r := range formatRules {
-		if loc := r.re.FindStringIndex(s); loc != nil && loc[0] > 0 {
-			s = s[:loc[0]]
-		}
+		s = cutAt(s, r.re)
 	}
 	return strings.Trim(clean(s), " -")
+}
+
+// cutAt drops s from the first match of re on; a match at the very start
+// keeps s whole.
+func cutAt(s string, re *regexp.Regexp) string {
+	if loc := re.FindStringIndex(s); loc != nil && loc[0] > 0 {
+		return s[:loc[0]]
+	}
+	return s
 }

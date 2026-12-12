@@ -198,12 +198,15 @@ func (a Album) Year() int {
 func (a Album) Pinned() bool { return a.PinReason != PinNone }
 
 // EventItem snapshots the album for an event envelope, named after its artist.
-func (a Album) EventItem(artist string) EventItem {
-	title := a.Title
-	if artist != "" {
-		title = artist + " - " + a.Title
+func (a Album) EventItem(artist string) EventItem { return namedAfter(a.Ref(), artist, a.Title) }
+
+// namedAfter is an item titled "owner - title", or just the title without
+// an owner.
+func namedAfter(ref ItemRef, owner, title string) EventItem {
+	if owner != "" {
+		title = owner + " - " + title
 	}
-	return EventItem{Ref: a.Ref(), Title: title}
+	return EventItem{Ref: ref, Title: title}
 }
 
 // Track is one track of an album's selected edition.

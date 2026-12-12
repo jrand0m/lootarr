@@ -9,6 +9,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/parse"
 )
 
 // Config-as-code for custom formats and quality profiles: two live
@@ -27,7 +28,9 @@ func conditionKindNames() []string {
 
 func qualityIDs() []string {
 	var out []string
-	for _, q := range append(decide.Ladder(), decide.AudioLadder()...) {
+	ladders := append(decide.Ladder(), decide.AudioLadder()...)
+	ladders = append(ladders, decide.BookLadder(parse.BookEbook)...)
+	for _, q := range append(ladders, decide.BookLadder(parse.BookAudiobook)...) {
 		out = append(out, string(q.ID))
 	}
 	return out
@@ -72,7 +75,7 @@ func qualityProfilesNode() *Node {
 		Elem: obj("",
 			Field{Name: "name", Node: &Node{Kind: KindString, Required: true, Doc: "Name shown in the web UI."}},
 			Field{Name: "kinds", Node: &Node{Kind: KindList, Required: true, Doc: "What the profile is for: tv, movie, both, or music on its own.",
-				Elem: &Node{Kind: KindEnum, Enum: []string{string(domain.KindTV), string(domain.KindMovie), string(domain.KindMusic)}, Doc: "A media kind the profile serves."}}},
+				Elem: &Node{Kind: KindEnum, Enum: []string{string(domain.KindTV), string(domain.KindMovie), string(domain.KindMusic), string(domain.KindBook)}, Doc: "A media kind the profile serves."}}},
 			Field{Name: "groups", Node: &Node{Kind: KindList, Required: true, Doc: "Allowed qualities from worst to best; qualities in one group count the same.",
 				Elem: obj("",
 					Field{Name: "name", Node: &Node{Kind: KindString, Doc: "Name of a group of several qualities, for example WEB 1080p."}},

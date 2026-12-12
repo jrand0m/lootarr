@@ -78,7 +78,7 @@ func checkSpec(spec *ProfileSpec) (map[QualityID]int, error) {
 	if err := normaliseKinds(spec); err != nil {
 		return nil, err
 	}
-	rank, err := rankGroups(spec.Groups, spec.Kind == domain.KindMusic)
+	rank, err := rankGroups(spec.Groups, spec.Kind)
 	if err != nil {
 		return nil, err
 	}
@@ -119,15 +119,16 @@ func normaliseKinds(spec *ProfileSpec) error {
 	return nil
 }
 
-func rankGroups(groups []QualityGroup, audio bool) (map[QualityID]int, error) {
+func rankGroups(groups []QualityGroup, kind domain.MediaKind) (map[QualityID]int, error) {
 	rank := map[QualityID]int{}
+	var fam Family
 	for i, g := range groups {
 		for _, id := range g.Qualities {
 			if _, ok := byID[id]; !ok {
 				return nil, fmt.Errorf("unknown quality %q", id)
 			}
-			if _, isAudio := audioTiers[id]; isAudio != audio {
-				return nil, fmt.Errorf("quality %q is not on this kind's ladder", id)
+			if msg := ladderProblem(kind, id, &fam); msg != "" {
+				return nil, fmt.Errorf("quality %q %s", id, msg)
 			}
 			if _, dup := rank[id]; dup {
 				return nil, fmt.Errorf("quality %q is listed twice", id)
@@ -224,10 +225,11 @@ func defaultSpecs(kind domain.MediaKind) []ProfileSpec {
 // DefaultProfiles returns the shipped profiles of a kind: video (Any,
 // HD-1080p, Ultra-HD) for TV or movies, none of which allows Unknown,
 // pre-release sources, Remux, disc images or 3D; music (Any, Standard,
-// Lossless), none of which allows anything below MP3-128. Books get none.
+// Lossless), none of which allows anything below MP3-128; books (Ebook, Audiobook),
+// neither of which allows an unknown format.
 func DefaultProfiles(kind domain.MediaKind) []QualityProfile {
 	specs := map[domain.MediaKind][]ProfileSpec{domain.KindMovie: defaultSpecs(kind), domain.KindTV: defaultSpecs(kind),
-		domain.KindMusic: musicSpecs()}[kind]
+		domain.KindMusic: musicSpecs(), domain.KindBook: bookSpecs()}[kind]
 	var out []QualityProfile
 	for _, s := range specs {
 		p, err := NewQualityProfile(s)

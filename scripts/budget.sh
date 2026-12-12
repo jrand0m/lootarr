@@ -13,6 +13,8 @@
 #      identity check) within 5 MiB and their 50 KiB .torrent files within 100 MiB
 #   5. idle memory with those 1 000 torrents against the same library without them: the live Go heap
 #      within 1 MiB everywhere, RSS within 1 MiB on Linux (macOS reports its physical footprint)
+#   6. idle memory with books on against the same library plus 10 000 book entries with books off:
+#      the live Go heap within 2 MiB everywhere, RSS within 2 MiB on Linux
 set -euo pipefail
 bin="${1:-$(ls -t bin/lootarr-* 2>/dev/null | head -1)}"
 max_bin_mib=32
@@ -130,3 +132,20 @@ echo "live Go heap after the last collection, 5000 movies: ${bare_heap} MB witho
   echo "FAIL: ${torrents} archived torrents add $((archive_heap - bare_heap)) MB of live heap, budget $((archive_extra_kb/1024)) MiB" >&2; exit 1; }
 [ "$mem" != rss_kb ] || [ "$archive_kb" -le $((bare_kb + archive_extra_kb)) ] || {
   echo "FAIL: ${torrents} archived torrents add $((archive_kb - bare_kb)) KiB ${mem_name}, budget ${archive_extra_kb} KiB" >&2; exit 1; }
+
+# Books run: the same 5 000 movies plus 500 authors, 5 000 works and 10 000 book entries, books on.
+# The wanted index of the books must stay within 2 MiB of the library with books off: the live Go heap
+# everywhere, RSS on Linux (macOS reports its physical footprint), read as for the torrent archive.
+book_extra_kb=$((2 * 1024))
+"$work/budgetfixture" -books "$work/books" 5000
+cp -R "$work/books" "$work/books-off"
+off=$(GODEBUG=gctrace=1 probe=archive_probe idle_rss_kb "$work/books-off")
+on=$(GODEBUG=gctrace=1 probe=archive_probe idle_rss_kb "$work/books" --mediaKinds.book.mode=active)
+read -r off_kb off_heap <<<"$off"
+read -r on_kb on_heap <<<"$on"
+echo "${mem_name}, 5000 movies + 10000 book entries: $((off_kb/1024)) MiB books off, $((on_kb/1024)) MiB books on (${off_kb} KiB, ${on_kb} KiB; budget +$((book_extra_kb/1024)) MiB$([ "$mem" = rss_kb ] || echo ', not gated on macOS'))"
+echo "live Go heap after the last collection, 5000 movies + 10000 book entries: ${off_heap} MB books off, ${on_heap} MB books on (budget +$((book_extra_kb/1024)) MiB)"
+[ "$on_heap" -le $((off_heap + book_extra_kb / 1024)) ] || {
+  echo "FAIL: books add $((on_heap - off_heap)) MB of live heap, budget $((book_extra_kb/1024)) MiB" >&2; exit 1; }
+[ "$mem" != rss_kb ] || [ "$on_kb" -le $((off_kb + book_extra_kb)) ] || {
+  echo "FAIL: books add $((on_kb - off_kb)) KiB ${mem_name}, budget ${book_extra_kb} KiB" >&2; exit 1; }

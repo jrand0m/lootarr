@@ -1,0 +1,11 @@
+{"size": 3, "entries": [
+ {"key": "/books/OL300M", "works": [{"key": "/works/OL200W"}], "title": "Glass Rivers", "isbn_10": ["0306406152"],
+  "isbn_13": ["9780306406157"], "physical_format": "Paperback", "languages": [{"key": "/languages/eng"}],
+  "publishers": ["Harbor Press"], "publish_date": "1998", "number_of_pages": 312},
+ {"key": "/books/OL301M", "works": [{"key": "/works/OL200W"}], "title": "Glass Rivers", "isbn_13": ["9781861972712"],
+  "physical_format": "ebook", "identifiers": {"amazon": ["B000TESTAS"]}, "languages": [{"key": "/languages/eng"}],
+  "publish_date": "2012-03-04"},
+ {"key": "/books/OL302M", "works": [{"key": "/works/OL200W"}], "title": "Glass Rivers", "isbn_13": ["9780000000002"],
+  "physical_format": "MP3 CD", "publish_date": "March 2015",
+  "contributors": [{"role": "Narrator", "name": "Rae Lin"}, {"role": "Editor", "name": "Ken Holt"}]}
+]}

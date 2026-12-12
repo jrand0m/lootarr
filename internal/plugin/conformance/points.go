@@ -413,3 +413,55 @@ func schemeProblems(schemes []string) []string {
 	}
 	return out
 }
+
+// ── book metadata ────────────────────────────────────────────────────────────
+
+// BookCase names the fixture lookups of a book metadata check.
+type BookCase struct {
+	Author      string // an author name the fixtures answer
+	ISBN        string // an ISBN the fixtures know
+	UnknownISBN string // an ISBN the fixtures do not know
+}
+
+// maxWorkPages bounds the pages a conforming provider serves for one author.
+const maxWorkPages = 50
+
+// BookMetadata checks that records carry ids, that an author's works paging
+// ends and that an unknown ISBN answers ErrNotFound.
+func BookMetadata(t T, m plugin.BookMetadata, c BookCase) {
+	t.Helper()
+	must(t, "Test", m.Test(ctx(t)))
+	authors, err := m.SearchAuthors(ctx(t), c.Author)
+	must(t, "SearchAuthors", err)
+	if len(authors) == 0 || authors[0].ID == "" || authors[0].Name == "" {
+		t.Fatalf("author search unusable: %+v", authors)
+	}
+	bookWorkPages(t, m, authors[0].ID)
+	ed, work, err := m.EditionByISBN(ctx(t), c.ISBN)
+	must(t, "EditionByISBN", err)
+	if ed.ID == "" || work.ID == "" {
+		t.Errorf("edition by isbn without ids: %+v %+v", ed, work)
+	}
+	if _, _, err := m.EditionByISBN(ctx(t), c.UnknownISBN); !errors.Is(err, plugin.ErrNotFound) {
+		t.Errorf("unknown isbn: %v, want ErrNotFound", err)
+	}
+}
+
+func bookWorkPages(t T, m plugin.BookMetadata, authorID string) {
+	t.Helper()
+	cursor := ""
+	for range maxWorkPages {
+		works, next, err := m.AuthorWorks(ctx(t), authorID, cursor)
+		must(t, "AuthorWorks", err)
+		for _, w := range works {
+			if w.ID == "" {
+				t.Errorf("work without id: %+v", w)
+			}
+		}
+		if next == "" {
+			return
+		}
+		cursor = next
+	}
+	t.Errorf("works paging did not end after %d pages", maxWorkPages)
+}

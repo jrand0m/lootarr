@@ -111,7 +111,7 @@ func reasonsText(list []domain.ReasonCount) string {
 // status gathers and judges an item's state.
 func (s *Service) status(ctx context.Context, kind domain.MediaKind, t target) (Status, error) {
 	gather := map[domain.MediaKind]func(context.Context, target) (Status, []domain.ItemRef, error){
-		domain.KindMovie: s.movieStatus, domain.KindTV: s.seriesStatus, domain.KindMusic: s.musicStatus,
+		domain.KindMovie: s.movieStatus, domain.KindTV: s.seriesStatus, domain.KindMusic: s.musicStatus, domain.KindBook: s.bookStatus,
 	}[kind]
 	st, refs, err := gather(ctx, t)
 	if err != nil {

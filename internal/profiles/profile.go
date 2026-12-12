@@ -6,17 +6,20 @@ package profiles
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/parse"
 	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Default profile keys per kind (what a new item gets when none is chosen).
-var defaultKeys = map[domain.MediaKind]string{domain.KindTV: "hd1080p", domain.KindMovie: "hd1080p", domain.KindMusic: "standard"}
+var defaultKeys = map[domain.MediaKind]string{domain.KindTV: "hd1080p", domain.KindMovie: "hd1080p", domain.KindMusic: "standard",
+	domain.KindBook: "ebook"}
 
 // ProfileRow is a profile with where it comes from and how many items use it.
 type ProfileRow struct {
@@ -50,8 +53,10 @@ func builtinRows(c *decide.Catalog, isDefault func(domain.MediaKind, string) boo
 	for _, p := range c.Builtins(domain.KindMovie) {
 		add(p, videoKinds)
 	}
-	for _, p := range c.Builtins(domain.KindMusic) {
-		add(p, []domain.MediaKind{domain.KindMusic})
+	for _, k := range []domain.MediaKind{domain.KindMusic, domain.KindBook} {
+		for _, p := range c.Builtins(k) {
+			add(p, []domain.MediaKind{k})
+		}
 	}
 	return out
 }
@@ -102,7 +107,7 @@ func (s *Service) customRow(ctx context.Context, p decide.QualityProfile) (Profi
 // isDefault reports, per kind, whether a key is the kind's default profile
 // (resolved once per call).
 func (s *Service) isDefault(ctx context.Context) func(domain.MediaKind, string) bool {
-	keys := map[domain.MediaKind]string{domain.KindMusic: defaultKeys[domain.KindMusic]}
+	keys := maps.Clone(defaultKeys)
 	for _, k := range defaultableKinds {
 		keys[k] = s.DefaultKey(ctx, k)
 	}
@@ -260,5 +265,6 @@ func EditorChoices() Choices {
 	}
 	video := ladder(decide.Ladder())
 	return Choices{ConditionKinds: decide.ConditionKinds(), Qualities: map[domain.MediaKind][]QualityChoice{
-		domain.KindTV: video, domain.KindMovie: video, domain.KindMusic: ladder(decide.AudioLadder())}}
+		domain.KindTV: video, domain.KindMovie: video, domain.KindMusic: ladder(decide.AudioLadder()),
+		domain.KindBook: ladder(append(decide.BookLadder(parse.BookEbook), decide.BookLadder(parse.BookAudiobook)...))}}
 }

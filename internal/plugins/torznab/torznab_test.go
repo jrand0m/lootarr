@@ -455,7 +455,7 @@ func TestCategoryParsing(t *testing.T) {
 	ix := newIndexer(t, "http://x", plugin.Settings{"categories": map[string]any{
 		"movies": "2000, 2010", "tv": []any{5030, float64(5040), int64(5045)}, "audio": []int{3010}}})
 	if joinInts(ix.cats[domain.KindMovie]) != "2000,2010" || joinInts(ix.cats[domain.KindTV]) != "5030,5040,5045" ||
-		joinInts(ix.cats[domain.KindMusic]) != "3010" || joinInts(ix.cats[domain.KindBook]) != "7000" {
+		joinInts(ix.cats[domain.KindMusic]) != "3010" || joinInts(ix.cats[domain.KindBook]) != "7000,3030" {
 		t.Errorf("%v", ix.cats)
 	}
 }

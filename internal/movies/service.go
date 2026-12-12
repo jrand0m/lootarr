@@ -85,9 +85,7 @@ var (
 )
 
 // FieldError is a validation failure on one input field.
-type FieldError struct{ Field, Msg string }
-
-func (e FieldError) Error() string { return e.Field + ": " + e.Msg }
+type FieldError = domain.FieldError
 
 // Lookup searches the metadata provider; "tmdb:<id>" and "imdb:<id>" look up
 // one movie. Cached records answer while the provider is down.
@@ -139,18 +137,18 @@ func (s *Service) Add(ctx context.Context, req AddRequest) (domain.Movie, bool, 
 func (s *Service) prepare(req AddRequest) (domain.Movie, error) {
 	avail, err := domain.ParseMinAvailability(req.MinAvailability)
 	if err != nil {
-		return domain.Movie{}, FieldError{"minAvailability", err.Error()}
+		return domain.Movie{}, FieldError{Field: "minAvailability", Msg: err.Error()}
 	}
 	m := domain.Movie{TMDBID: req.TMDBID, Monitored: req.Monitored == nil || *req.Monitored, MinAvailability: avail,
 		ProfileKey: req.ProfileKey, RootFolder: req.RootFolder, AddedAt: s.d.Now().UTC()}
 	if req.TMDBID <= 0 {
-		return m, FieldError{"tmdbId", "a TMDB id is required"}
+		return m, FieldError{Field: "tmdbId", Msg: "a TMDB id is required"}
 	}
 	if m.ProfileKey == "" {
 		m.ProfileKey = s.defaultProfile()
 	}
 	if _, ok := ProfileByKey(m.ProfileKey); !ok {
-		return m, FieldError{"profileKey", "unknown quality profile " + m.ProfileKey}
+		return m, FieldError{Field: "profileKey", Msg: "unknown quality profile " + m.ProfileKey}
 	}
 	m.RootFolder, err = s.rootFolder(req.RootFolder)
 	return m, err
@@ -167,12 +165,12 @@ func (s *Service) rootFolder(want string) (string, error) {
 			return r, accessible(r)
 		}
 	}
-	return "", FieldError{"rootFolder", fmt.Sprintf("%q is not a movie root folder", want)}
+	return "", FieldError{Field: "rootFolder", Msg: fmt.Sprintf("%q is not a movie root folder", want)}
 }
 
 func accessible(dir string) error {
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
-		return FieldError{"rootFolder", dir + " is not an accessible directory"}
+		return FieldError{Field: "rootFolder", Msg: dir + " is not an accessible directory"}
 	}
 	return nil
 }
@@ -356,7 +354,7 @@ func applyProfile(m *domain.Movie, p Patch) (string, error) {
 		return "", nil
 	}
 	if _, ok := ProfileByKey(*p.ProfileKey); !ok {
-		return "", FieldError{"profileKey", "unknown quality profile " + *p.ProfileKey}
+		return "", FieldError{Field: "profileKey", Msg: "unknown quality profile " + *p.ProfileKey}
 	}
 	m.ProfileKey = *p.ProfileKey
 	return "profile", nil
@@ -368,7 +366,7 @@ func applyAvailability(m *domain.Movie, p Patch) (string, error) {
 	}
 	a, err := domain.ParseMinAvailability(*p.MinAvailability)
 	if err != nil {
-		return "", FieldError{"minAvailability", err.Error()}
+		return "", FieldError{Field: "minAvailability", Msg: err.Error()}
 	}
 	m.MinAvailability = a
 	return "minAvailability", nil

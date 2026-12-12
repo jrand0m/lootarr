@@ -229,7 +229,7 @@ mediaKinds:
 #     # name:
 #     # What the profile is for: tv, movie, both, or music on its own.
 #     # kinds:
-#     #   # One of: tv, movie, music.
+#     #   # One of: tv, movie, music, book.
 #     #   -
 #     # Allowed qualities from worst to best; qualities in one group count the same.
 #     # groups:
@@ -243,7 +243,9 @@ mediaKinds:
 #     #       # webrip-1080p, webdl-1080p, bluray-1080p, remux-1080p, disc-1080p, hdtv-2160p, webrip-2160p,
 #     #       # webdl-2160p, bluray-2160p, remux-2160p, disc-2160p, audio-unknown, mp3-low, mp3-96, mp3-128,
 #     #       # mp3-160, wma, mp3-192, aac-192, vorbis, mp3-vbr-v2, mp3-224, mp3-256, aac-256, aac-vbr,
-#     #       # opus, mp3-vbr-v0, mp3-320, aac-320, wav, ape, wavpack, alac, flac, alac-24, flac-24.
+#     #       # opus, mp3-vbr-v0, mp3-320, aac-320, wav, ape, wavpack, alac, flac, alac-24, flac-24,
+#     #       # ebook-unknown, ebook-pdf, ebook-mobi, ebook-azw3, ebook-epub, audiobook-unknown,
+#     #       # audiobook-mp3-low, audiobook-mp3, audiobook-m4b, audiobook-flac.
 #     #       -
 #     # Upgrades stop once a file has this quality (or one ranked the same or higher). One of:
 #     # unknown, cam, telesync, telecine, screener, dvd, sdtv, webrip-480p, webdl-480p, bluray-480p,
@@ -251,7 +253,9 @@ mediaKinds:
 #     # webdl-1080p, bluray-1080p, remux-1080p, disc-1080p, hdtv-2160p, webrip-2160p, webdl-2160p,
 #     # bluray-2160p, remux-2160p, disc-2160p, audio-unknown, mp3-low, mp3-96, mp3-128, mp3-160,
 #     # wma, mp3-192, aac-192, vorbis, mp3-vbr-v2, mp3-224, mp3-256, aac-256, aac-vbr, opus,
-#     # mp3-vbr-v0, mp3-320, aac-320, wav, ape, wavpack, alac, flac, alac-24, flac-24.
+#     # mp3-vbr-v0, mp3-320, aac-320, wav, ape, wavpack, alac, flac, alac-24, flac-24,
+#     # ebook-unknown, ebook-pdf, ebook-mobi, ebook-azw3, ebook-epub, audiobook-unknown,
+#     # audiobook-mp3-low, audiobook-mp3, audiobook-m4b, audiobook-flac.
 #     # cutoff:
 #     # Replace files with better releases until the cutoff and the cutoff format score are met.
 #     # true or false.
@@ -281,7 +285,8 @@ mediaKinds:
 #     #     # hdtv-2160p, webrip-2160p, webdl-2160p, bluray-2160p, remux-2160p, disc-2160p, audio-unknown,
 #     #     # mp3-low, mp3-96, mp3-128, mp3-160, wma, mp3-192, aac-192, vorbis, mp3-vbr-v2, mp3-224,
 #     #     # mp3-256, aac-256, aac-vbr, opus, mp3-vbr-v0, mp3-320, aac-320, wav, ape, wavpack, alac,
-#     #     # flac, alac-24, flac-24.
+#     #     # flac, alac-24, flac-24, ebook-unknown, ebook-pdf, ebook-mobi, ebook-azw3, ebook-epub,
+#     #     # audiobook-unknown, audiobook-mp3-low, audiobook-mp3, audiobook-m4b, audiobook-flac.
 #     #     quality:
 #     #     # Smallest size in MB per minute.
 #     #     min:
@@ -340,6 +345,21 @@ naming:
     albumFolder: '{Album Title}{ (Release Year)}'
     # Name of an imported track file, without the extension.
     trackFile: '{Artist Name} - {Album Title} - {Track} - {Track Title}'
+  # How books folders and files are named.
+  book:
+    # Rename imported files with the file template; false keeps each file's own name inside the
+    # item's folder. true or false.
+    rename: true
+    # What replaces a colon in names: delete drops it, dash writes -, spaceDash writes " - ",
+    # smart writes " - " after a word and drops it between digits. One of: delete, dash,
+    # spaceDash, smart.
+    colon: smart
+    # Folder of an author added from now on, inside its root folder.
+    authorFolder: '{Author Name}'
+    # Book folder inside the author folder.
+    bookFolder: '{Book Title}{ (Release Year)}'
+    # Name of an imported ebook or audiobook part, without the extension.
+    bookFile: '{Author Name} - {Book Title}{ - Part}'
 
 # Automatic clean-up and upgrade rules.
 automation:
@@ -657,10 +677,11 @@ federation:
 #     # or ${file:/path}.
 #     apiKey:
 #     # Torznab category ids to search for each media kind (movie, tv, music, book). Defaults use
-#     # the standard parents 2000, 5000, 3000 and 7000.
+#     # the standard parents 2000, 5000, 3000 and 7000, and 3030 for audiobooks.
 #     categories:
 #       book:
 #         - 7000
+#         - 3030
 #       movie:
 #         - 2000
 #       music:
@@ -726,7 +747,7 @@ federation:
 # metadata:
 #   <name>:
 #     # Which plugin this entry uses; its own settings are listed per plugin. One of: musicbrainz,
-#     # tmdb.
+#     # openlibrary, tmdb.
 #     type:
 #     # Name shown in the web UI.
 #     name:
@@ -740,6 +761,19 @@ federation:
 #     contact: https://github.com/jrand0m/lootarr
 #     # The public service allows one request per second; higher values only apply to a mirror.
 #     requestsPerSecond: 1
+#
+#     # ── with type: openlibrary (Open Library) ──
+#     # Change this only to use a mirror.
+#     baseUrl: https://openlibrary.org
+#     # Where cover images come from.
+#     coversUrl: https://covers.openlibrary.org
+#     # Sent with every request so the service can reach the operator.
+#     contact: https://github.com/jrand0m/lootarr
+#     # Open Library itself is always asked at most once per second; higher values only apply to a
+#     # mirror.
+#     requestsPerSecond: 1
+#     # How often each author's books are refreshed.
+#     refreshDays: 30
 #
 #     # ── with type: tmdb (TMDB) ──
 #     # TMDB v3 API key, or the v4 read access token (a long value starting with eyJ). Both come

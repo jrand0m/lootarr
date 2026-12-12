@@ -144,6 +144,7 @@ type App struct {
 	// FreeSearch searches every indexer at once from the Search screen.
 	FreeSearch *freesearch.Service
 
+	books   bookRuntime
 	wg      sync.WaitGroup
 	cancel  context.CancelFunc
 	ctx     context.Context // the running pipeline's context (set by Start)
@@ -207,7 +208,7 @@ func (a *App) build() {
 	a.Music = a.newMusic()
 	a.Importer = importer.New(importer.Deps{Queue: a.Queue, Movies: a.Movies, TV: a.TV, Music: a.Music, Library: st.Library(), Rules: a.Rules,
 		RuleStore: st.Rules(), Pub: d.Bus, DataDir: st.Dir(), RootProblem: a.recheckRoots, Roots: a.rootPaths, Health: d.Health,
-		Files: a.Queue.PayloadFiles, Naming: a.naming, Modes: modes, Titles: a.itemTitles, Log: d.Log})
+		Files: a.Queue.PayloadFiles, Naming: a.naming, Modes: modes, Titles: a.itemTitles, Books: bookPort{a}, Log: d.Log})
 	a.Librarian = a.newLibrarian()
 	a.Automation = automation.New(automation.Deps{Movies: a.Movies, Files: st.Library(), Queue: a.Queue, Blocklist: st.Blocklist(),
 		Cursors: st.FeedCursors(), Searches: st.Searches(), Recent: st.RecentReleases(), Indexers: a.indexers, Pub: d.Bus, Modes: modes,
@@ -311,6 +312,7 @@ func (a *App) Start(ctx context.Context) error {
 	if err := a.startMusic(ctx); err != nil {
 		return err
 	}
+	a.applyBooks(ctx)
 	a.TVAuto.StartBundles(ctx) // searches asked for by monitoring
 	a.MusicAuto.StartBundles(ctx)
 	a.goRun(func() { a.Notify.Run(ctx) })
@@ -341,6 +343,7 @@ func (a *App) Close() {
 	a.Movies.Stop()
 	a.TV.Stop()
 	a.Music.Stop()
+	a.closeBooks()
 	a.wg.Wait()
 	a.Chat.Wait()
 	a.Importer.Wait()
@@ -394,6 +397,7 @@ func (a *App) publishModeChanges(cfg *config.Config, actor string) {
 	changes, ctx := ModeChanges(a.modes, next), a.ctx
 	a.modes = next
 	a.modesMu.Unlock()
+	a.applyBooks(ctx)
 	for _, c := range changes {
 		_, _ = a.d.Bus.Publish(domain.Event{Type: domain.EvMediaKindMode, Actor: actor, Kind: c.Kind, Data: c})
 		if c.To == domain.ModeActive && ctx != nil && ctx.Err() == nil {
@@ -423,7 +427,7 @@ func (a *App) Mounts() []func(api.Mounter) {
 		a.Roots.Mount, a.Notify.Mount, a.TV.Mount, a.TVAuto.Mount, a.IndexerAdmin.Mount, a.Migrate.Mount,
 		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount, a.mountFederation,
 		a.Rotator.Mount, a.Keeper.Mount, a.RuleAdmin.Mount, a.Importer.Mount, a.Librarian.Mount, a.mountWanted, a.FreeSearch.Mount,
-		a.Integrations.Mount, a.mountConfigView}
+		a.Integrations.Mount, a.mountConfigView, a.mountBooks}
 }
 
 func typeIn(types ...domain.EventType) func(domain.EventType) bool {

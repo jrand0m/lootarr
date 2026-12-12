@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/api"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/keeper"
 	"github.com/jrand0m/lootarr/internal/lifecycle"
@@ -56,7 +57,7 @@ type TorrentOut struct {
 
 func torrentOut(r store.TorrentRecord) TorrentOut {
 	return TorrentOut{ID: r.ID, Client: r.Client, InfoHash: r.InfoHash, Name: r.Name, Size: r.Size, Category: r.Category,
-		Private: r.Private, Trackers: orEmpty(r.Trackers), Phase: r.Phase, CompletedOn: r.CompletedOn, Grabbed: r.DownloadID != 0,
+		Private: r.Private, Trackers: api.NonNil(r.Trackers), Phase: r.Phase, CompletedOn: r.CompletedOn, Grabbed: r.DownloadID != 0,
 		DownloadID: r.DownloadID, FirstSeen: r.FirstSeen, LastSeen: r.LastSeen, InClient: r.InClient, Metadata: r.Metadata,
 		Verdict: r.Verdict, Removal: r.Removal}
 }
@@ -261,7 +262,7 @@ func (s *Service) getTorrent(ctx context.Context, in getTorrentIn) (Result, erro
 	if err != nil {
 		return Result{}, err
 	}
-	out := TorrentDetailOut{TorrentOut: torrentOut(rec), Magnet: rec.Magnet, Files: orEmpty(rec.Files), Download: s.downloadOf(ctx, rec.DownloadID)}
+	out := TorrentDetailOut{TorrentOut: torrentOut(rec), Magnet: rec.Magnet, Files: api.NonNil(rec.Files), Download: s.downloadOf(ctx, rec.DownloadID)}
 	text := rec.Name
 	if rec.Private {
 		out.Magnet, out.Note = "", privateNote
@@ -422,7 +423,7 @@ func (s *Service) listRedownloadOffers(ctx context.Context, in offersIn) (Result
 	if err != nil {
 		return Result{}, torrentErr(err)
 	}
-	return Result{Text: countText(len(offers), "offers", ""), Data: OffersOut{Offers: orEmpty(offers)}}, nil
+	return Result{Text: countText(len(offers), "offers", ""), Data: OffersOut{Offers: api.NonNil(offers)}}, nil
 }
 
 func (s *Service) answerRedownloadOffer(ctx context.Context, in answerOfferIn) (Result, error) {
@@ -438,14 +439,6 @@ func (s *Service) answerRedownloadOffer(ctx context.Context, in answerOfferIn) (
 		out.DownloadID = readd.DownloadID
 	}
 	return Result{Text: v.State + ": " + readdText(out.DownloadID), Data: out}, nil
-}
-
-// orEmpty lists none instead of null.
-func orEmpty[T any](list []T) []T {
-	if list == nil {
-		return []T{}
-	}
-	return list
 }
 
 // TorrentError is a refusal of a torrent tool with a code a client can act

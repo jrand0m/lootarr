@@ -221,7 +221,7 @@ func checkRange(e *errs, path string, d ConditionDoc) {
 // builtinKeys are the keys of every shipped profile (of any kind).
 var builtinKeys = sync.OnceValue(func() map[string]bool {
 	out := map[string]bool{}
-	for _, k := range []domain.MediaKind{domain.KindTV, domain.KindMovie, domain.KindMusic} {
+	for _, k := range []domain.MediaKind{domain.KindTV, domain.KindMovie, domain.KindMusic, domain.KindBook} {
 		for _, p := range DefaultProfiles(k) {
 			out[p.Key()] = true
 		}
@@ -239,8 +239,8 @@ func CompileProfile(d ProfileDoc, formats map[string]CustomFormat) (QualityProfi
 	if builtinKeys()[d.Key] {
 		e.add("key", "%q is the key of a built-in profile; choose another", d.Key)
 	}
-	audio := checkKinds(&e, d.Kinds)
-	groups, allowed := checkGroups(&e, d.Groups, audio)
+	kind := checkKinds(&e, d.Kinds)
+	groups, allowed := checkGroups(&e, d.Groups, kind)
 	if _, ok := allowed[d.Cutoff]; !ok && len(allowed) > 0 {
 		e.add("cutoff", "must be one of the allowed qualities")
 	}
@@ -262,28 +262,30 @@ func CompileProfile(d ProfileDoc, formats map[string]CustomFormat) (QualityProfi
 	return p, nil
 }
 
-// checkKinds accepts one kind, or TV and movies together; it reports
-// whether the profile is on the audio ladder.
-func checkKinds(e *errs, kinds []domain.MediaKind) bool {
+// checkKinds accepts one kind, or TV and movies together; it returns the
+// kind whose ladders the profile uses.
+func checkKinds(e *errs, kinds []domain.MediaKind) domain.MediaKind {
 	if len(kinds) == 0 {
 		e.add("kinds", "choose what the profile is for")
-		return false
+		return domain.KindTV
 	}
-	seen := map[domain.MediaKind]bool{}
 	for i, k := range kinds {
-		if k != domain.KindTV && k != domain.KindMovie && k != domain.KindMusic {
-			e.add(fmt.Sprintf("kinds.%d", i), "must be tv, movie or music")
+		if _, ok := kindFamilies[k]; !ok {
+			e.add(fmt.Sprintf("kinds.%d", i), "must be tv, movie, music or book")
 		}
-		seen[k] = true
+		if (k == domain.KindMusic || k == domain.KindBook) && len(kinds) > 1 {
+			e.add("kinds", "%s profiles cannot also serve other kinds", k)
+		}
 	}
-	if seen[domain.KindMusic] && len(kinds) > 1 {
-		e.add("kinds", "music profiles cannot also serve TV or movies")
+	if _, ok := kindFamilies[kinds[0]]; !ok {
+		return domain.KindTV // only the kind is reported
 	}
-	return seen[domain.KindMusic]
+	return kinds[0]
 }
 
-func checkGroups(e *errs, docs []GroupDoc, audio bool) ([]QualityGroup, map[QualityID]bool) {
+func checkGroups(e *errs, docs []GroupDoc, kind domain.MediaKind) ([]QualityGroup, map[QualityID]bool) {
 	allowed := map[QualityID]bool{}
+	var fam Family
 	groups := make([]QualityGroup, 0, len(docs))
 	for i, g := range docs {
 		path := fmt.Sprintf("groups.%d", i)
@@ -291,7 +293,7 @@ func checkGroups(e *errs, docs []GroupDoc, audio bool) ([]QualityGroup, map[Qual
 			e.add(path+".qualities", "a group needs at least one quality")
 		}
 		for j, id := range g.Qualities {
-			if msg := qualityProblem(id, audio, allowed); msg != "" {
+			if msg := qualityProblem(kind, id, &fam, allowed); msg != "" {
 				e.add(fmt.Sprintf("%s.qualities.%d", path, j), "%s", msg)
 				continue
 			}
@@ -305,14 +307,15 @@ func checkGroups(e *errs, docs []GroupDoc, audio bool) ([]QualityGroup, map[Qual
 	return groups, allowed
 }
 
-func qualityProblem(id QualityID, audio bool, seen map[QualityID]bool) string {
+func qualityProblem(kind domain.MediaKind, id QualityID, fam *Family, seen map[QualityID]bool) string {
 	q, ok := byID[id]
-	_, isAudio := audioTiers[id]
-	switch {
-	case !ok:
+	if !ok {
 		return fmt.Sprintf("unknown quality %q", id)
-	case isAudio != audio:
-		return fmt.Sprintf("%s is not on this kind's ladder", q.Name)
+	}
+	if msg := ladderProblem(kind, id, fam); msg != "" {
+		return q.Name + " " + msg
+	}
+	switch {
 	case seen[id]:
 		return fmt.Sprintf("%s is listed twice", q.Name)
 	case BelowFloor(id):
@@ -322,8 +325,12 @@ func qualityProblem(id QualityID, audio bool, seen map[QualityID]bool) string {
 }
 
 // BelowFloor reports whether a quality sits below its kind's global floor:
-// Unknown for video, anything under MP3-128 for music.
+// Unknown for video, anything under MP3-128 for music, an unknown format
+// for books.
 func BelowFloor(id QualityID) bool {
+	if _, isBook := bookFamilies[id]; isBook {
+		return id == ebookUnknown || id == audiobookUnknown
+	}
 	if _, isAudio := audioTiers[id]; isAudio {
 		return byID[id].Rank < byID[musicFloor].Rank
 	}

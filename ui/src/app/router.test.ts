@@ -52,6 +52,12 @@ describe('resolve', () => {
     expect(resolve('/library/movies/42/')).toEqual({ area: 'library', screen: 'movie', params: { id: '42' } });
     expect(resolve('/library/tv/7')).toEqual({ area: 'library', screen: 'show', params: { id: '7' } });
     expect(resolve('/library/music')).toMatchObject({ area: 'library', screen: 'artists' });
+    expect(resolve('/library/books')).toMatchObject({ area: 'library', screen: 'authors' });
+    expect(resolve('/library/books/add')).toMatchObject({ screen: 'addBook' });
+    expect(resolve('/library/books/works/3')).toEqual({ area: 'library', screen: 'work', params: { id: '3' } });
+    expect(resolve('/library/books/imports/7')).toEqual({ area: 'library', screen: 'bookImport', params: { id: '7' } });
+    expect(resolve('/library/books/2')).toEqual({ area: 'library', screen: 'author', params: { id: '2' } });
+    expect(resolve('/settings/metadata/books')).toMatchObject({ area: 'settings', screen: 'metadata-books' });
     expect(resolve('/library/music/add')).toMatchObject({ area: 'library', screen: 'addArtist' });
     expect(resolve('/library/music/3')).toEqual({ area: 'library', screen: 'artist', params: { id: '3' } });
     expect(resolve('/library/music/albums/9')).toEqual({ area: 'library', screen: 'album', params: { id: '9' } });
@@ -71,7 +77,6 @@ describe('resolve', () => {
 
   it('marks known later screens and unknown paths', () => {
     expect(resolve('/wanted/elsewhere')).toEqual({ later: '/wanted/elsewhere' });
-    expect(resolve('/library/books')).toEqual({ later: '/library/books' });
     expect(resolve('/nowhere')).toBeNull();
   });
 
@@ -128,18 +133,15 @@ describe('areaLoaders', () => {
 });
 
 describe('library navigation', () => {
-  it('opens a screen for every Library link except books, which comes later', async () => {
+  it('opens a screen for every Library link', async () => {
     const { shellNav } = await import('../lib/components/templates/AppShell/AppShell.svelte');
     const links = shellNav(['tv', 'movie', 'music', 'book']).find((a) => a.path === '/library')!.children!.map((l) => l.path);
     expect(links).toContain('/library/recycle');
     expect(links).toContain('/library/unmapped');
+    expect(links).toContain('/library/books');
     const mod = await areaLoaders.library();
     for (const path of links) {
       const r = resolve(path);
-      if (path === '/library/books') {
-        expect(r).toEqual({ later: path });
-        continue;
-      }
       expect(r, path).toMatchObject({ area: 'library' });
       expect(mod.screens[(r as { screen: string }).screen], path).toBeTypeOf('function');
     }

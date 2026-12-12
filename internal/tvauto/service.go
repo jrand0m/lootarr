@@ -78,15 +78,13 @@ type Service struct {
 
 // New returns the service with an empty index (call Rebuild at start).
 func New(d Deps) *Service {
-	if d.Now == nil {
-		d.Now = time.Now
-	}
-	if d.Log == nil {
-		d.Log = slog.Default()
-	}
 	if d.PackThreshold <= 0 {
 		d.PackThreshold = DefaultPackThreshold
 	}
+	return automation.Defaulted(&d.Now, &d.Log, func() *Service { return newService(d) })
+}
+
+func newService(d Deps) *Service {
 	return &Service{d: d, index: NewIndex(), recent: automation.NewRecent(d.Recent, d.Now), bundles: nice.NewBundler[int64](d.Nice, d.Now)}
 }
 
@@ -166,9 +164,9 @@ func (s *Service) refreshEpisode(ctx context.Context, id int64) {
 }
 
 // searchable refuses searches for a disabled kind; shadow searches run.
-func (s *Service) searchable() error {
-	if mode := s.d.Modes.Of(domain.KindTV); mode == domain.ModeDisabled {
-		return domain.ModeError{Kind: domain.KindTV, Mode: mode}
-	}
-	return nil
+func (s *Service) searchable() error { return s.d.Modes.Usable(domain.KindTV) }
+
+// ops is the shared search core wired to the TV side.
+func (s *Service) ops() automation.KindOps[scope] {
+	return automation.KindOps[scope]{Kind: domain.KindTV, Modes: s.d.Modes, Log: s.d.Log, Now: s.d.Now, Indexers: s.d.Indexers, Recent: s.recent, Lock: &s.mu, Item: "episode", Warn: s.warn, Scope: s.scopeOf, Decide: s.decideOne, Grab: s.grab}
 }

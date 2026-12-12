@@ -55,9 +55,9 @@ func (brokenQueue) QueuedQualities(context.Context, domain.ItemRef) ([]string, e
 func TestAnUnreadableQueueIsNeverTakenForABetterRelease(t *testing.T) {
 	f := newFixture(t)
 	f.svc.d.Queue = brokenQueue{f.q}
-	better, err := f.svc.queuedEqualOrBetter(ctx, domain.ItemRef{Kind: domain.KindMusic, ID: 1}, decide.QualityProfile{}, rel("Example Artist - First Album [FLAC]"))
-	if better || err == nil {
-		t.Fatalf("%v %v", better, err)
+	c := f.svc.context(ctx, scope{album: domain.Album{ID: 1}}, decide.QualityProfile{}, rel("Example Artist - First Album [FLAC]"))
+	if c.QueuedEqualOrBetter {
+		t.Fatal("an unreadable queue counted as a better release")
 	}
 }
 
