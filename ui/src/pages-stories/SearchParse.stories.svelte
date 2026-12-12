@@ -18,7 +18,7 @@
 <Story name="Phone dark" globals={phoneDark} />
 <Story name="Empty" args={{ view: 'empty' }} globals={desktopLight} />
 <Story name="One title" args={{ view: 'one' }} globals={desktopLight} />
-<Story name="50 titles" args={{ view: 'fifty' }} globals={desktopLight} />
+<Story name="Fifty titles" args={{ view: 'fifty' }} globals={desktopLight} />
 <Story name="Music title" args={{ view: 'music' }} globals={desktopDark} />
 <Story name="From Show parse" args={{ view: 'fromRow' }} globals={desktopLight} />
 <Story name="Error" args={{ view: 'error' }} globals={desktopLight} />
