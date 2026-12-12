@@ -76,3 +76,5 @@ export type { TimeBucket, TimeRange } from './TimeSeries/TimeSeries.svelte';
 export { default as NewPasswordField, passwordStrength } from './NewPasswordField/NewPasswordField.svelte';
 export { default as RemovalNote, removalParts, removalText } from './RemovalNote/RemovalNote.svelte';
 export { default as CleanupGroup } from './CleanupGroup/CleanupGroup.svelte';
+export { default as ClassificationCounts } from './ClassificationCounts/ClassificationCounts.svelte';
+export { default as RuleModeControl } from './RuleModeControl/RuleModeControl.svelte';

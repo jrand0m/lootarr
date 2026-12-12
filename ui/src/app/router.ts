@@ -37,6 +37,8 @@ const routes: [pattern: string, area: Area, screen: string][] = [
   ['/activity/history', 'activity', 'history'],
   ['/activity/blocklist', 'activity', 'blocklist'],
   ['/activity/torrents', 'activity', 'torrents'],
+  ['/activity/automation', 'activity', 'automation'],
+  ['/activity/automation/runs/:id', 'activity', 'automationRun'],
   ['/system/health', 'system', 'health'],
   ['/system/tasks', 'system', 'tasks'],
   ['/system/federation', 'system', 'federation'],
@@ -52,6 +54,7 @@ const routes: [pattern: string, area: Area, screen: string][] = [
   ['/settings/profiles', 'settings', 'profiles'],
   ['/settings/profiles/setup', 'settings', 'providerSetup'],
   ['/settings/custom-formats', 'settings', 'custom-formats'],
+  ['/settings/automation', 'settings', 'automation'],
 ];
 
 const redirects: Record<string, string> = {

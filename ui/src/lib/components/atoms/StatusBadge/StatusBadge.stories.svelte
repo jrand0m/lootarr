@@ -41,6 +41,22 @@
   </ThemePair>
 </Story>
 
+<Story name="Action status" asChild>
+  <ThemePair>
+    <Row label="what happened to a candidate">
+      {#each Object.keys(vocabulary.actionStatus) as value (value)}<StatusBadge family="actionStatus" {value} />{/each}
+    </Row>
+  </ThemePair>
+</Story>
+
+<Story name="Mode source" asChild>
+  <ThemePair>
+    <Row label="where a rule's mode comes from">
+      {#each Object.keys(vocabulary.modeSource) as value (value)}<StatusBadge family="modeSource" {value} />{/each}
+    </Row>
+  </ThemePair>
+</Story>
+
 <Story name="Health: waiting out a rate limit" asChild>
   <ThemePair>
     <Row label="rate limited, wait honoured"><StatusBadge family="health" value="backed_off" /><StatusBadge family="health" value="backed_off" size="sm" detail="until 14:05" /></Row>

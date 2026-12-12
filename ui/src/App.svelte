@@ -145,11 +145,13 @@
   const paletteItems = $derived<PaletteItem[]>([
     { id: 'action:add-movie', label: 'Add movie', group: 'Actions', icon: 'plus', keywords: ['new', 'film'] },
     { id: 'action:queue', label: 'Open the queue', group: 'Actions', icon: 'activity', keys: ['g', 'q'] },
+    { id: 'action:automation', label: 'Open automation', group: 'Actions', icon: 'bolt', keywords: ['rules', 'undo', 'dry run'] },
     ...movies.rows.map((m) => ({ id: `movie:${m.id}`, label: m.title, subtitle: `Movie · ${m.year || 'year unknown'}`, group: 'Movies', kind: 'movie' as const, keywords: [m.originalTitle ?? ''] })),
   ]);
   function paletteSelect(item: PaletteItem) {
     if (item.id === 'action:add-movie') navigate('/library/movies/add');
     else if (item.id === 'action:queue') navigate('/activity/queue');
+    else if (item.id === 'action:automation') navigate('/activity/automation');
     else if (item.id.startsWith('movie:')) navigate(`/library/movies/${item.id.slice(6)}`);
   }
 

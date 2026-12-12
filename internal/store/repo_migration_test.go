@@ -102,3 +102,20 @@ func TestMigrationRunsAndOverrides(t *testing.T) {
 		t.Fatal(list, err)
 	}
 }
+
+func TestModeOverrideDelete(t *testing.T) {
+	ctx := context.Background()
+	ov := open(t, t.TempDir()).ModeOverrides()
+	_ = ov.Set(ctx, ModeOverride{Scope: ScopeRule, Name: "a", Mode: "live", SetAt: time.Now()})
+	_ = ov.Set(ctx, ModeOverride{Scope: ScopeRule, Name: "*", Mode: "dry-run", SetAt: time.Now()})
+	if err := ov.Delete(ctx, ScopeRule, "a"); err != nil {
+		t.Fatal(err)
+	}
+	if err := ov.Delete(ctx, ScopeRule, "missing"); err != nil {
+		t.Fatal(err)
+	}
+	list, err := ov.List(ctx)
+	if err != nil || len(list) != 1 || list[0].Name != "*" {
+		t.Fatalf("%+v %v", list, err)
+	}
+}

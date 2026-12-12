@@ -31,7 +31,12 @@ const (
 var recycling = []string{RuleUpgradeReplace, RuleItemDelete}
 
 // RecycleKeep is how long recycled files stay before the purge rule removes them.
-const RecycleKeep = 7 * 24 * time.Hour
+const RecycleKeep = 7 * day
+
+const (
+	day      = 24 * time.Hour
+	keepDays = int(RecycleKeep / day)
+)
 
 // moveRecord is the undo payload of a recycle: where the file went and came from.
 type moveRecord struct {
@@ -43,13 +48,15 @@ type moveRecord struct {
 // recycle area is reversible) and recyclepurge (default purgeMode;
 // destructive rules ship dry-run) to the runner.
 func (s *Service) RegisterRules(r *rules.Runner, purgeMode rules.Mode) error {
-	for id, what := range map[string]string{RuleUpgradeReplace: "the file an upgrade replaced", RuleItemDelete: "the files of a deleted item"} {
-		if err := r.Register(s.recycleRule(id, "Move "+what+" to the recycle area.")); err != nil {
+	for id, when := range map[string][2]string{
+		RuleUpgradeReplace: {"the file an upgrade replaced", "when an upgrade replaces a library file"},
+		RuleItemDelete:     {"the files of a deleted item", "when an item is deleted with its files"}} {
+		if err := r.Register(s.recycleRule(id, "Moves "+when[0]+" to the recycle area", when[1])); err != nil {
 			return err
 		}
 	}
-	return r.Register(rules.Rule{ID: RuleRecyclePurge, Mode: purgeMode, Cap: 100,
-		Description: "Delete recycled files older than 7 days.",
+	return r.Register(rules.Rule{ID: RuleRecyclePurge, Mode: purgeMode, Cap: 100, Subject: "file",
+		Description: "Deletes recycled files older than " + strconv.Itoa(keepDays) + " days",
 		Find:        func(ctx context.Context) ([]rules.Candidate, error) { return s.purgeCandidates(ctx) },
 		Recheck:     func(_ context.Context, c rules.Candidate) (bool, error) { return exists(c.Key), nil },
 		Act: func(_ context.Context, c rules.Candidate) (string, error) {
@@ -57,8 +64,8 @@ func (s *Service) RegisterRules(r *rules.Runner, purgeMode rules.Mode) error {
 		}})
 }
 
-func (s *Service) recycleRule(id, description string) rules.Rule {
-	return rules.Rule{ID: id, Mode: rules.ModeLive, Description: description,
+func (s *Service) recycleRule(id, description, trigger string) rules.Rule {
+	return rules.Rule{ID: id, Mode: rules.ModeLive, Description: description, Trigger: trigger, Subject: "file",
 		Recheck: func(_ context.Context, c rules.Candidate) (bool, error) { return exists(c.Key), nil },
 		Act:     func(_ context.Context, c rules.Candidate) (string, error) { return s.recycle(c.Key) },
 		Undo:    func(_ context.Context, p string) error { return restore(p) }}
@@ -200,8 +207,9 @@ func (s *Service) purgeCandidates(ctx context.Context) ([]rules.Candidate, error
 		err := s.d.RuleStore.ActedBefore(ctx, id, s.d.Now().Add(-RecycleKeep), func(a store.RuleAction) error {
 			var m moveRecord
 			if json.Unmarshal([]byte(a.Undo), &m) == nil && exists(m.To) {
-				out = append(out, rules.Candidate{Key: m.To, Evidence: map[string]any{"recycledAt": a.CreatedAt, "from": m.From},
-					Ops: []string{"delete " + m.To}})
+				out = append(out, rules.Candidate{Key: m.To, Ops: []string{"delete " + m.To},
+					Evidence: map[string]any{"recycledAt": a.CreatedAt, "from": m.From,
+						"ageDays": int(s.d.Now().Sub(a.CreatedAt) / day), "limits": map[string]any{"ageDays": keepDays}}})
 			}
 			return nil
 		})

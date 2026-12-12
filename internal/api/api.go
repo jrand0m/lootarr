@@ -178,6 +178,7 @@ func (s *Server) routes() {
 	authed("GET /api/v1/system/status", s.status)
 	authed("GET /api/v1/config/schema", s.configSchema)
 	authed("GET /api/v1/config/export", s.configExport)
+	authed("GET /api/v1/config/effective", s.configEffective)
 	authed("GET /api/v1/plugins", s.plugins)
 	authed("GET /api/v1/health/integrations", s.integrations)
 	authed("GET /api/v1/jobs", s.jobs)

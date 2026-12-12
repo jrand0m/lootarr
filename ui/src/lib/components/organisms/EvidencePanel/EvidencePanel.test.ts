@@ -75,6 +75,16 @@ describe('EvidencePanel', () => {
     expect(render(EvidencePanel, { evidence: { ...taken, undoUntil: now - 1 }, now, onundo }).queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 
+  it('lists other evidence as facts after the thresholds', () => {
+    const { container } = render(EvidencePanel, { evidence: ev, now, facts: [{ label: 'Title', value: 'A.Release' }, { label: 'Peer', value: 'cabin' }] });
+    const dl = container.querySelector('dl.facts')!;
+    expect([...dl.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['Title', 'Peer']);
+    expect([...dl.querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['A.Release', 'cabin']);
+    expect(container.querySelector('table')!.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const none = render(EvidencePanel, { evidence: ev, now });
+    expect(none.container.querySelector('dl.facts')).toBeNull();
+  });
+
   it('puts the panel behind a "Why?" popover', async () => {
     const { getByRole } = render(EvidencePanel, { evidence: ev, now, variant: 'popover' });
     const btn = getByRole('button', { name: 'Why? Stalled downloads' });

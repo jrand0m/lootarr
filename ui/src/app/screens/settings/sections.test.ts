@@ -8,7 +8,7 @@ import { changeHow, settingsSections, sourceName } from './sections';
 describe('settings sections', () => {
   it('lists the shipped sections with the instance count on plugins', () => {
     const s = settingsSections(3);
-    expect(s.map((x) => x.id)).toEqual(['general', 'plugins', 'indexers', 'profiles', 'custom-formats']);
+    expect(s.map((x) => x.id)).toEqual(['general', 'plugins', 'indexers', 'profiles', 'custom-formats', 'automation']);
     expect(s.find((x) => x.id === 'plugins')?.count).toBe(3);
   });
 });

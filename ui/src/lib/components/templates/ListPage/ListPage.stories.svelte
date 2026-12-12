@@ -103,3 +103,9 @@
     {/snippet}
   </ListPage>
 </Story>
+
+<Story name="Own body (a tab with its own organism)" asChild globals={desktop}>
+  <ListPage title="Automation" rows={[]} {columns} rowKey={key} noun="rule">
+    {#snippet body()}<EmptyState title="A tab draws its own content here" icon="list" level={2}>The filters and the table step aside.</EmptyState>{/snippet}
+  </ListPage>
+</Story>

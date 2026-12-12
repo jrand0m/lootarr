@@ -86,6 +86,28 @@
   </ThemePair>
 </Story>
 
+<Story name="Unknown evidence keys" asChild>
+  <ThemePair>
+    <Row label="keys without a limit read as facts">
+      <div class="w"><EvidencePanel evidence={acted} {now} facts={[{ label: 'Title', value: 'Dockside.2026.1080p.WEB-DL' }, { label: 'Peer', value: 'cabin' }]} /></div>
+    </Row>
+  </ThemePair>
+</Story>
+
+<Story name="Undone" asChild>
+  <ThemePair>
+    <Row label="undone: no undo offered"><div class="w"><EvidencePanel evidence={{ ...acted, verdict: 'Undone on 22 November 2026 at 14:00 UTC', undoUntil: undefined }} {now} onundo={() => {}} /></div></Row>
+  </ThemePair>
+</Story>
+
+<Story name="Rule no longer available" asChild>
+  <ThemePair>
+    <Row label="read-only, named by its id">
+      <div class="w"><EvidencePanel evidence={{ ...acted, rule: { id: 'stalecleanup', name: 'stalecleanup (no longer available)' }, undoUntil: undefined }} {now} /></div>
+    </Row>
+  </ThemePair>
+</Story>
+
 <style>
   .w { width: min(100%, 28rem); }
 </style>

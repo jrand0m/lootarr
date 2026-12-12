@@ -57,10 +57,12 @@
     /** Popover trigger text. */
     triggerLabel?: string;
     onundo?: () => void;
+    /** Other evidence as plain label and value pairs, shown after the thresholds. */
+    facts?: { label: string; value: string }[];
     /** Fixed "now" (ms) for stories and tests. */
     now?: number;
   }
-  let { evidence: ev, variant = 'panel', triggerLabel = 'Why?', onundo, now }: Props = $props();
+  let { evidence: ev, variant = 'panel', triggerLabel = 'Why?', onundo, facts = [], now }: Props = $props();
 
   const id = $props.id();
   const dry = $derived(ev.mode === 'dry-run');
@@ -130,6 +132,12 @@
     </table>
   {/if}
 
+  {#if facts.length}
+    <dl class="facts">
+      {#each facts as fact, i (i)}<dt>{fact.label}</dt><dd>{fact.value}</dd>{/each}
+    </dl>
+  {/if}
+
   {#if grouped.length}
     <div class="reasons">
       {#each grouped as g (g.c)}
@@ -191,6 +199,9 @@
     box-shadow: var(--shadow-sm);
   }
   .trigger { display: inline-flex; }
+  .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-sm); }
+  .facts dt { color: var(--ink-muted); }
+  .facts dd { margin: 0; overflow-wrap: anywhere; }
   header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
   h3 { font-size: var(--text-base); }
   h3 a { color: inherit; }

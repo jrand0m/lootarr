@@ -46,6 +46,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/rescuer"
 	"github.com/jrand0m/lootarr/internal/rootfolders"
 	"github.com/jrand0m/lootarr/internal/rotator"
+	"github.com/jrand0m/lootarr/internal/ruleadmin"
 	"github.com/jrand0m/lootarr/internal/rules"
 	"github.com/jrand0m/lootarr/internal/scheduler"
 	"github.com/jrand0m/lootarr/internal/store"
@@ -94,6 +95,8 @@ type App struct {
 	d         Deps
 	Instances *instances.Manager
 	Rules     *rules.Runner
+	// RuleAdmin shows the rules and changes their modes.
+	RuleAdmin *ruleadmin.Admin
 	Movies    *movies.Service
 	Queue     *queue.Service
 	Rotator   *rotator.Service
@@ -171,7 +174,7 @@ func New(ctx context.Context, d Deps) (*App, error) {
 func (a *App) build() {
 	st, d, modes := a.d.Store, a.d, domain.Modes(a.mode)
 	a.Images = a.newImages()
-	a.Rules = rules.New(st.Rules(), d.Bus, nil)
+	a.Rules = rules.New(st.Rules(), d.Bus, nil).WithLog(d.Log)
 	a.warn("register peer fallback rule", a.Rules.Register(federation.PeerFallbackRule(a.fed.current)))
 	a.Roots = rootfolders.New(rootfolders.Deps{Roots: a.roots, Repo: st.RootFolders(), Health: d.Health, Log: d.Log})
 	a.Movies = movies.New(movies.Deps{Repo: st.Movies(), Pub: d.Bus, Metadata: a.metadata, Cache: st.Metadata(), Folders: folders{a}, RootFolders: a.movieRoots,
@@ -184,6 +187,7 @@ func (a *App) build() {
 	a.Keeper = a.newKeeper()
 	a.Rotator = a.newRotator()
 	a.warn("register dead release rule", a.Rules.Register(a.Rotator.DeadReleaseRule()))
+	a.RuleAdmin = a.newRuleAdmin()
 	a.TV = a.newTV()
 	a.Music = a.newMusic()
 	a.Importer = importer.New(importer.Deps{Queue: a.Queue, Movies: a.Movies, TV: a.TV, Music: a.Music, Library: st.Library(), Rules: a.Rules,
@@ -398,7 +402,7 @@ func (a *App) Mounts() []func(api.Mounter) {
 	return []func(api.Mounter){a.Movies.Mount, a.Queue.Mount, a.Automation.Mount, a.Rules.Mount,
 		a.Roots.Mount, a.Notify.Mount, a.TV.Mount, a.TVAuto.Mount, a.IndexerAdmin.Mount, a.Migrate.Mount,
 		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount, a.mountFederation,
-		a.Rotator.Mount, a.Keeper.Mount}
+		a.Rotator.Mount, a.Keeper.Mount, a.RuleAdmin.Mount}
 }
 
 func typeIn(types ...domain.EventType) func(domain.EventType) bool {

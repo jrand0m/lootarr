@@ -11,6 +11,7 @@ export const settingsSections = (instances?: number): SettingsSection[] => [
   { id: 'indexers', label: 'Indexers', href: '#/settings/indexers' },
   { id: 'profiles', label: 'Profiles', href: '#/settings/profiles' },
   { id: 'custom-formats', label: 'Custom formats', href: '#/settings/custom-formats' },
+  { id: 'automation', label: 'Automation', href: '#/settings/automation' },
 ];
 
 /** How to change config for each source (one config source). */

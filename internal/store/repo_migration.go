@@ -331,3 +331,8 @@ func (r ModeOverrides) Set(ctx context.Context, o ModeOverride) error {
 	return r.s.exec(ctx, `INSERT INTO mode_overrides (scope, name, mode, set_at) VALUES (?, ?, ?, ?)
 		ON CONFLICT (scope, name) DO UPDATE SET mode = excluded.mode, set_at = excluded.set_at`, o.Scope, o.Name, o.Mode, ms(o.SetAt))
 }
+
+// Delete removes one override; a missing one is no error.
+func (r ModeOverrides) Delete(ctx context.Context, scope, name string) error {
+	return r.s.exec(ctx, "DELETE FROM mode_overrides WHERE scope = ? AND name = ?", scope, name)
+}

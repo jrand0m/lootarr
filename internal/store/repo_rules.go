@@ -93,29 +93,127 @@ func (r Rules) Action(ctx context.Context, id int64) (RuleAction, bool, error) {
 	return a, ok, err
 }
 
+// ActionFilter narrows a list of actions; zero fields match everything.
+type ActionFilter struct {
+	Rule           string
+	Classification string
+	Status         string
+	Run            int64
+	Since          time.Time // created at or after
+}
+
+// where is the filter as SQL conditions and their arguments.
+func (f ActionFilter) where() (string, []any) {
+	q, args := "", []any{}
+	add := func(on bool, cond string, arg any) {
+		if on {
+			q += " AND " + cond
+			args = append(args, arg)
+		}
+	}
+	add(f.Rule != "", "rule_id = ?", f.Rule)
+	add(f.Classification != "", "classification = ?", f.Classification)
+	add(f.Status != "", "status = ?", f.Status)
+	add(f.Run > 0, "run_id = ?", f.Run)
+	add(!f.Since.IsZero(), "created_at >= ?", ms(f.Since))
+	return q, args
+}
+
 // Actions pages actions newest first.
 func (r Rules) Actions(ctx context.Context, cursor int64, limit int) ([]RuleAction, int64, error) {
-	if cursor <= 0 {
-		cursor = 1<<63 - 1
-	}
-	rows, err := r.s.R().QueryContext(ctx, "SELECT "+actionCols+" FROM rule_actions WHERE id < ? ORDER BY id DESC LIMIT ?", cursor, limit)
+	return r.ActionsWhere(ctx, ActionFilter{}, cursor, limit)
+}
+
+// ActionsWhere pages the actions matching f newest first; next is the
+// cursor of the following page, 0 on the last one.
+func (r Rules) ActionsWhere(ctx context.Context, f ActionFilter, cursor int64, limit int) ([]RuleAction, int64, error) {
+	cond, args := f.where()
+	out := []RuleAction{}
+	err := eachRow(ctx, r.s.R(), scanAction, func(a RuleAction) error { out = append(out, a); return nil },
+		"SELECT "+actionCols+" FROM rule_actions WHERE id < ?"+cond+" ORDER BY id DESC LIMIT ?",
+		append(append([]any{startCursor(cursor)}, args...), limit)...)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
-	out := []RuleAction{}
-	for rows.Next() {
-		a, err := scanAction(rows)
-		if err != nil {
-			return nil, 0, err
-		}
-		out = append(out, a)
+	return out, nextCursor(len(out), limit, func() int64 { return out[len(out)-1].ID }), nil
+}
+
+func startCursor(cursor int64) int64 {
+	if cursor <= 0 {
+		return 1<<63 - 1
 	}
-	var next int64
-	if len(out) == limit && limit > 0 {
-		next = out[len(out)-1].ID
+	return cursor
+}
+
+func nextCursor(n, limit int, last func() int64) int64 {
+	if n == limit && limit > 0 {
+		return last()
 	}
-	return out, next, rows.Err()
+	return 0
+}
+
+// RuleRun is one stored run of a rule.
+type RuleRun struct {
+	ID         int64          `json:"id"`
+	RuleID     string         `json:"ruleId"`
+	Mode       string         `json:"mode"`
+	StartedAt  time.Time      `json:"startedAt"`
+	FinishedAt *time.Time     `json:"finishedAt,omitempty"`
+	Counts     map[string]int `json:"counts"`
+}
+
+const ruleRunCols = "id, rule_id, mode, started_at, finished_at, counts"
+
+func scanRuleRun(sc scanner) (RuleRun, error) {
+	var run RuleRun
+	var started int64
+	var finished sql.NullInt64
+	var counts string
+	err := sc.Scan(&run.ID, &run.RuleID, &run.Mode, &started, &finished, &counts)
+	run.Counts = map[string]int{}
+	_ = json.Unmarshal([]byte(counts), &run.Counts) // written by this repository
+	run.StartedAt, run.FinishedAt = fromMS(started), ptrMS(finished)
+	return run, err
+}
+
+// Runs pages a rule's runs newest first.
+func (r Rules) Runs(ctx context.Context, ruleID string, cursor int64, limit int) ([]RuleRun, int64, error) {
+	out := []RuleRun{}
+	err := eachRow(ctx, r.s.R(), scanRuleRun, func(run RuleRun) error { out = append(out, run); return nil },
+		"SELECT "+ruleRunCols+" FROM rule_runs WHERE rule_id = ? AND id < ? ORDER BY id DESC LIMIT ?", ruleID, startCursor(cursor), limit)
+	if err != nil {
+		return nil, 0, err
+	}
+	return out, nextCursor(len(out), limit, func() int64 { return out[len(out)-1].ID }), nil
+}
+
+// Run returns one run.
+func (r Rules) Run(ctx context.Context, id int64) (RuleRun, bool, error) {
+	run, err := scanRuleRun(r.s.R().QueryRowContext(ctx, "SELECT "+ruleRunCols+" FROM rule_runs WHERE id = ?", id))
+	ok, err := found(err)
+	return run, ok, err
+}
+
+// LastRuns returns the newest run of every rule that ran, by rule id.
+func (r Rules) LastRuns(ctx context.Context) (map[string]RuleRun, error) {
+	out := map[string]RuleRun{}
+	err := eachRow(ctx, r.s.R(), scanRuleRun, func(run RuleRun) error { out[run.RuleID] = run; return nil },
+		"SELECT "+ruleRunCols+" FROM rule_runs WHERE id IN (SELECT max(id) FROM rule_runs GROUP BY rule_id)")
+	return out, err
+}
+
+// ActedSince counts, per rule, the actions classified acted created at or
+// after t (undone ones included: they acted).
+func (r Rules) ActedSince(ctx context.Context, t time.Time) (map[string]int, error) {
+	type row struct {
+		rule string
+		n    int
+	}
+	out := map[string]int{}
+	scan := func(sc scanner) (row, error) { var v row; return v, sc.Scan(&v.rule, &v.n) }
+	err := eachRow(ctx, r.s.R(), scan, func(v row) error { out[v.rule] = v.n; return nil },
+		"SELECT rule_id, count(*) FROM rule_actions WHERE classification = 'acted' AND created_at >= ? GROUP BY rule_id", ms(t))
+	return out, err
 }
 
 // ActedBefore streams acted actions of a rule created before t (e.g. recycle
