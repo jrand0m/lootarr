@@ -30,7 +30,7 @@ func TestHealthListsWhatNeedsALook(t *testing.T) {
 	}}}
 	c, _, _ := newConv(t, tools, 1)
 	got := one(c.handle(context.Background(), msgFrom(1, "/health")))
-	want := "5 things need a look\n💔 indexer x: failing · timeout\n💛 downloader qb: degraded\n💔 /media/tv: not accessible\n💔 /media/m: disk_full\nℹ️ movies runs in shadow mode"
+	want := "5 things need a look\n1. 💔 indexer x: failing · timeout\n2. 💛 downloader qb: degraded\n3. 💔 /media/tv: not accessible\n4. 💔 /media/m: disk_full\n5. ℹ️ movies runs in shadow mode"
 	if got != want {
 		t.Fatalf("got\n%s", got)
 	}
@@ -58,12 +58,12 @@ func TestHealthListsRateLimitsAsWaitsApart(t *testing.T) {
 	tools.results["get_health"] = map[string]any{"integrations": []map[string]any{wait,
 		{"ref": map[string]string{"type": "indexer", "key": "x"}, "status": "failing", "lastErrorMessage": "timeout"}}}
 	got = one(c.handle(context.Background(), msgFrom(1, "/health")))
-	if want := "1 thing needs a look\n💔 indexer x: failing · timeout\n⏳ indexer slow: waiting until " + hhmm + " (rate limit)"; got != want {
+	if want := "1 thing needs a look\n1. 💔 indexer x: failing · timeout\n⏳ indexer slow: waiting until " + hhmm + " (rate limit)"; got != want {
 		t.Fatalf("got\n%s", got)
 	}
 	*now = until.Add(time.Minute)
 	got = one(c.handle(context.Background(), msgFrom(1, "/health")))
-	if !strings.HasPrefix(got, "2 things need a look\n") || !strings.Contains(got, "💔 indexer slow: backed_off · rate limited") {
+	if !strings.HasPrefix(got, "2 things need a look\n") || !strings.Contains(got, ". 💔 indexer slow: backed_off · rate limited") {
 		t.Fatalf("a wait that passed needs a look:\n%s", got)
 	}
 }

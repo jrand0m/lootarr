@@ -87,7 +87,7 @@ func (s *Service) downloaderTools() []Tool {
 			Input:       object(map[string]schema{"downloader": str("Client key."), "on": boolean("Turn the alternative limits on or off.")}, "downloader"),
 			Run:         bind(s.toggleAltSpeed)},
 		{Name: "test_downloader", Title: "Test a download client", Description: "Check that lootarr can reach and log in to a client.",
-			Input: object(map[string]schema{"downloader": str("Client key.")}, "downloader"), Run: bind(s.testDownloader)},
+			Audit: true, Input: object(map[string]schema{"downloader": str("Client key."), "reason": reasonArg}, "downloader"), Run: bind(s.testDownloader)},
 		{Name: "grab_release", Title: "Grab a release", Write: true, OpenWorld: true,
 			Description: "Grab one release from a recent search_releases result for the item, on the given download client or the first one that takes it. A rejected release needs override: true.",
 			Input: object(map[string]schema{"kind": kindEnum("Media kind."), "id": integer("Movie id, series id or music album id."),
@@ -118,6 +118,7 @@ type action[K any] struct {
 type idArgs struct {
 	ID         int64  `json:"id"`
 	Downloader string `json:"downloader"`
+	Reason     string `json:"reason"` // recorded in History with the call
 }
 
 func (a action[K]) tool() Tool {

@@ -76,6 +76,7 @@ type Config struct {
 	Server struct {
 		Address      string
 		BasePath     string
+		PublicURL    string // without a trailing slash; empty when unset
 		EgressAllow  []string
 		RateLearning RateLearning
 	}
@@ -342,6 +343,7 @@ func build(s *Schema, t tree) *Config {
 		Instances: map[string]map[domain.ObjectKey]Instance{}}
 	c.Server.Address = str(t, "server", "address")
 	c.Server.BasePath = str(t, "server", "basePath")
+	c.Server.PublicURL = strings.TrimSuffix(str(t, "server", "publicUrl"), "/")
 	c.Data.Dir = str(t, "data", "dir")
 	c.Data.Umask, _ = ParseUmask(str(t, "data", "umask")) // validated by the schema
 	for _, h := range t["server"].(tree)["egressAllow"].([]any) {

@@ -19,6 +19,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - The design catalogue now shows the shipped Dashboard, Blocklist, Missing TV and music, Tasks, Migration and About screens in every state, at phone, narrow desktop and desktop widths.
 - The Telegram bot answers right away again, even after Telegram once asked it to slow down.
 - Searching from the chat shows movies and series without waiting for a slow music service.
+- When something needs a look, the Telegram bot's health message links straight to lootarr's health page and offers a button to check each fixable problem again, then shows whether it is fixed.
 
 ### Details
 
@@ -82,6 +83,9 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **History.** Each change made in Settings is recorded with the changed field names; each config apply, at start and on every file change, is recorded with its outcome.
 - **Health links.** "Open settings" on a failing download client, connection or metadata provider opens its own page.
 - **Client version.** qBittorrent clients report their full version.
+- **Public address.** New setting `server.publicUrl` (`LOOTARR_SERVER_PUBLICURL`): the address people open lootarr at, sub-path included; empty by default. Settings › General shows it. `get_health` returns `link`, the web UI's health page, when it is set.
+- **Health message.** Problems are numbered; a message that lists any ends with "Open System › Health" when the public address is set. Each download client, indexer and root folder problem gets a 🔄 button with its number (four a row, at most eight) that tests the client or indexer again or checks the root folders again; the press is acknowledged at once and the message becomes the result (fixed, or still failing and why) above the health read again. A rate-limited indexer gets no button while its wait runs, and a download client setting to change gets none. Root folders are no longer listed twice.
+- **Assistant tools.** `test_indexer` (the same test as Settings › Indexers, refused while the indexer waits out a rate limit) and `check_root_folders`; `test_downloader` takes a `reason`. All three need only read scope and every call, also from a chat bot, is kept in History with its reason.
 
 ## v0.16.1
 

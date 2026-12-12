@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { IntegrationRow } from '../../api/types';
-import { changeHow, settingsSections, sourceName, talliesOf } from './sections';
+import { changeHow, settingsSections, sourceName, talliesOf, publicAddress } from './sections';
 
 describe('settings sections', () => {
   it('lists the shipped sections with the instance count on plugins', () => {
@@ -45,5 +45,14 @@ describe('config source wording', () => {
     expect(sourceName('env')).toBe('environment variables');
     expect(sourceName('defaults')).toBe('built-in defaults');
     expect(sourceName(undefined)).toBe('built-in defaults');
+  });
+});
+
+describe('public address', () => {
+  it('shows the address, says when it is not set, and waits for the config', () => {
+    expect(publicAddress({ 'server.publicurl': 'https://lootarr.example.invalid' })).toBe('https://lootarr.example.invalid');
+    expect(publicAddress({ 'server.publicurl': '' })).toBe('Not set: chat messages carry no link (server.publicUrl)');
+    expect(publicAddress({})).toContain('Not set');
+    expect(publicAddress(undefined)).toBe('—');
   });
 });

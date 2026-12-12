@@ -16,15 +16,15 @@ const KeyHost Key = "host"
 // Invoke runs one tool in-process for a lootarr feature that authorises its
 // own callers (a chat bot allows only its paired users). The MCP key scope,
 // mcp.enabled, the tool allow-list and the per-key rate limit do not apply;
-// a tool that changes anything is recorded in History under client, as any
-// MCP call is. Reads are not recorded.
+// a tool that changes anything, or re-tests an integration, is recorded in
+// History under client, as any MCP call is. Other reads are not recorded.
 func (s *Service) Invoke(ctx context.Context, client, name string, args json.RawMessage) (Result, error) {
 	t, ok := s.byName[name]
 	if !ok {
 		return Result{}, fmt.Errorf("lootarr has no %s action in this setup", name)
 	}
 	res, err := t.Run(withCaller(ctx, client), args)
-	if t.Write {
+	if t.Write || t.Audit {
 		sess := &Session{key: KeyHost, client: client}
 		s.audit(sess, callParams{Name: name, Arguments: args}, outcomeOf(err), err)
 	}

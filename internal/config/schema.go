@@ -14,6 +14,7 @@ package config
 import (
 	"fmt"
 	"net"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -85,6 +86,7 @@ func NewSchema(reg *plugin.Registry) *Schema {
 		{Name: "server", Node: obj("Web server (applies at start).",
 			Field{Name: "address", Node: &Node{Kind: KindString, Default: ":8090", Doc: "Address and port the web UI and API listen on; change the port when 8090 is taken, or add a host to listen on one network interface only.", Check: checkAddress}},
 			Field{Name: "basePath", Node: &Node{Kind: KindString, Doc: "Path prefix when a reverse proxy serves lootarr under a sub-path, for example /lootarr; leave empty when it has its own host name.", Check: checkBasePath}},
+			Field{Name: "publicUrl", Node: &Node{Kind: KindString, Doc: "Address people open lootarr at, sub-path included, for example https://lootarr.example.invalid; chat messages link to the web UI with it. Leave empty to send no links.", Check: checkPublicURL}},
 			Field{Name: "egressAllow", Node: &Node{Kind: KindList, Elem: &Node{Kind: KindString, Check: checkEgressHost},
 				Doc: "Hosts lootarr may contact (exact name, *.domain or an IP range); leave empty to allow every host, or list hosts to lock outgoing traffic down."}},
 			Field{Name: "rateLearning", Node: obj("How lootarr finds each service's rate limit and stays below it.",
@@ -402,6 +404,19 @@ func checkBasePath(s string) error {
 	}
 	if !strings.HasPrefix(s, "/") || strings.HasSuffix(s, "/") {
 		return fmt.Errorf("must start with / and not end with /, e.g. /lootarr")
+	}
+	return nil
+}
+
+// checkPublicURL takes empty or an absolute http(s) address with a host and
+// no user, query or fragment.
+func checkPublicURL(s string) error {
+	if s == "" {
+		return nil
+	}
+	u, err := url.Parse(s)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || strings.ContainsAny(s, " ?#") {
+		return fmt.Errorf("must be an http:// or https:// address without user, query or fragment, e.g. https://lootarr.example.invalid")
 	}
 	return nil
 }

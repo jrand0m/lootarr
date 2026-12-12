@@ -34,3 +34,7 @@
 <Story name="Receipt and progress" asChild>
   <FixtureList label="Receipt and progress" fixtures={fixturesOf('progress')} missing={missingTypes(['progress'])} />
 </Story>
+
+<Story name="Fix buttons and the link" asChild>
+  <FixtureList label="Fix buttons and the link" fixtures={samplesNamed('health--fixes', 'health--fixed', 'health--still-failing')} />
+</Story>

@@ -137,9 +137,11 @@ type Health interface {
 	List() []domain.IntegrationHealth
 }
 
-// RootFolders lists the checked root folders (rootfolders.Checker).
+// RootFolders lists the checked root folders and checks them again
+// (rootfolders.Checker).
 type RootFolders interface {
 	List(ctx context.Context) ([]domain.RootFolder, error)
+	Check(ctx context.Context) error
 }
 
 // Bus publishes the audit events and feeds resource change notifications
@@ -173,6 +175,7 @@ type Deps struct {
 	History          History
 	Health           Health
 	RootFolders      RootFolders
+	Indexers         Indexers // nil leaves test_indexer out
 	Bus              Bus
 	Version          string
 	// CheckFiles checks that an item's library files still exist on disk
@@ -218,6 +221,7 @@ func New(d Deps) *Service {
 	s.register(s.detailsTool())
 	s.register(s.libraryTools()...)
 	s.register(s.downloaderTools()...)
+	s.register(s.healthTools()...)
 	s.register(s.pluginTools()...)
 	s.register(s.providerTools()...)
 	s.register(s.federationTools()...)

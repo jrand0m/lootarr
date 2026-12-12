@@ -40,6 +40,12 @@ type TestOut struct {
 	OK         bool   `json:"ok"`
 }
 
+// IndexerTestOut is a passed indexer test.
+type IndexerTestOut struct {
+	Indexer string `json:"indexer"`
+	OK      bool   `json:"ok"`
+}
+
 // GrabOut answers a manual grab.
 type GrabOut struct {
 	Sent     bool            `json:"sent"`
@@ -99,6 +105,8 @@ type HealthOut struct {
 	Integrations []domain.IntegrationHealth           `json:"integrations"`
 	RootFolders  []domain.RootFolder                  `json:"rootFolders"`
 	Modes        map[domain.MediaKind]domain.KindMode `json:"modes"`
+	// Link opens the web UI's health page; set only with server.publicUrl.
+	Link string `json:"link,omitempty"`
 }
 
 // ReleasesOut is search_releases: each release with its decision.
@@ -146,6 +154,7 @@ func toolOutputs() map[string]schema {
 		"list_downloaders": outputOf[DownloadersOut](), "get_queue": outputOf[page[store.StoredDownload]](),
 		"list_client_torrents": outputOf[ClientTorrentsOut](),
 		"get_download":         outputOf[queue.Detail](), "test_downloader": outputOf[TestOut](),
+		"test_indexer": outputOf[IndexerTestOut](), "check_root_folders": outputOf[RootFoldersOut](),
 		"grab_release": outputOf[GrabOut](), "add_download_url": outputOf[AddURLOut](),
 		"list_plugins":           outputOf[PluginsOut](),
 		"list_profile_providers": outputOf[ProvidersOut](),

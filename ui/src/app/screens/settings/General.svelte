@@ -26,7 +26,7 @@
   import type { RootFolder } from '../../api/types';
   import { parseEnvExport } from '../../model';
   import ManagedBanner from './ManagedBanner.svelte';
-  import { settingsSections, sourceName } from './sections';
+  import { publicAddress, settingsSections, sourceName } from './sections';
 
   const { api, status, toasts } = app();
 
@@ -194,6 +194,7 @@
       { key: 'version', label: 'Version', value: status.data?.version ?? '—', mono: true },
       { key: 'source', label: 'Configuration from', value: sourceName(src?.kind, src?.path) },
       { key: 'address', label: 'Listening on', value: cfg.data?.server['server.address'] ?? '—', mono: true },
+      { key: 'publicUrl', label: 'Public address', value: publicAddress(cfg.data?.server), mono: Boolean(cfg.data?.server['server.publicurl']) },
       { key: 'data', label: 'Data folder', value: cfg.data?.server['data.dir'] ?? '—', mono: true },
       { key: 'auth', label: 'Sign-in', value: cfg.data?.server['auth.mode'] === 'password' ? 'Password' : (cfg.data?.server['auth.mode'] ?? '—') },
       { key: 'log', label: 'Log level', value: cfg.data?.server['log.level'] ?? '—' },

@@ -21,7 +21,7 @@
       ],
       [
         {
-          "text": "💔 "
+          "text": "1. 💔 "
         },
         {
           "text": "indexer x",
@@ -36,7 +36,7 @@
       ],
       [
         {
-          "text": "💛 "
+          "text": "2. 💛 "
         },
         {
           "text": "downloader qb",
@@ -48,7 +48,7 @@
       ],
       [
         {
-          "text": "💔 "
+          "text": "3. 💔 "
         },
         {
           "text": "/media/tv",
@@ -60,7 +60,7 @@
       ],
       [
         {
-          "text": "ℹ️ movies runs in shadow mode"
+          "text": "4. ℹ️ movies runs in shadow mode"
         }
       ],
       [
@@ -73,6 +73,22 @@
         },
         {
           "text": ": waiting until 12:25 (rate limit)"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "🔄 1",
+          "data": "t:F3GSTHN6OGNDQFKR"
+        },
+        {
+          "label": "🔄 2",
+          "data": "t:H3MAKKH7ZEECO56W"
+        },
+        {
+          "label": "🔄 3",
+          "data": "t:P453HZN5IPCJEU5A"
         }
       ]
     ]
