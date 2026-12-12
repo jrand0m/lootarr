@@ -24,7 +24,10 @@ type Tool struct {
 	Destructive bool
 	Idempotent  bool
 	OpenWorld   bool // reaches metadata providers or indexers
-	Run         func(ctx context.Context, args json.RawMessage) (Result, error)
+	// Audit records in-process calls in History although the tool needs
+	// only read scope: it re-tests an integration and updates its health.
+	Audit bool
+	Run   func(ctx context.Context, args json.RawMessage) (Result, error)
 }
 
 // Result is a tool's answer: a short text for the conversation and the

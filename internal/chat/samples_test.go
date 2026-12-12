@@ -7,6 +7,7 @@ package chat
 import (
 	"context"
 	"errors"
+	"maps"
 	"testing"
 	"time"
 
@@ -216,6 +217,45 @@ func healthSamples() []sample {
 		{typ: "health", name: "all-good", title: "Health · all good", render: healthIn(ok)},
 		{typ: "health", name: "waits-only", title: "Health · only rate limits being waited out", render: healthIn(wait)},
 		{typ: "health", name: "mixed", title: "Health · what needs a look", render: healthIn(failing, degraded, wait)},
+		{typ: "health", name: "fixes", title: "Health · fix buttons and the link to the deployment", render: healthLinked(nil, failing, degraded, wait)},
+		{typ: "health", name: "fixed", title: "Health · a fix that worked", render: healthLinked(fixedIndexer, failing, degraded, wait)},
+		{typ: "health", name: "still-failing", title: "Health · a fix that did not help", render: healthLinked(still, failing, degraded, wait)},
+	}
+}
+
+// fixedIndexer and still press the first fix button: the indexer works
+// again, or still fails.
+var (
+	fixedIndexer = func(report map[string]any) map[string]any {
+		after := maps.Clone(report)
+		after["integrations"] = report["integrations"].([]map[string]any)[1:]
+		return after
+	}
+	still = func(report map[string]any) map[string]any { return report }
+)
+
+// healthLinked renders /health with the deployment's address set; with
+// press set, the first fix button is pressed and health then reads as
+// press makes it.
+func healthLinked(press func(map[string]any) map[string]any, integrations ...map[string]any) renderFn {
+	return func(t *testing.T, f marks.Family) abi.ChatMessage {
+		old := time.Local
+		time.Local = time.UTC
+		defer func() { time.Local = old }()
+		report := map[string]any{"integrations": integrations, "link": "https://lootarr.example.invalid/#/system/health",
+			"rootFolders": []map[string]any{{"path": "/media/tv", "accessible": false}, {"path": "/media/m", "accessible": true}},
+			"modes":       map[string]string{"tv": "active", "movie": "shadow"}}
+		var after map[string]any
+		if press != nil {
+			after = press(report)
+		}
+		tools := &healthTools{fakeTools: &fakeTools{results: map[string]any{"get_health": report}}, after: after}
+		c := talk(t, f, tools)
+		m := said(t, c, "/health")
+		if press == nil {
+			return m
+		}
+		return tap(t, c, m, marks.Of(f, marks.ActionRefresh)+" 1")
 	}
 }
 

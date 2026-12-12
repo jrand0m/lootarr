@@ -165,6 +165,29 @@ Prioritise, Remove and <code>{glyph('nav.back')} Back</code>. Every card the bot
 
 <Canvas of={DecisionStories.ReceiptAndProgress} />
 
+## When something is wrong, 2026-12-12
+
+**When something is wrong, link to the deployment and offer a fix button where a fix exists.**
+
+- **Numbered problems.** Each line under "N things need a look" opens with its number; rate limits
+  being waited out follow, unnumbered and outside the count.
+- **The link last.** With the deployment's public address set (`server.publicUrl`), a Health message
+  that lists anything ends with "Open System › Health", which opens the web UI's health page. All
+  good, or only waits, has no link.
+- **A fix button where a fix exists.** <code>{mark('action.refresh').emoji} 1</code> (character art
+  <code>{mark('action.refresh').text} 1</code>): the action mark and the line's number, four to a row,
+  at most eight. A download client is tested again, an indexer is tested again, the root folders are
+  checked again; each is safe to repeat and changes no setting. A rate-limited indexer has no button
+  while its wait runs: the service named when to ask again, and asking earlier spends its limit;
+  lootarr asks again on its own then. A download client setting to change, other integrations and
+  media kind modes have none either.
+- **The answer in place.** A press is taken at once, shows the waiting mark while it runs, then the
+  message becomes the result, <code>{mark('outcome.done').emoji} indexer x: fixed</code> or
+  <code>{mark('status.failed').emoji} indexer x: still failing · why</code>, above the Health message
+  read again. Every press is kept in History with what the message showed.
+
+<Canvas of={DecisionStories.FixButtonsAndTheLink} />
+
 ## The limits designed against
 
 Telegram's limits, as the bot writes them into every golden message:

@@ -17,6 +17,10 @@ server:
   # Path prefix when a reverse proxy serves lootarr under a sub-path, for example /lootarr;
   # leave empty when it has its own host name.
   # basePath:
+  # Address people open lootarr at, sub-path included, for example
+  # https://lootarr.example.invalid; chat messages link to the web UI with it. Leave empty to
+  # send no links.
+  # publicUrl:
   # Hosts lootarr may contact (exact name, *.domain or an IP range); leave empty to allow every
   # host, or list hosts to lock outgoing traffic down.
   # egressAllow:

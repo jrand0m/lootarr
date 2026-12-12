@@ -331,7 +331,7 @@ func (s *Service) getHealth(ctx context.Context, _ struct{}) (Result, error) {
 		}
 	}
 	return Result{Text: fmt.Sprintf("%d integrations, %d not ok; %d root folders", len(list), bad, len(roots)),
-		Data: HealthOut{Integrations: list, RootFolders: roots, Modes: modes}}, nil
+		Data: HealthOut{Integrations: list, RootFolders: roots, Modes: modes, Link: healthLink(s.d.Config().Server.PublicURL)}}, nil
 }
 
 // ── search_releases ──────────────────────────────────────────────────────────

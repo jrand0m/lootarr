@@ -472,13 +472,26 @@ func (fakeHistory) List(context.Context, int64, int) ([]store.HistoryEntry, int6
 	return []store.HistoryEntry{{ID: 2, Event: domain.Event{Type: domain.EvGrabSent}}, {ID: 1, Event: domain.Event{Type: domain.EvImportCompleted}}}, 1, nil
 }
 
-type fakeHealth struct{}
+type fakeHealth struct{ list []domain.IntegrationHealth }
 
-func (fakeHealth) List() []domain.IntegrationHealth {
+func (f fakeHealth) List() []domain.IntegrationHealth {
+	if f.list != nil {
+		return f.list
+	}
 	return []domain.IntegrationHealth{{Status: domain.HealthOK}, {Status: domain.HealthFailing}}
 }
 
-type fakeRoots struct{ err error }
+type fakeRoots struct {
+	err, checkErr error
+	checks        *int
+}
+
+func (f fakeRoots) Check(context.Context) error {
+	if f.checks != nil {
+		*f.checks++
+	}
+	return f.checkErr
+}
 
 func (f fakeRoots) List(context.Context) ([]domain.RootFolder, error) {
 	return []domain.RootFolder{{Path: "/movies", Kind: domain.KindMovie, Accessible: true}}, f.err

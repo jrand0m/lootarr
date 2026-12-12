@@ -1,0 +1,96 @@
+{
+  "type": "health",
+  "sample": "fixed",
+  "family": "text",
+  "title": "Health · a fix that worked",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "✓ "
+        },
+        {
+          "text": "indexer x",
+          "style": "bold"
+        },
+        {
+          "text": ": fixed"
+        }
+      ],
+      [
+        {
+          "text": "3 things need a look",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "1. ♡ "
+        },
+        {
+          "text": "downloader qb",
+          "style": "bold"
+        },
+        {
+          "text": ": degraded"
+        }
+      ],
+      [
+        {
+          "text": "2. ⊗ "
+        },
+        {
+          "text": "/media/tv",
+          "style": "bold"
+        },
+        {
+          "text": ": not accessible"
+        }
+      ],
+      [
+        {
+          "text": "3. ⓘ movies runs in shadow mode"
+        }
+      ],
+      [
+        {
+          "text": "◷ "
+        },
+        {
+          "text": "indexer slow",
+          "style": "bold"
+        },
+        {
+          "text": ": waiting until 12:25 (rate limit)"
+        }
+      ],
+      [
+        {
+          "text": "Open System › Health",
+          "style": "link",
+          "url": "https://lootarr.example.invalid/#/system/health"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "↻ 1",
+          "data": "t:QUXCXS2XKT3QG6RG"
+        },
+        {
+          "label": "↻ 2",
+          "data": "t:G6JNOXQBJHU7Q7IV"
+        }
+      ]
+    ]
+  }
+}

@@ -202,6 +202,7 @@ type healthView struct {
 		Problem    string `json:"problem"`
 	} `json:"rootFolders"`
 	Modes map[string]string `json:"modes"`
+	Link  string            `json:"link"` // the web UI's health page, when its address is set
 }
 
 type integration struct {
@@ -210,6 +211,7 @@ type integration struct {
 		Key  string `json:"key"`
 	} `json:"ref"`
 	Status      string     `json:"status"`
+	Class       string     `json:"lastErrorClass"`
 	Message     string     `json:"lastErrorMessage"`
 	NextRetryAt *time.Time `json:"nextRetryAt"`
 }

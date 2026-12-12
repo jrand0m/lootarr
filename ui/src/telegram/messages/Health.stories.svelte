@@ -8,9 +8,17 @@
   import { defineMeta } from '@storybook/svelte-vite';
   import FixtureList from './FixtureList.svelte';
   import { claimed, claims } from './claims';
+  import { samplesNamed } from '../fixtures';
 
-  // The health command: all good, waits only, failing and warning, folders, modes.
+  // The health command: all good, waits only, failing and warning, folders, modes; the fix
+  // buttons and the link to the deployment, and what a press answers.
   const { Story } = defineMeta({ title: 'Telegram messages/Health', component: FixtureList });
 </script>
 
 <Story name="Every sample" asChild><FixtureList {...claimed(claims.Health)} /></Story>
+
+<Story name="With fix buttons and the link" asChild>
+  <FixtureList label="With fix buttons and the link" fixtures={samplesNamed('health--fixes', 'health--fixed', 'health--still-failing')} />
+</Story>
+
+<Story name="All healthy" asChild><FixtureList label="All healthy" fixtures={samplesNamed('health--all-good')} /></Story>

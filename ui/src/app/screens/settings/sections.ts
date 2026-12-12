@@ -49,3 +49,9 @@ export function sourceName(kind: string | undefined, path?: string): string {
     default: return 'built-in defaults';
   }
 }
+
+/** The address chat messages link to (server.publicUrl), or how to set it. */
+export function publicAddress(server: Record<string, string> | undefined): string {
+  if (!server) return '—';
+  return server['server.publicurl'] || 'Not set: chat messages carry no link (server.publicUrl)';
+}

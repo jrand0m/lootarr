@@ -52,6 +52,8 @@ const (
 	actCleanupGroup = "cleanupGroup" // a page of a cleanup group's members
 	actCleanupAsk   = "cleanupAsk"   // ask to remove a cleanup group
 	actCleanupDo    = "cleanupDo"    // remove it (one-shot, expires fast)
+
+	actFix = "fix" // check a health problem again (safe to repeat)
 )
 
 // action is what a button does, stored behind its token, never sent to
@@ -97,6 +99,9 @@ type action struct {
 	Expect int    `json:"ex,omitempty"`
 	Offer  int64  `json:"of,omitempty"`
 	Accept bool   `json:"ac,omitempty"`
+
+	// Health: the problem a fix button checks again.
+	Fix *fixRef `json:"fx,omitempty"`
 }
 
 // parents say where Back goes from each browse view.
@@ -241,7 +246,7 @@ func (c *conv) actions() map[string]viewFunc {
 		},
 		actPrioritise: c.prioritise,
 		actMagnet:     c.magnetView, actOffer: c.answerOffer, actCleanup: c.cleanupView, actCleanupGroup: c.cleanupGroupView,
-		actCleanupAsk: c.cleanupAsk, actCleanupDo: c.cleanupDo,
+		actCleanupAsk: c.cleanupAsk, actCleanupDo: c.cleanupDo, actFix: c.fix,
 	}
 }
 

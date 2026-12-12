@@ -249,6 +249,9 @@ Download clients: `list_downloaders`, `get_queue`, `get_download`, `test_downloa
 `pause_all`, `resume_all`, `set_speed_limits`, `toggle_alt_speed` and `grab_release` (a release
 from `search_releases`). A client without a capability answers `unsupported`; in shadow mode
 a downloader write is recorded and not sent.
+Health checks: `test_indexer` (refused while the indexer waits out a rate limit) and
+`check_root_folders`; with `test_downloader` they need only read scope, and every call is kept in
+History with the `reason` given.
 Prioritised downloads: `list_priorities`, `prioritize_download`, `stop_priority`,
 `answer_priority`, `list_priority_releases` and `grab_priority_release` (see below).
 Torrents: `list_torrent_archive`, `get_torrent`, `torrent_cleanup`, `confirm_torrent_cleanup`,

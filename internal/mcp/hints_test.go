@@ -20,7 +20,7 @@ var wantHints = map[string]string{
 	"list_root_folders": "----", "set_monitored": "W-I-", "start_search": "W---", "rescan_item": "W-IO",
 	"list_downloaders": "----", "get_queue": "----", "list_client_torrents": "----", "get_download": "----",
 	"set_download_priority": "W-I-", "set_download_category": "W-I-", "remove_download": "WDI-",
-	"set_speed_limits": "W-I-", "toggle_alt_speed": "W---", "test_downloader": "----",
+	"set_speed_limits": "W-I-", "toggle_alt_speed": "W---", "test_downloader": "----", "test_indexer": "---O", "check_root_folders": "----",
 	"grab_release": "W--O", "add_download_url": "W--O", "pause_download": "W-I-", "resume_download": "W-I-",
 	"recheck_download": "W-I-", "reannounce_download": "W-I-", "retry_import": "W-I-",
 	"pause_all": "W-I-", "resume_all": "W-I-", "list_plugins": "----", "list_profile_providers": "----", "get_federation_status": "----",
