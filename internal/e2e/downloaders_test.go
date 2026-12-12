@@ -7,17 +7,15 @@ package e2e
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
-	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 func TestDownloaderControlThroughTheAPI(t *testing.T) {
 	s := start(t, []string{"movie.mkv"})
 	s.qb.setHold(true) // keep the torrent downloading
 	s.addMovie(t)
-	testkit.Eventually(t, 10*time.Second, "grab.sent in history", func() bool { return has(s.history(t), "grab.sent") })
+	s.waitEvent(t, stepTimeout, "grab.sent")
 	for _, c := range []struct{ method, path, body, has string }{
 		{"GET", "/api/v1/downloaders", "", `"type":"qbittorrent"`},
 		{"GET", "/api/v1/downloaders/qbit", "", `"freeSpace":1073741824`},
@@ -43,7 +41,7 @@ func TestShadowModeRecordsDownloaderWrites(t *testing.T) {
 	if code, body := s.call(t, "POST", "/api/v1/downloaders/qbit/pause-all", ""); code != 409 || !strings.Contains(body, "shadowed") {
 		t.Fatalf("pause-all in shadow: %d %s", code, body)
 	}
-	testkit.Eventually(t, 5*time.Second, "downloader.shadowed in history", func() bool { return has(s.history(t), "downloader.shadowed") })
+	s.waitEvent(t, stepTimeout, "downloader.shadowed")
 	if code, body := s.call(t, "GET", "/api/v1/downloaders", ""); code != 200 || !strings.Contains(body, `"stats"`) {
 		t.Fatalf("reads work in shadow: %d %s", code, body)
 	}

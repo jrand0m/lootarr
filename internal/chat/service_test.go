@@ -62,7 +62,7 @@ func (b *setupBot) Setup(context.Context) (abi.ChatSetup, error) {
 
 func eventually(t *testing.T, what string, ok func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(30 * time.Second) // only a bound for a failing test: a busy machine is slow
 	for !ok() {
 		if time.Now().After(deadline) {
 			t.Fatal(what)

@@ -48,7 +48,9 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   dependency-review:
-    if: github.event_name == 'pull_request'
+    # Dependabot pull requests get a read-only token that the dependency review API refuses;
+    # their changes are reviewed again on master by govulncheck and npm audit.
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     permissions:
       contents: read

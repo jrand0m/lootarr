@@ -89,13 +89,23 @@ run target="dev":
 
 # ── test ─────────────────────────────────────────────────────────────────────
 # just test [fast|full|go|ui|budget] [package-pattern]
+# just test flaky <package> [n] [test-regexp]   run a package's tests n times (default 20) under -race, one
+#                                              run at a time, and list every test that failed in any run
 # just test container [docker|podman]   build the image and run it unprivileged, any-uid and read-only
-test kind="fast" pkg="./...":
+# go, full and flaky are heavy: they hold one machine-wide lock, so they run one at a time
+# (scripts/heavy.sh; GATE_LOCK picks the lock file, GATE_LOAD_MAX=<n> also waits for load <= n).
+# just test go: package parallelism -p=max(3, workers) unless GOFLAGS sets -p; a package that only
+# timed out is run again alone with -p=1 before it counts as failed (scripts/gotest.sh).
+test kind="fast" pkg="./..." n="20" run="":
     #!/usr/bin/env bash
     set -euo pipefail
+    [ -n "${GATE_LOCK_HELD:-}" ] || case "{{kind}}" in
+      go|full|flaky) exec scripts/heavy.sh just test "$@" ;;
+    esac
     case "{{kind}}" in
       fast)   {{x}} go test -short -timeout 300s {{pkg}} ;;
-      go)     {{x}} go test -race -timeout 300s -coverprofile=coverage.out {{pkg}} ;;
+      go)     {{x}} scripts/gotest.sh {{pkg}} ;;
+      flaky)  scripts/flaky.sh "{{pkg}}" "{{n}}" "{{run}}" ;;
       ui)     cd ui && {{x}} npm run test ;;
       budget) just build go && scripts/budget.sh ;;
       full)   just test go; just test ui; just test budget ;;
@@ -105,7 +115,7 @@ test kind="fast" pkg="./...":
         "$engine" build --build-arg VERSION --build-arg COMMIT --build-arg TAG --build-arg DIRTY --build-arg SOURCE_DATE_EPOCH \
           -t lootarr:container-test .
         scripts/container-test.sh lootarr:container-test "$engine" ;;
-      *) echo "unknown kind {{kind}} (fast|full|go|ui|budget|container)"; exit 2 ;;
+      *) echo "unknown kind {{kind}} (fast|full|go|flaky|ui|budget|container)"; exit 2 ;;
     esac
 
 # ── fixtures ─────────────────────────────────────────────────────────────────

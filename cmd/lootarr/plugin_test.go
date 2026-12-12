@@ -30,6 +30,18 @@ import (
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
+// Tests share one compilation cache across tests and runs (as the other
+// module tests do), so each module compiles once instead of once per data
+// directory: compiling under the race detector on a busy machine is what
+// pushed this package past its time limit. TestPluginCommands checks the
+// production location.
+func init() { compileCacheDir = func(string) string { return wasmtest.CacheDir() } }
+
+// noStartBudget lifts the start budget for conformance runs: the budget
+// check has its own test (TestStartBudgetFlag), and how fast a busy machine
+// starts a module says nothing about the module.
+const noStartBudget = "--start-budget=1h"
+
 func writeModule(t *testing.T, name string, data []byte) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), name)
@@ -40,6 +52,9 @@ func writeModule(t *testing.T, name string, data []byte) string {
 }
 
 func TestPluginCommands(t *testing.T) {
+	shared := compileCacheDir
+	compileCacheDir = func(dir string) string { return modules.Store{Dir: dir}.CacheDir() }
+	defer func() { compileCacheDir = shared }()
 	data := t.TempDir()
 	dd := "--data.dir=" + data
 	if code, _, errs := cliRun(t, nil, "plugin"); code != 2 || !strings.Contains(errs, "usage") {
@@ -99,17 +114,16 @@ func TestPluginTest(t *testing.T) {
 	mod := writeModule(t, "ex.wasm", wasmtest.ExampleRaw(t))
 	_ = os.WriteFile(strings.TrimSuffix(mod, ".wasm")+".json", wasmtest.ExampleManifest(t), 0o644)
 	settings := writeModule(t, "s.json", []byte(`{"url":"`+api.URL+`"}`))
-	// The start budget has its own test; a busy machine must not fail the conformance run.
-	code, out, errs := cliRun(t, nil, "plugin", "test", mod, "--settings="+settings, "--start-budget=30s")
+	code, out, errs := cliRun(t, nil, "plugin", "test", mod, "--settings="+settings, noStartBudget)
 	passed := code == 0 && strings.Contains(out, "all 3 checks passed")
 	if !strings.Contains(out, "PASS  downloader conformance") || !(passed || raceEnabled) {
 		t.Fatalf("%d\n%s\n%s", code, out, errs)
 	}
-	if code, out, _ := cliRun(t, nil, "plugin", "test", mod, "--start-budget=30s"); !(code == 0 || raceEnabled) || !strings.Contains(out, "live checks skipped") {
+	if code, out, _ := cliRun(t, nil, "plugin", "test", mod, noStartBudget); !(code == 0 || raceEnabled) || !strings.Contains(out, "live checks skipped") {
 		t.Fatalf("%d %s", code, out)
 	}
 	down := writeModule(t, "s.json", []byte(`{"url":"http://127.0.0.1:1"}`))
-	if code, out, _ := cliRun(t, nil, "plugin", "test", mod, "--settings="+down); code != 1 || !strings.Contains(out, "FAIL  downloader conformance") {
+	if code, out, _ := cliRun(t, nil, "plugin", "test", mod, "--settings="+down, noStartBudget); code != 1 || !strings.Contains(out, "FAIL  downloader conformance") {
 		t.Fatalf("%d %s", code, out)
 	}
 	badSettings := writeModule(t, "b.json", []byte(`nope`))
@@ -231,7 +245,7 @@ func TestStartBudgetFlag(t *testing.T) {
 
 func TestPluginTestProfiles(t *testing.T) {
 	mod := writeModule(t, "p.wasm", wasmtest.Module(t, "./internal/wasm/testdata/profiles"))
-	code, out, errs := cliRun(t, nil, "plugin", "test", mod)
+	code, out, errs := cliRun(t, nil, "plugin", "test", mod, noStartBudget)
 	if !strings.Contains(out, "PASS  profiles conformance") || !(code == 0 || raceEnabled) {
 		t.Fatalf("%d\n%s\n%s", code, out, errs)
 	}

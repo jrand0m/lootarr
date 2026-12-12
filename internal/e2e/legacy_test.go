@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
@@ -88,7 +87,7 @@ type queuePage struct {
 func (s *stack) waitQueue(t *testing.T, path string) queuePage {
 	t.Helper()
 	var q queuePage
-	testkit.Eventually(t, 15*time.Second, "a queue record", func() bool {
+	testkit.Eventually(t, stepTimeout, "a queue record", func() bool {
 		s.getJSON(t, "GET", path, "", 200, &q)
 		return q.TotalRecords > 0
 	})
@@ -97,7 +96,7 @@ func (s *stack) waitQueue(t *testing.T, path string) queuePage {
 
 func (s *stack) waitCommand(t *testing.T, base string, id int64) {
 	t.Helper()
-	testkit.Eventually(t, 15*time.Second, "command completed", func() bool {
+	testkit.Eventually(t, stepTimeout, "command completed", func() bool {
 		var c struct {
 			Status string `json:"status"`
 		}
@@ -246,7 +245,7 @@ func TestRadarrCompatibleRequestFlow(t *testing.T) {
 func TestDashboardReadsFromEveryCompatibilityAPI(t *testing.T) {
 	s := start(t, []string{"movie.mkv"})
 	s.addMovie(t)
-	testkit.Eventually(t, chainTimeout, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
+	s.waitEvent(t, chainTimeout, "import.completed")
 
 	var movies []struct {
 		HasFile     bool `json:"hasFile"`

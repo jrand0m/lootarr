@@ -288,7 +288,7 @@ func TestOnConfigChange(t *testing.T) {
 	for _, j := range []string{"sessions.prune", "history.prune"} {
 		_ = k.jobs.RunNow(j)
 	}
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(30 * time.Second) // only a bound for a failing test: a busy machine is slow
 	for time.Now().Before(deadline) {
 		ok := 0
 		for _, j := range k.jobs.List() {

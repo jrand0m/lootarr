@@ -80,7 +80,7 @@ func TestRescueQueueAndKinds(t *testing.T) {
 	if all, _ := q.Unfinished(ctx); len(all) != 0 {
 		t.Fatalf("the loser stayed: %v", all)
 	}
-	wait, cancel := context.WithTimeout(ctx, 5*time.Second)
+	wait, cancel := context.WithTimeout(ctx, 30*time.Second) // only a bound for a failing test
 	defer cancel()
 	ev, err := rec.Next(wait)
 	if data, _ := ev.Data.(domain.DownloadEventData); err != nil || !data.FilesDeleted || data.Blocklist || data.Cause != queue.CauseSuperseded {

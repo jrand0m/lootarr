@@ -50,8 +50,7 @@ func TestOfficialModulesConformance(t *testing.T) {
 				defer srv.Close()
 				b, _ := json.Marshal(f.settings(srv.URL))
 				settings := writeModule(t, "s.json", b)
-				// A generous start budget: the race detector and parallel tests slow instantiation.
-				code, out, errs := cliRun(t, nil, "plugin", "test", mod, "--settings="+settings, "--start-budget=5s")
+				code, out, errs := cliRun(t, nil, "plugin", "test", mod, "--settings="+settings, noStartBudget)
 				if !strings.Contains(out, "PASS  downloader conformance") || !(code == 0 || raceEnabled) {
 					t.Fatalf("%d\n%s\n%s", code, out, errs)
 				}
@@ -64,7 +63,7 @@ func TestOfficialModulesConformance(t *testing.T) {
 // fake Bot API, live.
 func TestTelegramModuleConformance(t *testing.T) {
 	mod := writeModule(t, "telegram.wasm", wasmtest.Module(t, "./plugins/telegram"))
-	code, out, errs := cliRun(t, nil, "plugin", "test", mod, "--start-budget=5s")
+	code, out, errs := cliRun(t, nil, "plugin", "test", mod, noStartBudget)
 	if !strings.Contains(out, "PASS  chatbot conformance") || !strings.Contains(out, "live checks skipped") || !(code == 0 || raceEnabled) {
 		t.Fatalf("offline: %d\n%s\n%s", code, out, errs)
 	}
@@ -73,7 +72,7 @@ func TestTelegramModuleConformance(t *testing.T) {
 	defer srv.Close()
 	b, _ := json.Marshal(map[string]any{"apiUrl": srv.URL, "token": "1:TEST-ONLY"})
 	settings := writeModule(t, "s.json", b)
-	code, out, errs = cliRun(t, nil, "plugin", "test", mod, "--settings="+settings, "--start-budget=5s")
+	code, out, errs = cliRun(t, nil, "plugin", "test", mod, "--settings="+settings, noStartBudget)
 	if !strings.Contains(out, "PASS  chatbot conformance") || strings.Contains(out, "skipped") || !(code == 0 || raceEnabled) {
 		t.Fatalf("live: %d\n%s\n%s", code, out, errs)
 	}

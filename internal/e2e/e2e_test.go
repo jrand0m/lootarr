@@ -234,6 +234,23 @@ func (s *stack) history(t *testing.T) []string {
 // detector need well over 20 s for it; a passing wait returns as soon as it holds.
 const chainTimeout = 60 * time.Second
 
+// stepTimeout bounds a wait for one step (a refresh, a message, a state). It
+// only delays a failing test; a busy machine must not fail a passing one.
+const stepTimeout = 30 * time.Second
+
+// waitEvent waits until the event type is in History; on a timeout it names
+// the events that did arrive, so a stalled pipeline shows where it stopped.
+func (s *stack) waitEvent(t *testing.T, timeout time.Duration, event string) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for hist := s.history(t); !has(hist, event); hist = s.history(t) {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s in history; history has %v", event, hist)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func has(list []string, want string) bool {
 	for _, v := range list {
 		if v == want {
@@ -253,7 +270,7 @@ func (s *stack) addMovie(t *testing.T) {
 func TestMoviePipelineEndToEnd(t *testing.T) {
 	s := start(t, []string{"movie.mkv", "movie.srt"})
 	s.addMovie(t)
-	testkit.Eventually(t, chainTimeout, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
+	s.waitEvent(t, chainTimeout, "import.completed")
 
 	folder := filepath.Join(s.library, "Example Movie (2021)")
 	dest := filepath.Join(folder, "Example Movie (2021) [WEBDL-1080p] - GRP.mkv")
@@ -262,8 +279,8 @@ func TestMoviePipelineEndToEnd(t *testing.T) {
 	if err1 != nil || err2 != nil || !os.SameFile(src, dst) {
 		t.Fatalf("hardlink into the library: %v %v", err1, err2)
 	}
-	testkit.Eventually(t, 5*time.Second, "Plex refresh of the movie folder", func() bool { return has(s.plex.refreshed(), folder) })
-	testkit.Eventually(t, 5*time.Second, "one ntfy message", func() bool { return len(s.ntfy.messages("/lootarr")) >= 1 })
+	testkit.Eventually(t, stepTimeout, "Plex refresh of the movie folder", func() bool { return has(s.plex.refreshed(), folder) })
+	testkit.Eventually(t, stepTimeout, "one ntfy message", func() bool { return len(s.ntfy.messages("/lootarr")) >= 1 })
 	time.Sleep(300 * time.Millisecond) // nothing else may arrive
 	if msgs := s.ntfy.messages("/lootarr"); len(msgs) != 1 || msgs[0] != "Imported: Example Movie" {
 		t.Fatalf("ntfy got %v", msgs)
@@ -276,7 +293,7 @@ func TestMoviePipelineEndToEnd(t *testing.T) {
 	if code, body := s.call(t, "POST", "/api/v1/notifications/both/test", ""); code != 200 || !strings.Contains(body, `"sent":true`) {
 		t.Fatalf("test: %d %s", code, body)
 	}
-	testkit.Eventually(t, 5*time.Second, "test message through the template", func() bool { return len(s.ntfy.messages("/both")) == 2 })
+	testkit.Eventually(t, stepTimeout, "test message through the template", func() bool { return len(s.ntfy.messages("/both")) == 2 })
 	hist := s.history(t)
 	for _, want := range []string{"item.added", "grab.sent", "import.completed"} {
 		if !has(hist, want) {
@@ -304,14 +321,14 @@ func TestUnsafePayloadIsRemovedBlocklistedAndResearched(t *testing.T) {
 	s.tz.alt = true
 	s.addMovie(t)
 	testkit.Eventually(t, chainTimeout, "download removed with files", s.qb.deletedWithFiles)
-	testkit.Eventually(t, 10*time.Second, "blocklist entry", func() bool {
+	testkit.Eventually(t, stepTimeout, "blocklist entry", func() bool {
 		_, body := s.call(t, "GET", "/api/v1/blocklist", "")
 		return strings.Contains(body, releaseTitle) && strings.Contains(body, `"source":"payload"`)
 	})
 	// the re-search runs after the removal, so it grabs the clean alternative
 	// instead of treating the rejected download as queued
-	testkit.Eventually(t, 10*time.Second, "re-search grabs the alternative", func() bool { return s.qb.added(altHash) })
-	testkit.Eventually(t, chainTimeout, "alternative imported", func() bool { return has(s.history(t), "import.completed") })
+	testkit.Eventually(t, stepTimeout, "re-search grabs the alternative", func() bool { return s.qb.added(altHash) })
+	s.waitEvent(t, chainTimeout, "import.completed")
 	hist := s.history(t)
 	for _, want := range []string{"grab.sent", "payload.rejected", "download.removed", "blocklist.added"} {
 		if !has(hist, want) {
@@ -337,7 +354,7 @@ func TestUnsafePayloadIsRemovedBlocklistedAndResearched(t *testing.T) {
 func TestShadowModeDecidesButChangesNothing(t *testing.T) {
 	s := startIn(t, domain.ModeShadow, []string{"movie.mkv"})
 	s.addMovie(t)
-	testkit.Eventually(t, 10*time.Second, "decision.shadowed in history", func() bool { return has(s.history(t), "decision.shadowed") })
+	s.waitEvent(t, stepTimeout, "decision.shadowed")
 	time.Sleep(300 * time.Millisecond)
 	if s.qb.added(infoHash) {
 		t.Fatal("shadow mode sent a grab to the downloader")
@@ -360,11 +377,11 @@ func TestShadowModeDecidesButChangesNothing(t *testing.T) {
 	}
 	// switching to active applies without a restart
 	s.setMode(t, domain.ModeShadow, domain.ModeActive)
-	testkit.Eventually(t, 5*time.Second, "mediakind.mode_changed", func() bool { return has(s.history(t), "mediakind.mode_changed") })
+	s.waitEvent(t, stepTimeout, "mediakind.mode_changed")
 	if code, body := s.call(t, "POST", "/api/v1/movies/1/search", ""); code != 200 || !strings.Contains(body, `"grabbed":"`+releaseTitle) {
 		t.Fatalf("search after activation: %d %s", code, body)
 	}
-	testkit.Eventually(t, chainTimeout, "import after activation", func() bool { return has(s.history(t), "import.completed") })
+	s.waitEvent(t, chainTimeout, "import.completed")
 }
 
 func TestDisabledModeRefusesMovieRoutes(t *testing.T) {
@@ -405,7 +422,7 @@ func TestMetadataOutageServesTheCache(t *testing.T) {
 func TestMovingAMovieToAnotherRootFolder(t *testing.T) {
 	s := start(t, []string{"movie.mkv"})
 	s.addMovie(t)
-	testkit.Eventually(t, chainTimeout, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
+	s.waitEvent(t, chainTimeout, "import.completed")
 	folder := filepath.Join(s.shelf, "Example Movie (2021)")
 	if code, body := s.call(t, "GET", "/api/v1/movies/1/move?rootFolder="+url.QueryEscape(s.shelf), ""); code != 200 || !strings.Contains(body, folder) {
 		t.Fatalf("preview: %d %s", code, body)
@@ -420,7 +437,7 @@ func TestMovingAMovieToAnotherRootFolder(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(s.library, "Example Movie (2021)")); !os.IsNotExist(err) {
 		t.Fatal("old folder left behind")
 	}
-	testkit.Eventually(t, 5*time.Second, "Plex refresh of the new folder", func() bool { return has(s.plex.refreshed(), folder) })
+	testkit.Eventually(t, stepTimeout, "Plex refresh of the new folder", func() bool { return has(s.plex.refreshed(), folder) })
 	if !has(s.history(t), "file.renamed") {
 		t.Fatal("the move is in History")
 	}

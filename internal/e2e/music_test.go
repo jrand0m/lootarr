@@ -173,8 +173,7 @@ func TestMusicPipelineEndToEnd(t *testing.T) {
 	if code, resp := s.call(t, "POST", "/api/v1/artists", body); code != 201 {
 		t.Fatalf("add artist: %d %s", code, resp)
 	}
-	// the longest chain in the suite (lookup, search, grab, completion, import): give it room under the race detector
-	testkit.Eventually(t, 60*time.Second, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
+	s.waitEvent(t, chainTimeout, "import.completed")
 
 	album := filepath.Join(s.music, artistName, "First Album (2020)")
 	for src, name := range map[string]string{
@@ -196,8 +195,8 @@ func TestMusicPipelineEndToEnd(t *testing.T) {
 	if first.Get("t") != "music" || first.Get("cat") != "3000" {
 		t.Fatalf("album search by artist and album: %v", first)
 	}
-	testkit.Eventually(t, 5*time.Second, "Plex refresh of the album folder", func() bool { return has(s.plex.refreshed(), album) })
-	testkit.Eventually(t, 5*time.Second, "one ntfy message", func() bool { return len(s.ntfy.messages("/lootarr")) >= 1 })
+	testkit.Eventually(t, stepTimeout, "Plex refresh of the album folder", func() bool { return has(s.plex.refreshed(), album) })
+	testkit.Eventually(t, stepTimeout, "one ntfy message", func() bool { return len(s.ntfy.messages("/lootarr")) >= 1 })
 	time.Sleep(300 * time.Millisecond)
 	if msgs := s.ntfy.messages("/lootarr"); len(msgs) != 1 || msgs[0] != "Imported: Example Artist - First Album" {
 		t.Fatalf("ntfy got %v", msgs)
@@ -228,7 +227,7 @@ func TestMusicShadowModeDecidesButGrabsNothing(t *testing.T) {
 	if code, resp := s.call(t, "POST", "/api/v1/artists", body); code != 201 {
 		t.Fatalf("add artist: %d %s", code, resp)
 	}
-	testkit.Eventually(t, 10*time.Second, "decision.shadowed in history", func() bool { return has(s.history(t), "decision.shadowed") })
+	s.waitEvent(t, stepTimeout, "decision.shadowed")
 	// decision.shadowed is recorded by the same call that would have sent
 	// the grab, so once it is in History nothing can still be on its way.
 	if s.qb.added(albumHash) || has(s.history(t), "grab.sent") {

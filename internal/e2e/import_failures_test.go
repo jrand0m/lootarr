@@ -28,7 +28,7 @@ func TestUnwritableLibraryBlocksWithoutRegrabbing(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(s.library, 0o755) })
 	s.addMovie(t)
-	testkit.Eventually(t, chainTimeout, "import.blocked in history", func() bool { return has(s.history(t), "import.blocked") })
+	s.waitEvent(t, chainTimeout, "import.blocked")
 	time.Sleep(500 * time.Millisecond) // a follow-up would have run by now
 	if _, body := s.call(t, "GET", "/api/v1/blocklist", ""); strings.Contains(body, releaseTitle) {
 		t.Fatalf("blocklisted: %s", body)
@@ -45,7 +45,7 @@ func TestUnwritableLibraryBlocksWithoutRegrabbing(t *testing.T) {
 	if code, body := s.call(t, "POST", "/api/v1/queue/1/retry-import", ""); code >= 300 {
 		t.Fatalf("retry: %d %s", code, body)
 	}
-	testkit.Eventually(t, chainTimeout, "the retry imports", func() bool { return has(s.history(t), "import.completed") })
+	s.waitEvent(t, chainTimeout, "import.completed")
 }
 
 // With a limit of one, the first download removed for an unsafe payload
@@ -58,7 +58,7 @@ func TestRepeatedFailuresHoldTheMovie(t *testing.T) {
 	s.app.OnConfig(cfg)
 	s.addMovie(t)
 	testkit.Eventually(t, chainTimeout, "download removed with files", s.qb.deletedWithFiles)
-	testkit.Eventually(t, 10*time.Second, "held on Health", func() bool {
+	testkit.Eventually(t, stepTimeout, "held on Health", func() bool {
 		_, body := s.call(t, "GET", "/api/v1/health/integrations", "")
 		return strings.Contains(body, `"type":"held"`) && strings.Contains(body, `"status":"action_needed"`)
 	})

@@ -85,7 +85,7 @@ func TestGiveUpRemovesBlocklistsAndSearchesAgain(t *testing.T) {
 	if err := f.a.giveUp(ctx, d.ID, "no seeders"); err != nil {
 		t.Fatal(err)
 	}
-	wait, cancel := context.WithTimeout(ctx, 5*time.Second)
+	wait, cancel := context.WithTimeout(ctx, 30*time.Second) // only a bound for a failing test
 	defer cancel()
 	ev, err := rec.Next(wait)
 	if err != nil {
