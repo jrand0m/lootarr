@@ -112,7 +112,7 @@ func TestPauseAndResumeByHandle(t *testing.T) {
 		t.Fatalf("paused once: %v", a)
 	}
 	got := texts(m)
-	if len(got) != 2 || got[0] != "⏸️ Paused" || got[1] != "🎬 ⏸️ 🟩🟩🟨⬜⬜ k7m2 · Dune Part Two (2024)" {
+	if len(got) != 2 || got[0] != "⏸️ Paused" || got[1] != "⏸️ 🎬 🟩🟩🟨⬜⬜ k7m2 · Dune Part Two (2024)" {
 		t.Fatalf("%q", got)
 	}
 	if h := m.Lines[1][1]; h.Style != abi.StyleCode || h.Text != "k7m2" {

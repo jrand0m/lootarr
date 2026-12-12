@@ -308,6 +308,7 @@ type MovieRecord struct {
 	Genres        []string          `json:"genres,omitempty"`
 	Rating        float64           `json:"rating,omitempty"` // community average, 0–10
 	Votes         int               `json:"votes,omitempty"`
+	Directors     []string          `json:"directors,omitempty"` // in credit order
 }
 
 // MovieMetadata serves movie lookups (TMDB first).
@@ -346,6 +347,7 @@ type SeriesRecord struct {
 	Rating      float64           `json:"rating,omitempty"` // community average, 0–10
 	Votes       int               `json:"votes,omitempty"`
 	Seasons     []SeasonRecord    `json:"seasons,omitempty"`
+	Creators    []string          `json:"creators,omitempty"`
 }
 
 // SeasonRecord is one season as a TV metadata provider reports it; Episodes

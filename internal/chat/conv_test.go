@@ -143,7 +143,7 @@ func TestPairingCodesExpireAndWithdrawAfterFiveFailures(t *testing.T) {
 
 func TestConfiguredUsersNeedNoPairing(t *testing.T) {
 	c, _, _ := newConv(t, &fakeTools{}, 42)
-	if got := one(c.handle(context.Background(), msgFrom(42, "/whatever"))); !strings.HasPrefix(got, "lootarr\nCommands:") {
+	if got := one(c.handle(context.Background(), msgFrom(42, "/whatever"))); !strings.HasPrefix(got, "lootarr\n\n/search TEXT\nfind movies") {
 		t.Fatal(got)
 	}
 	if got := one(c.handle(context.Background(), msgFrom(42, "/unpair"))); !strings.Contains(got, "configuration") {
@@ -158,7 +158,7 @@ func TestStatusListsTheClientsTorrents(t *testing.T) {
 	}}
 	c, _, _ := newConv(t, tools, 1)
 	got := one(c.handle(context.Background(), msgFrom(1, "/status")))
-	want := "🟢 12 · ↓ 2.0 MB/s\n🎬 🟢 🟩🟩🟨⬜⬜ ···· · Dune · 02m · 2.0 MB/s\n+11 more\n⚠️ Last known state: cannot reach box"
+	want := "🟢 12 · ↓ 2.0 MB/s\n🟢 🎬 🟩🟩🟨⬜⬜ ···· · Dune · 02m · 2.0 MB/s\n+11 more\n⚠️ Last known state: cannot reach box"
 	if got != want {
 		t.Fatalf("got\n%s", got)
 	}

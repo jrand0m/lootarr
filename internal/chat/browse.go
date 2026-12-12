@@ -87,6 +87,8 @@ type details struct {
 	Overview   string         `json:"overview"`
 	RuntimeMin int            `json:"runtimeMin"`
 	Genres     []string       `json:"genres"`
+	Directors  []string       `json:"directors"`
+	Creators   []string       `json:"creators"`
 	Status     string         `json:"status"`
 	Network    string         `json:"network"`
 	PosterURL  string         `json:"posterUrl"`

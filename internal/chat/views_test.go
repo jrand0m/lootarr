@@ -63,34 +63,46 @@ func TestUnits(t *testing.T) {
 }
 
 func TestFixedMessages(t *testing.T) {
-	want := []string{
-		"lootarr", "Commands:",
-		"/search TEXT find movies, series and music to add",
-		"/movie TEXT find a movie",
-		"/tv TEXT find a series",
-		"/music TEXT find an artist or album",
-		"/status what the download clients are doing",
-		"/info HANDLE one download's card: its facts and what you can do with it",
-		"/pause HANDLE pause one of lootarr's downloads",
-		"/resume HANDLE resume a paused download",
-		"/prioritise HANDLE put a download first and rescue it when it starves (also /priority, /prio; text works too)",
-		"/remove TEXT remove something from lootarr",
-		"/cleanup clear finished and given-up torrents out of the download client, group by group",
-		"/health what needs a look",
-		"/pair CODE pair this account with a code from lootarr",
-		"/unpair stop using the bot from this account",
-		"/help this list",
-		"Marks: 🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed · 🧹 removed · 🧲 magnet link",
+	want := []string{"lootarr", ""}
+	for _, c := range [][2]string{
+		{"/search TEXT", "find movies, series and music to add"},
+		{"/movie TEXT", "find a movie"},
+		{"/tv TEXT", "find a series"},
+		{"/music TEXT", "find an artist or album"},
+		{"/status", "what the download clients are doing"},
+		{"/info HANDLE", "one download's card: its facts and what you can do with it"},
+		{"/pause HANDLE", "pause one of lootarr's downloads"},
+		{"/resume HANDLE", "resume a paused download"},
+		{"/prioritise HANDLE", "put a download first and rescue it when it starves (also /priority, /prio; text works too)"},
+		{"/remove TEXT", "remove something from lootarr"},
+		{"/cleanup", "clear finished and given-up torrents out of the download client, group by group"},
+		{"/health", "what needs a look"},
+		{"/pair CODE", "pair this account with a code from lootarr"},
+		{"/unpair", "stop using the bot from this account"},
+		{"/help", "this list"},
+	} {
+		want = append(want, c[0], c[1], "")
 	}
-	if h := texts(helpMessage(marks.Emoji)); strings.Join(h, "\n") != strings.Join(want, "\n") {
+	want = append(want, "Marks:", "🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed · 🧹 removed · 🧲 magnet link")
+	help := helpMessage(marks.Emoji)
+	if h := texts(help); strings.Join(h, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("got\n%s", strings.Join(h, "\n"))
 	}
-	h := texts(helloMessage(marks.Text))
-	if h[0] != "Hello from lootarr" || h[len(h)-1] != "Send /help to see what the marks mean." || h[len(h)-2] != "/help this list" {
+	if help.Lines[1] == nil || len(help.Lines[1]) != 0 || help.Lines[4] == nil || len(help.Lines[4]) != 0 {
+		t.Fatalf("a paragraph between commands is an empty line: %+v", help.Lines[4])
+	}
+	h := texts(helloMessage())
+	if h[0] != "Hello from lootarr" || h[len(h)-1] != "Send /help to see what the marks mean." || h[len(h)-3] != "this list" || h[len(h)-2] != "" {
 		t.Fatal(h)
 	}
-	if m := helpMessage(marks.Emoji); m.Lines[10][0].Style != abi.StyleCode || m.Lines[10][0].Text != "/prioritise HANDLE" {
-		t.Fatalf("commands are code spans: %+v", m.Lines[10])
+	if m := help.Lines[26]; len(m) != 1 || m[0].Style != abi.StyleCode || m[0].Text != "/prioritise HANDLE" {
+		t.Fatalf("a command is a code line of its own: %+v", m)
+	}
+	if m := help.Lines[27]; len(m) != 1 || m[0].Style != "" {
+		t.Fatalf("its explanation is plain, on the next line: %+v", m)
+	}
+	if n := linesLen(help.Lines); n > platform.Text {
+		t.Fatalf("help is %d characters", n)
 	}
 	if p := texts(privateMessage()); !strings.Contains(p[0], "private") || p[1] != "/pair CODE" {
 		t.Fatal(p)

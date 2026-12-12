@@ -86,7 +86,7 @@ func TestASlowCommandAndASlowPressShowTheyAreBeingWorkedOn(t *testing.T) {
 
 	// A press: answered before the details are read, its keyboard busy
 	// while they are, then the movie's page in its place.
-	msg, data := buttonOf(t, w.fake, "Dune (2021)")
+	msg, data := buttonOf(t, w.fake, "1")
 	w.fake.Button(5, msg, data)
 	waitFor(t, "the keyboard did not turn busy", func() bool {
 		m, ok := w.fake.Live(5, msg)
@@ -104,6 +104,6 @@ func TestASlowCommandAndASlowPressShowTheyAreBeingWorkedOn(t *testing.T) {
 	close(tools.release["get_media_details"])
 	waitFor(t, "no movie page", func() bool {
 		s := w.fake.Sent()
-		return s[len(s)-1].HasPhoto && strings.HasPrefix(s[len(s)-1].Text, "<b>🎬 Dune (2021)</b>")
+		return s[len(s)-1].HasPhoto && strings.HasPrefix(s[len(s)-1].Text, "<b>🎬 Dune</b>")
 	})
 }

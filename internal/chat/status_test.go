@@ -108,7 +108,7 @@ func init() { sampleSets = append(sampleSets, statusSamples) }
 func TestTheStatusLineOfAnEpisode(t *testing.T) {
 	m := renderStatus(t, marks.Emoji, mixedStatus(), abi.ChatSetup{})
 	got := texts(m)
-	if got[1] != "📺 🟢 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s" {
+	if got[1] != "🟢 📺 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s" {
 		t.Fatalf("%q", got[1])
 	}
 	if h := m.Lines[1][1]; h.Style != abi.StyleCode || h.Text != "k7m2" {

@@ -15,17 +15,20 @@
     "lines": [
       [
         {
-          "text": "🔍 show · 2 found",
+          "text": "🔍 show · 3 found",
           "style": "bold"
         }
       ],
       [
         {
-          "text": "1. 📺 "
+          "text": "1. 📺 🏠 "
         },
         {
           "text": "Show (2010)",
           "style": "bold"
+        },
+        {
+          "text": " · ⭐ 8.4 · Drama, Crime · Writer, Maker"
         }
       ],
       [
@@ -35,20 +38,34 @@
         {
           "text": "Show Again (2019)",
           "style": "bold"
+        },
+        {
+          "text": " · ⭐ 6.9 · Comedy"
+        }
+      ],
+      [
+        {
+          "text": "3. 📺 "
+        },
+        {
+          "text": "Show (2010)",
+          "style": "bold"
         }
       ]
     ],
     "buttons": [
       [
         {
-          "label": "Show (2010) 🏠",
+          "label": "1",
           "data": "t:ZQRYZPTAPB2HJMJV"
-        }
-      ],
-      [
+        },
         {
-          "label": "Show Again (2019)",
+          "label": "2",
           "data": "t:FHIZAAKJO5QMCPOX"
+        },
+        {
+          "label": "3",
+          "data": "t:MXY6LUQ256OOHUKK"
         }
       ]
     ]

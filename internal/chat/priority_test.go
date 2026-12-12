@@ -59,7 +59,7 @@ func TestPriorityListPagesAndFilters(t *testing.T) {
 		Downloads: []rescuer.View{otherView}, Total: 7, Query: "o"}}}
 	c, _, _ := newConv(t, tools, 1)
 	m := said(t, c, "/prio o")
-	has(t, m, "📌 Prioritised (1 of 3)", "🎬 ⚪ 🟩🟨⬜⬜⬜ ···· · Dune 2160p · Priority", "Downloads matching “o”", "📺 ⚪ 🟩🟩🟨⬜⬜ ···· · Other 1080p")
+	has(t, m, "📌 Prioritised (1 of 3)", "⚪ 🎬 🟩🟨⬜⬜⬜ ···· · Dune 2160p · Priority", "Downloads matching “o”", "⚪ 📺 🟩🟩🟨⬜⬜ ···· · Other 1080p")
 	if got := strings.Join(labels(m), "|"); got != "Open Dune 2160p|Open Other 1080p|Next »" {
 		t.Fatalf("buttons %s", got)
 	}
@@ -274,7 +274,7 @@ func TestCodeOf(t *testing.T) {
 
 func TestHelpListsPriority(t *testing.T) {
 	c, _, _ := newConv(t, &fakeTools{}, 1)
-	has(t, said(t, c, "/help"), "/prioritise HANDLE put a download first", "also /priority, /prio")
+	has(t, said(t, c, "/help"), "/prioritise HANDLE\nput a download first", "also /priority, /prio")
 	has(t, said(t, c, "/start"), "/prioritise HANDLE")
 }
 

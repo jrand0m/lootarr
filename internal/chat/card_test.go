@@ -65,7 +65,7 @@ func TestTheCardOfADownloadingEpisode(t *testing.T) {
 		Eligible: &rescuer.Eligibility{OK: true}})
 	m := cardOf(t, c, &action{Kind: actRefresh})
 	want := []string{
-		"📺 🟢 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s",
+		"🟢 📺 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s",
 		"Family.Guy.S18E02.1080p.WEB.x264-TBS[TGx]",
 		"WEB 1080p · 1.2 GB · 600.0 MB done",
 		"qbittorrent · position 3 in the queue",
@@ -97,7 +97,7 @@ func TestTheCardShowsOnlyWhatApplies(t *testing.T) {
 	tr.UpSpeed = 2000
 	k := card{t: tr, d: s, where: "box"}
 	got := strings.Join(texts(message(cardLines(k, marks.Text, t0)...)), "\n")
-	want := "▤ ▲ ■■■■■ k7m2 · Family Guy S18E02\nFamily.Guy.S18E02.1080p.WEB.x264-TBS[TGx]\nqbittorrent\n↑ 2 kB/s\nRatio 0.4\nAdded 27 Nov 09:00 (2d 03h ago)"
+	want := "▲ ▤ ■■■■■ k7m2 · Family Guy S18E02\nFamily.Guy.S18E02.1080p.WEB.x264-TBS[TGx]\nqbittorrent\n↑ 2 kB/s\nRatio 0.4\nAdded 27 Nov 09:00 (2d 03h ago)"
 	if got != want {
 		t.Fatalf("got\n%s", got)
 	}
@@ -261,7 +261,7 @@ func TestPauseAndResumeOnTheCardShowTheCardAgain(t *testing.T) {
 	if a := tools.args["pause_download"]; len(a) != 1 || a[0]["id"] != float64(1) {
 		t.Fatalf("%v", a)
 	}
-	has(t, m, "📺 ⏸️ ")
+	has(t, m, "⏸️ 📺 ")
 	if got := strings.Join(labels(m), "|"); got != "▶️ Resume|🗑️ Remove|‹ Back" {
 		t.Fatal(got)
 	}

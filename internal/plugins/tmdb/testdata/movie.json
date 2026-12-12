@@ -32,5 +32,11 @@
       {"type": 3, "release_date": "1999-06-12T00:00:00.000Z"},
       {"type": 4, "release_date": "2007-01-01T00:00:00.000Z"}
     ]}
+  ]},
+  "credits": {"cast": [{"name": "Keanu Reeves", "character": "Neo"}], "crew": [
+    {"name": "Lana Wachowski", "job": "Director"},
+    {"name": "Joel Silver", "job": "Producer"},
+    {"name": "Lilly Wachowski", "job": "Director"},
+    {"name": "Lana Wachowski", "job": "Director"}
   ]}
 }

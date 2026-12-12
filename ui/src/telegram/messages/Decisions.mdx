@@ -42,6 +42,19 @@ tests, so this page changes when the bot does.
 - **Decisions live beside the messages.** This section of Storybook holds them, next to every
   message they shape.
 
+## The owner's decisions, 2026-12-12: lists, cards, rows and help
+
+- **Status first.** Every download row opens with its status mark, then the kind: the status marks
+  of a list stand in one column under the summary line's marks.
+- **Results are a numbered list in the text.** Each line names one result with its number, its
+  kind, the library mark when lootarr already has it, the name and year, then its facts. Titles that
+  share a name and a year stay apart by their number and facts.
+- **Buttons are numbers.** A result's button is its number alone, four in a row and at most eight
+  results a page; the list already says what each one is.
+- **One subtitle line on every card**: year · type · how much there is.
+- **Help reads in paragraphs.** Each command on its own line in monospace, what it does on the
+  next, an empty line before the next command.
+
 ## Vocabulary
 
 The marks file is the one source: the bot embeds it and checks it when it loads (every meaning in
@@ -53,12 +66,13 @@ the same file.
 ## Line anatomy
 
 ```text
-<kind mark> <status mark> <5-step bar> <handle> · <Name> <SxxEyy | Sxx for a whole season | (year) for a movie> · time left · speed
+<status mark> <kind mark> <5-step bar> <handle> · <Name> <SxxEyy | Sxx for a whole season | (year) for a movie> · time left · speed
 ```
 
-- **Fixed-width parts first**, so a list reads as a table: the **kind mark**
-  ({group('kind').map((m) => `${m.emoji} ${m.text}`).join(' · ')}), the **status mark** alone with no
-  word, the **bar** of five steps and the **handle** in monospace. A torrent lootarr did not grab
+- **Fixed-width parts first**, so a list reads as a table: the **status mark** alone with no word,
+  first so the marks line up under the summary's, the **kind mark**
+  ({group('kind').map((m) => `${m.emoji} ${m.text}`).join(' · ')}), the **bar** of five steps and
+  the **handle** in monospace. A torrent lootarr did not grab
   keeps the handle's column with <code>····</code>, so the names stay aligned.
 - **Name** in bold, then the episode (`S18E02`), the season for a whole season (`S03`), or the
   year in brackets for a movie (`(2024)`). Names longer than 60 characters end in `…`.
@@ -67,6 +81,32 @@ the same file.
   `09h 05m`, `3d 04h`, `15h 10m`, `07m`), and `<1m` under a minute.
 
 <Canvas of={DecisionStories.LineAnatomy} />
+
+## Search results
+
+```text
+N. <kind mark> [<library mark>] <Name (year)> · <rating> · <genres> · <people> · <site>
+```
+
+- **Fixed-width parts first**: the number, the kind mark and, when lootarr already has it, the
+  library mark <code>{mark('fact.library').emoji}</code>; then the name and year in bold.
+- **Facts**, each left out when the provider does not know it, never a placeholder: the rating
+  <code>{mark('fact.rating').emoji} 7.8</code> (out of ten, shown only when anyone voted), at most two
+  genres, and the surnames of at most two directors (movies) or creators (series). Music shows its
+  genres. The page to check the result comes last.
+- **Buttons**: the result's number alone, four to a row, at most eight results a page (two rows),
+  then <code>{glyph('nav.previous')} Previous</code> and <code>Next {glyph('nav.next')}</code>.
+
+<Canvas of={DecisionStories.SearchResults} />
+
+## Item cards
+
+- The name in bold with its kind mark, then **one subtitle line**: year · type · how much there is
+  (`2021 · Movie · 2h 35m`, `2010 · Series · 8 seasons · 80 episodes`, `1990 · Group · 2 albums`,
+  `2010 · Album · 11 tracks`, `2012 · Season · 22 episodes`). Unknown parts are left out.
+- Then, a line each: the rating, the genres, the people who made it, and the rest.
+
+<Canvas of={DecisionStories.ItemCards} />
 
 ## Progress bar
 
@@ -83,10 +123,11 @@ The bot's samples at 0 %, at 19, 20, 21 and 99 %, and at 100 %, as it renders th
 
 ## Status marks, the summary and the legend
 
-A line carries its status as the mark alone. The bold summary line at the top of `/status` is each
+A line carries its status as the mark alone, first on the line. The bold summary line at the top of `/status` is each
 status's mark with its count, no words, seeding first: seeding, downloading, stalled, queued, paused,
-completed, failed, then how many others and the speeds. `/help` is the legend: it ends with one line
-of the seven statuses, and `/start` points to it:
+completed, failed, then how many others and the speeds. `/help` lists each command as a paragraph
+(the command in monospace on its own line, what it does on the next, then an empty line) and ends
+with the legend: a `Marks:` line, then the statuses on the next line; `/start` points to it:
 {group('status').map((m) => `${m.emoji} ${m.word}`).join(' · ')}.
 
 <Canvas of={DecisionStories.Legend} />

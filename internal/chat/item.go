@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"github.com/jrand0m/lootarr/internal/display"
@@ -27,7 +28,7 @@ func (c *conv) itemView(ctx context.Context, u abi.ChatUpdate, a action) (abi.Ch
 		return c.unavailable(ctx, u, a, err)
 	}
 	v := c.view(ctx, u, cmp.Or(d.PosterURL, a.Pick.PosterURL), a)
-	v.text(bold(kindPrefix(a.Pick.Kind, c.family) + titled(cmp.Or(d.Title, a.Pick.Title), d.Year)))
+	v.text(bold(kindPrefix(a.Pick.Kind, c.family) + cmp.Or(d.Title, a.Pick.Title)))
 	itemFacts[a.Pick.Kind](v, d)
 	if d.InLibrary {
 		v.text(plain(marks.Of(c.family, marks.FactLibrary) + " In lootarr"))
@@ -49,23 +50,46 @@ func (v *view) mark(key string) string { return marks.Of(v.c.family, key) }
 // outside is the button opening the page that shows what an item is.
 func (v *view) outside(url string) abi.ChatButton { return page(v.mark(marks.NavOutside), url) }
 
-// itemFacts write a result's facts by kind.
+// itemFacts write a result's facts by kind: the subtitle (year · type ·
+// how much there is), then the rating, genres, people and the rest.
 var itemFacts = map[string]func(*view, details){
 	"movie": func(v *view, d details) {
-		v.fact(ratingText(d.Ratings, v.c.family), durationOf(d.RuntimeMin))
-		v.fact(joinFacts(d.Genres...))
+		v.subtitle(d.Year, "Movie", durationOf(d.RuntimeMin))
+		v.about(d, d.Directors)
 		v.overview(d.Overview)
 	},
 	"tv": func(v *view, d details) {
-		v.fact(ratingText(d.Ratings, v.c.family))
-		v.fact(count(len(d.Seasons), "season"), d.Status, d.Network)
-		v.fact(joinFacts(d.Genres...))
+		v.subtitle(d.Year, "Series", count(len(d.Seasons), "season"), count(episodeTotal(d.Seasons), "episode"))
+		v.about(d, d.Creators)
+		v.fact(d.Status, d.Network)
 		v.overview(d.Overview)
 	},
 	"music": func(v *view, d details) {
-		v.fact(d.ArtistType, d.Country, since(d.BeginYear))
-		v.fact(count(len(d.Albums), "album"))
+		v.subtitle(d.BeginYear, d.ArtistType, count(len(d.Albums), "album"), d.Country)
 	},
+}
+
+// subtitle is a card's line under its name: year · type · how much there
+// is; an unknown part is left out.
+func (v *view) subtitle(year int, typ string, counts ...string) {
+	v.fact(append([]string{yearOf(year), typ}, counts...)...)
+}
+
+// about writes a result's rating, genres and the people who made it, a
+// line each.
+func (v *view) about(d details, people []string) {
+	v.fact(ratingText(d.Ratings, v.c.family))
+	v.fact(joinFacts(d.Genres...))
+	v.fact(strings.Join(people, ", "))
+}
+
+// episodeTotal is how many episodes the seasons hold.
+func episodeTotal(seasons []seasonInfo) int {
+	n := 0
+	for _, s := range seasons {
+		n += s.EpisodeCount
+	}
+	return n
 }
 
 // parts list what a result holds as buttons, by kind.
@@ -111,13 +135,6 @@ func durationOf(min int) string {
 		return ""
 	}
 	return duration(min)
-}
-
-func since(year int) string {
-	if year <= 0 {
-		return ""
-	}
-	return "since " + strconv.Itoa(year)
 }
 
 // count reads "3 seasons", "1 album"; "" for none.
@@ -181,8 +198,9 @@ func (c *conv) seasonView(ctx context.Context, u abi.ChatUpdate, a action) (abi.
 	s := d.Season
 	v := c.view(ctx, u, cmp.Or(s.PosterURL, a.Pick.PosterURL), a)
 	v.text(bold(a.Pick.name() + " — " + seasonLabel(seasonInfo{Number: s.Number})))
+	v.subtitle(seasonYear(s), "Season", count(s.EpisodeCount, "episode"))
+	v.fact(seasonRating(s.Rating, c.family))
 	v.fact(aired(s))
-	v.fact(count(s.EpisodeCount, "episode"), seasonRating(s.Rating, c.family))
 	v.overview(s.Overview)
 	get, pick := a, a
 	get.Kind, get.Get = actGet, &download{What: getSeason, Season: s.Number}
@@ -210,6 +228,14 @@ func aired(s *seasonDetails) string {
 		return "Premiere " + day(s.AirDate)
 	}
 	return "Not aired yet"
+}
+
+// seasonYear is the year a season started airing; 0 when not yet known.
+func seasonYear(s *seasonDetails) int {
+	if t := cmp.Or(s.AirFrom, s.AirDate); t != nil {
+		return t.Year()
+	}
+	return 0
 }
 
 func seasonRating(v float64, f marks.Family) string {
@@ -310,10 +336,9 @@ func (c *conv) albumView(ctx context.Context, u abi.ChatUpdate, a action) (abi.C
 	v := c.view(ctx, u, al.CoverURL, a)
 	name := display.Display{Artist: cmp.Or(a.Pick.Artist, a.Pick.Title), Album: cmp.Or(al.Title, a.Album.Title)}
 	v.text(bold(v.mark(marks.KindMusic) + " " + name.String()))
-	v.fact(yearOf(cmp.Or(al.Year, a.Album.Year)), cmp.Or(al.Type, a.Album.Type))
-	v.fact(joinFacts(al.Genres...))
+	v.subtitle(cmp.Or(al.Year, a.Album.Year), cmp.Or(al.Type, a.Album.Type), count(al.TrackCount, "track"))
 	v.fact(ratingText(al.Ratings, c.family))
-	v.fact(count(al.TrackCount, "track"))
+	v.fact(joinFacts(al.Genres...))
 	get := a
 	get.Kind, get.Get = actGet, &download{What: getAlbum, Album: a.Album}
 	v.row(v.button(v.mark(marks.ActionDownload)+" Download album", get), v.outside(al.Link))

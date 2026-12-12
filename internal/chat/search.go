@@ -7,6 +7,8 @@ package chat
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,6 +26,10 @@ type candidate struct {
 	IDs       map[string]string `json:"ids"`
 	PosterURL string            `json:"posterUrl,omitempty"`
 	Link      string            `json:"link,omitempty"` // a public page that shows what it is
+	Genres    []string          `json:"genres,omitempty"`
+	Rating    float64           `json:"rating,omitempty"` // 0–10
+	Directors []string          `json:"directors,omitempty"`
+	Creators  []string          `json:"creators,omitempty"`
 	InLibrary bool              `json:"inLibrary"`
 	LibraryID int64             `json:"libraryId,omitempty"`
 }
@@ -40,14 +46,19 @@ func (c candidate) name() string {
 	return s
 }
 
-// pageSize is how many results one page shows.
-const pageSize = 5
+// The results of one page: their numbers are their buttons, four a row.
+const (
+	pageSize      = 8
+	resultsPerRow = 4
+	shownGenres   = 2
+	shownPeople   = 2
+)
 
 // kindNames are the words for each media kind in messages.
 var kindNames = map[string]string{"movie": "movies", "tv": "series", "music": "music", "": "movies, series and music"}
 
 // search runs /search, /movie, /tv and /music: one lookup, results paged by
-// five as buttons. When a provider cannot be reached the answer says so.
+// eight, a numbered button each. When a provider cannot be reached the answer says so.
 func (c *conv) search(ctx context.Context, u abi.ChatUpdate, kind, q string) (outcome, error) {
 	if q == "" {
 		return answer(u.ChatID, say("What should I look for? For example: /"+map[string]string{"": "search", "movie": "movie", "tv": "tv", "music": "music"}[kind]+" dune")), nil
@@ -84,8 +95,9 @@ func noResults(kind, q string, notes []string, f marks.Family) abi.ChatMessage {
 }
 
 // resultsView renders one page of results as a numbered list, each name
-// with a link to a page that shows what it is, a button per result that
-// opens it, and previous/next buttons that edit the message in place.
+// with its facts and a link to a page that shows what it is, a button per
+// result labelled with its number alone (the list says what it is), and
+// previous/next buttons that edit the message in place.
 func (c *conv) resultsView(ctx context.Context, u abi.ChatUpdate, a action) (abi.ChatMessage, error) {
 	pages := pageCount(len(a.Results), pageSize)
 	p := min(max(a.Page, 0), pages-1)
@@ -100,11 +112,16 @@ func (c *conv) resultsView(ctx context.Context, u abi.ChatUpdate, a action) (abi
 	}
 	at := a
 	at.Page = p
+	var numbers []abi.ChatButton
 	for i, r := range a.Results[p*pageSize : min((p+1)*pageSize, len(a.Results))] {
-		v.text(resultLine(p*pageSize+i+1, r, c.family)...)
+		n := p*pageSize + i + 1
+		v.text(resultLine(n, r, c.family)...)
 		open := at
 		open.Kind, open.Pick = actItem, &r
-		v.row(v.button(resultLabel(r, c.family), open))
+		numbers = append(numbers, v.button(strconv.Itoa(n), open))
+	}
+	for row := range slices.Chunk(numbers, resultsPerRow) {
+		v.row(row...)
 	}
 	v.pager(at, p, pages, func(a *action, to int) { a.Page = to })
 	return v.done()
@@ -113,13 +130,54 @@ func (c *conv) resultsView(ctx context.Context, u abi.ChatUpdate, a action) (abi
 // pageCount is how many pages of size n hold total items (at least one).
 func pageCount(total, n int) int { return max((total+n-1)/n, 1) }
 
-// resultLine is a list entry: number, kind, name and the page to check it.
+// resultLine is a list entry, fixed-width parts first: number, kind, the
+// library mark when lootarr has it, then the name, its facts and the page to
+// check it.
 func resultLine(n int, r candidate, f marks.Family) []abi.ChatSpan {
-	spans := []abi.ChatSpan{plain(fmt.Sprintf("%d. %s", n, kindPrefix(r.Kind, f))), bold(r.name())}
+	head := fmt.Sprintf("%d. %s", n, kindPrefix(r.Kind, f))
+	if r.InLibrary {
+		head += marks.Of(f, marks.FactLibrary) + " "
+	}
+	spans := []abi.ChatSpan{plain(head), bold(r.name())}
+	if facts := r.facts(f); facts != "" {
+		spans = append(spans, plain(" · "+facts))
+	}
 	if site := siteOf(r.Link); site != "" {
 		spans = append(spans, plain(" · "), link(site, r.Link))
 	}
 	return spans
+}
+
+// facts are a result's rating, first genres and the surnames of the people
+// who made it; any of them unknown is left out.
+func (c candidate) facts(f marks.Family) string {
+	rating := ""
+	if c.Rating > 0 {
+		rating = marks.Of(f, marks.FactRating) + " " + strconv.FormatFloat(c.Rating, 'f', 1, 64)
+	}
+	genres := c.Genres[:min(len(c.Genres), shownGenres)]
+	people := surnames(slices.Concat(c.Directors, c.Creators))
+	return joinFacts(rating, strings.Join(genres, ", "), strings.Join(people[:min(len(people), shownPeople)], ", "))
+}
+
+// surnames are the last names of people, once each, in their order.
+func surnames(names []string) []string {
+	var out []string
+	for _, n := range names {
+		if s := surname(n); s != "" && !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// surname is the last word of a name.
+func surname(name string) string {
+	words := strings.Fields(name)
+	if len(words) == 0 {
+		return ""
+	}
+	return words[len(words)-1]
 }
 
 // sites name the pages results link to.
@@ -133,14 +191,6 @@ func siteOf(link string) string {
 	}
 	host, _, _ := strings.Cut(rest, "/")
 	return sites[host]
-}
-
-func resultLabel(r candidate, f marks.Family) string {
-	label := r.name()
-	if r.InLibrary {
-		label += " " + marks.Of(f, marks.FactLibrary)
-	}
-	return label
 }
 
 // healthView is the part of get_health the bot reads.

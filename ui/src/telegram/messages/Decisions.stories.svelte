@@ -19,6 +19,14 @@
 
 <Story name="Legend" asChild><FixtureList label="Legend" fixtures={samplesNamed('help--typical')} /></Story>
 
+<Story name="Search results" asChild>
+  <FixtureList label="Search results" fixtures={samplesNamed('results--typical', 'results--in-library', 'results--music', 'results--paged')} />
+</Story>
+
+<Story name="Item cards" asChild>
+  <FixtureList label="Item cards" fixtures={samplesNamed('item--movie', 'item--series', 'season--typical', 'artist--typical', 'album--typical')} />
+</Story>
+
 <Story name="Info keyboard and card" asChild>
   <FixtureList label="Info keyboard and card" fixtures={[...samplesNamed('status--mixed'), ...fixturesOf('card')]} missing={missingTypes(['card'])} />
 </Story>

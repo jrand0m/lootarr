@@ -29,9 +29,10 @@ func details(t *testing.T, h *harness, args map[string]any) MediaDetails {
 func TestDetailsOfAMovie(t *testing.T) {
 	h := newHarness(t)
 	h.mv.recs[0].RuntimeMin, h.mv.recs[0].Rating, h.mv.recs[0].Votes, h.mv.recs[0].PosterURL = 155, 7.84, 900, "https://img.example/a.jpg"
+	h.mv.recs[0].Directors = []string{"Ann Lee"}
 	d := details(t, h, map[string]any{"kind": "movie", "tmdbId": 10})
 	if d.Title != "Alpha" || d.Year != 2020 || d.RuntimeMin != 155 || !d.InLibrary || d.LibraryID != 1 ||
-		d.PosterURL != "https://img.example/a.jpg" || d.Link != "https://www.imdb.com/title/tt1/" {
+		d.PosterURL != "https://img.example/a.jpg" || d.Link != "https://www.imdb.com/title/tt1/" || len(d.Directors) != 1 || d.Directors[0] != "Ann Lee" {
 		t.Fatalf("%+v", d)
 	}
 	if len(d.Ratings) != 1 || d.Ratings[0] != (Rating{Source: "TMDB", Value: 7.8, Scale: 10, Votes: 900}) {
@@ -53,12 +54,12 @@ func TestDetailsOfASeriesWithSeasons(t *testing.T) {
 	h := newHarness(t)
 	premiere := time.Date(2019, 4, 2, 0, 0, 0, 0, time.UTC)
 	h.tvs.summary = tv.LookupItem{SeriesRecord: plugin.SeriesRecord{IDs: map[string]string{"tmdb": "77"}, Title: "Show", Year: 2019,
-		Status: "ended", Network: "Net", Rating: 8.06, Votes: 0, Seasons: []plugin.SeasonRecord{
+		Status: "ended", Network: "Net", Rating: 8.06, Votes: 0, Creators: []string{"Bo Day"}, Seasons: []plugin.SeasonRecord{
 			{Number: 0, Name: "Specials", EpisodeCount: 1}, {Number: 1, Name: "Season 1", EpisodeCount: 8, AirDate: &premiere, Rating: 8.5,
 				PosterURL: "https://img.example/s1.jpg"}}}}
 	d := details(t, h, map[string]any{"kind": "tv", "tvdbId": 7})
 	if d.Title != "Show" || d.InLibrary || d.Status != "ended" || d.Network != "Net" || len(d.Ratings) != 0 ||
-		d.Link != "https://www.themoviedb.org/tv/77" || len(d.Seasons) != 2 {
+		d.Link != "https://www.themoviedb.org/tv/77" || len(d.Seasons) != 2 || len(d.Creators) != 1 || d.Creators[0] != "Bo Day" {
 		t.Fatalf("%+v", d)
 	}
 	if s := d.Seasons[1]; s.Number != 1 || s.EpisodeCount != 8 || !s.AirDate.Equal(premiere) || s.Rating != 8.5 || s.PosterURL == "" {

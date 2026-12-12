@@ -15,7 +15,7 @@
     "lines": [
       [
         {
-          "text": "⌕ dune · 3 found",
+          "text": "⌕ dune · 4 found",
           "style": "bold"
         }
       ],
@@ -24,17 +24,23 @@
           "text": "1. ◉ "
         },
         {
-          "text": "Dune 1 (2021)",
+          "text": "Dune (2021)",
           "style": "bold"
+        },
+        {
+          "text": " · ★ 7.8 · Science Fiction, Adventure · Villeneuve"
         }
       ],
       [
         {
-          "text": "2. ◉ "
+          "text": "2. ◉ ⌂ "
         },
         {
-          "text": "Dune 2 (2022)",
+          "text": "Dune (1984)",
           "style": "bold"
+        },
+        {
+          "text": " · ★ 6.5 · Science Fiction · Lynch"
         }
       ],
       [
@@ -42,7 +48,19 @@
           "text": "3. ◉ "
         },
         {
-          "text": "Dune 3 (2023)",
+          "text": "Dune: Part Two (2024)",
+          "style": "bold"
+        },
+        {
+          "text": " · ★ 8.2 · Science Fiction, Adventure · Villeneuve"
+        }
+      ],
+      [
+        {
+          "text": "4. ◉ "
+        },
+        {
+          "text": "Dune (2021)",
           "style": "bold"
         }
       ]
@@ -50,20 +68,20 @@
     "buttons": [
       [
         {
-          "label": "Dune 1 (2021)",
+          "label": "1",
           "data": "t:FRKBC3WCVKMUFVXU"
-        }
-      ],
-      [
+        },
         {
-          "label": "Dune 2 (2022)",
+          "label": "2",
           "data": "t:X5JX6NBFBUOBCEMF"
-        }
-      ],
-      [
+        },
         {
-          "label": "Dune 3 (2023)",
+          "label": "3",
           "data": "t:PDYG4S6BFRXTG2NW"
+        },
+        {
+          "label": "4",
+          "data": "t:VYXWLAUW7Q4RXFUS"
         }
       ]
     ]

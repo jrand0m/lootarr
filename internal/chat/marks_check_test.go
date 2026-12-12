@@ -31,6 +31,42 @@ func TestFixtureMarks(t *testing.T) {
 	}
 }
 
+// TestFixtureMarksStatusFirst checks that every download row of every
+// message opens with its status mark, so the marks of a list stand in one
+// column under the summary's.
+func TestFixtureMarksStatusFirst(t *testing.T) {
+	rows := 0
+	for _, fx := range readFixtures(t) {
+		for _, l := range fx.Message.Lines {
+			if !isDownloadRow(l, fx.Family) {
+				continue
+			}
+			rows++
+			if first := strings.Fields(l[0].Text); len(first) == 0 || !isStatusMark(first[0], fx.Family) {
+				t.Errorf("%s--%s--%s: row does not open with a status mark: %q", fx.Type, fx.Sample, fx.Family, spansText(l))
+			}
+		}
+	}
+	if rows == 0 {
+		t.Fatal("no download rows in the fixtures")
+	}
+}
+
+// isDownloadRow reports a line built as a download row: a progress bar in
+// its first span, then its handle (or the placeholder of one) in code.
+func isDownloadRow(l []abi.ChatSpan, f marks.Family) bool {
+	if len(l) < 2 || l[1].Style != abi.StyleCode {
+		return false
+	}
+	return slices.ContainsFunc([]string{marks.ProgressFull, marks.ProgressPartial, marks.ProgressEmpty}, func(key string) bool {
+		return strings.Contains(l[0].Text, marks.Of(f, key))
+	})
+}
+
+func isStatusMark(s string, f marks.Family) bool {
+	return slices.ContainsFunc(marks.Statuses, func(key string) bool { return marks.Of(f, key) == s })
+}
+
 // TestEveryMessageTypeHasFixturesInBothFamilies checks that each message
 // type of the vocabulary has at least one rendered sample per family.
 func TestEveryMessageTypeHasFixturesInBothFamilies(t *testing.T) {

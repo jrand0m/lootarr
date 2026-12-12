@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -42,6 +43,12 @@ type movieDoc struct {
 	ReleaseDates struct {
 		Results []countryReleases `json:"results"`
 	} `json:"release_dates"`
+	Credits struct {
+		Crew []struct {
+			Name string `json:"name"`
+			Job  string `json:"job"`
+		} `json:"crew"`
+	} `json:"credits"`
 }
 
 type countryReleases struct {
@@ -91,7 +98,7 @@ func (c *Client) Movie(ctx context.Context, ids map[string]string) (plugin.Movie
 		return plugin.MovieRecord{}, err
 	}
 	var doc movieDoc
-	q := url.Values{"append_to_response": {"release_dates,external_ids,alternative_titles"}}
+	q := url.Values{"append_to_response": {"release_dates,external_ids,alternative_titles,credits"}}
 	if err := c.getJSON(ctx, "/movie/"+url.PathEscape(id), q, &doc); err != nil {
 		return plugin.MovieRecord{}, err
 	}
@@ -134,8 +141,20 @@ func (d movieDoc) record(images, region string) plugin.MovieRecord {
 	for _, g := range d.Genres {
 		r.Genres = append(r.Genres, g.Name)
 	}
+	r.Directors = d.directors()
 	r.InCinemas, r.Digital, r.Physical = releaseDates(d.ReleaseDates.Results, region)
 	return r
+}
+
+// directors are the crew credited as director, once each, in credit order.
+func (d movieDoc) directors() []string {
+	var out []string
+	for _, c := range d.Credits.Crew {
+		if c.Job == "Director" && !slices.Contains(out, c.Name) {
+			out = append(out, c.Name)
+		}
+	}
+	return out
 }
 
 func firstNonEmpty(a, b string) string {

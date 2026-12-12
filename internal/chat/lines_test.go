@@ -72,13 +72,13 @@ func TestRenderLineInOrderWithOnlyTheParts(t *testing.T) {
 		status      string
 		emoji, text string
 	}{
-		{marks.StatusDownloading, "📺 🟢 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s", "▤ ▼ ◧□□□□ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s"},
-		{marks.StatusSeeding, "📺 🌱 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "▤ ▲ ◧□□□□ k7m2 · Family Guy S18E02"},
-		{marks.StatusStalled, "📺 🟠 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "▤ ∅ ◧□□□□ k7m2 · Family Guy S18E02"},
-		{marks.StatusQueued, "📺 ⚪ 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "▤ ○ ◧□□□□ k7m2 · Family Guy S18E02"},
-		{marks.StatusPaused, "📺 ⏸️ 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "▤ ‖ ◧□□□□ k7m2 · Family Guy S18E02"},
-		{marks.StatusCompleted, "📺 🏁 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "▤ ● ◧□□□□ k7m2 · Family Guy S18E02"},
-		{marks.StatusFailed, "📺 ❌ 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "▤ ✗ ◧□□□□ k7m2 · Family Guy S18E02"},
+		{marks.StatusDownloading, "🟢 📺 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s", "▼ ▤ ◧□□□□ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s"},
+		{marks.StatusSeeding, "🌱 📺 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "▲ ▤ ◧□□□□ k7m2 · Family Guy S18E02"},
+		{marks.StatusStalled, "🟠 📺 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "∅ ▤ ◧□□□□ k7m2 · Family Guy S18E02"},
+		{marks.StatusQueued, "⚪ 📺 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "○ ▤ ◧□□□□ k7m2 · Family Guy S18E02"},
+		{marks.StatusPaused, "⏸️ 📺 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "‖ ▤ ◧□□□□ k7m2 · Family Guy S18E02"},
+		{marks.StatusCompleted, "🏁 📺 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "● ▤ ◧□□□□ k7m2 · Family Guy S18E02"},
+		{marks.StatusFailed, "❌ 📺 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02", "✗ ▤ ◧□□□□ k7m2 · Family Guy S18E02"},
 	} {
 		l := base
 		l.Status = c.status
@@ -100,17 +100,17 @@ func TestRenderLineInOrderWithOnlyTheParts(t *testing.T) {
 	}
 	other := dlLine{Name: "Some Show S02E07", Progress: 0.7, ETA: 0, Speed: 0, Status: marks.StatusDownloading}
 	spans := renderLine(other, marks.Emoji)
-	if got := spansText(spans); got != "📦 🟢 🟩🟩🟩🟨⬜ ···· · Some Show S02E07" {
+	if got := spansText(spans); got != "🟢 📦 🟩🟩🟩🟨⬜ ···· · Some Show S02E07" {
 		t.Fatalf("no handle, no unknown ETA or speed: %q", got)
 	}
 	if spans[1].Style != abi.StyleCode || spans[1].Text != "····" {
 		t.Fatalf("no handle keeps its column: %+v", spans[1])
 	}
-	if got := spansText(renderLine(other, marks.Text)); got != "◇ ▼ ■■■◧□ ···· · Some Show S02E07" {
+	if got := spansText(renderLine(other, marks.Text)); got != "▼ ◇ ■■■◧□ ···· · Some Show S02E07" {
 		t.Fatalf("the same placeholder in character art: %q", got)
 	}
 	for kind, mark := range map[string]string{"movie": "🎬 ", "music": "🎵 ", "book": "📚 ", "": "📦 ", "weird": "📦 "} {
-		if got := spansText(renderLine(dlLine{Kind: kind, Name: "X", Status: marks.StatusQueued}, marks.Emoji)); !strings.HasPrefix(got, mark+"⚪ ") || !strings.HasSuffix(got, " · X") {
+		if got := spansText(renderLine(dlLine{Kind: kind, Name: "X", Status: marks.StatusQueued}, marks.Emoji)); !strings.HasPrefix(got, "⚪ "+mark) || !strings.HasSuffix(got, " · X") {
 			t.Errorf("%s: %q", kind, got)
 		}
 	}
@@ -174,7 +174,7 @@ func TestTheSmallestAmountsStillShow(t *testing.T) {
 		t.Fatalf("one byte a second up is seeding: %s", got)
 	}
 	l := dlLine{Name: "x", Progress: 0.5, ETA: 1, Speed: 1, Status: marks.StatusDownloading}
-	if got := spansText(renderLine(l, marks.Emoji)); got != "📦 🟢 🟩🟩🟨⬜⬜ ···· · x · <1m · 1 B/s" {
+	if got := spansText(renderLine(l, marks.Emoji)); got != "🟢 📦 🟩🟩🟨⬜⬜ ···· · x · <1m · 1 B/s" {
 		t.Fatalf("%q", got)
 	}
 	st := torrentStatus{Total: 2, Counts: map[string]int{"queued": 1}, DownSpeed: 1, UpSpeed: 1}
@@ -184,11 +184,11 @@ func TestTheSmallestAmountsStillShow(t *testing.T) {
 }
 
 func TestTheLegendNamesEveryStatusMark(t *testing.T) {
-	want := "Marks: 🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed · 🧹 removed · 🧲 magnet link"
+	want := "🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed · 🧹 removed · 🧲 magnet link"
 	if got := spansText(legendLine(marks.Emoji)); got != want {
 		t.Fatal(got)
 	}
-	if got := spansText(legendLine(marks.Text)); got != "Marks: ▼ downloading · ▲ seeding · ∅ stalled · ○ queued · ‖ paused · ● completed · ✗ failed · ⊟ removed · ∩ magnet link" {
+	if got := spansText(legendLine(marks.Text)); got != "▼ downloading · ▲ seeding · ∅ stalled · ○ queued · ‖ paused · ● completed · ✗ failed · ⊟ removed · ∩ magnet link" {
 		t.Fatal(got)
 	}
 }

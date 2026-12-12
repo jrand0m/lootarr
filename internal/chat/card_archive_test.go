@@ -73,7 +73,7 @@ func TestTheCardOfARemovedDownloadSaysWhereItWentAndOffersItBack(t *testing.T) {
 	c, tools := archiveWorld(t, marks.Emoji, storedRemoved(), openOffers())
 	m := cardOf(t, c, &action{Kind: actRefresh})
 	got := texts(m)
-	if got[0] != "📺 🧹 🟩🟩🟩🟩🟩 k7m2 · Family Guy S18E02" {
+	if got[0] != "🧹 📺 🟩🟩🟩🟩🟩 k7m2 · Family Guy S18E02" {
 		t.Errorf("a removed download reads as removed: %q", got[0])
 	}
 	if last := got[len(got)-1]; last != "🧹 Removed from qbittorrent · imported and stopped · 3 files kept (library) · 1 deleted" {

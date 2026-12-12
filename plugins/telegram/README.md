@@ -12,7 +12,7 @@ until they can be sent.
 | Command | What it does |
 | --- | --- |
 | `/start`, `/help` | the command list |
-| `/search TEXT` | find movies, series and music; results come as a list, five a page, each with a link to check it (IMDb, TMDB or MusicBrainz) and a button to open it |
+| `/search TEXT` | find movies, series and music; results come as a numbered list, eight a page: each line has the kind, 🏠 when lootarr has it, the name and year, the rating, genres and directors or creators, and a link to check it (IMDb, TMDB or MusicBrainz); the buttons are the numbers, four to a row |
 | `/movie TEXT`, `/tv TEXT` (`/series`), `/music TEXT` | the same for one kind |
 | `/remove TEXT` | pick a library item, then confirm: keep files, delete files or cancel (the buttons work once, for two minutes) |
 | `/status` | what the download clients hold, in every category: a summary of marks and counts with the total speeds, then up to ten torrents (active first), one line each; an **ℹ️ handle** button per download of lootarr's opens its card; Refresh updates the message |
@@ -30,10 +30,10 @@ Every download reads as one line, the fixed-width parts first so a list
 reads as a table:
 
 ```
-📺 🟢 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s
+🟢 📺 🟨⬜⬜⬜⬜ k7m2 · Family Guy S18E02 · 15h 10m · 6 kB/s
 ```
 
-its kind, its status, a five-step progress bar, its handle (a short code, or
+its status, its kind, a five-step progress bar, its handle (a short code, or
 `····` for a torrent lootarr did not grab), its name, the time left and the
 speed. Time left shows the two largest units with hours and minutes in two
 digits (`2w 01m`, `09h 05m`, `<1m`). The handle is what `/info`, `/pause`,
@@ -79,7 +79,8 @@ Lists page with **« Previous** and **Next »**; **‹ Back** goes one level up.
 
 ## Browsing
 
-Opening a result turns the message into its own view with its picture:
+Opening a result turns the message into its own view with its picture, its
+name, and one line of year · type · how much there is (`2010 · Album · 11 tracks`):
 
 - a movie with its rating, runtime, genres and overview, **Download** and **↗**
   (the page to check it);
