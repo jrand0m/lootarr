@@ -69,10 +69,10 @@ func (s *Service) requestTools() []Tool {
 			}, "artistMbid"),
 			Run: bind(s.requestMusic)},
 		{Name: "request_book", Title: "Request a book", Write: true, Idempotent: true,
-			Description: "Request an ebook or audiobook by ISBN or OpenLibrary id. Refused with the reason while books are disabled or unsupported.",
+			Description: "Request an ebook or audiobook by ISBN or Open Library id. Refused with the reason while books are disabled.",
 			Input: object(map[string]schema{
 				"isbn":          str("ISBN-10 or ISBN-13."),
-				"openLibraryId": str("OpenLibrary work or edition id."),
+				"openLibraryId": str("Open Library work id, such as OL123W."),
 				"format":        enum("Which format (default ebook).", "ebook", "audiobook", "both"),
 			}),
 			Run: bind(s.requestBook)},
@@ -476,23 +476,6 @@ func (s *Service) logErr(what string, err error) {
 	}
 }
 
-// ── request_book ─────────────────────────────────────────────────────────────
-
-type bookRequest struct {
-	ISBN          string `json:"isbn"`
-	OpenLibraryID string `json:"openLibraryId"`
-	Format        string `json:"format"`
-}
-
-// requestBook refuses: a disabled kind with its mode, otherwise because this
-// build has no book library yet.
-func (s *Service) requestBook(context.Context, bookRequest) (Result, error) {
-	if err := s.usable(domain.KindBook); err != nil {
-		return Result{}, err
-	}
-	return Result{}, unsupported("books are not supported by this build yet; nothing was requested")
-}
-
 // ── request_status and cancel_request ────────────────────────────────────────
 
 func (s *Service) requestStatus(ctx context.Context, in target) (Result, error) {
@@ -509,7 +492,7 @@ func (s *Service) requestStatus(ctx context.Context, in target) (Result, error) 
 
 // targetArg validates the kind and resolves external ids.
 func (s *Service) targetArg(ctx context.Context, in target) (domain.MediaKind, target, error) {
-	kind, err := s.kindArg(in.Kind)
+	kind, err := s.targetKind(in.Kind)
 	if err != nil {
 		return "", in, err
 	}
@@ -545,6 +528,8 @@ func (s *Service) unmonitor(ctx context.Context, kind domain.MediaKind, t target
 	off := false
 	var err error
 	switch {
+	case kind == domain.KindBook:
+		err = s.setBookMonitored(ctx, t.ID, false)
 	case kind == domain.KindMovie:
 		_, err = s.d.Movies.Update(ctx, t.ID, movies.Patch{Monitored: &off})
 	case kind == domain.KindTV:

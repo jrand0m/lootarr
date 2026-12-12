@@ -205,10 +205,15 @@ var namingTemplates = map[domain.MediaKind][]struct{ name, def, doc string }{
 		{"albumFolder", naming.DefaultAlbumFolder, "Album folder inside the artist folder."},
 		{"trackFile", naming.DefaultTrackFile, "Name of an imported track file, without the extension."},
 	},
+	domain.KindBook: {
+		{"authorFolder", naming.DefaultAuthorFolder, "Folder of an author added from now on, inside its root folder."},
+		{"bookFolder", naming.DefaultBookFolder, "Book folder inside the author folder."},
+		{"bookFile", naming.DefaultBookFile, "Name of an imported ebook or audiobook part, without the extension."},
+	},
 }
 
 // namingKinds are the kinds the naming section covers, in order.
-var namingKinds = []domain.MediaKind{domain.KindTV, domain.KindMovie, domain.KindMusic}
+var namingKinds = []domain.MediaKind{domain.KindTV, domain.KindMovie, domain.KindMusic, domain.KindBook}
 
 func namingNode() *Node {
 	var kinds []Field

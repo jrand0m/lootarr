@@ -68,7 +68,7 @@ func patchProfile(ar *domain.Artist, p Patch) (string, error) {
 		return "", nil
 	}
 	if _, ok := ProfileByKey(*p.ProfileKey); !ok {
-		return "", FieldError{"profileKey", "unknown quality profile " + *p.ProfileKey}
+		return "", FieldError{Field: "profileKey", Msg: "unknown quality profile " + *p.ProfileKey}
 	}
 	ar.ProfileKey = *p.ProfileKey
 	return "profile", nil
@@ -79,7 +79,7 @@ func patchMetadata(ar *domain.Artist, p Patch) (string, error) {
 		return "", nil
 	}
 	if _, ok := domain.MetadataProfileByKey(*p.MetadataProfile); !ok {
-		return "", FieldError{"metadataProfile", "unknown metadata profile " + *p.MetadataProfile}
+		return "", FieldError{Field: "metadataProfile", Msg: "unknown metadata profile " + *p.MetadataProfile}
 	}
 	ar.MetadataProfile = *p.MetadataProfile
 	return "metadataProfile", nil
@@ -91,7 +91,7 @@ func patchMonitorNew(ar *domain.Artist, p Patch) (string, error) {
 	}
 	m, err := domain.ParseMonitorNewItems(*p.MonitorNew)
 	if err != nil {
-		return "", FieldError{"monitorNew", err.Error()}
+		return "", FieldError{Field: "monitorNew", Msg: err.Error()}
 	}
 	ar.MonitorNew = m
 	return "monitorNew", nil

@@ -12,6 +12,7 @@ import (
 	_ "github.com/jrand0m/lootarr/internal/plugins/mechanicalwavescloud"
 	_ "github.com/jrand0m/lootarr/internal/plugins/musicbrainz"
 	_ "github.com/jrand0m/lootarr/internal/plugins/notify"
+	_ "github.com/jrand0m/lootarr/internal/plugins/openlibrary"
 	_ "github.com/jrand0m/lootarr/internal/plugins/plex"
 	_ "github.com/jrand0m/lootarr/internal/plugins/qbittorrent"
 	_ "github.com/jrand0m/lootarr/internal/plugins/sabnzbd"

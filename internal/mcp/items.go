@@ -17,19 +17,14 @@ func kindOf(s string) (domain.MediaKind, error) {
 	case domain.KindMovie, domain.KindTV, domain.KindMusic:
 		return k, nil
 	case domain.KindBook:
-		return "", unsupported("books are not supported by this build yet")
+		return "", unsupported("the assistant tools do not list books yet")
 	}
 	return "", invalidArg("kind", "must be movie, tv or music")
 }
 
 // usable refuses a disabled kind with its mode (reads and writes alike, as
 // the native API does); shadow and active pass.
-func (s *Service) usable(k domain.MediaKind) error {
-	if mode := s.d.Modes.Of(k); mode == domain.ModeDisabled {
-		return domain.ModeError{Kind: k, Mode: mode}
-	}
-	return nil
-}
+func (s *Service) usable(k domain.MediaKind) error { return s.d.Modes.Usable(k) }
 
 // kindArg validates the kind and that it is usable.
 func (s *Service) kindArg(kind string) (domain.MediaKind, error) {
@@ -54,7 +49,7 @@ type target struct {
 func targetProps() map[string]schema {
 	return map[string]schema{
 		"kind":    kindEnum("Media kind."),
-		"id":      integer("Library id: movie, series or artist."),
+		"id":      integer("Library id: movie, series, artist or book unit."),
 		"albumId": integer("Library id of a music album (instead of id)."),
 		"tmdbId":  integer("TMDB id (movie or tv) when the library id is unknown."),
 		"tvdbId":  integer("TVDB id (tv) when the library id is unknown."),
@@ -73,6 +68,7 @@ func (s *Service) resolve(ctx context.Context, t target) (target, error) {
 	}
 	find := map[string]func(context.Context, target) (target, error){
 		string(domain.KindMovie): s.findMovie, string(domain.KindTV): s.findSeries, string(domain.KindMusic): s.findMusic,
+		string(domain.KindBook): findBook,
 	}[t.Kind]
 	return find(ctx, t)
 }

@@ -18,6 +18,7 @@ import Connection from '../screens/settings/Connection.svelte';
 import Metadata from '../screens/settings/Metadata.svelte';
 import ImportNaming from '../screens/settings/ImportNaming.svelte';
 import Configuration from '../screens/settings/Configuration.svelte';
+import MetadataBooks from '../screens/settings/MetadataBooks.svelte';
 import ProviderOnboarding from '../screens/onboarding/ProviderOnboarding.svelte';
 import type { AreaModule } from '../areas';
 
@@ -27,4 +28,5 @@ export const screens = {
   automation: Automation,
   downloadClients: DownloadClients, downloadClient: DownloadClient, connections: Connections, connection: Connection,
   metadata: Metadata, import: ImportNaming, configuration: Configuration,
+  'metadata-books': MetadataBooks,
 } as unknown as AreaModule['screens'];

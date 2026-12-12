@@ -24,6 +24,7 @@ var modeIDs = map[domain.SearchMode][]idParam{
 	domain.SearchMovie: {{"imdb", "imdbid"}, {"tmdb", "tmdbid"}},
 	domain.SearchTV:    {{"tvdb", "tvdbid"}, {"imdb", "imdbid"}, {"tmdb", "tmdbid"}, {"tvmaze", "tvmazeid"}},
 	domain.SearchMusic: {{"artist", "artist"}, {"album", "album"}},
+	domain.SearchBook:  {{"author", "author"}, {"title", "title"}, {"isbn", "isbn"}},
 }
 
 // Search prefers an id search the indexer advertises, then falls back to a

@@ -123,30 +123,9 @@ func (s *Service) decideOne(ctx context.Context, sc scope, rel domain.Release) a
 	return automation.NewDecided(rel, tv.Decide(sc.series, profile, rel, s.targets(ctx, sc, covered, rel), nil))
 }
 
-// collect queries every indexer within the search budget, dedupes, decides
-// each release and streams it.
-func (s *Service) collect(ctx context.Context, sc scope, req domain.SearchRequest, em automation.Emitter) ([]automation.Decided, automation.Summary) {
-	var out []automation.Decided
-	seen := map[string]bool{}
-	g := automation.Gatherer{Log: s.d.Log}
-	sum := g.Gather(ctx, s.d.Indexers(), req, em, func(_ automation.Indexer, rels []domain.Release) {
-		for _, rel := range rels {
-			if key := automation.IdentityKey(rel); !seen[key] {
-				seen[key] = true
-				_ = s.recent.Put(ctx, rel)
-				d := s.decideOne(ctx, sc, rel)
-				_ = em.Record(d)
-				out = append(out, d)
-			}
-		}
-	})
-	sum.Releases = len(out)
-	return out, sum
-}
-
 // run performs one automatic search and grabs the best accepted release.
 func (s *Service) run(ctx context.Context, sc scope, req domain.SearchRequest, origin domain.SearchOrigin) automation.Summary {
-	ds, sum := s.collect(ctx, sc, req, automation.NopEmitter)
+	ds, sum := s.ops().Collect(ctx, sc, req, automation.NopEmitter)
 	if top, n, ok := automation.Best(ds); ok {
 		sum.Accepted = n
 		switch _, err := s.grab(ctx, sc, top, origin, false, ""); {

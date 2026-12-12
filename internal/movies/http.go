@@ -5,7 +5,6 @@
 package movies
 
 import (
-	"errors"
 	"net/http"
 	"strconv"
 
@@ -39,20 +38,7 @@ func (s *Service) Enabled(h http.HandlerFunc) http.HandlerFunc {
 
 // WriteErr maps module errors onto the API error shape.
 func WriteErr(w http.ResponseWriter, err error) {
-	var fe FieldError
-	var me domain.ModeError
-	switch {
-	case errors.As(err, &me):
-		api.WriteError(w, http.StatusConflict, "kind_mode", err.Error(), "")
-	case errors.As(err, &fe):
-		api.WriteError(w, http.StatusBadRequest, "invalid", fe.Msg, fe.Field)
-	case errors.Is(err, ErrNotFound):
-		api.WriteError(w, http.StatusNotFound, "not_found", err.Error(), "id")
-	case errors.Is(err, ErrNoMetadata):
-		api.WriteError(w, http.StatusServiceUnavailable, "no_metadata", err.Error(), "")
-	default:
-		api.WriteError(w, http.StatusBadGateway, "upstream", err.Error(), "")
-	}
+	api.WriteLibraryErr(w, err, ErrNotFound, ErrNoMetadata)
 }
 
 // PathID parses the {id} path value.

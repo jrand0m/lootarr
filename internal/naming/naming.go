@@ -53,6 +53,25 @@ const (
 	TokenMedium       = "Medium"
 )
 
+// Token names understood by book templates; an audiobook part arrives
+// zero-padded and is empty for a single file.
+const (
+	TokenAuthorName     = "Author Name"
+	TokenBookTitle      = "Book Title"
+	TokenBookSeries     = "Book Series"
+	TokenSeriesPosition = "Series Position"
+	TokenBookFormat     = "Book Format"
+	TokenPart           = "Part"
+)
+
+// Default book templates: author folder, book folder, book file (one per
+// part of a multi-file audiobook).
+const (
+	DefaultAuthorFolder = "{Author Name}"
+	DefaultBookFolder   = "{Book Title}{ (Release Year)}"
+	DefaultBookFile     = "{Author Name} - {Book Title}{ - Part}"
+)
+
 // Default music templates: the medium folder is used only when the edition
 // has more than one medium.
 const (
@@ -95,6 +114,13 @@ type Values struct {
 	Track        string
 	MediumFormat string
 	Medium       string
+	// book values
+	AuthorName     string
+	BookTitle      string
+	BookSeries     string
+	SeriesPosition string
+	BookFormat     string
+	Part           string
 }
 
 func (v Values) byToken() map[string]string {
@@ -109,13 +135,16 @@ func (v Values) byToken() map[string]string {
 		TokenEpisode: v.Episode, TokenAirDate: v.AirDate,
 		TokenArtistName: v.ArtistName, TokenAlbumTitle: v.AlbumTitle, TokenTrackTitle: v.TrackTitle, TokenTrack: v.Track,
 		TokenMediumFormat: v.MediumFormat, TokenMedium: v.Medium,
+		TokenAuthorName: v.AuthorName, TokenBookTitle: v.BookTitle, TokenBookSeries: v.BookSeries,
+		TokenSeriesPosition: v.SeriesPosition, TokenBookFormat: v.BookFormat, TokenPart: v.Part,
 	}
 }
 
 // tokenNames is matched in order: a name that contains another comes first.
 var tokenNames = []string{TokenMovieTitle, TokenReleaseYear, TokenQualityFull, TokenEdition, TokenReleaseGroup, TokenIMDbID,
 	TokenSeriesTitle, TokenEpisodeTitle, TokenEpisode, TokenSeason, TokenAirDate,
-	TokenArtistName, TokenAlbumTitle, TokenTrackTitle, TokenTrack, TokenMediumFormat, TokenMedium}
+	TokenArtistName, TokenAlbumTitle, TokenTrackTitle, TokenTrack, TokenMediumFormat, TokenMedium,
+	TokenAuthorName, TokenBookTitle, TokenBookSeries, TokenSeriesPosition, TokenBookFormat, TokenPart}
 
 // part is literal text (token == "") or a token with optional affixes.
 type part struct {

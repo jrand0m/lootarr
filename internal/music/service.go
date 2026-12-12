@@ -102,9 +102,7 @@ var (
 )
 
 // FieldError is a validation failure on one input field.
-type FieldError struct{ Field, Msg string }
-
-func (e FieldError) Error() string { return e.Field + ": " + e.Msg }
+type FieldError = domain.FieldError
 
 // Start lets background edition fetches run until Stop.
 func (s *Service) Start(ctx context.Context) {
@@ -228,14 +226,14 @@ func (s *Service) prepare(req AddRequest) (domain.Artist, domain.AlbumMonitor, e
 	ar := domain.Artist{MBID: req.MBID, ProfileKey: req.ProfileKey, MetadataProfile: req.MetadataProfile, Tags: nonNil(req.Tags),
 		Monitored: true, AddedAt: s.d.Now().UTC()}
 	if strings.TrimSpace(req.MBID) == "" {
-		return ar, "", FieldError{"mbid", "a MusicBrainz artist id is required"}
+		return ar, "", FieldError{Field: "mbid", Msg: "a MusicBrainz artist id is required"}
 	}
 	mode, err := domain.ParseAlbumMonitor(req.Monitor)
 	if err != nil {
-		return ar, "", FieldError{"monitor", err.Error()}
+		return ar, "", FieldError{Field: "monitor", Msg: err.Error()}
 	}
 	if ar.MonitorNew, err = domain.ParseMonitorNewItems(req.MonitorNew); err != nil {
-		return ar, "", FieldError{"monitorNew", err.Error()}
+		return ar, "", FieldError{Field: "monitorNew", Msg: err.Error()}
 	}
 	if err := defaults(&ar); err != nil {
 		return ar, "", err
@@ -252,10 +250,10 @@ func defaults(ar *domain.Artist) error {
 		ar.MetadataProfile = domain.DefaultMetadataProfile
 	}
 	if _, ok := ProfileByKey(ar.ProfileKey); !ok {
-		return FieldError{"profileKey", "unknown quality profile " + ar.ProfileKey}
+		return FieldError{Field: "profileKey", Msg: "unknown quality profile " + ar.ProfileKey}
 	}
 	if _, ok := domain.MetadataProfileByKey(ar.MetadataProfile); !ok {
-		return FieldError{"metadataProfile", "unknown metadata profile " + ar.MetadataProfile}
+		return FieldError{Field: "metadataProfile", Msg: "unknown metadata profile " + ar.MetadataProfile}
 	}
 	return nil
 }
@@ -275,12 +273,12 @@ func (s *Service) rootFolder(want string) (string, error) {
 	for _, r := range roots {
 		if r == want {
 			if st, err := os.Stat(r); err != nil || !st.IsDir() {
-				return "", FieldError{"rootFolder", r + " is not an accessible directory"}
+				return "", FieldError{Field: "rootFolder", Msg: r + " is not an accessible directory"}
 			}
 			return r, nil
 		}
 	}
-	return "", FieldError{"rootFolder", fmt.Sprintf("%q is not a music root folder", want)}
+	return "", FieldError{Field: "rootFolder", Msg: fmt.Sprintf("%q is not a music root folder", want)}
 }
 
 // afterAdd marks albums already out as available (the search on add covers

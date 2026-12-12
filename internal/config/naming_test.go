@@ -15,7 +15,7 @@ import (
 func TestNamingDefaultsToTheBuiltInTemplates(t *testing.T) {
 	c := mustLoad(t, inputs(nil, nil, nil))
 	for k, want := range map[domain.MediaKind]naming.Scheme{domain.KindTV: naming.DefaultTV(), domain.KindMovie: naming.DefaultMovie(),
-		domain.KindMusic: naming.DefaultMusic()} {
+		domain.KindMusic: naming.DefaultMusic(), domain.KindBook: naming.DefaultBook()} {
 		if got := c.NamingFor(k); got != want {
 			t.Errorf("%s: %+v, want %+v", k, got, want)
 		}
@@ -23,8 +23,13 @@ func TestNamingDefaultsToTheBuiltInTemplates(t *testing.T) {
 	if (*Config)(nil).NamingFor(domain.KindMovie) != naming.DefaultMovie() {
 		t.Fatal("nil config must name like the built-in templates")
 	}
-	if got := c.NamingFor(domain.KindBook); got != (naming.Scheme{Rename: true, Colon: naming.ColonSmart}) {
+	if got := c.NamingFor("comics"); got != (naming.Scheme{Rename: true, Colon: naming.ColonSmart}) {
 		t.Fatalf("kind without templates %+v", got)
+	}
+	file := "naming:\n  book:\n    rename: false\n    bookFile: '{Book Title}{ - Part}'\n"
+	b := mustLoad(t, inputs([]string{"--configFile=/c.yml"}, nil, map[string]string{"/c.yml": file})).NamingFor(domain.KindBook)
+	if b.Rename || b.File != "{Book Title}{ - Part}" || b.Folder != naming.DefaultAuthorFolder || b.Sub != naming.DefaultBookFolder {
+		t.Fatalf("book naming %+v", b)
 	}
 }
 
@@ -50,7 +55,8 @@ func TestNamingTemplatesListEachKindsTemplateFields(t *testing.T) {
 	if len(got) != 2 || got[0].Field != "movieFolder" || got[1].Field != "movieFile" || got[0].Doc == "" {
 		t.Fatal(got)
 	}
-	if len(NamingTemplates(domain.KindTV)) != 3 || NamingTemplates(domain.KindBook) != nil {
-		t.Fatal("tv or book")
+	book := NamingTemplates(domain.KindBook)
+	if len(NamingTemplates(domain.KindTV)) != 3 || len(book) != 3 || book[0].Field != "authorFolder" || book[2].Field != "bookFile" {
+		t.Fatal("tv or book", book)
 	}
 }

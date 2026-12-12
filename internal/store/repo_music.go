@@ -177,20 +177,7 @@ func (r Music) Album(ctx context.Context, id int64) (domain.Album, bool, error) 
 // SetAlbumsMonitored sets monitoring and the pin reason of albums; it
 // returns how many changed.
 func (r Music) SetAlbumsMonitored(ctx context.Context, ids []int64, monitored bool, pin domain.PinReason) (int, error) {
-	n := 0
-	err := r.s.Write(ctx, func(tx *sql.Tx) error {
-		for _, id := range ids {
-			res, err := tx.ExecContext(ctx, `UPDATE albums SET monitored = ?, pin_reason = ? WHERE id = ?
-				AND (monitored != ? OR pin_reason != ?)`, monitored, string(pin), id, monitored, string(pin))
-			if err != nil {
-				return err
-			}
-			c, _ := res.RowsAffected()
-			n += int(c)
-		}
-		return nil
-	})
-	return n, err
+	return r.s.setMonitored(ctx, "albums", ids, monitored, pin)
 }
 
 // SetEdition stores an album's selected edition and replaces its track

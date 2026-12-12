@@ -38,15 +38,7 @@ func (a *App) seriesMetadata() (plugin.SeriesMetadata, bool) {
 	return list[0].Impl, true
 }
 
-func (a *App) tvRoots() []string {
-	var out []string
-	for _, r := range a.roots() {
-		if r.Kind == domain.KindTV {
-			out = append(out, r.Path)
-		}
-	}
-	return out
-}
+func (a *App) tvRoots() []string { return a.rootsOf(domain.KindTV) }
 
 func (a *App) tvJobs() []scheduler.Job {
 	return []scheduler.Job{

@@ -161,6 +161,8 @@ type Deps struct {
 	TVSearch    TVSearch
 	Music       Music
 	MusicSearch MusicSearch
+	// Books answers the book library while books run (nil while off).
+	Books       func() Books
 	Queue       Queue
 	Downloaders Downloaders // nil leaves the download-client tools out
 	Plugins     Plugins     // nil leaves list_plugins out

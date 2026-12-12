@@ -231,12 +231,7 @@ func (s *Service) Search(ctx context.Context, movieID int64, origin domain.Searc
 var ErrShadowed = errors.New("shadow mode: the grab was recorded, not sent")
 
 // searchable refuses searches for a disabled kind; shadow searches run.
-func (s *Service) searchable() error {
-	if mode := s.d.Modes.Of(domain.KindMovie); mode == domain.ModeDisabled {
-		return domain.ModeError{Kind: domain.KindMovie, Mode: mode}
-	}
-	return nil
-}
+func (s *Service) searchable() error { return s.d.Modes.Usable(domain.KindMovie) }
 
 // grab sends a decided release to the queue. In shadow mode it records the
 // would-be grab as decision.shadowed instead.

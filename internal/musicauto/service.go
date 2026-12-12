@@ -11,7 +11,6 @@ package musicauto
 import (
 	"context"
 	"log/slog"
-	"sort"
 	"sync"
 	"time"
 
@@ -69,12 +68,10 @@ type Service struct {
 
 // New returns the service with an empty index (call Rebuild at start).
 func New(d Deps) *Service {
-	if d.Now == nil {
-		d.Now = time.Now
-	}
-	if d.Log == nil {
-		d.Log = slog.Default()
-	}
+	return automation.Defaulted(&d.Now, &d.Log, func() *Service { return newService(d) })
+}
+
+func newService(d Deps) *Service {
 	return &Service{d: d, index: NewIndex(), recent: automation.NewRecent(d.Recent, d.Now), bundles: nice.NewBundler[int64](d.Nice, d.Now)}
 }
 
@@ -92,11 +89,11 @@ func (s *Service) publish(t domain.EventType, actor string, items []domain.Event
 }
 
 // searchable refuses searches for a disabled kind; shadow searches run.
-func (s *Service) searchable() error {
-	if mode := s.d.Modes.Of(domain.KindMusic); mode == domain.ModeDisabled {
-		return domain.ModeError{Kind: domain.KindMusic, Mode: mode}
-	}
-	return nil
+func (s *Service) searchable() error { return s.d.Modes.Usable(domain.KindMusic) }
+
+// ops is the shared search core wired to the music side.
+func (s *Service) ops() automation.KindOps[scope] {
+	return automation.KindOps[scope]{Kind: domain.KindMusic, Modes: s.d.Modes, Log: s.d.Log, Now: s.d.Now, Indexers: s.d.Indexers, Recent: s.recent, Lock: &s.mu, Item: "album", Warn: s.warn, Scope: s.scopeOf, Decide: s.decideOne, Grab: s.grab, Run: s.run, Request: s.request, Blocklist: s.d.Blocklist, Queue: s.d.Queue, Payload: s.d.Payload, SearchWanted: s.searchWanted, Publish: s.publish}
 }
 
 // WantedReason is the pure rule: the artist and the album are monitored, the
@@ -127,115 +124,29 @@ type Entry struct {
 	Upgrade *automation.UpgradeGap `json:"upgrade,omitempty"`
 }
 
-// Index is the in-memory wanted index of albums.
+// Index is the in-memory wanted index of albums, grouped by artist.
 type Index struct {
-	mu       sync.RWMutex
-	albums   map[int64]Entry
-	byArtist map[int64]map[int64]bool
+	*automation.Grouped[Entry]
 }
 
 // NewIndex returns an empty index.
 func NewIndex() *Index {
-	return &Index{albums: map[int64]Entry{}, byArtist: map[int64]map[int64]bool{}}
+	return &Index{automation.NewGrouped(func(e Entry) automation.Slot {
+		return automation.Slot{Group: e.Album.ArtistID, ID: e.Album.ID, Reason: e.Reason}
+	})}
 }
 
 // PutArtist replaces an artist's wanted albums.
-func (x *Index) PutArtist(artistID int64, wanted []Entry) {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	x.dropArtist(artistID)
-	for _, e := range wanted {
-		x.put(e)
-	}
-}
+func (x *Index) PutArtist(artistID int64, wanted []Entry) { x.PutGroup(artistID, wanted) }
 
 // PutAlbum files one album (dropping it when not wanted).
-func (x *Index) PutAlbum(e Entry) {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	delete(x.albums, e.Album.ID)
-	delete(x.byArtist[e.Album.ArtistID], e.Album.ID)
-	x.put(e)
-}
-
-func (x *Index) put(e Entry) {
-	if e.Reason == automation.ReasonNotWanted {
-		return
-	}
-	x.albums[e.Album.ID] = e
-	if x.byArtist[e.Album.ArtistID] == nil {
-		x.byArtist[e.Album.ArtistID] = map[int64]bool{}
-	}
-	x.byArtist[e.Album.ArtistID][e.Album.ID] = true
-}
+func (x *Index) PutAlbum(e Entry) { x.Put(e) }
 
 // RemoveArtist drops an artist's albums.
-func (x *Index) RemoveArtist(id int64) {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	x.dropArtist(id)
-}
-
-func (x *Index) dropArtist(id int64) {
-	for aid := range x.byArtist[id] {
-		delete(x.albums, aid)
-	}
-	delete(x.byArtist, id)
-}
-
-// Wanted reports whether an album is in the index.
-func (x *Index) Wanted(id int64) (Entry, bool) {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	e, ok := x.albums[id]
-	return e, ok
-}
+func (x *Index) RemoveArtist(id int64) { x.RemoveGroup(id) }
 
 // OfArtist lists an artist's wanted album ids, ascending.
-func (x *Index) OfArtist(id int64) []int64 {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	out := make([]int64, 0, len(x.byArtist[id]))
-	for aid := range x.byArtist[id] {
-		out = append(out, aid)
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
-	return out
-}
-
-// Page lists wanted albums of one reason by ascending album id after cursor.
-func (x *Index) Page(reason automation.Reason, cursor int64, limit int) ([]Entry, int64) {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	ids := make([]int64, 0, len(x.albums))
-	for id, e := range x.albums {
-		if id > cursor && e.Reason == reason {
-			ids = append(ids, id)
-		}
-	}
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	var next int64
-	if len(ids) > limit {
-		ids, next = ids[:limit], ids[limit-1]
-	}
-	out := make([]Entry, len(ids))
-	for i, id := range ids {
-		out[i] = x.albums[id]
-	}
-	return out, next
-}
-
-// Count is the number of wanted albums with reason r.
-func (x *Index) Count(r automation.Reason) int {
-	return automation.LockedCount(&x.mu, x.albums, func(e Entry) automation.Reason { return e.Reason }, r)
-}
-
-// Len is the number of wanted albums.
-func (x *Index) Len() int {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	return len(x.albums)
-}
+func (x *Index) OfArtist(id int64) []int64 { return x.Of(id) }
 
 // entry derives one album's index entry.
 func (s *Service) entry(ctx context.Context, ar domain.Artist, al domain.Album) Entry {
@@ -284,6 +195,3 @@ func (s *Service) refreshAlbum(ctx context.Context, id int64) {
 		s.index.PutAlbum(s.entry(ctx, ar, al))
 	}
 }
-
-// IDs lists the wanted ids.
-func (x *Index) IDs() []int64 { return automation.LockedIDs(&x.mu, x.albums) }

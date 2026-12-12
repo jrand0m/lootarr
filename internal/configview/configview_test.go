@@ -135,7 +135,7 @@ func TestNamingListsEachShownKindWithItsExamplesAndManagedTemplates(t *testing.T
 	if len(tv.Templates) != 3 || tv.Templates[1].Field != "seasonFolder" || tv.Templates[1].Template != naming.DefaultSeasonFolder {
 		t.Fatalf("%+v", tv.Templates)
 	}
-	if book := got.Kinds[2]; len(book.Templates) != 0 || len(book.Examples) != 0 {
+	if book := got.Kinds[2]; len(book.Templates) != 3 || book.Templates[0].Field != "authorFolder" || book.Templates[2].Template != naming.DefaultBookFile || len(book.Examples) != 0 {
 		t.Fatalf("%+v", book)
 	}
 	if got.Import.RecycleRules[importer.RuleRecyclePurge] != "dry-run" || got.Import.RecycleDays != 7 {

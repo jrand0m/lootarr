@@ -100,9 +100,7 @@ var (
 )
 
 // FieldError is a validation failure on one input field.
-type FieldError struct{ Field, Msg string }
-
-func (e FieldError) Error() string { return e.Field + ": " + e.Msg }
+type FieldError = domain.FieldError
 
 // LookupItem is a provider match, marked when the series is in the library.
 type LookupItem struct {
@@ -210,23 +208,23 @@ func (s *Service) prepare(req AddRequest) (domain.Series, domain.MonitorMode, er
 	ser := domain.Series{TMDBID: req.TMDBID, ProfileKey: req.ProfileKey, Tags: nonNil(req.Tags), Monitored: true,
 		SeasonFolders: req.SeasonFolders == nil || *req.SeasonFolders, AddedAt: s.d.Now().UTC()}
 	if req.TMDBID <= 0 {
-		return ser, "", FieldError{"tmdbId", "a TMDB id is required"}
+		return ser, "", FieldError{Field: "tmdbId", Msg: "a TMDB id is required"}
 	}
 	mode, err := domain.ParseMonitorMode(req.Monitor)
 	if err != nil {
-		return ser, "", FieldError{"monitor", err.Error()}
+		return ser, "", FieldError{Field: "monitor", Msg: err.Error()}
 	}
 	if ser.MonitorNew, err = domain.ParseMonitorNew(req.MonitorNew); err != nil {
-		return ser, "", FieldError{"monitorNew", err.Error()}
+		return ser, "", FieldError{Field: "monitorNew", Msg: err.Error()}
 	}
 	if ser.Type, err = domain.ParseSeriesType(req.SeriesType); err != nil {
-		return ser, "", FieldError{"seriesType", err.Error()}
+		return ser, "", FieldError{Field: "seriesType", Msg: err.Error()}
 	}
 	if ser.ProfileKey == "" {
 		ser.ProfileKey = s.defaultProfile()
 	}
 	if _, ok := ProfileByKey(ser.ProfileKey); !ok {
-		return ser, "", FieldError{"profileKey", "unknown quality profile " + ser.ProfileKey}
+		return ser, "", FieldError{Field: "profileKey", Msg: "unknown quality profile " + ser.ProfileKey}
 	}
 	ser.RootFolder, err = s.rootFolder(req.RootFolder)
 	return ser, mode, err
@@ -240,12 +238,12 @@ func (s *Service) rootFolder(want string) (string, error) {
 	for _, r := range roots {
 		if r == want {
 			if st, err := os.Stat(r); err != nil || !st.IsDir() {
-				return "", FieldError{"rootFolder", r + " is not an accessible directory"}
+				return "", FieldError{Field: "rootFolder", Msg: r + " is not an accessible directory"}
 			}
 			return r, nil
 		}
 	}
-	return "", FieldError{"rootFolder", fmt.Sprintf("%q is not a TV root folder", want)}
+	return "", FieldError{Field: "rootFolder", Msg: fmt.Sprintf("%q is not a TV root folder", want)}
 }
 
 // afterAdd marks already aired episodes as announced (the search on add

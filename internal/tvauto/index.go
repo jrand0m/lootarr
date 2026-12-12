@@ -9,9 +9,6 @@
 package tvauto
 
 import (
-	"maps"
-	"slices"
-	"sort"
 	"sync"
 	"time"
 
@@ -49,20 +46,20 @@ type Entry struct {
 	Upgrade   *automation.UpgradeGap `json:"upgrade,omitempty"`
 }
 
-// Index is the in-memory wanted index: wanted episodes by id, and every
-// series by normalised title for RSS matching.
+// Index is the in-memory wanted index: wanted episodes by id grouped by
+// series, and every series by normalised title for RSS matching.
 type Index struct {
-	mu       sync.RWMutex
-	episodes map[int64]Entry
-	bySeries map[int64]map[int64]bool // series → wanted episode ids
-	series   map[int64]domain.Series
-	byKey    map[string][]int64 // title key → series ids
+	*automation.Grouped[Entry]
+	mu     sync.RWMutex // series and byKey; taken before the episodes' lock
+	series map[int64]domain.Series
+	byKey  map[string][]int64 // title key → series ids
 }
 
 // NewIndex returns an empty index.
 func NewIndex() *Index {
-	return &Index{episodes: map[int64]Entry{}, bySeries: map[int64]map[int64]bool{}, series: map[int64]domain.Series{},
-		byKey: map[string][]int64{}}
+	return &Index{Grouped: automation.NewGrouped(func(e Entry) automation.Slot {
+		return automation.Slot{Group: e.Series.ID, ID: e.Episode.ID, Reason: e.Reason}
+	}), series: map[int64]domain.Series{}, byKey: map[string][]int64{}}
 }
 
 // PutSeries files a series and replaces its wanted episodes.
@@ -74,76 +71,27 @@ func (x *Index) PutSeries(s domain.Series, wanted []Entry) {
 	for _, k := range tv.IndexKeys(s) {
 		x.byKey[k] = append(x.byKey[k], s.ID)
 	}
-	for _, e := range wanted {
-		x.putEpisode(e)
-	}
+	x.PutGroup(s.ID, wanted)
 }
 
 // PutEpisode files one episode (dropping it when not wanted).
-func (x *Index) PutEpisode(e Entry) {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	x.dropEpisode(e.Series.ID, e.Episode.ID)
-	x.putEpisode(e)
-}
-
-func (x *Index) putEpisode(e Entry) {
-	if e.Reason == automation.ReasonNotWanted {
-		return
-	}
-	x.episodes[e.Episode.ID] = e
-	if x.bySeries[e.Series.ID] == nil {
-		x.bySeries[e.Series.ID] = map[int64]bool{}
-	}
-	x.bySeries[e.Series.ID][e.Episode.ID] = true
-}
+func (x *Index) PutEpisode(e Entry) { x.Put(e) }
 
 // RemoveSeries drops a series and its episodes.
 func (x *Index) RemoveSeries(id int64) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	x.dropSeries(id)
+	x.RemoveGroup(id)
 }
 
 func (x *Index) dropSeries(id int64) {
-	for eid := range x.bySeries[id] {
-		delete(x.episodes, eid)
-	}
-	delete(x.bySeries, id)
 	s, ok := x.series[id]
 	if !ok {
 		return
 	}
 	delete(x.series, id)
-	for _, k := range tv.IndexKeys(s) {
-		x.byKey[k] = without(x.byKey[k], id)
-		if len(x.byKey[k]) == 0 {
-			delete(x.byKey, k)
-		}
-	}
-}
-
-func (x *Index) dropEpisode(seriesID, id int64) {
-	delete(x.episodes, id)
-	delete(x.bySeries[seriesID], id)
-}
-
-func without(ids []int64, id int64) []int64 {
-	out := ids[:0]
-	for _, v := range ids {
-		if v != id {
-			out = append(out, v)
-		}
-	}
-	return out
-}
-
-// Wanted reports whether an episode is in the index.
-func (x *Index) Wanted(id int64) (Entry, bool) {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	e, ok := x.episodes[id]
-	return e, ok
+	automation.Unkey(x.byKey, tv.IndexKeys(s), id)
 }
 
 // Match returns the series a parsed release names.
@@ -163,46 +111,5 @@ func (x *Index) Match(p parse.ParsedRelease) []domain.Series {
 	return out
 }
 
-// Page lists wanted episodes of one reason by ascending episode id after cursor.
-func (x *Index) Page(reason automation.Reason, cursor int64, limit int) ([]Entry, int64) {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	ids := make([]int64, 0, len(x.episodes))
-	for id, e := range x.episodes {
-		if id > cursor && e.Reason == reason {
-			ids = append(ids, id)
-		}
-	}
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	var next int64
-	if len(ids) > limit {
-		ids, next = ids[:limit], ids[limit-1]
-	}
-	out := make([]Entry, len(ids))
-	for i, id := range ids {
-		out[i] = x.episodes[id]
-	}
-	return out, next
-}
-
-// Count is the number of wanted episodes with reason r.
-func (x *Index) Count(r automation.Reason) int {
-	return automation.LockedCount(&x.mu, x.episodes, func(e Entry) automation.Reason { return e.Reason }, r)
-}
-
-// Len is the number of wanted episodes.
-func (x *Index) Len() int {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	return len(x.episodes)
-}
-
-// IDs lists the wanted ids.
-func (x *Index) IDs() []int64 { return automation.LockedIDs(&x.mu, x.episodes) }
-
 // SeriesWanted lists the wanted episodes of a series, by id.
-func (x *Index) SeriesWanted(seriesID int64) []int64 {
-	x.mu.RLock()
-	defer x.mu.RUnlock()
-	return slices.Sorted(maps.Keys(x.bySeries[seriesID]))
-}
+func (x *Index) SeriesWanted(seriesID int64) []int64 { return x.Of(seriesID) }

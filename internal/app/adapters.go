@@ -137,15 +137,7 @@ func (a *App) roots() []rootfolders.Configured {
 	return out
 }
 
-func (a *App) movieRoots() []string {
-	var out []string
-	for _, r := range a.roots() {
-		if r.Kind == domain.KindMovie {
-			out = append(out, r.Path)
-		}
-	}
-	return out
-}
+func (a *App) movieRoots() []string { return a.rootsOf(domain.KindMovie) }
 
 func first(xs []string) string {
 	if len(xs) == 0 {
@@ -181,6 +173,9 @@ func (a *App) itemTitles(ctx context.Context, refs []domain.ItemRef) []domain.Ev
 			continue
 		case domain.KindMusic:
 			out[i] = a.musicItem(ctx, r)
+			continue
+		case domain.KindBook:
+			out[i] = a.bookItem(ctx, r)
 			continue
 		}
 		if m, err := a.Movies.Get(ctx, r.ID); err == nil && r.Kind == domain.KindMovie {

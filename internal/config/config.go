@@ -386,6 +386,7 @@ func build(s *Schema, t tree) *Config {
 // namingDefaults are the built-in schemes of the kinds the naming section covers.
 var namingDefaults = map[domain.MediaKind]func() naming.Scheme{
 	domain.KindTV: naming.DefaultTV, domain.KindMovie: naming.DefaultMovie, domain.KindMusic: naming.DefaultMusic,
+	domain.KindBook: naming.DefaultBook,
 }
 
 func namingOf(t tree) map[domain.MediaKind]naming.Scheme {

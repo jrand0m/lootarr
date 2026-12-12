@@ -76,9 +76,9 @@ func episodeString(e Episode) string {
 	return b.String()
 }
 
-func loadCorpus(t *testing.T) []map[string]string {
+func loadCorpus(t *testing.T, name string) []map[string]string {
 	t.Helper()
-	f, err := os.Open("testdata/corpus.txt")
+	f, err := os.Open("testdata/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func loadCorpus(t *testing.T) []map[string]string {
 // TestCorpus parses every synthetic title and reports field accuracy; it
 // fails below 95 %.
 func TestCorpus(t *testing.T) {
-	lines := loadCorpus(t)
+	lines := loadCorpus(t, "corpus.txt")
 	if len(lines) < 150 {
 		t.Fatalf("corpus has %d titles, want >= 150", len(lines))
 	}

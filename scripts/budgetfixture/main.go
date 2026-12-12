@@ -4,12 +4,13 @@
 
 // Command budgetfixture fills a data directory with a library of movies,
 // a recycle area and a list of files no item holds, for the footprint
-// budget run, and optionally with archived torrents.
+// budget run, and optionally with archived torrents and a book library.
 //
-//	go run ./scripts/budgetfixture [-torrents n] [-metadata=false] <data-dir> [count]
+//	go run ./scripts/budgetfixture [-torrents n] [-metadata=false] [-books] <data-dir> [count]
 //
 // count defaults to 5000 movies; -torrents adds n torrent records, each with
-// a 50 KiB .torrent file unless -metadata=false.
+// a 50 KiB .torrent file unless -metadata=false; -books adds 500 authors,
+// 5,000 works and 10,000 wanted book entries.
 package main
 
 import (
@@ -40,9 +41,10 @@ type options struct {
 	count    int
 	torrents int
 	metadata bool
+	books    bool
 }
 
-const usage = "usage: budgetfixture [-torrents n] [-metadata=false] <data-dir> [count]"
+const usage = "usage: budgetfixture [-torrents n] [-metadata=false] [-books] <data-dir> [count]"
 
 func main() {
 	os.Exit(exitCode(os.Args[1:], os.Stderr))
@@ -70,6 +72,7 @@ func parseArgs(args []string) (options, error) {
 	fs.SetOutput(io.Discard)
 	fs.IntVar(&o.torrents, "torrents", 0, "torrent records to add")
 	fs.BoolVar(&o.metadata, "metadata", true, "store a .torrent file with each torrent record")
+	fs.BoolVar(&o.books, "books", false, "add a book library")
 	if err := fs.Parse(args); err != nil || fs.NArg() < 1 || fs.NArg() > 2 || o.torrents < 0 {
 		return o, errors.New(usage)
 	}
@@ -84,9 +87,9 @@ func parseArgs(args []string) (options, error) {
 	return o, nil
 }
 
-// run fills the data dir with the movies, then the torrents.
+// run fills the data dir with the movies, the books, then the torrents.
 func run(o options) error {
-	err := fill(o.dir, o.count)
+	err := fill(o.dir, o.count, o.books)
 	if err == nil && o.torrents > 0 {
 		err = addTorrents(o.dir, o.torrents, o.metadata)
 	}
@@ -94,8 +97,8 @@ func run(o options) error {
 }
 
 // fill migrates a database in dir and adds count movies, a recycle area and
-// unmapped files to it.
-func fill(dir string, count int) error {
+// unmapped files to it, and the book library when books is set.
+func fill(dir string, count int, books bool) error {
 	ctx := context.Background()
 	st, err := store.Open(ctx, dir)
 	if err != nil {
@@ -116,8 +119,32 @@ func fill(dir string, count int) error {
 		return err
 	}
 	defer db.Close()
-	_, err = db.Exec(insertMovies, count)
-	return err
+	if _, err = db.Exec(insertMovies, count); err != nil || !books {
+		return err
+	}
+	for _, q := range insertBooks {
+		if _, err := db.Exec(q); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+const (
+	bookAuthors = 500
+	bookWorks   = 5000
+)
+
+// insertBooks adds the authors, ten works each, and an ebook and an
+// audiobook entry per work.
+var insertBooks = []string{
+	fmt.Sprintf(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < %d)
+INSERT INTO book_authors (ol_id, name, root_folder, path, ebook_profile, audiobook_profile, metadata_profile, added_at)
+SELECT 'OL' || i || 'A', 'Fixture Author ' || i, '/media/books', '/media/books/Fixture Author ' || i, 'ebook', 'audiobook', 'standard', 1700000000 + i FROM n`, bookAuthors),
+	fmt.Sprintf(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < %d)
+INSERT INTO book_works (author_id, ol_id, title, first_year) SELECT 1 + (i - 1) %% %d, 'OL' || i || 'W', 'Fixture Work ' || i, 1950 + i %% 75 FROM n`, bookWorks, bookAuthors),
+	`INSERT INTO book_units (work_id, format, monitored) SELECT id, 'ebook', 1 FROM book_works`,
+	`INSERT INTO book_units (work_id, format, monitored) SELECT id, 'audiobook', 1 FROM book_works`,
 }
 
 const insertMovies = `

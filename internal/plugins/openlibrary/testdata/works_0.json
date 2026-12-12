@@ -1,0 +1,6 @@
+{"size": 6, "entries": [
+ {"key": "/works/OL200W", "title": "Glass Rivers", "first_publish_date": "June 2, 1998", "covers": [4401], "subjects": ["Fiction"],
+  "authors": [{"author": {"key": "/authors/OL100A"}}]},
+ {"key": "/works/OL201W", "title": "Salt Engines", "first_publish_date": "2003", "subjects": ["Science fiction"],
+  "authors": [{"author": {"key": "/authors/OL100A"}}, {"author": {"key": "/authors/OL150A"}}]}
+]}

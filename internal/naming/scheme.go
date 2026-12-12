@@ -32,6 +32,11 @@ func DefaultMusic() Scheme {
 	return Scheme{Rename: true, Colon: ColonSmart, Folder: DefaultArtistFolder, Sub: DefaultAlbumFolder, File: DefaultTrackFile}
 }
 
+// DefaultBook is the built-in book naming: author folder, book folder, book file.
+func DefaultBook() Scheme {
+	return Scheme{Rename: true, Colon: ColonSmart, Folder: DefaultAuthorFolder, Sub: DefaultBookFolder, File: DefaultBookFile}
+}
+
 // Or fills the scheme's empty templates from def.
 func (s Scheme) Or(def Scheme) Scheme {
 	if s.Folder == "" {

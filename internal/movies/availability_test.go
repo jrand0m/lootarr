@@ -58,7 +58,7 @@ func TestEditingAnAvailableMovieDoesNotAnnounceItAgain(t *testing.T) {
 }
 
 func TestAFieldErrorNamesTheFieldAndTheProblem(t *testing.T) {
-	if got := (FieldError{"rootFolder", "is wrong"}).Error(); got != "rootFolder: is wrong" {
+	if got := (FieldError{Field: "rootFolder", Msg: "is wrong"}).Error(); got != "rootFolder: is wrong" {
 		t.Fatalf("%q", got)
 	}
 }

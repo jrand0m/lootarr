@@ -19,7 +19,7 @@ import (
 func records(t *testing.T, n int, metadata bool) (*store.Store, []store.TorrentRecord) {
 	t.Helper()
 	dir := t.TempDir()
-	if err := fill(dir, 1); err != nil {
+	if err := fill(dir, 1, false); err != nil {
 		t.Fatal(err)
 	}
 	if err := addTorrents(dir, n, metadata); err != nil {

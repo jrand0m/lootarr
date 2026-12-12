@@ -55,6 +55,31 @@ names the mark family (`marks`: `emoji` or `text`); lootarr draws every
 message's marks from that family of one shared vocabulary, so a module never
 picks symbols itself. Instances live under `chatbots.<key>`.
 
+## Built-in book metadata: Open Library
+
+Books need one book metadata source. The built-in `openlibrary` plugin reads
+authors, works, editions and covers from Open Library; it is free and needs
+no key. Add it under `metadata:` in the config or in Settings › Plugins:
+
+```yaml
+metadata:
+  openlibrary:
+    type: openlibrary
+```
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `baseUrl` | `https://openlibrary.org` | the service address; change it only to use a mirror |
+| `coversUrl` | `https://covers.openlibrary.org` | where cover images come from |
+| `contact` | the project's address | sent with every request so the service can reach the operator |
+| `requestsPerSecond` | 1 | Open Library itself is always asked at most once per second; higher values apply to a mirror only |
+| `refreshDays` | 30 | how often an author's works and a work's editions are read again |
+
+A busy answer (429) is retried once after the time the service asks for.
+While Open Library does not answer, the library, the work pages, searches and
+imports keep working from what lootarr saved, and a work page says its
+editions may be out of date.
+
 ## Installing a module
 
 - **Drop-in**: copy `mymodule.wasm` (and `mymodule.json` when the manifest is

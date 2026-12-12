@@ -11,6 +11,10 @@ import ArtistDetail from '../screens/library/ArtistDetail.svelte';
 import AlbumDetail from '../screens/library/AlbumDetail.svelte';
 import Recycle from '../screens/library/Recycle.svelte';
 import Unmapped from '../screens/library/Unmapped.svelte';
+import Authors from '../screens/library/Authors.svelte';
+import AuthorDetail from '../screens/library/AuthorDetail.svelte';
+import WorkDetail from '../screens/library/WorkDetail.svelte';
+import BookImportScreen from '../screens/library/BookImportScreen.svelte';
 import type { AreaModule } from '../areas';
 
 export const screens = {
@@ -18,4 +22,5 @@ export const screens = {
   series: SeriesList, addSeries: SeriesList, show: SeriesDetail,
   artists: Artists, addArtist: Artists, artist: ArtistDetail, album: AlbumDetail,
   recycle: Recycle, unmapped: Unmapped,
+  authors: Authors, addBook: Authors, author: AuthorDetail, work: WorkDetail, bookImport: BookImportScreen,
 } as unknown as AreaModule['screens'];

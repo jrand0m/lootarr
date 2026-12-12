@@ -127,13 +127,6 @@ func TestRequestMusic(t *testing.T) {
 	h.fails(t, "request_music", map[string]any{"artistMbid": "artist-1"}, "music is disabled")
 }
 
-func TestRequestBookIsRefusedWithTheReason(t *testing.T) {
-	h := newHarness(t)
-	h.fails(t, "request_book", map[string]any{"isbn": "1"}, "book is disabled")
-	h.modes[domain.KindBook] = domain.ModeActive
-	h.fails(t, "request_book", map[string]any{"isbn": "1"}, "books are not supported")
-}
-
 func TestRequestStatusStates(t *testing.T) {
 	h := newHarness(t)
 	h.ok(t, "request_status", map[string]any{"kind": "movie", "imdbId": "tt1"}, "imported")

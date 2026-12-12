@@ -27,23 +27,23 @@ func (s *Service) Mount(m api.Mounter) {
 }
 
 func (s *Service) searchSeries(w http.ResponseWriter, r *http.Request) {
-	if id, ok := tv.PathInt(w, r, "id", false); ok {
+	if id, ok := api.PathInt(w, r, "id", false); ok {
 		writeSummary(w)(s.SearchSeries(r.Context(), id, domain.OriginAutomatic))
 	}
 }
 
 func (s *Service) searchSeason(w http.ResponseWriter, r *http.Request) {
-	id, ok := tv.PathInt(w, r, "id", false)
+	id, ok := api.PathInt(w, r, "id", false)
 	if !ok {
 		return
 	}
-	if n, ok := tv.PathInt(w, r, "n", true); ok {
+	if n, ok := api.PathInt(w, r, "n", true); ok {
 		writeSummary(w)(s.SearchSeason(r.Context(), id, int(n), domain.OriginAutomatic))
 	}
 }
 
 func (s *Service) searchEpisode(w http.ResponseWriter, r *http.Request) {
-	if id, ok := tv.PathInt(w, r, "id", false); ok {
+	if id, ok := api.PathInt(w, r, "id", false); ok {
 		writeSummary(w)(s.SearchEpisode(r.Context(), id, domain.OriginAutomatic))
 	}
 }
@@ -60,7 +60,7 @@ func writeSummary(w http.ResponseWriter) func(Summary, error) {
 
 // episodeReleases streams interactive search results as NDJSON.
 func (s *Service) episodeReleases(w http.ResponseWriter, r *http.Request) {
-	id, ok := tv.PathInt(w, r, "id", false)
+	id, ok := api.PathInt(w, r, "id", false)
 	if !ok {
 		return
 	}
@@ -74,11 +74,11 @@ func (s *Service) episodeReleases(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) seasonReleases(w http.ResponseWriter, r *http.Request) {
-	id, ok := tv.PathInt(w, r, "id", false)
+	id, ok := api.PathInt(w, r, "id", false)
 	if !ok {
 		return
 	}
-	n, ok := tv.PathInt(w, r, "n", true)
+	n, ok := api.PathInt(w, r, "n", true)
 	if !ok {
 		return
 	}
@@ -118,7 +118,7 @@ type grabBody struct {
 // grabRelease grabs a release by hand; the episodes it covers come from the
 // release itself (season and episodeId only name where the search ran).
 func (s *Service) grabRelease(w http.ResponseWriter, r *http.Request) {
-	id, ok := tv.PathInt(w, r, "id", false)
+	id, ok := api.PathInt(w, r, "id", false)
 	var b grabBody
 	if !ok || !api.DecodeJSON(w, r, &b) {
 		return

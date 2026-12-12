@@ -20,6 +20,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - The Telegram bot answers right away again, even after Telegram once asked it to slow down.
 - Searching from the chat shows movies and series without waiting for a slow music service.
 - When something needs a look, the Telegram bot's health message links straight to lootarr's health page and offers a button to check each fixable problem again, then shows whether it is fixed.
+- Keep an ebook and audiobook library: follow authors, add a book by ISBN, and get ebooks and audiobooks found, downloaded and filed on their own.
 
 ### Details
 
@@ -86,6 +87,11 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Public address.** New setting `server.publicUrl` (`LOOTARR_SERVER_PUBLICURL`): the address people open lootarr at, sub-path included; empty by default. Settings › General shows it. `get_health` returns `link`, the web UI's health page, when it is set.
 - **Health message.** Problems are numbered; a message that lists any ends with "Open System › Health" when the public address is set. Each download client, indexer and root folder problem gets a 🔄 button with its number (four a row, at most eight) that tests the client or indexer again or checks the root folders again; the press is acknowledged at once and the message becomes the result (fixed, or still failing and why) above the health read again. A rate-limited indexer gets no button while its wait runs, and a download client setting to change gets none. Root folders are no longer listed twice.
 - **Assistant tools.** `test_indexer` (the same test as Settings › Indexers, refused while the indexer waits out a rate limit) and `check_root_folders`; `test_downloader` takes a `reason`. All three need only read scope and every call, also from a chat bot, is kept in History with its reason.
+- **Books.** A new book media kind (`mediaKinds.book`, off by default) with authors, works and one wanted entry per work and format; turning it on or off at run time starts or stops everything books need, and nothing runs while it is off. The web UI gains Library › Books (authors with per-format progress, mass editing), author and work pages (works by year or series, per-format wanting, editions, files in part order, interactive search), an add dialog for an author or a single book by title or ISBN, and Settings › Book metadata.
+- **Open Library.** The built-in `openlibrary` metadata plugin reads authors, works, editions and covers at one request per second, refreshes every 30 days by default, and keeps the library usable while it does not answer.
+- **Searching.** Wanted ebooks and audiobooks are searched by author and title on Torznab book categories (7000, and 3030 for audiobooks), ranked with the built-in `ebook` (EPUB cutoff) and `audiobook` (M4B cutoff) profiles, with nice indexing bundles per author.
+- **Importing.** Downloads are matched to their book by ISBN or ASIN in the files, then EPUB, MOBI and audio tags, then names; a sure match is filed as `Author/Title (Year)/Author - Title` with numbered parts for audiobook chapters, and an unsure or different book waits in a manual import that shows the candidates and lets you order the parts.
+- **Assistant.** `request_book` asks for an ebook, an audiobook or both by title or ISBN, and status and cancel follow book requests.
 
 ## v0.16.1
 

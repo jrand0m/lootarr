@@ -110,6 +110,12 @@ func TestModes(t *testing.T) {
 	if !errors.As(err, &me) || me.Mode != ModeShadow || !strings.Contains(err.Error(), "shadow") {
 		t.Fatalf("CheckActive: %v", err)
 	}
+	if err := m.Usable(KindBook); !errors.As(err, &me) || me.Kind != KindBook || me.Mode != ModeDisabled {
+		t.Fatalf("Usable refuses a disabled kind: %v", err)
+	}
+	if m.Usable(KindMovie) != nil || m.Usable(KindTV) != nil || none.Usable(KindBook) != nil {
+		t.Fatal("Usable lets shadow and active kinds pass")
+	}
 	mixed := []EventItem{{Ref: ItemRef{Kind: KindTV}}, {Ref: ItemRef{Kind: KindMovie}}}
 	if m.AllActive(mixed) || !m.AllActive(mixed[:1]) || !m.AllActive(nil) {
 		t.Fatal("AllActive")
@@ -132,5 +138,12 @@ func TestImportedItems(t *testing.T) {
 	o := ImportOutcome{Items: []ImportItem{{Item: a, Outcome: "imported"}, {Item: b, Outcome: "rejected"}, {Item: c, Outcome: "upgraded"}}}
 	if got := o.Imported(); len(got) != 2 || got[0] != a || got[1] != c {
 		t.Fatalf("%v", got)
+	}
+}
+
+func TestAFieldErrorNamesItsField(t *testing.T) {
+	var fe FieldError
+	if err := error(FieldError{Field: "isbn", Msg: "not an ISBN"}); err.Error() != "isbn: not an ISBN" || !errors.As(err, &fe) || fe.Field != "isbn" {
+		t.Fatalf("%v %+v", err, fe)
 	}
 }

@@ -26,7 +26,7 @@ const (
 )
 
 var defaultCategories = map[string]any{
-	"movie": []int{2000}, "tv": []int{5000}, "music": []int{3000}, "book": []int{7000},
+	"movie": []int{2000}, "tv": []int{5000}, "music": []int{3000}, "book": []int{7000, 3030},
 }
 
 var manifest = plugin.Manifest{
@@ -41,7 +41,7 @@ var manifest = plugin.Manifest{
 		{Key: "apiKey", Type: plugin.FieldSecret, Label: "API key",
 			Help: "API key issued by the indexer. Public indexers may not need one."},
 		{Key: "categories", Type: plugin.FieldMap, Label: "Categories per media kind", Default: defaultCategories,
-			Help: "Torznab category ids to search for each media kind (movie, tv, music, book). Defaults use the standard parents 2000, 5000, 3000 and 7000."},
+			Help: "Torznab category ids to search for each media kind (movie, tv, music, book). Defaults use the standard parents 2000, 5000, 3000 and 7000, and 3030 for audiobooks."},
 		{Key: "priority", Type: plugin.FieldNumber, Label: "Priority", Default: 25,
 			Help: "Lower numbers win when the same release is found on several indexers (1 to 50)."},
 	},

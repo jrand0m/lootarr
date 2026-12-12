@@ -22,6 +22,7 @@ export const settingsSections = (instances?: number, t: SectionTallies = {}): Se
   { id: 'custom-formats', label: 'Custom formats', href: '#/settings/custom-formats' },
   { id: 'automation', label: 'Automation', href: '#/settings/automation' },
   { id: 'configuration', label: 'Configuration', href: '#/settings/configuration' },
+  { id: 'metadata-books', label: 'Book metadata', href: '#/settings/metadata/books' },
 ];
 
 /** The sidebar tallies from every integration row. */

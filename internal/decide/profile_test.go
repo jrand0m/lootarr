@@ -152,8 +152,8 @@ func TestDefaultProfiles(t *testing.T) {
 			t.Error("Any stops at 1080p")
 		}
 	}
-	if DefaultProfiles(domain.KindBook) != nil {
-		t.Fatal("no shipped profiles for books")
+	if len(DefaultProfiles(domain.KindBook)) != 2 {
+		t.Fatal("books ship an ebook and an audiobook profile")
 	}
 }
 

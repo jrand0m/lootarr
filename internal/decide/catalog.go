@@ -27,7 +27,7 @@ type Catalog struct {
 func newCatalog() *Catalog {
 	c := &Catalog{builtins: map[domain.MediaKind][]QualityProfile{}, customByKey: map[string]QualityProfile{},
 		formatByKey: map[string]CustomFormat{}}
-	for _, k := range []domain.MediaKind{domain.KindTV, domain.KindMovie, domain.KindMusic} {
+	for _, k := range []domain.MediaKind{domain.KindTV, domain.KindMovie, domain.KindMusic, domain.KindBook} {
 		c.builtins[k] = DefaultProfiles(k)
 	}
 	return c

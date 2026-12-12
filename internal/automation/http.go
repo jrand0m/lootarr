@@ -28,15 +28,16 @@ func (s *Service) Mount(m api.Mounter) {
 }
 
 // searchItems maps the searched item kinds onto their refs.
-var searchItems = map[string]domain.MediaKind{"movie": domain.KindMovie, "episode": domain.KindTV, "album": domain.KindMusic}
+var searchItems = map[string]domain.MediaKind{"movie": domain.KindMovie, "episode": domain.KindTV, "album": domain.KindMusic,
+	"book": domain.KindBook}
 
 // searchState answers an item's last automatic search: when it ran, what
-// it found and the rules that rejected the most releases (movie, episode
-// or album; an item never searched has no lastSearched).
+// it found and the rules that rejected the most releases (movie, episode,
+// album or book unit; an item never searched has no lastSearched).
 func (s *Service) searchState(w http.ResponseWriter, r *http.Request) {
 	kind, ok := searchItems[r.PathValue("kind")]
 	if !ok {
-		api.WriteError(w, http.StatusBadRequest, "invalid", "kind must be movie, episode or album", "kind")
+		api.WriteError(w, http.StatusBadRequest, "invalid", "kind must be movie, episode, album or book", "kind")
 		return
 	}
 	id, ok := movies.PathID(w, r)
