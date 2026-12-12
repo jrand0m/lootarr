@@ -139,10 +139,24 @@ func TestBoundsWithProfileCeiling(t *testing.T) {
 		{"kind ceiling below the profile ceiling", 60 * gb, 900, 50 * gb, false, true},
 	}
 	for _, c := range cases {
-		b := BoundsWithin(def, domain.KindMovie, c.runtime, c.ceiling)
+		b := boundsWithin(def, domain.KindMovie, c.runtime, c.ceiling)
 		if b.Max != c.max || b.Limit != c.limit || b.Ceiling != c.kind || b.Preferred > b.Max {
 			t.Errorf("%s: %+v", c.name, b)
 		}
+	}
+}
+
+// The profile's Bounds is the definition's range under its own ceiling, per kind.
+func TestProfileBoundsAppliesItsCeilingPerKind(t *testing.T) {
+	p, defs := capped(t), DefaultDefinitions()
+	movie := p.Bounds(defs, "bluray-1080p", domain.KindMovie, 180)
+	episode := p.Bounds(defs, "bluray-1080p", domain.KindTV, 60)
+	plain := Bounds(defs.For("bluray-1080p"), domain.KindMovie, 120)
+	if movie.Max != 10*gb || !movie.Limit || episode.Max != 3*gb || !episode.Limit {
+		t.Fatalf("movie %+v episode %+v", movie, episode)
+	}
+	if b := p.Bounds(defs, "bluray-1080p", domain.KindMovie, 120); b != plain {
+		t.Fatalf("under the ceiling: %+v want %+v", b, plain)
 	}
 }
 

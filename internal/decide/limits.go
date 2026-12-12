@@ -111,10 +111,18 @@ func CurrentOf(f domain.LibraryFile) CurrentFile {
 		Size: f.Size, Replace: f.Replace}
 }
 
-// BoundsWithin applies a definition like Bounds, then the profile's own
+// Bounds is the size range the profile allows for a quality at an item's
+// runtime (0 = the kind's default runtime), its own ceiling included: the
+// one limit every size check shares with the release decision.
+func (p QualityProfile) Bounds(defs Definitions, id QualityID, kind domain.MediaKind, runtime int) SizeBounds {
+	ceiling, _ := p.Ceiling(kind)
+	return boundsWithin(p.Definition(defs, id), kind, runtime, ceiling)
+}
+
+// boundsWithin applies a definition like Bounds, then the profile's own
 // ceiling (0 = none) when it is lower than both the definition and the kind
 // ceiling; Limit says that it decided.
-func BoundsWithin(def QualityDefinition, kind domain.MediaKind, runtime int, ceiling int64) SizeBounds {
+func boundsWithin(def QualityDefinition, kind domain.MediaKind, runtime int, ceiling int64) SizeBounds {
 	b := Bounds(def, kind, runtime)
 	if ceiling > 0 && b.Max > ceiling {
 		b.Max, b.Limit, b.Ceiling = ceiling, true, false
