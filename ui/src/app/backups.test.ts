@@ -87,10 +87,15 @@ describe('schedule text', () => {
 
 describe('confirm texts', () => {
   it('warns that a download holds every stored secret', () => {
-    const c = downloadConfirm(archive());
-    expect(c.title).toBe('Download lootarr-20261208T031500Z-scheduled.tar.gz?');
-    expect(c.confirmLabel).toBe('Download');
-    expect(c.consequences.join(' ')).toMatch(/every password and API key lootarr stores/);
+    expect(downloadConfirm(archive())).toEqual({
+      title: 'Download lootarr-20261208T031500Z-scheduled.tar.gz?',
+      consequences: [
+        'The archive holds the secret key, so anyone with the file can read every password and API key lootarr stores.',
+        'Keep the copy as safe as the data folder.',
+      ],
+      confirmLabel: 'Download',
+      undoable: true,
+    });
   });
 
   it('deletes for good and warns for the newest archive', () => {
@@ -98,6 +103,7 @@ describe('confirm texts', () => {
     expect(plain.title).toBe('Delete lootarr-20261208T031500Z-scheduled.tar.gz?');
     expect(plain.confirmLabel).toBe('Delete backup');
     expect(plain.consequences).toEqual(['The archive file is removed from the backups folder.']);
+    expect(plain.undoable).toBe(false);
     const newest = deleteConfirm(archive(), true);
     expect(newest.consequences).toHaveLength(2);
     expect(newest.consequences[1]).toBe('This is your newest backup; the next one is the most recent copy of your data.');
@@ -117,8 +123,8 @@ describe('confirm texts', () => {
 
 describe('archive actions', () => {
   it('offers download, restore and delete', () => {
-    expect(archiveActions(archive()).map((a) => [a.id, a.label, !!a.disabled, !!a.danger])).toEqual([
-      ['download', 'Download', false, false], ['restore', 'Restore on next start', false, false], ['delete', 'Delete', false, true],
+    expect(archiveActions(archive()).map((a) => [a.id, a.label, a.icon, !!a.disabled, !!a.danger])).toEqual([
+      ['download', 'Download', 'arrow-down', false, false], ['restore', 'Restore on next start', 'refresh', false, false], ['delete', 'Delete', 'trash', false, true],
     ]);
   });
 
@@ -136,6 +142,7 @@ describe('progress and outcomes', () => {
     expect(progressText(command({ message: undefined }))).toBe('Backing up · 42%');
     expect(progressText(command({ state: 'completed', progress: 100, result: { file: 'x.tar.gz', sizeBytes: 18_874_368 } }))).toBe('Backup written: x.tar.gz (18.9 MB)');
     expect(progressText(command({ state: 'completed', result: undefined }))).toBe('Backup written');
+    expect(progressText(command({ state: 'completed', result: { file: 'y.tar.gz' } }))).toBe('Backup written: y.tar.gz (0 B)');
     expect(progressText(command({ state: 'failed', message: 'not enough free space' }))).toBe('The backup failed: not enough free space');
     expect(progressText(command({ state: 'failed', message: undefined }))).toBe('The backup failed');
   });

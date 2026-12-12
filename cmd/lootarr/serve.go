@@ -193,12 +193,7 @@ func startKernel(ctx context.Context, cfg *config.Config, log *slog.Logger, mods
 	if list, err := st.Health().List(ctx); err == nil {
 		k.health.Load(list)
 	}
-	if err := backup.Report(cfg.Data.Dir, k.bus); err != nil {
-		log.Warn("restore outcome not recorded in history", "err", err)
-	}
-	k.backup = backup.New(backup.Options{DataDir: cfg.Data.Dir, Snapshot: st.Snapshot, Bus: k.bus, Health: k.health, Log: log,
-		Version: version, FreeSpace: rootfolders.FreeSpace, Keep: cfg.Data.Backups.Keep, Interval: cfg.Data.Backups.Interval,
-		Source: string(cfg.Source.Kind), NextRun: k.nextRun(backup.JobName)})
+	k.startBackups(cfg)
 	k.http = newOutbound(ctx, cfg, st, k.health, log)
 	k.health.OK(configRef)
 	k.jobs = scheduler.New(scheduler.Options{Store: st.Jobs(), Events: k.bus,
@@ -220,6 +215,17 @@ func startKernel(ctx context.Context, cfg *config.Config, log *slog.Logger, mods
 		return nil, err
 	}
 	return k, nil
+}
+
+// startBackups records the outcome of a restore applied at this start in
+// history and sets up the backup service.
+func (k *kernel) startBackups(cfg *config.Config) {
+	if err := backup.Report(cfg.Data.Dir, k.bus); err != nil {
+		k.log.Warn("restore outcome not recorded in history", "err", err)
+	}
+	k.backup = backup.New(backup.Options{DataDir: cfg.Data.Dir, Snapshot: k.store.Snapshot, Bus: k.bus, Health: k.health, Log: k.log,
+		Version: version, FreeSpace: rootfolders.FreeSpace, Keep: cfg.Data.Backups.Keep, Interval: cfg.Data.Backups.Interval,
+		Source: string(cfg.Source.Kind), NextRun: k.nextRun(backup.JobName)})
 }
 
 // newOutbound builds the shared outbound client and loads the rate limits
