@@ -47,6 +47,7 @@ type fakeDL struct {
 	ops      []string
 	ensured  int
 	category string
+	lists    []int // categories named per List call
 }
 
 func newDL() *fakeDL {
@@ -71,9 +72,23 @@ func (f *fakeDL) List(_ context.Context, cats []string) ([]plugin.Snapshot, erro
 	defer f.mu.Unlock()
 	var out []plugin.Snapshot
 	for _, s := range f.snaps {
-		out = append(out, s)
+		if inCategories(s.Category, cats) {
+			out = append(out, s)
+		}
 	}
+	f.lists = append(f.lists, len(cats))
 	return out, f.listErr
+}
+
+// inCategories filters like a client does: no category, or the empty one,
+// names every download.
+func inCategories(cat string, cats []string) bool {
+	for _, c := range cats {
+		if c == "" || c == cat {
+			return true
+		}
+	}
+	return len(cats) == 0
 }
 func (f *fakeDL) Files(_ context.Context, id string) ([]plugin.FileEntry, error) {
 	f.mu.Lock()

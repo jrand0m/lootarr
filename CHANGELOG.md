@@ -22,6 +22,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - When something needs a look, the Telegram bot's health message links straight to lootarr's health page and offers a button to check each fixable problem again, then shows whether it is fixed.
 - Keep an ebook and audiobook library: follow authors, add a book by ISBN, and get ebooks and audiobooks found, downloaded and filed on their own.
 - Linked lootarr instances now fill each other's gaps: items one already has come straight from it, a newly shared media type starts moving at once, and System › Federation shows how fast each type arrives and when it will finish.
+- Downloads keep going when their category changes in the download client: lootarr follows them to the end and imports them.
 
 ### Details
 
@@ -97,6 +98,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Kinds shared live.** Adding a kind to a peer in the configuration shares your existing library of that kind at once; no restart needed.
 - **Peer transfers wait their turn.** `federation.transfers.maxDownloads` (default 2) caps the transfers from peers running at once; the others wait queued. A transfer starts only when the staging folder has room for what it still needs plus a tenth (at least 1 GiB) and otherwise waits queued with the reason, keeping what it fetched.
 - **Backfill speed.** System › Federation › Backfill lists each peer and kind with items and data done and left (estimated until every item was asked for), the speed since the start and over the last hour, the expected finish and, once done, when it finished and how long it took. The clock starts the first time a peer backfills a kind; Restart sets it to now. API: `GET /api/v1/federation/experiments`, `POST /api/v1/federation/experiments` with `{"peer", "kind"}`. Guide: `docs/federation.md`.
+- **Downloads in another category.** The queue finds lootarr's downloads by their id when they are no longer in the category they were sent with (moved by hand, moved with the Queue's category action, or filed under an earlier app's category). Before, such a download was marked as removed in the client after a few minutes and never imported. Only lootarr's own downloads are followed; the client's other downloads are left alone, and a failed listing marks nothing removed.
 
 ## v0.16.1
 
