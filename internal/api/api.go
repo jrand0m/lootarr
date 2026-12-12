@@ -67,12 +67,15 @@ type Deps struct {
 	Health   HealthList
 	Plugins  *plugin.Registry
 	Config   func() *config.Config
-	Events   http.Handler // SSE hub
-	UI       fs.FS
-	DBSize   func() int64
-	Ready    func(ctx context.Context) error
-	Log      *slog.Logger
-	Now      func() time.Time
+	// Export is the config the export writes: the config plus the objects
+	// defined in the web UI; nil exports Config.
+	Export func() *config.Config
+	Events http.Handler // SSE hub
+	UI     fs.FS
+	DBSize func() int64
+	Ready  func(ctx context.Context) error
+	Log    *slog.Logger
+	Now    func() time.Time
 	// Mounts add module routes (movies, queue, …); every route they register
 	// requires authentication.
 	Mounts []func(Mounter)
@@ -264,6 +267,15 @@ type ErrorDetail struct {
 // WriteError writes `{error:{code,message,field?}}`.
 func WriteError(w http.ResponseWriter, status int, code, msg, field string) {
 	WriteJSON(w, status, ErrorBody{Error: ErrorDetail{Code: code, Message: msg, Field: field}})
+}
+
+// Respond writes v as JSON with status, or err through fail when there is one.
+func Respond(w http.ResponseWriter, status int, v any, err error, fail func(http.ResponseWriter, error)) {
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	WriteJSON(w, status, v)
 }
 
 // WriteJSON writes v with status.

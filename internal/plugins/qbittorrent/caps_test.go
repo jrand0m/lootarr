@@ -6,6 +6,8 @@ package qbittorrent
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -98,5 +100,51 @@ func TestStatsAndTrackers(t *testing.T) {
 	}
 	if trackerOrigin("::") == "" {
 		t.Fatal("unparsable address must still say something")
+	}
+}
+
+func TestStatsCarryTheClientVersionReadOnce(t *testing.T) {
+	f := newFake(t, "v4.6.2")
+	c := newClient(t, f, nil)
+	ctx := context.Background()
+	for range 2 {
+		st, err := c.Stats(ctx)
+		if err != nil || st.Version != "4.6.2" {
+			t.Fatalf("%+v %v", st, err)
+		}
+	}
+	asked := 0
+	for _, call := range f.calls {
+		if strings.Contains(call, "app/version") {
+			asked++
+		}
+	}
+	if asked != 1 {
+		t.Fatalf("version asked %d times: %v", asked, f.calls)
+	}
+	if m, _ := c.majorVersion(ctx); m != 4 {
+		t.Fatal(m)
+	}
+}
+
+func TestStatsWithoutAVersionStillAnswer(t *testing.T) {
+	f := newFake(t, "unknown")
+	c := newClient(t, f, nil)
+	st, err := c.Stats(context.Background())
+	if err != nil || st.Version != "" || st.FreeSpace != 5<<30 {
+		t.Fatalf("%+v %v", st, err)
+	}
+	b, _ := json.Marshal(plugin.ClientStatus{FreeSpace: -1})
+	if strings.Contains(string(b), "version") {
+		t.Fatal(string(b))
+	}
+}
+
+func TestStatsOfAnEmptyClientThatHidesItsFreeSpace(t *testing.T) {
+	f := newFake(t, "v5.0.1")
+	f.noSpace = true
+	st, err := newClient(t, f, nil).Stats(context.Background())
+	if err != nil || st.FreeSpace != -1 || st.Paused {
+		t.Fatalf("%+v %v", st, err)
 	}
 }

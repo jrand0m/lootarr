@@ -228,7 +228,7 @@ func (d *decoder) leaf(n *Node, r *raw, path string, parent Location) (any, bool
 		return nil, false
 	}
 	if n.Kind == KindSecret {
-		return d.secret(text, path, loc, r != nil)
+		return d.secret(n, text, path, loc, r != nil)
 	}
 	v, err := parseLeaf(n, text)
 	if err != nil {
@@ -238,8 +238,11 @@ func (d *decoder) leaf(n *Node, r *raw, path string, parent Location) (any, bool
 	return v, true
 }
 
-func (d *decoder) secret(text, path string, loc Location, given bool) (any, bool) {
+func (d *decoder) secret(n *Node, text, path string, loc Location, given bool) (any, bool) {
 	s, err := d.res.resolve(text)
+	if err == nil && n.Check != nil {
+		err = n.Check(s.Value())
+	}
 	if err != nil {
 		d.fail(path, loc, "%v", err)
 		return nil, false

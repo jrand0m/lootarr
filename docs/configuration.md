@@ -311,13 +311,13 @@ Each entry under a connection section names its plugin with `type`; the plugin a
 
 | Key | Default | Env | Flag | Live | Explanation |
 |---|---|---|---|---|---|
-| `notifications.<name>.urls.<n>` | (secret, unset) | `LOOTARR_NOTIFICATIONS_<NAME>_URLS_<N>` | `--notifications.<name>.urls.<n>=` | yes | One service URL per entry. URLs usually contain keys or tokens, so they are stored as secrets and shown masked. |
+| `notifications.<name>.urls.<n>` | (secret, unset) | `LOOTARR_NOTIFICATIONS_<NAME>_URLS_<N>` | `--notifications.<name>.urls.<n>=` | yes | One service URL per entry. URLs usually contain keys or tokens, so they are stored as secrets and shown masked. Give the value, ${env:NAME} or ${file:/path}. |
 
 #### Notification services (shoutrrr) (`type: shoutrrr`)
 
 | Key | Default | Env | Flag | Live | Explanation |
 |---|---|---|---|---|---|
-| `notifications.<name>.urls.<n>` | (secret, unset) | `LOOTARR_NOTIFICATIONS_<NAME>_URLS_<N>` | `--notifications.<name>.urls.<n>=` | yes | One service URL per entry. URLs usually contain keys or tokens, so they are stored as secrets and shown masked. |
+| `notifications.<name>.urls.<n>` | (secret, unset) | `LOOTARR_NOTIFICATIONS_<NAME>_URLS_<N>` | `--notifications.<name>.urls.<n>=` | yes | One service URL per entry. URLs usually contain keys or tokens, so they are stored as secrets and shown masked. Give the value, ${env:NAME} or ${file:/path}. |
 
 ### Source plugins (`sources`)
 

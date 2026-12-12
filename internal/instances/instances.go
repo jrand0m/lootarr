@@ -274,3 +274,35 @@ func (m *Manager) test(ctx context.Context, r Running) error {
 	m.rep.Report(r.Ref(), health.Observation{OK: true})
 	return nil
 }
+
+// ProbeTimeout bounds one draft test.
+const ProbeTimeout = 30 * time.Second
+
+// Probe builds an unsaved instance with the given HTTP client, runs its
+// self-test under ProbeTimeout and closes it. Nothing is recorded: a draft
+// has no health. A plugin that panics fails the test.
+func (m *Manager) Probe(ctx context.Context, kind plugin.Kind, inst config.Instance, doer plugin.HTTPDoer) (err error) {
+	reg, ok := m.reg.Get(inst.Type)
+	if !ok || reg.Manifest.Kind != kind {
+		return fmt.Errorf("no %s plugin %s", kind, inst.Type)
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("the %s plugin failed: %v", inst.Type, p)
+		}
+	}()
+	impl, err := reg.New(plugin.Instance{Key: inst.Key, Name: inst.Name, PluginID: inst.Type, Settings: inst.Settings, Env: env{http: doer}})
+	if err != nil {
+		return err
+	}
+	if c, ok := impl.(interface{ Close() error }); ok {
+		defer func() { _ = c.Close() }()
+	}
+	t, ok := impl.(plugin.Tester)
+	if !ok {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, ProbeTimeout)
+	defer cancel()
+	return t.Test(ctx)
+}

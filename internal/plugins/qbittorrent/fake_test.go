@@ -53,7 +53,8 @@ type fakeQB struct {
 	upLimit    int64
 	alt        bool
 	trackers   map[string][]map[string]any
-	exportCode int // non-zero: torrents/export answers this status (older clients lack the call)
+	exportCode int  // non-zero: torrents/export answers this status (older clients lack the call)
+	noSpace    bool // server state without free space, as some builds answer
 }
 
 func newFake(t *testing.T, version string) *fakeQB {
@@ -219,9 +220,12 @@ func (f *fakeQB) mainData(w http.ResponseWriter) {
 	for h, ti := range f.torrents {
 		torrents[h] = map[string]any{"state": ti["state"]}
 	}
-	_ = json.NewEncoder(w).Encode(map[string]any{"torrents": torrents, "server_state": map[string]any{
-		"dl_info_speed": 2048, "up_info_speed": 1024, "free_space_on_disk": 5 << 30,
-		"dl_rate_limit": f.dlLimit, "up_rate_limit": f.upLimit, "use_alt_speed_limits": f.alt}})
+	state := map[string]any{"dl_info_speed": 2048, "up_info_speed": 1024, "free_space_on_disk": 5 << 30,
+		"dl_rate_limit": f.dlLimit, "up_rate_limit": f.upLimit, "use_alt_speed_limits": f.alt}
+	if f.noSpace {
+		delete(state, "free_space_on_disk")
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"torrents": torrents, "server_state": state})
 }
 
 func (f *fakeQB) preferences(w http.ResponseWriter) {

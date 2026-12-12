@@ -73,7 +73,7 @@
   const healthView = $derived(health.data ? {
     ok: health.data.length - problems.length, total: health.data.length,
     problems: problems.map<HealthProblem>((h) => ({ id: `${h.ref.type}:${h.ref.key}`, name: `${integrationType(h.ref.type)} ${integrationName(h.ref)}`, status: h.status,
-      message: h.lastErrorMessage, href: settingsFor(h.ref.type) })),
+      message: h.lastErrorMessage, href: settingsFor(h.ref.type, h.ref.key) })),
   } : undefined);
 
   const timeline = $derived<TimelineEntry[]>((history.data?.items ?? []).map((h) => {

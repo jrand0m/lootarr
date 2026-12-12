@@ -300,3 +300,28 @@ type RestoreEventData struct {
 	RequestedBy   string `json:"requestedBy,omitempty"`
 	Error         string `json:"error,omitempty"`
 }
+
+// IntegrationChange is the data of an integration.changed event: what the
+// owner changed in the web UI. Fields names the changed settings, never
+// their values.
+type IntegrationChange struct {
+	Section     string   `json:"section"`
+	Key         string   `json:"key"`
+	Name        string   `json:"name"`
+	Plugin      string   `json:"plugin"`
+	Action      string   `json:"action"` // created | updated | enabled | disabled | deleted
+	Fields      []string `json:"fields,omitempty"`
+	Test        string   `json:"test,omitempty"` // passed | failed | skipped
+	SavedAnyway bool     `json:"savedAnyway,omitempty"`
+}
+
+// ConfigApply is the data of config.applied and config.apply_failed: why
+// the config was (or was not) applied and what changed.
+type ConfigApply struct {
+	Reason    string   `json:"reason"` // start | file-changed | invalid | missing
+	Source    string   `json:"source"` // file | args | env | defaults
+	Path      string   `json:"path,omitempty"`
+	Live      []string `json:"live,omitempty"`      // sections applied live
+	Bootstrap []string `json:"bootstrap,omitempty"` // sections waiting for a restart
+	Error     string   `json:"error,omitempty"`
+}

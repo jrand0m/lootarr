@@ -58,6 +58,9 @@ const (
 	// A library file went missing and its release can be fetched again
 	// from the stored magnet once the owner agrees.
 	EvRedownloadOffered EventType = "torrent.redownload_offered"
+	// EvIntegrationChanged: a download client, notifier, media server or
+	// metadata provider was added, changed or removed in the web UI.
+	EvIntegrationChanged EventType = "integration.changed"
 
 	// A prioritised download's rescue: each rung of the ladder.
 	EvPriorityStarted  EventType = "priority.started"
@@ -98,7 +101,7 @@ var eventFlags = map[EventType]struct{ History, Stream bool }{
 	EvMigrationProgress: {false, true}, EvMigrationComplete: {true, true},
 	EvMCPCalled: {true, false}, EvQualityChanged: {true, true},
 	EvFederationHint: {true, true}, EvFederationApplied: {true, true}, EvQueueDownplayed: {true, true},
-	EvSearchBundled: {true, true}, EvTorrentRemoved: {true, true}, EvRedownloadOffered: {true, true},
+	EvSearchBundled: {true, true}, EvTorrentRemoved: {true, true}, EvRedownloadOffered: {true, true}, EvIntegrationChanged: {true, true},
 	EvPriorityStarted: {true, false}, EvPrioritySwitched: {true, false}, EvPriorityAsked: {true, false},
 	EvPriorityListed: {true, false}, EvPriorityNoted: {true, false}, EvPriorityEnded: {true, false},
 	EvFileRestored: {true, true}, EvLibraryScanned: {true, true}, EvUnmappedAdopted: {true, true}, EvUnmappedIgnored: {true, true},

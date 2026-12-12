@@ -65,7 +65,8 @@ type Client struct {
 	mu       sync.Mutex
 	loggedIn bool
 	cookie   string
-	major    int // 0 = unknown
+	major    int    // 0 = unknown
+	full     string // the whole version, e.g. 4.6.2; "" = unknown
 }
 
 // New is the plugin factory: settings are validated once, here.
@@ -120,20 +121,31 @@ func (c *Client) Test(ctx context.Context) error {
 	return c.checkPaths(ctx)
 }
 
+// version asks the client for its version and answers the major version
+// known afterwards.
 func (c *Client) version(ctx context.Context) (int, error) {
+	err := c.askVersion(ctx)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.major, err
+}
+
+// askVersion reads the client's version and caches it.
+func (c *Client) askVersion(ctx context.Context) error {
 	resp, err := c.get(ctx, "app/version", nil, maxSmall)
 	if err != nil {
-		return 0, err
+		return err
 	}
-	m := versionRe.FindStringSubmatch(strings.TrimSpace(string(resp.Body)))
+	text := strings.TrimSpace(string(resp.Body))
+	m := versionRe.FindStringSubmatch(text)
 	if m == nil {
-		return 0, plugin.Errorf(plugin.ClassParse, "unexpected app/version answer")
+		return plugin.Errorf(plugin.ClassParse, "unexpected app/version answer")
 	}
 	major, _ := strconv.Atoi(m[1])
 	c.mu.Lock()
-	c.major = major
+	c.major, c.full = major, strings.TrimPrefix(text, "v")
 	c.mu.Unlock()
-	return major, nil
+	return nil
 }
 
 // majorVersion returns the cached major version, asking the client once if needed.
@@ -145,6 +157,21 @@ func (c *Client) majorVersion(ctx context.Context) (int, error) {
 		return m, nil
 	}
 	return c.version(ctx)
+}
+
+// fullVersion returns the cached version text, asking the client once if
+// needed; "" when the client does not say.
+func (c *Client) fullVersion(ctx context.Context) string {
+	c.mu.Lock()
+	v := c.full
+	c.mu.Unlock()
+	if v == "" {
+		_ = c.askVersion(ctx)
+		c.mu.Lock()
+		v = c.full
+		c.mu.Unlock()
+	}
+	return v
 }
 
 func (c *Client) endpoint(path string, q url.Values) string {

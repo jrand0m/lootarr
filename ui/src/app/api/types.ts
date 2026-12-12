@@ -1063,3 +1063,104 @@ export interface BackupList {
   restore?: RestoreRecord;
   archives: BackupArchive[];
 }
+
+/** A section of plugin instances that Settings lists and edits. */
+export type IntegrationSection = 'downloadClients' | 'notifications' | 'mediaServers' | 'metadata' | 'chatbots';
+
+/** A download client, notification, media server, metadata provider or chat bot from the config file or the web UI (secret values never included). */
+export interface IntegrationRow {
+  section: IntegrationSection;
+  key: string;
+  name: string;
+  plugin: string;
+  pluginName: string;
+  kind: string;
+  source: 'config' | 'ui';
+  /** The config key and source that set a config row. */
+  managedBy?: ManagedSource;
+  /** A copy saved in the web UI waits behind the config entry and comes back when the entry is removed. */
+  shadowed?: boolean;
+  editable: boolean;
+  enabled: boolean;
+  running: boolean;
+  settings: Record<string, unknown>;
+  secretsSet: string[];
+  health?: IntegrationHealth;
+  /** A stored entry that no longer loads, with the reason. */
+  problem?: string;
+}
+
+/** A create or edit request; omitted fields keep their value, an empty secret keeps the stored one. */
+export interface IntegrationInput {
+  key?: string;
+  plugin?: string;
+  name?: string;
+  enabled?: boolean;
+  settings?: Record<string, unknown>;
+  /** Keep the change although its connection test failed. */
+  saveAnyway?: boolean;
+}
+
+/** What a connection test found. */
+export interface IntegrationTest {
+  ok: boolean;
+  class?: string;
+  message: string;
+  elapsedMs: number;
+  warnings?: string[];
+}
+
+/** A download client's live state, as GET /downloaders adds it to the client. */
+export interface DownloaderView {
+  health?: IntegrationHealth;
+  stats?: {
+    downSpeed: number; upSpeed: number; freeSpace: number; paused: boolean; altSpeed: boolean;
+    limits: { downKiB: number; upKiB: number };
+    /** The client's application version, when it reports one. */
+    version?: string;
+  };
+  statsError?: string;
+}
+
+/** One config apply outcome as History holds it. */
+export interface ConfigApplyDetail {
+  reason: 'start' | 'file-changed' | 'invalid' | 'missing' | string;
+  source: string;
+  path?: string;
+  live?: string[];
+  bootstrap?: string[];
+  error?: string;
+}
+
+/** Where the configuration comes from and how it was last applied. */
+export interface ConfigStatus {
+  source: { kind: 'file' | 'args' | 'env' | 'defaults' | string; path?: string; ignored?: string[] };
+  warnings: string[];
+  lastApply?: { at: string; outcome: 'applied' | 'failed'; eventId: string; detail: ConfigApplyDetail };
+}
+
+/** One sample title as each naming template renders it. */
+export interface NamingExample { sample: string; folder: string; sub?: string; file: string }
+
+/** The effective naming of one media kind. */
+export interface KindNaming {
+  kind: MediaKind;
+  rename: boolean;
+  colon: string;
+  colonManagedBy?: ManagedSource;
+  templates: { field: string; label: string; doc: string; template: string; managedBy?: ManagedSource }[];
+  examples: NamingExample[];
+}
+
+/** Naming of every shown kind and how imports treat files. */
+export interface NamingView {
+  kinds: KindNaming[];
+  import: {
+    placement: string;
+    samples: string;
+    extras: string[];
+    recycleDays: number;
+    recycleRules: Record<string, string>;
+    managedBy: Record<string, ManagedSource>;
+  };
+}

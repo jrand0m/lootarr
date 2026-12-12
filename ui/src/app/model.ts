@@ -278,7 +278,22 @@ export function noGrabAction(s: IndexerCounts & { releases: number }, fix: { int
 /** Settings › section that configures an integration type (for "Open settings"). */
 const generalTypes = new Set(['rootFolder', 'libraryFiles', 'disk', 'config', 'recycle', 'held']);
 const systemScreens: Record<string, string> = { peer: '#/system/federation', backup: '#/system/backups', log: '#/system/logs' };
-export const settingsFor = (type: string) => systemScreens[type] ?? (generalTypes.has(type) ? '#/settings/general' : '#/settings/plugins');
+
+/** Settings pages of the integration types that have one: the list, and the page of one key. */
+const sectionPages: Record<string, { list: string; one: (key: string) => string }> = {
+  downloader: { list: '#/settings/download-clients', one: (k) => `#/settings/download-clients/${k}` },
+  notifier: { list: '#/settings/connections', one: (k) => `#/settings/connections/notifications.${k}` },
+  mediaserver: { list: '#/settings/connections', one: (k) => `#/settings/connections/mediaServers.${k}` },
+  chatbot: { list: '#/settings/connections', one: (k) => `#/settings/connections/chatbots.${k}` },
+  metadata: { list: '#/settings/metadata', one: (k) => `#/settings/metadata/${k}` },
+  artwork: { list: '#/settings/metadata', one: (k) => `#/settings/metadata/${k}` },
+};
+
+export function settingsFor(type: string, key?: string): string {
+  const page = sectionPages[type];
+  if (page) return key ? page.one(encodeURIComponent(key)) : page.list;
+  return systemScreens[type] ?? (generalTypes.has(type) ? '#/settings/general' : '#/settings/plugins');
+}
 
 // ── config export (read-only views) ─────────────────────────────────────────
 

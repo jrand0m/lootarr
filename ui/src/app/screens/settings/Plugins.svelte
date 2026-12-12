@@ -23,17 +23,17 @@
   import SegmentedControl from '../../../lib/components/molecules/SegmentedControl/SegmentedControl.svelte';
   import DataTable, { type Column } from '../../../lib/components/organisms/DataTable/DataTable.svelte';
   import SchemaForm from '../../../lib/components/organisms/SchemaForm/SchemaForm.svelte';
-  import PropertyList from '../../../lib/components/molecules/PropertyList/PropertyList.svelte';
-  import Timestamp from '../../../lib/components/atoms/Timestamp/Timestamp.svelte';
-  import { lifecycleFacts, loadDownloader } from '../../torrents';
+  import { loadDownloader } from '../../torrents';
   import { app } from '../../context.svelte';
   import { Resource } from '../../resource.svelte';
   import { refetchOn } from '../../live.svelte';
-  import type { IntegrationHealth, PluginManifest } from '../../api/types';
+  import type { IndexerRow, IntegrationHealth, IntegrationRow, PluginManifest } from '../../api/types';
   import { parseEnvExport, type ConfiguredInstance } from '../../model';
   import { instanceView, sectionLabel } from './plugin-form';
+  import LifecycleBlock from './LifecycleBlock.svelte';
   import ManagedBanner from './ManagedBanner.svelte';
   import { settingsSections } from './sections';
+  import { webUiPages } from './integrations';
   import type { ScreenProps } from '../../screen';
 
   let { params = {} }: ScreenProps = $props();
@@ -42,16 +42,20 @@
   const plugins = new Resource((s) => api.list<PluginManifest>('plugins', undefined, s));
   const cfg = new Resource(async () => parseEnvExport(await api.text('config/export', { format: 'env', full: true })));
   const health = new Resource((s) => api.list<IntegrationHealth>('health/integrations', undefined, s));
+  // Objects added in the web UI appear in the export too; they open in their own section.
+  const added = new Resource(async (s) => webUiPages(await api.list<IntegrationRow>('integrations', undefined, s), await api.list<IndexerRow>('indexers', undefined, s)));
   let format = $state<'yaml' | 'env'>('yaml');
   const exported = new Resource(async () => api.text('config/export', { format }));
   onMount(() => {
     void plugins.load();
     void cfg.load();
     void health.load();
+    void added.load();
     if (!status.data) void status.load();
     const offs = [
       refetchOn(live, ['health.changed'], () => void health.load(true)),
       refetchOn(live, ['config.applied', 'plugin.loaded'], () => { void cfg.load(true); void plugins.load(true); void exported.load(true); }),
+      refetchOn(live, ['integration.changed'], () => { void cfg.load(true); void added.load(true); void exported.load(true); }),
     ];
     return () => offs.forEach((off) => off());
   });
@@ -66,13 +70,15 @@
   const current = $derived(instances.find((i) => `${i.section}.${i.key}` === selectedId));
   const manifestOf = (i: ConfiguredInstance) => plugins.data?.find((p) => p.id === i.plugin);
   const healthOf = (i: ConfiguredInstance) => health.data?.find((h) => h.ref.key === i.key);
+  const pageOf = (i: ConfiguredInstance) => added.data?.get(`${i.section}.${i.key}`);
+  const open = (r: ConfiguredInstance) => { const p = pageOf(r); if (p) location.hash = p; else navigate(`/settings/plugins/${r.section}.${r.key}`); };
 
   const columns: Column<ConfiguredInstance>[] = [
     { id: 'name', label: 'Name', value: (r) => r.name ?? r.key, phone: 'title' },
     { id: 'plugin', label: 'Plugin', width: '7.5rem', value: (r) => manifestOf(r)?.name ?? r.plugin, phone: 'meta' },
     { id: 'section', label: 'Section', width: '8.5rem', value: (r) => sectionLabel(r.section), phone: 'hidden' },
     { id: 'status', label: 'Status', width: '8rem', value: (r) => healthOf(r)?.status ?? '', phone: 'trailing' },
-    { id: 'source', label: 'Source', width: '10rem', value: () => 'Config', phone: 'hidden' },
+    { id: 'source', label: 'Source', width: '10rem', value: (r) => (pageOf(r) ? 'Web UI' : 'Config'), phone: 'hidden' },
   ];
   const pluginColumns: Column<PluginManifest>[] = [
     { id: 'name', label: 'Plugin', value: (r) => r.name, phone: 'title' },
@@ -91,8 +97,8 @@
 
 {#snippet cell(r: ConfiguredInstance, c: Column<ConfiguredInstance>)}
   {#if c.id === 'status'}{#if healthOf(r)}<StatusBadge family="health" value={healthOf(r)!.status} size="sm" appearance="plain" />{:else}<span class="muted">Not checked yet</span>{/if}
-  {:else if c.id === 'source'}<ManagedValue value="Config" managed={managedFrom(`${r.section}.${r.key}`, src)} />
-  {:else if c.id === 'name'}<a class="name" href="#/settings/plugins/{r.section}.{r.key}">{r.name ?? r.key}</a>
+  {:else if c.id === 'source'}{#if pageOf(r)}<span class="muted">Web UI</span>{:else}<ManagedValue value="Config" managed={managedFrom(`${r.section}.${r.key}`, src)} />{/if}
+  {:else if c.id === 'name'}<a class="name" href={pageOf(r) ?? `#/settings/plugins/${r.section}.${r.key}`}>{r.name ?? r.key}</a>
   {:else}{c.value?.(r)}{/if}
 {/snippet}
 
@@ -121,18 +127,7 @@
       <div class="editor"><SchemaForm schema={view.schema} values={view.values} meta={view.meta} label="{current.name ?? current.key} settings" readonly managedBanner={false} /></div>
     {/if}
     {#if downloaderKey}
-      <section class="block" aria-labelledby="sp-lifecycle">
-        <h2 id="sp-lifecycle">Torrent lifecycle</h2>
-        {#if downloader.data}
-          <PropertyList label="Torrent lifecycle of {current?.name ?? downloaderKey}" items={lifecycleFacts(downloader.data.lifecycle)}>
-            {#snippet value(p)}<Timestamp value={String(p.value)} />{/snippet}
-          </PropertyList>
-        {:else if downloader.error}
-          <ErrorState size="sm" title="Couldn't read the client's torrent lifecycle" code={downloader.error.label} onretry={downloader.retry} level={3}>{downloader.error.message}</ErrorState>
-        {:else}
-          <Skeleton shape="block" height="8rem" />
-        {/if}
-      </section>
+      <LifecycleBlock name={current?.name ?? downloaderKey} loaded={!!downloader.data} lifecycle={downloader.data?.lifecycle} error={downloader.error} onretry={downloader.retry} />
     {/if}
   </SettingsPage>
 {:else}
@@ -147,8 +142,7 @@
       <h2 id="sp-inst">Configured</h2>
       <DataTable rows={instances} {columns} rowKey={(r) => `${r.section}.${r.key}`} label="Configured integrations" noun="integration" {cell} height="auto"
         loading={cfg.loading && !cfg.data} error={cfg.error?.message} errorCode={cfg.error?.label} onretry={cfg.retry}
-        onopen={(r) => navigate(`/settings/plugins/${r.section}.${r.key}`)}
-        rowActions={() => [{ id: 'view', label: 'View', icon: 'eye' }]} onaction={(_, r) => navigate(`/settings/plugins/${r.section}.${r.key}`)}>
+        onopen={open} rowActions={() => [{ id: 'view', label: 'View', icon: 'eye' }]} onaction={(_, r) => open(r)}>
         {#snippet empty()}
           <EmptyState title="Nothing is configured yet" icon="plug" level={3}>
             Add indexers, a download client and TMDB under their sections in the config (for example <code>indexers.myindexer.type=torznab</code>).

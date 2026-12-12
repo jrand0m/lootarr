@@ -214,6 +214,8 @@ func startKernel(ctx context.Context, cfg *config.Config, log *slog.Logger, mods
 		k.close()
 		return nil, err
 	}
+	log.Info("config applied", "reason", "start", "source", cfg.Source.Kind, "path", cfg.Source.Path)
+	k.recordApply(domain.EvConfigApplied, domain.ConfigApply{Reason: "start"})
 	return k, nil
 }
 
@@ -311,7 +313,7 @@ func (k *kernel) open(ctx context.Context, cfg *config.Config, gate *api.Gate) e
 	a, err := api.New(ctx, api.Deps{
 		Version: version, Started: time.Now(), BasePath: cfg.Server.BasePath, AuthMode: cfg.Auth.Mode,
 		Auth: k.store.Auth(), History: k.store.History(), Jobs: k.jobs, Health: k.health, Plugins: plugin.Default,
-		Config: k.cfg.Load, Events: k.hub, UI: web.Assets(),
+		Config: k.cfg.Load, Export: k.app.ExportConfig, Events: k.hub, UI: web.Assets(),
 		DBSize: k.store.Size, Ready: k.ready, Log: k.log, Mounts: append(k.app.Mounts(), k.kernelMounts()...),
 	})
 	if err != nil {
@@ -384,8 +386,12 @@ func (k *kernel) onConfigChange(ch config.Change) {
 	switch {
 	case ch.Missing:
 		k.health.Fail(configRef, health.ClassConfig, "config file missing; keeping the current configuration")
+		k.log.Warn("config file missing; keeping the current configuration")
+		k.recordApply(domain.EvConfigApplyFailed, domain.ConfigApply{Reason: "missing", Error: "config file missing"})
 	case ch.Err != nil:
 		k.health.Fail(configRef, health.ClassConfig, ch.Err.Error())
+		k.log.Warn("config file invalid; keeping the current configuration", "err", ch.Err)
+		k.recordApply(domain.EvConfigApplyFailed, domain.ConfigApply{Reason: "invalid", Error: ch.Err.Error()})
 	default:
 		k.cfg.Store(ch.Config)
 		k.app.OnConfig(ch.Config)
@@ -394,5 +400,16 @@ func (k *kernel) onConfigChange(ch config.Change) {
 		if len(ch.Bootstrap) > 0 {
 			k.log.Warn("bootstrap keys changed; restart lootarr to apply them", "sections", ch.Bootstrap)
 		}
+		k.recordApply(domain.EvConfigApplied, domain.ConfigApply{Reason: "file-changed", Live: ch.Live, Bootstrap: ch.Bootstrap})
+	}
+}
+
+// recordApply records a config apply outcome in History, with the source
+// of the config in use.
+func (k *kernel) recordApply(typ domain.EventType, data domain.ConfigApply) {
+	src := k.cfg.Load().Source
+	data.Source, data.Path = string(src.Kind), src.Path
+	if _, err := k.bus.Publish(domain.Event{Type: typ, Actor: "system", Data: data}); err != nil {
+		k.log.Warn("record config apply", "err", err)
 	}
 }

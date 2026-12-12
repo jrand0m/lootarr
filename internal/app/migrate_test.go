@@ -77,6 +77,7 @@ func TestOverridesApplyWithoutRestart(t *testing.T) {
 	}
 	_ = st.ModeOverrides().Set(ctx, store.ModeOverride{Scope: store.ScopeKind, Name: "tv", Mode: "shadow"})
 	_ = st.ModeOverrides().Set(ctx, store.ModeOverride{Scope: store.ScopeRule, Name: "*", Mode: "off"})
+	logs.Reset() // the start logs what it loaded
 	a.afterMigration(ctx)
 	if logs.Len() != 0 {
 		t.Fatalf("a clean reload logs nothing: %s", logs.String())

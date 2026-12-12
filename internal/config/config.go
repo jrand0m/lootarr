@@ -554,26 +554,38 @@ func str(t tree, section, key string) string {
 func instances(section string, t tree) map[domain.ObjectKey]Instance {
 	out := map[domain.ObjectKey]Instance{}
 	for key, v := range t {
-		f := v.(tree)
-		inst := Instance{Section: section, Key: domain.ObjectKey(key), Type: f["type"].(string), Enabled: f["enabled"].(bool),
-			Settings: plugin.Settings{}, Refs: map[string]string{}}
-		inst.Name, _ = f["name"].(string)
-		for k, fv := range f {
-			if k != "type" && k != "name" && k != "enabled" {
-				inst.Settings[k] = plainSetting(fv)
-			}
-			if s, ok := fv.(Secret); ok && s.Ref != "" {
-				inst.Refs[k] = s.Ref
-			}
-		}
-		out[inst.Key] = inst
+		out[domain.ObjectKey(key)] = instanceOf(section, domain.ObjectKey(key), v.(tree))
 	}
 	return out
 }
 
+// instanceOf lifts one decoded instance entry into an Instance.
+func instanceOf(section string, key domain.ObjectKey, f tree) Instance {
+	inst := Instance{Section: section, Key: key, Type: f["type"].(string), Enabled: f["enabled"].(bool),
+		Settings: plugin.Settings{}, Refs: map[string]string{}}
+	inst.Name, _ = f["name"].(string)
+	for k, fv := range f {
+		if k != "type" && k != "name" && k != "enabled" {
+			inst.Settings[k] = plainSetting(fv)
+		}
+		if s, ok := fv.(Secret); ok && s.Ref != "" {
+			inst.Refs[k] = s.Ref
+		}
+	}
+	return inst
+}
+
+// plainSetting resolves secrets, including the entries of a secret list.
 func plainSetting(v any) any {
-	if s, ok := v.(Secret); ok {
-		return s.Value()
+	switch x := v.(type) {
+	case Secret:
+		return x.Value()
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = plainSetting(e)
+		}
+		return out
 	}
 	return v
 }

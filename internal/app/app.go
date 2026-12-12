@@ -32,6 +32,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/importer"
 	"github.com/jrand0m/lootarr/internal/indexers"
 	"github.com/jrand0m/lootarr/internal/instances"
+	"github.com/jrand0m/lootarr/internal/integrations"
 	"github.com/jrand0m/lootarr/internal/keeper"
 	"github.com/jrand0m/lootarr/internal/legacy"
 	"github.com/jrand0m/lootarr/internal/librarian"
@@ -118,6 +119,9 @@ type App struct {
 	TVAuto *tvauto.Service
 	// IndexerAdmin manages indexers added from the UI and the Torznab endpoint.
 	IndexerAdmin *indexers.Service
+	// Integrations manages download clients, notifiers, media servers and
+	// metadata providers added from the UI.
+	Integrations *integrations.Service
 	Migrate      *migrate.Service
 	Music        *music.Service
 	MusicAuto    *musicauto.Service
@@ -164,6 +168,9 @@ func New(ctx context.Context, d Deps) (*App, error) {
 	}
 	a.modes = modesWith(d.Config(), a.overrides())
 	if err := a.newIndexerAdmin(ctx); err != nil {
+		return nil, err
+	}
+	if err := a.newIntegrations(ctx); err != nil {
 		return nil, err
 	}
 	if err := a.newProfiles(ctx); err != nil {
@@ -415,7 +422,8 @@ func (a *App) Mounts() []func(api.Mounter) {
 	return []func(api.Mounter){a.Movies.Mount, a.Queue.Mount, a.Automation.Mount, a.Rules.Mount,
 		a.Roots.Mount, a.Notify.Mount, a.TV.Mount, a.TVAuto.Mount, a.IndexerAdmin.Mount, a.Migrate.Mount,
 		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount, a.mountFederation,
-		a.Rotator.Mount, a.Keeper.Mount, a.RuleAdmin.Mount, a.Importer.Mount, a.Librarian.Mount, a.mountWanted, a.FreeSearch.Mount}
+		a.Rotator.Mount, a.Keeper.Mount, a.RuleAdmin.Mount, a.Importer.Mount, a.Librarian.Mount, a.mountWanted, a.FreeSearch.Mount,
+		a.Integrations.Mount, a.mountConfigView}
 }
 
 func typeIn(types ...domain.EventType) func(domain.EventType) bool {
