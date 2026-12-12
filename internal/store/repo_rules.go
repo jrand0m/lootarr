@@ -23,7 +23,7 @@ type RuleAction struct {
 	Ops            []string       `json:"ops"`
 	Undo           string         `json:"-"` // opaque undo payload of the rule
 	UndoAvailable  bool           `json:"undoAvailable"`
-	Status         string         `json:"status"` // planned | acted | failed | undone | would-act | deferred | aborted
+	Status         string         `json:"status"` // planned | acted | failed | undone | purged | would-act | deferred | aborted
 	Error          string         `json:"error,omitempty"`
 	Cause          error          `json:"-"` // the act's own error, kept for errors.Is; not stored
 	CreatedAt      time.Time      `json:"createdAt"`

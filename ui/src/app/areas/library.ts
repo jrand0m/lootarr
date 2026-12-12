@@ -9,10 +9,13 @@ import SeriesDetail from '../screens/library/SeriesDetail.svelte';
 import Artists from '../screens/library/Artists.svelte';
 import ArtistDetail from '../screens/library/ArtistDetail.svelte';
 import AlbumDetail from '../screens/library/AlbumDetail.svelte';
+import Recycle from '../screens/library/Recycle.svelte';
+import Unmapped from '../screens/library/Unmapped.svelte';
 import type { AreaModule } from '../areas';
 
 export const screens = {
   movies: Movies, add: Movies, movie: MovieDetail,
   series: SeriesList, addSeries: SeriesList, show: SeriesDetail,
   artists: Artists, addArtist: Artists, artist: ArtistDetail, album: AlbumDetail,
+  recycle: Recycle, unmapped: Unmapped,
 } as unknown as AreaModule['screens'];

@@ -322,3 +322,46 @@ func TestRegisterNeedsANameAFuncAndAPositiveInterval(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRunNowRunsAPausedJobOnce(t *testing.T) {
+	s := start(t, Options{})
+	var n atomic.Int32
+	_ = s.Register(context.Background(), Job{Name: "j", Interval: 10 * time.Millisecond, Run: func(context.Context) error { n.Add(1); return nil }})
+	_ = s.SetEnabled("j", false)
+	time.Sleep(40 * time.Millisecond)
+	if n.Load() != 0 {
+		t.Fatalf("a paused job ran on its schedule: %d", n.Load())
+	}
+	if err := s.RunNow("j"); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() bool { return n.Load() == 1 })
+	time.Sleep(50 * time.Millisecond)
+	if n.Load() != 1 {
+		t.Fatalf("a paused job runs once when asked: %d", n.Load())
+	}
+	for _, j := range s.List() {
+		if j.Name == "j" && j.Enabled {
+			t.Fatal("running it on request leaves it paused")
+		}
+	}
+}
+
+func TestRunNowWhileRunningCoalescesForAPausedJob(t *testing.T) {
+	s := start(t, Options{})
+	var n atomic.Int32
+	release := make(chan struct{})
+	_ = s.Register(context.Background(), Job{Name: "j", Interval: 10 * time.Millisecond, Run: func(context.Context) error {
+		n.Add(1)
+		<-release
+		return nil
+	}})
+	eventually(t, func() bool { return n.Load() == 1 })
+	_ = s.SetEnabled("j", false)
+	_ = s.RunNow("j")
+	close(release)
+	time.Sleep(60 * time.Millisecond)
+	if n.Load() != 1 {
+		t.Fatalf("the running run answers the request: %d runs", n.Load())
+	}
+}

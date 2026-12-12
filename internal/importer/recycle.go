@@ -7,7 +7,6 @@ package importer
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -38,10 +37,19 @@ const (
 	keepDays = int(RecycleKeep / day)
 )
 
-// moveRecord is the undo payload of a recycle: where the file went and came from.
+// moveRecord is the undo payload of a recycle: where the file went and came
+// from, and what a restore links it to again.
 type moveRecord struct {
-	From string `json:"from"` // original path
-	To   string `json:"to"`   // path inside the recycle area
+	From   string  `json:"from"` // original path
+	To     string  `json:"to"`   // path inside the recycle area
+	Relink *relink `json:"relink,omitempty"`
+}
+
+// relink is what a recycled library file was: the items it was linked to and
+// its recorded quality.
+type relink struct {
+	Items []domain.ItemRef   `json:"items"`
+	File  domain.LibraryFile `json:"file"`
 }
 
 // RegisterRules adds upgradereplace and itemdelete (live: moving to the
@@ -59,16 +67,31 @@ func (s *Service) RegisterRules(r *rules.Runner, purgeMode rules.Mode) error {
 		Description: "Deletes recycled files older than " + strconv.Itoa(keepDays) + " days",
 		Find:        func(ctx context.Context) ([]rules.Candidate, error) { return s.purgeCandidates(ctx) },
 		Recheck:     func(_ context.Context, c rules.Candidate) (bool, error) { return exists(c.Key), nil },
-		Act: func(_ context.Context, c rules.Candidate) (string, error) {
-			return "", os.RemoveAll(filepath.Dir(c.Key)) // one entry folder per recycled file
-		}})
+		Act:         s.purgeEntry})
+}
+
+// purgeEntry deletes one recycled file's entry folder, closes its recycle
+// action as purged and logs it.
+func (s *Service) purgeEntry(ctx context.Context, c rules.Candidate) (string, error) {
+	if err := os.RemoveAll(filepath.Dir(c.Key)); err != nil { // one entry folder per recycled file
+		return "", err
+	}
+	if id, ok := c.Evidence["action"].(int64); ok {
+		s.warn("close purged recycle action", s.d.Rules.MarkPurged(ctx, id), "action", id)
+	}
+	at, _ := c.Evidence["recycledAt"].(time.Time)
+	s.d.Log.Info("recycled file purged", "path", c.Key, "from", c.Evidence["from"], "age", s.d.Now().Sub(at).Round(time.Hour).String())
+	return "", nil
 }
 
 func (s *Service) recycleRule(id, description, trigger string) rules.Rule {
 	return rules.Rule{ID: id, Mode: rules.ModeLive, Description: description, Trigger: trigger, Subject: "file",
 		Recheck: func(_ context.Context, c rules.Candidate) (bool, error) { return exists(c.Key), nil },
-		Act:     func(_ context.Context, c rules.Candidate) (string, error) { return s.recycle(c.Key) },
-		Undo:    func(_ context.Context, p string) error { return restore(p) }}
+		Act: func(_ context.Context, c rules.Candidate) (string, error) {
+			rl, _ := c.Evidence[evRelink].(*relink)
+			return s.recycle(c.Key, rl)
+		},
+		Undo: s.undoRecycle}
 }
 
 func exists(p string) bool {
@@ -91,13 +114,13 @@ type Reporter interface {
 }
 
 // recycle moves path into <area>/<stamp>/<name> and returns the undo payload.
-func (s *Service) recycle(path string) (string, error) {
+func (s *Service) recycle(path string, rl *relink) (string, error) {
 	entry := filepath.Join(strconv.FormatInt(s.d.Now().UnixNano(), 10), filepath.Base(path))
 	to, err := s.recycleTo(path, entry)
 	if err != nil {
 		return "", err
 	}
-	b, _ := json.Marshal(moveRecord{From: path, To: to}) // plain strings
+	b, _ := json.Marshal(moveRecord{From: path, To: to, Relink: rl}) // plain values
 	return string(b), nil
 }
 
@@ -185,21 +208,6 @@ func recycleClass(err error) string {
 	return health.ClassPath
 }
 
-func restore(payload string) error {
-	var m moveRecord
-	if err := json.Unmarshal([]byte(payload), &m); err != nil {
-		return err
-	}
-	if exists(m.From) {
-		return errors.New("a file already exists at " + m.From)
-	}
-	if err := move(m.To, m.From, nil); err != nil {
-		return err
-	}
-	_ = os.Remove(filepath.Dir(m.To)) // the entry folder, now empty
-	return nil
-}
-
 // purgeCandidates are recycled files older than RecycleKeep that still exist.
 func (s *Service) purgeCandidates(ctx context.Context) ([]rules.Candidate, error) {
 	var out []rules.Candidate
@@ -208,7 +216,7 @@ func (s *Service) purgeCandidates(ctx context.Context) ([]rules.Candidate, error
 			var m moveRecord
 			if json.Unmarshal([]byte(a.Undo), &m) == nil && exists(m.To) {
 				out = append(out, rules.Candidate{Key: m.To, Ops: []string{"delete " + m.To},
-					Evidence: map[string]any{"recycledAt": a.CreatedAt, "from": m.From,
+					Evidence: map[string]any{"recycledAt": a.CreatedAt, "from": m.From, "action": a.ID,
 						"ageDays": int(s.d.Now().Sub(a.CreatedAt) / day), "limits": map[string]any{"ageDays": keepDays}}})
 			}
 			return nil

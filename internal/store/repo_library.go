@@ -50,6 +50,13 @@ func (r Library) File(ctx context.Context, id int64) (domain.LibraryFile, bool, 
 	return f, ok, err
 }
 
+// FileByPath returns the library file recorded at a path.
+func (r Library) FileByPath(ctx context.Context, path string) (domain.LibraryFile, bool, error) {
+	f, err := scanFile(r.s.R().QueryRowContext(ctx, "SELECT "+fileCols+" FROM library_files WHERE path = ?", path))
+	ok, err := found(err)
+	return f, ok, err
+}
+
 // FilesOf lists the library files of an item.
 func (r Library) FilesOf(ctx context.Context, item domain.ItemRef) ([]domain.LibraryFile, error) {
 	return r.files(ctx, "SELECT "+fileCols+" FROM library_files WHERE item_kind = ? AND item_id = ? ORDER BY id",

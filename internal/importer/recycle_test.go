@@ -5,13 +5,17 @@
 package importer
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/rules"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 func TestRecycleRulesDescribeThemselves(t *testing.T) {
@@ -68,5 +72,124 @@ func TestPurgeSkipsARecycledFileThatIsAlreadyGone(t *testing.T) {
 	counts, err := e.runner.Run(ctx, RuleRecyclePurge)
 	if err != nil || len(counts) != 0 {
 		t.Fatal(counts, err)
+	}
+}
+
+// recycleFix is a movie whose 720p file was recycled by an upgrade.
+type recycleFix struct {
+	e      *env
+	old    string
+	file   domain.LibraryFile
+	action int64
+}
+
+func namedMovies(_ context.Context, refs []domain.ItemRef) []domain.EventItem {
+	out := make([]domain.EventItem, len(refs))
+	for i, r := range refs {
+		out[i] = domain.EventItem{Ref: r}
+		if r == movieRef() {
+			out[i].Title = "Example Movie"
+		}
+	}
+	return out
+}
+
+func recycleFixture(t *testing.T) recycleFix {
+	t.Helper()
+	e := newEnv(t)
+	e.rooted()
+	e.svc.d.Titles = namedMovies
+	old := write(t, filepath.Join(e.mv.m.Path, "Example Movie (2021) [HDTV-720p].mkv"), "old!")
+	f, err := e.st.Library().SaveFile(ctx, domain.LibraryFile{Item: movieRef(), Path: old, Quality: "hdtv-720p", Group: "OLD", Revision: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.mv.m.FileID = f.ID
+	id, err := e.svc.recycleFile(ctx, RuleUpgradeReplace, CauseUpgrade, f)
+	if err != nil || exists(old) {
+		t.Fatalf("recycle: %v", err)
+	}
+	e.mv.m.FileID = 0
+	return recycleFix{e: e, old: old, file: f, action: id}
+}
+
+func (x recycleFix) stored(t *testing.T, id int64) store.RuleAction {
+	t.Helper()
+	a, ok, err := x.e.st.Rules().Action(ctx, id)
+	if err != nil || !ok {
+		t.Fatalf("action %d: %v", id, err)
+	}
+	return a
+}
+
+func TestRecycleRecordsWhatTheFileWas(t *testing.T) {
+	x := recycleFixture(t)
+	a := x.stored(t, x.action)
+	ev := a.Evidence
+	if ev["item"] != "movie:1" || ev["quality"] != "hdtv-720p" || ev["title"] != "Example Movie" || ev["size"] != float64(4) ||
+		ev["kind"] != "movie" || ev["cause"] != "upgrade" {
+		t.Fatalf("evidence %+v", ev)
+	}
+	e := newEnv(t)
+	e.rooted()
+	path := write(t, filepath.Join(e.lib, "d.mkv"), "x")
+	f, _ := e.st.Library().SaveFile(ctx, domain.LibraryFile{Item: movieRef(), Path: path})
+	e.svc.OnItemDeleted(ctx, domain.Event{Items: []domain.EventItem{{Ref: movieRef()}}, Data: domain.ItemEventData{FilesDeleted: true}})
+	acts, _, _ := e.runner.Actions(ctx, 0, 5)
+	if len(acts) != 1 || acts[0].Evidence["cause"] != "delete" || acts[0].Evidence["title"] != nil || exists(path) {
+		t.Fatalf("item delete without names: %+v (file %d)", acts, f.ID)
+	}
+}
+
+func TestTheAutomaticPurgeClosesAndLogsEachEntry(t *testing.T) {
+	x := recycleFixture(t)
+	e := x.e
+	logs := e.logTo()
+	recycled := x.stored(t, x.action)
+	var m moveRecord
+	_ = jsonUnmarshal(recycled.Undo, &m)
+	if counts, _ := e.runner.Run(ctx, RuleRecyclePurge); counts[rules.ClassActed] != 0 {
+		t.Fatal("a fresh entry is purged")
+	}
+	e.svc.d.Now = func() time.Time { return time.Now().Add(RecycleKeep + time.Hour) }
+	counts, err := e.runner.Run(ctx, RuleRecyclePurge)
+	if err != nil || counts[rules.ClassActed] != 1 || exists(m.To) || exists(filepath.Dir(m.To)) {
+		t.Fatalf("live purge: %v %v", counts, err)
+	}
+	if a := x.stored(t, x.action); a.Status != rules.StatusPurged || a.UndoAvailable {
+		t.Fatalf("recycle action after the purge: %+v", a)
+	}
+	if !strings.Contains(logs.String(), "recycled file purged") || !strings.Contains(logs.String(), m.To) {
+		t.Errorf("log: %s", logs)
+	}
+	acted := e.rec.Of(domain.EvRuleActed)
+	last := acted[len(acted)-1].Data.(domain.RuleEventData)
+	if last.RuleID != RuleRecyclePurge || last.Evidence["from"] != x.old {
+		t.Errorf("history: %+v", last)
+	}
+}
+
+func TestTheDryRunPurgeOnlyRecords(t *testing.T) {
+	x := recycleFixture(t)
+	e := x.e
+	e.runner.SetModes(map[string]rules.Mode{RuleRecyclePurge: rules.ModeDryRun})
+	e.svc.d.Now = func() time.Time { return time.Now().Add(RecycleKeep + time.Hour) }
+	counts, err := e.runner.Run(ctx, RuleRecyclePurge)
+	var m moveRecord
+	_ = jsonUnmarshal(x.stored(t, x.action).Undo, &m)
+	if err != nil || counts[rules.ClassWouldAct] != 1 || !exists(m.To) || x.stored(t, x.action).Status != "acted" {
+		t.Fatalf("dry-run: %v %v", counts, err)
+	}
+}
+
+func jsonUnmarshal(s string, v any) error { return json.Unmarshal([]byte(s), v) }
+
+func TestRecycleFolderEntriesAreOneFilePerFolder(t *testing.T) {
+	x := recycleFixture(t)
+	var m moveRecord
+	_ = jsonUnmarshal(x.stored(t, x.action).Undo, &m)
+	entries, _ := os.ReadDir(filepath.Dir(m.To))
+	if len(entries) != 1 || m.Relink == nil || m.Relink.Items[0] != movieRef() || m.Relink.File.Quality != "hdtv-720p" {
+		t.Fatalf("entry %v relink %+v", entries, m.Relink)
 	}
 }

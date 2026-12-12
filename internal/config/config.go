@@ -98,6 +98,8 @@ type Config struct {
 	RepeatedFailures RepeatedFailures
 	// TorrentLifecycle is automation.torrentLifecycle.
 	TorrentLifecycle TorrentLifecycle
+	// Import is the import section.
+	Import Import
 	// PriorityMax is automation.priority.max: how many downloads may be
 	// prioritised at once.
 	PriorityMax int
@@ -364,6 +366,7 @@ func build(s *Schema, t tree) *Config {
 	c.NiceIndexing = niceIndexingOf(t)
 	c.RepeatedFailures = repeatedFailuresOf(t)
 	c.TorrentLifecycle = torrentLifecycleOf(t)
+	c.Import = Import{ScanInterval: durOf(t["import"].(tree)["scanInterval"])}
 	c.PriorityMax = intOf(t["automation"].(tree)["priority"].(tree)["max"])
 	c.Legacy = legacyApps(t)
 	c.MCP = mcpOf(t)
@@ -465,6 +468,12 @@ func niceIndexingOf(t tree) NiceIndexing {
 	return NiceIndexing{Enabled: boolOf(n["enabled"]), QuietFor: dur("quietFor"), WaitAtMost: dur("waitAtMost"),
 		KeepResults: dur("keepResults"), RefreshSwarmAfter: dur("refreshSwarmAfter"),
 		MaxResults: intOf(n["maxResults"]), SeriesResults: intOf(n["seriesResults"])}
+}
+
+// Import is the import section: ScanInterval is how often the root folders
+// are scanned for files no item holds (0 = only on demand).
+type Import struct {
+	ScanInterval time.Duration
 }
 
 // RepeatedFailures is automation.repeatedFailures: Limit failed downloads of

@@ -61,6 +61,7 @@ export { default as Toast } from './Toast/Toast.svelte';
 export { default as GlobalStatus } from './GlobalStatus/GlobalStatus.svelte';
 export { default as ActionMenu } from './ActionMenu/ActionMenu.svelte';
 export { default as QueueCard } from './QueueCard/QueueCard.svelte';
+export { default as MatchSuggestion } from './MatchSuggestion/MatchSuggestion.svelte';
 export type { PickerOption, PickerSearch } from './AsyncPicker/AsyncPicker.svelte';
 export type { TemplateToken, TemplateSample } from './TemplateInput/TemplateInput.svelte';
 export type { MonitorState } from './MonitorToggle/MonitorToggle.svelte';
@@ -68,6 +69,7 @@ export type { TabItem } from './Tabs/Tabs.svelte';
 export type { Segment } from './SegmentedControl/SegmentedControl.svelte';
 export type { ActionItem } from './ActionMenu/ActionMenu.svelte';
 export type { QueueCardData, QueueAction } from './QueueCard/QueueCard.svelte';
+export type { MatchCandidate } from './MatchSuggestion/MatchSuggestion.svelte';
 
 // TimeSeries is heavy for first load: load it on demand, never import it statically into a route.
 //   {#await loadTimeSeries() then TimeSeries}<TimeSeries … />{/await}

@@ -112,6 +112,14 @@ func Scan(root string, policy decide.PayloadPolicy) ([]File, error) {
 	return classifyAll(files, policy), err
 }
 
+// SkipEntry decides whether a walk passes over an entry, and what to return
+// for it: SkipDir for junk and sample folders; every other folder, link,
+// special file and junk file is passed over without descending being stopped.
+func SkipEntry(de fs.DirEntry) (bool, error) { return skipEntry(de) }
+
+// IsVideo reports whether a file name is a video file.
+func IsVideo(name string) bool { return videoExts[strings.ToLower(filepath.Ext(name))] }
+
 // skipEntry decides whether the walk passes over an entry, and what to return
 // for it (SkipDir for junk folders).
 func skipEntry(de fs.DirEntry) (bool, error) {

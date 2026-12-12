@@ -84,6 +84,7 @@ type Store interface {
 	Run(ctx context.Context, id int64) (store.RuleRun, bool, error)
 	LastRuns(ctx context.Context) (map[string]store.RuleRun, error)
 	ActedSince(ctx context.Context, t time.Time) (map[string]int, error)
+	SetStatus(ctx context.Context, id int64, status string) error
 }
 
 // Publisher is the event bus.
@@ -328,17 +329,7 @@ func (r *Runner) UndoBy(ctx context.Context, actionID int64, actor string) (stor
 	if refused := undoRefusal(a, rule, err == nil, r.now()); refused != nil {
 		return a, refused
 	}
-	if err := rule.Undo(ctx, a.Undo); err != nil {
-		return a, &UndoError{Reason: ReasonUndoFailed, Message: err.Error(), cause: err}
-	}
-	at := r.now()
-	a.Status, a.UndoneAt, a.UndoAvailable = "undone", &at, false
-	if err := r.st.FinishAction(ctx, a); err != nil {
-		return a, err
-	}
-	r.publish(domain.EvRuleUndone, actor, domain.RuleEventData{RuleID: a.RuleID, Mode: a.Mode, ActionID: a.ID, RunID: a.RunID})
-	r.log.Info("rule undone", "rule", a.RuleID, "action", a.ID, "actor", actor)
-	return a, nil
+	return r.reverse(ctx, rule, a, actor)
 }
 
 // Actions pages stored actions newest first.

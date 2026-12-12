@@ -16,6 +16,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/msgtemplate"
@@ -159,6 +160,10 @@ func NewSchema(reg *plugin.Registry) *Schema {
 			Field{Name: "max", Node: &Node{Kind: KindInt, Default: "3", Check: checkPriorityMax,
 				Doc: "How many downloads may be prioritised at once."}},
 		)},
+	)})
+	fields = append(fields, Field{Name: "import", Live: true, Node: obj("How lootarr looks after the files in your root folders.",
+		Field{Name: "scanInterval", Node: &Node{Kind: KindDuration, Default: "12h", Check: checkScanInterval,
+			Doc: "How often lootarr looks through your root folders for files that belong to no item (Library › Unmapped files); 0 scans only when you press Scan now."}},
 	)})
 	fields = append(fields, Field{Name: "legacy", Live: true, Node: obj(
 		"Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>; each app is off until enabled.",
@@ -405,6 +410,14 @@ var (
 	checkProbeShare    = between(0, 0.5)
 	checkFailureLimit  = between(0, 100)
 )
+
+// checkScanInterval takes 0 (no schedule) or at least an hour.
+func checkScanInterval(s string) error {
+	if d, err := time.ParseDuration(s); err == nil && d != 0 && d < time.Hour {
+		return fmt.Errorf("must be 0 or at least 1h")
+	}
+	return nonNegative(s)
+}
 
 func nonNegative(s string) error {
 	if strings.HasPrefix(strings.TrimSpace(s), "-") {

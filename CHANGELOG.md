@@ -8,6 +8,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 
 - Your download client stays tidy: lootarr keeps every torrent's magnet, lets imported torrents go once seeding is done, clears the old backlog group by group after you confirm, and offers to bring back a release whose files went missing.
 - See, explain and undo every automatic clean-up, and switch each rule between dry run and live from the web UI.
+- Get replaced or deleted files back from the recycle area, and add files you copied into your library folders by hand in a few clicks.
 
 ### Details
 
@@ -26,6 +27,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **API.** `GET /api/v1/rules`, `PUT|DELETE /api/v1/rules/{id}/mode`, `POST /api/v1/rules/{id}/run`, `GET /api/v1/rules/runs` and `/runs/{id}`, filters `rule`, `classification`, `status`, `run` and `since` on `GET /api/v1/rules/actions`, and `GET /api/v1/config/effective?section=`. `rule.acted` and `rule.run_completed` events carry `runId`.
 - **Log.** The rule runner logs every run, action, failure, undo, mode change and Run now. Guide: `docs/automation.md`.
 - **Tasks.** A job lists its next run from the moment lootarr starts, before its first run.
+- **Recycle area and unmapped files.** Library › Recycle area lists the files an upgrade or a deleted item moved aside, with the reason, size, expiry (or "Kept" while the purge is in dry-run) and availability. Restore puts a file back as its item's current file, at any time while it is there, after a confirm when another file stands in its place; Purge now deletes the selected files after a confirm with their count and size. Library › Unmapped files lists the media files in your root folders that no item holds, found by a scan every 12 hours and on demand that reads names only, each with up to three suggestions and how sure lootarr is. Adopt links files in place without moving or renaming them and without notifications; Ignore hides files from later scans. The new setting `import.scanInterval` sets the schedule (`0` scans only on demand). See [docs/library.md](docs/library.md).
 
 ## v0.16.1
 

@@ -44,6 +44,7 @@ type fedApp struct {
 	jobs *scheduler.Scheduler
 	bus  *events.Bus
 	srv  *httptest.Server
+	logs *syncBuffer
 }
 
 func federationConfig(root string, enabled bool) *config.Config {
@@ -65,11 +66,11 @@ func startFedAppLogged(t *testing.T, cfg *config.Config, out io.Writer) *fedApp 
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	f := &fedApp{bus: events.New(), jobs: scheduler.New(scheduler.Options{})}
+	f := &fedApp{bus: events.New(), jobs: scheduler.New(scheduler.Options{}), logs: &syncBuffer{}}
 	t.Cleanup(f.bus.Close)
 	f.cfg.Store(cfg)
 	a, err := New(ctx, Deps{Config: f.cfg.Load, Store: testkit.Store(t), Bus: f.bus, Health: health.New(f.bus, nil, nil), Jobs: f.jobs,
-		HTTP: httpFor{}, Plugins: registry(), UIClients: func() int { return 0 }, Log: slog.New(slog.NewTextHandler(out, nil))})
+		HTTP: httpFor{}, Plugins: registry(), UIClients: func() int { return 0 }, Log: slog.New(slog.NewTextHandler(io.MultiWriter(out, f.logs), nil))})
 	if err != nil {
 		t.Fatal(err)
 	}

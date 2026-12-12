@@ -33,6 +33,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/instances"
 	"github.com/jrand0m/lootarr/internal/keeper"
 	"github.com/jrand0m/lootarr/internal/legacy"
+	"github.com/jrand0m/lootarr/internal/librarian"
 	"github.com/jrand0m/lootarr/internal/mcp"
 	"github.com/jrand0m/lootarr/internal/migrate"
 	"github.com/jrand0m/lootarr/internal/movies"
@@ -102,6 +103,8 @@ type App struct {
 	Rotator   *rotator.Service
 	// Keeper archives the clients' torrents and removes the finished ones.
 	Keeper *keeper.Service
+	// Librarian lists the media files in root folders that no item holds.
+	Librarian *librarian.Service
 	// Rescuer looks after prioritised downloads.
 	Rescuer    *rescuer.Service
 	Importer   *importer.Service
@@ -192,7 +195,8 @@ func (a *App) build() {
 	a.Music = a.newMusic()
 	a.Importer = importer.New(importer.Deps{Queue: a.Queue, Movies: a.Movies, TV: a.TV, Music: a.Music, Library: st.Library(), Rules: a.Rules,
 		RuleStore: st.Rules(), Pub: d.Bus, DataDir: st.Dir(), RootProblem: a.recheckRoots, Roots: a.rootPaths, Health: d.Health,
-		Files: a.Queue.PayloadFiles, Naming: a.naming, Modes: modes, Log: d.Log})
+		Files: a.Queue.PayloadFiles, Naming: a.naming, Modes: modes, Titles: a.itemTitles, Log: d.Log})
+	a.Librarian = a.newLibrarian()
 	a.Automation = automation.New(automation.Deps{Movies: a.Movies, Files: st.Library(), Queue: a.Queue, Blocklist: st.Blocklist(),
 		Cursors: st.FeedCursors(), Searches: st.Searches(), Recent: st.RecentReleases(), Indexers: a.indexers, Pub: d.Bus, Modes: modes,
 		Deferred: a.fed.deferred, Failures: st.Queue().FailuresOf, Hold: a.failureHold, Health: d.Health, Log: d.Log})
@@ -259,15 +263,17 @@ func (a *App) registerJobs(ctx context.Context) error {
 		{Name: imagecache.DegradeJob, Interval: imagecache.DegradeInterval, Heavy: true, Run: a.Images.Degrade},
 		{Name: AutoUpdateJob, Interval: 24 * time.Hour, Run: a.Plugins.AutoUpdate},
 		{Name: PurgeJob, Interval: 24 * time.Hour, Run: func(ctx context.Context) error {
-			_, err := a.Rules.Run(ctx, importer.RuleRecyclePurge)
+			counts, err := a.Rules.Run(ctx, importer.RuleRecyclePurge)
+			a.d.Log.Info("recycle purge ran", "purged", counts[rules.ClassActed], "would purge", counts[rules.ClassWouldAct], "err", err)
 			return err
 		}},
 	}
-	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs(), a.rescueJobs(), a.keeperJobs()) {
+	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs(), a.rescueJobs(), a.keeperJobs(), a.libraryJobs()) {
 		if err := a.d.Jobs.Register(ctx, j); err != nil {
 			return err
 		}
 	}
+	a.applyScan(a.d.Config())
 	return nil
 }
 
@@ -357,6 +363,7 @@ func (a *App) OnConfig(cfg *config.Config) {
 	a.providersOnConfig()
 	a.recheckRoots("")
 	a.keeperOnConfig(cfg)
+	a.applyScan(cfg)
 	a.publishModeChanges(cfg, "config")
 	a.modesMu.Lock()
 	ctx := a.ctx
@@ -402,7 +409,7 @@ func (a *App) Mounts() []func(api.Mounter) {
 	return []func(api.Mounter){a.Movies.Mount, a.Queue.Mount, a.Automation.Mount, a.Rules.Mount,
 		a.Roots.Mount, a.Notify.Mount, a.TV.Mount, a.TVAuto.Mount, a.IndexerAdmin.Mount, a.Migrate.Mount,
 		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount, a.mountFederation,
-		a.Rotator.Mount, a.Keeper.Mount, a.RuleAdmin.Mount}
+		a.Rotator.Mount, a.Keeper.Mount, a.RuleAdmin.Mount, a.Importer.Mount, a.Librarian.Mount}
 }
 
 func typeIn(types ...domain.EventType) func(domain.EventType) bool {
@@ -425,6 +432,7 @@ func (a *App) subscribe(ctx context.Context) {
 	a.listen(ctx, chat.NotifyTypes, a.Chat.OnEvent)
 	a.listen(ctx, rescuer.Events, a.Rescuer.OnEvent)
 	a.listen(ctx, keeper.Events, a.Keeper.OnEvent)
+	a.listen(ctx, librarian.Events, a.Librarian.OnEvent)
 }
 
 func (a *App) importerEvent(ctx context.Context, ev domain.Event) {

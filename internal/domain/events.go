@@ -66,6 +66,12 @@ const (
 	EvPriorityListed   EventType = "priority.listed"
 	EvPriorityNoted    EventType = "priority.noted"
 	EvPriorityEnded    EventType = "priority.ended"
+
+	// The library's recycle area and the files no item holds.
+	EvFileRestored    EventType = "file.restored"    // a recycled file was put back
+	EvLibraryScanned  EventType = "library.scanned"  // root folders were scanned for files no item holds
+	EvUnmappedAdopted EventType = "unmapped.adopted" // a file found in a root folder was linked to its item in place
+	EvUnmappedIgnored EventType = "unmapped.ignored" // a file found in a root folder was ignored or listed again
 )
 
 // eventFlags records which events go to History (H) and SSE (S).
@@ -88,6 +94,7 @@ var eventFlags = map[EventType]struct{ History, Stream bool }{
 	EvSearchBundled: {true, true}, EvTorrentRemoved: {true, true}, EvRedownloadOffered: {true, true},
 	EvPriorityStarted: {true, false}, EvPrioritySwitched: {true, false}, EvPriorityAsked: {true, false},
 	EvPriorityListed: {true, false}, EvPriorityNoted: {true, false}, EvPriorityEnded: {true, false},
+	EvFileRestored: {true, true}, EvLibraryScanned: {true, true}, EvUnmappedAdopted: {true, true}, EvUnmappedIgnored: {true, true},
 }
 
 // Persisted reports whether the event belongs in History.
