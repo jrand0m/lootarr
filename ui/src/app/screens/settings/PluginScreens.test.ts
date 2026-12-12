@@ -136,3 +136,42 @@ describe('PluginCatalogueView', () => {
     expect((screen.getByRole('button', { name: 'Install' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe('Plugins & integrations screen', () => {
+  it('marks objects added in the web UI and links them to their section page; config rows keep their seal', async () => {
+    const { default: Plugins } = await import('./Plugins.svelte');
+    const { appContextKey } = await import('../../context.svelte');
+    const { integrationManifests, integrationRows, exportEnv } = await import('../../../lib/storybook/integration-fixtures');
+    const env = [exportEnv.trim(), 'LOOTARR_DOWNLOADCLIENTS_HARBOURBOX_TYPE=qbittorrent', 'LOOTARR_DOWNLOADCLIENTS_HARBOURBOX_NAME=Harbour box',
+      'LOOTARR_INDEXERS_KNABEN_TYPE=torznab', 'LOOTARR_INDEXERS_KNABEN_NAME=Knaben'].join('\n');
+    const lists: Record<string, unknown[]> = {
+      plugins: integrationManifests, 'health/integrations': [], integrations: integrationRows, indexers: [{ key: 'knaben', source: 'ui' }],
+    };
+    const api = { list: vi.fn(async (p: string) => lists[p] ?? []), text: vi.fn(async () => env) };
+    const status = { data: { configSource: fileSource }, load: vi.fn() };
+    const live = { on: () => () => {}, onreconnect: () => () => {} };
+    render(Plugins, { context: new Map([[appContextKey, { api, live, status, navigate: vi.fn() }]]) });
+    const dockside = await screen.findByRole('link', { name: 'Dockside usenet' });
+    await waitFor(() => expect(dockside.getAttribute('href')).toBe('#/settings/download-clients/dockside'));
+    expect(screen.getByRole('link', { name: 'Knaben' }).getAttribute('href')).toBe('#/settings/indexers');
+    expect(screen.getByRole('link', { name: 'Harbour box' }).getAttribute('href')).toBe('#/settings/plugins/downloadClients.harbourbox');
+    expect(screen.getAllByText('Web UI').length).toBe(2);
+    expect(document.querySelectorAll('[title*="downloadClients.harbourbox"]').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[title*="downloadClients.dockside"]').length).toBe(0);
+  });
+
+  it('shows the torrent lifecycle on a download client opened from the list', async () => {
+    const { default: Plugins } = await import('./Plugins.svelte');
+    const { appContextKey } = await import('../../context.svelte');
+    const { integrationManifests, exportEnv, downloaderViews } = await import('../../../lib/storybook/integration-fixtures');
+    const env = [exportEnv.trim(), 'LOOTARR_DOWNLOADCLIENTS_HARBOURBOX_TYPE=qbittorrent', 'LOOTARR_DOWNLOADCLIENTS_HARBOURBOX_NAME=Harbour box'].join('\n');
+    const lists: Record<string, unknown[]> = { plugins: integrationManifests };
+    const api = { list: vi.fn(async (p: string) => lists[p] ?? []), text: vi.fn(async () => env), get: vi.fn(async () => downloaderViews[0]) };
+    const status = { data: { configSource: fileSource }, load: vi.fn() };
+    const live = { on: () => () => {}, onreconnect: () => () => {} };
+    render(Plugins, { props: { params: { id: 'downloadClients.harbourbox' } }, context: new Map([[appContextKey, { api, live, status, navigate: vi.fn() }]]) });
+    const list = await screen.findByLabelText('Torrent lifecycle of Harbour box');
+    expect(list.textContent).toContain('Supported');
+    expect(api.get).toHaveBeenCalledWith('downloaders/harbourbox', undefined, expect.anything());
+  });
+});

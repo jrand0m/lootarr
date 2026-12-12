@@ -14,6 +14,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -346,6 +348,27 @@ func TestListMergesConfigAndUIWithoutSecrets(t *testing.T) {
 	}
 	if _, err := r.s.Get(context.Background(), "nope"); !errors.Is(err, ErrNotFound) {
 		t.Error(err)
+	}
+}
+
+func TestEntriesHoldTheIndexersAddedInTheWebUIWithPlainSecrets(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	settings := map[string]any{"baseUrl": "https://x.test/"}
+	_ = r.repo.Save(ctx, store.ManagedIndexer{Key: "a", PluginID: "fake", Name: "A", Enabled: true, Settings: settings, Secrets: map[string]string{"cookie": "sid=1"}}, t0)
+	_ = r.repo.Save(ctx, store.ManagedIndexer{Key: "b", PluginID: "fake", Secrets: map[string]string{"cookie": "sid=2"}}, t0)
+	_ = r.s.refresh(ctx)
+	got := r.s.Entries()
+	slices.SortFunc(got, func(x, y config.Entry) int { return strings.Compare(string(x.Key), string(y.Key)) })
+	want := []config.Entry{
+		{Section: Section, Key: "a", Plugin: "fake", Name: "A", Enabled: true, Values: map[string]any{"baseUrl": "https://x.test/", "cookie": "sid=1"}},
+		{Section: Section, Key: "b", Plugin: "fake", Values: map[string]any{"cookie": "sid=2"}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("%+v", got)
+	}
+	if m, _, _ := r.repo.Get(ctx, "a"); m.Settings["cookie"] != nil {
+		t.Fatalf("the stored settings took the secret: %+v", m.Settings)
 	}
 }
 

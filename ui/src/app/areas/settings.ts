@@ -11,6 +11,13 @@ import Indexers from '../screens/settings/Indexers.svelte';
 import Profiles from '../screens/settings/Profiles.svelte';
 import CustomFormats from '../screens/settings/CustomFormats.svelte';
 import Automation from '../screens/settings/Automation.svelte';
+import DownloadClients from '../screens/settings/DownloadClients.svelte';
+import DownloadClient from '../screens/settings/DownloadClient.svelte';
+import Connections from '../screens/settings/Connections.svelte';
+import Connection from '../screens/settings/Connection.svelte';
+import Metadata from '../screens/settings/Metadata.svelte';
+import ImportNaming from '../screens/settings/ImportNaming.svelte';
+import Configuration from '../screens/settings/Configuration.svelte';
 import ProviderOnboarding from '../screens/onboarding/ProviderOnboarding.svelte';
 import type { AreaModule } from '../areas';
 
@@ -18,4 +25,6 @@ export const screens = {
   general: General, plugins: Plugins, modules: PluginModules, module: PluginModule, catalogue: PluginCatalogue, indexers: Indexers,
   profiles: Profiles, 'custom-formats': CustomFormats, providerSetup: ProviderOnboarding,
   automation: Automation,
+  downloadClients: DownloadClients, downloadClient: DownloadClient, connections: Connections, connection: Connection,
+  metadata: Metadata, import: ImportNaming, configuration: Configuration,
 } as unknown as AreaModule['screens'];

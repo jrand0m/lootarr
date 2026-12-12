@@ -368,7 +368,11 @@ func fieldNode(f plugin.Field) *Node {
 	}
 	switch f.Type {
 	case plugin.FieldList:
-		return &Node{Kind: KindList, Doc: f.Help, Required: f.Required, Elem: &Node{Kind: KindString, Check: f.Check}}
+		elem := &Node{Kind: KindString, Check: f.Check}
+		if f.Secret {
+			elem.Kind = KindSecret // each entry may be a value or a reference, and exports as one
+		}
+		return &Node{Kind: KindList, Doc: f.Help, Required: f.Required, Elem: elem}
 	case plugin.FieldMultiselect:
 		return &Node{Kind: KindList, Doc: f.Help, Required: f.Required, Elem: &Node{Kind: KindEnum, Enum: f.Options}}
 	case plugin.FieldMap:

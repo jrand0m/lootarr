@@ -144,6 +144,7 @@ func (c *Client) Stats(ctx context.Context) (plugin.ClientStatus, error) {
 			st.Paused = false
 		}
 	}
+	st.Version = c.fullVersion(ctx)
 	return st, nil
 }
 

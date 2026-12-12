@@ -155,10 +155,7 @@ type Input struct {
 // reservedKeys collide with API or endpoint paths.
 var reservedKeys = map[domain.ObjectKey]bool{AllID: true, "test": true, "definitions": true, "torznab": true, "draft": true}
 
-func (s *Service) inConfig(key domain.ObjectKey) bool {
-	_, ok := s.d.Config().Instances[Section][key]
-	return ok
-}
+func (s *Service) inConfig(key domain.ObjectKey) bool { return s.d.Config().Defines(Section, key) }
 
 // Create adds an indexer; an enabled one must pass its test first.
 func (s *Service) Create(ctx context.Context, in Input) (Row, error) {

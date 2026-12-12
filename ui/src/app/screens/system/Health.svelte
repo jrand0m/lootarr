@@ -121,7 +121,7 @@
     ]} />
     <div class="acts">
       <Button size="sm" icon="bolt" loading={testing} onclick={testAll}>Test now</Button>
-      <Link href={settingsFor(r.ref.type)}>Open settings</Link>
+      <Link href={settingsFor(r.ref.type, r.ref.key)}>Open settings</Link>
     </div>
   </div>
 {/snippet}
@@ -130,7 +130,7 @@
   {rows} {columns} rowKey={keyOf} {cell} expand={detail} bind:expanded noun="integration"
   loading={health.loading && !health.data} error={health.error?.message} errorCode={health.error?.label} onretry={health.retry}
   rowActions={(r) => [{ id: 'test', label: 'Test now', icon: 'bolt' }, { id: 'settings', label: 'Open settings', icon: 'settings' }]}
-  onaction={(a, r) => (a === 'test' ? testAll() : (location.hash = settingsFor(r.ref.type)))}>
+  onaction={(a, r) => (a === 'test' ? testAll() : (location.hash = settingsFor(r.ref.type, r.ref.key)))}>
   {#snippet actions()}<Button icon="bolt" loading={testing} onclick={testAll}>Test all</Button>{/snippet}
   {#snippet banner()}
     {#if health.data && !problems.length && !waiting.length}<p class="calm"><Icon name="check-circle" /><span>Every integration answered on its last check{#if lastCheck}, <Timestamp value={lastCheck} />{/if}.</span></p>{/if}

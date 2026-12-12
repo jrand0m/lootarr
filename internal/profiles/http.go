@@ -85,21 +85,13 @@ func writeTyped(w http.ResponseWriter, err error) bool {
 	return true
 }
 
-func reply[T any](w http.ResponseWriter, status int, v T, err error) {
-	if err != nil {
-		writeErr(w, err)
-		return
-	}
-	api.WriteJSON(w, status, v)
-}
-
 func (s *Service) listFormats(w http.ResponseWriter, _ *http.Request) {
 	api.WriteJSON(w, http.StatusOK, map[string]any{"items": s.Formats()})
 }
 
 func (s *Service) getFormat(w http.ResponseWriter, r *http.Request) {
 	row, err := s.Format(r.PathValue("key"))
-	reply(w, http.StatusOK, row, err)
+	api.Respond(w, http.StatusOK, row, err, writeErr)
 }
 
 func (s *Service) createFormat(w http.ResponseWriter, r *http.Request) {
@@ -108,7 +100,7 @@ func (s *Service) createFormat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	row, err := s.CreateFormat(r.Context(), d)
-	reply(w, http.StatusCreated, row, err)
+	api.Respond(w, http.StatusCreated, row, err, writeErr)
 }
 
 func (s *Service) updateFormat(w http.ResponseWriter, r *http.Request) {
@@ -117,7 +109,7 @@ func (s *Service) updateFormat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	row, err := s.UpdateFormat(r.Context(), r.PathValue("key"), d)
-	reply(w, http.StatusOK, row, err)
+	api.Respond(w, http.StatusOK, row, err, writeErr)
 }
 
 func (s *Service) deleteFormat(w http.ResponseWriter, r *http.Request) {
@@ -134,7 +126,7 @@ func (s *Service) test(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, err := s.Test(req)
-	reply(w, http.StatusOK, map[string]any{"results": res}, err)
+	api.Respond(w, http.StatusOK, map[string]any{"results": res}, err, writeErr)
 }
 
 // profileListRow keeps the fields the item editors read: whether the profile
@@ -160,7 +152,7 @@ func (s *Service) listProfiles(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) getProfile(w http.ResponseWriter, r *http.Request) {
 	row, err := s.Profile(r.Context(), r.PathValue("key"), domain.MediaKind(r.URL.Query().Get("kind")))
-	reply(w, http.StatusOK, row, err)
+	api.Respond(w, http.StatusOK, row, err, writeErr)
 }
 
 func (s *Service) createProfile(w http.ResponseWriter, r *http.Request) {
@@ -169,7 +161,7 @@ func (s *Service) createProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	row, err := s.CreateProfile(r.Context(), d)
-	reply(w, http.StatusCreated, row, err)
+	api.Respond(w, http.StatusCreated, row, err, writeErr)
 }
 
 func (s *Service) updateProfile(w http.ResponseWriter, r *http.Request) {
@@ -178,7 +170,7 @@ func (s *Service) updateProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	row, err := s.UpdateProfile(r.Context(), r.PathValue("key"), d)
-	reply(w, http.StatusOK, row, err)
+	api.Respond(w, http.StatusOK, row, err, writeErr)
 }
 
 func (s *Service) deleteProfile(w http.ResponseWriter, r *http.Request) {
@@ -195,7 +187,7 @@ func (s *Service) duplicateProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	row, err := s.DuplicateProfile(r.Context(), r.PathValue("key"), req)
-	reply(w, http.StatusCreated, row, err)
+	api.Respond(w, http.StatusCreated, row, err, writeErr)
 }
 
 func choices(w http.ResponseWriter, _ *http.Request) {
@@ -212,5 +204,5 @@ func (s *Service) putDefaults(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d, err := s.SetDefaults(r.Context(), req)
-	reply(w, http.StatusOK, d, err)
+	api.Respond(w, http.StatusOK, d, err, writeErr)
 }

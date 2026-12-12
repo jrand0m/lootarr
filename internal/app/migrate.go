@@ -6,8 +6,6 @@ package app
 
 import (
 	"context"
-	"net/http"
-	"time"
 
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -100,11 +98,7 @@ func (a *App) afterMigration(ctx context.Context) {
 
 // newMigrate builds the migration service on the shared outbound client.
 func (a *App) newMigrate() *migrate.Service {
-	doer, ok := a.d.HTTP.(migrate.Doer)
-	if !ok {
-		doer = &http.Client{Timeout: 60 * time.Second}
-	}
-	return migrate.New(migrate.Deps{Store: a.d.Store, HTTP: doer, Config: a.d.Config, Downloaders: a.migrationDownloaders,
+	return migrate.New(migrate.Deps{Store: a.d.Store, HTTP: a.plainHTTP(), Config: a.EffectiveConfig, Downloaders: a.migrationDownloaders,
 		Publish: func(ev domain.Event) { _, _ = a.d.Bus.Publish(ev) }, AfterApply: a.afterMigration, Mode: a.mode, Log: a.d.Log})
 }
 

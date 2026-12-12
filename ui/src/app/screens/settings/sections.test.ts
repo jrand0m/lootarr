@@ -3,13 +3,29 @@
 // Copying this code or making clean-room copies of this product is forbidden.
 
 import { describe, expect, it } from 'vitest';
-import { changeHow, settingsSections, sourceName } from './sections';
+import type { IntegrationRow } from '../../api/types';
+import { changeHow, settingsSections, sourceName, talliesOf } from './sections';
 
 describe('settings sections', () => {
   it('lists the shipped sections with the instance count on plugins', () => {
     const s = settingsSections(3);
-    expect(s.map((x) => x.id)).toEqual(['general', 'plugins', 'indexers', 'profiles', 'custom-formats', 'automation']);
+    expect(s.map((x) => x.id)).toEqual([
+      'general', 'plugins', 'indexers', 'download-clients', 'import', 'connections', 'metadata', 'profiles', 'custom-formats', 'automation', 'configuration',
+    ]);
     expect(s.find((x) => x.id === 'plugins')?.count).toBe(3);
+    expect(s.find((x) => x.id === 'download-clients')?.count).toBeUndefined();
+  });
+
+  it('counts integration rows per section and flags the failing ones', () => {
+    const row = (section: IntegrationRow['section'], problem?: string): IntegrationRow => ({
+      section, key: 'k', name: 'k', plugin: 'p', pluginName: 'P', kind: 'x', source: 'ui', editable: true, enabled: true, running: true,
+      settings: {}, secretsSet: [], problem,
+    });
+    const s = settingsSections(undefined, talliesOf([row('downloadClients', 'gone'), row('notifications'), row('chatbots'), row('metadata')]));
+    const at = (id: string) => s.find((x) => x.id === id);
+    expect(at('download-clients')).toMatchObject({ count: 1, attention: true });
+    expect(at('connections')).toMatchObject({ count: 2, attention: false });
+    expect(at('metadata')).toMatchObject({ count: 1, attention: false });
   });
 });
 

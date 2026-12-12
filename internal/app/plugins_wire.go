@@ -21,7 +21,7 @@ func (a *App) newPluginAdmin() *PluginAdmin {
 	if keys == nil {
 		keys = catalogue.Trusted()
 	}
-	d := PluginAdminDeps{Modules: a.d.Modules, Config: a.d.Config, Bus: a.d.Bus, Keys: keys, Version: a.d.Version, Log: a.d.Log,
+	d := PluginAdminDeps{Modules: a.d.Modules, Config: a.EffectiveConfig, Bus: a.d.Bus, Keys: keys, Version: a.d.Version, Log: a.d.Log,
 		Reload: func(id string) { a.Instances.Reload(a.d.Config(), id); a.syncChat() }, HostAction: a.chatAction}
 	if a.d.HTTP != nil {
 		d.HTTP = a.d.HTTP.For(domain.IntegrationRef{Type: "plugin", Key: "catalogue"})

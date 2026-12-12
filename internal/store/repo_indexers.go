@@ -72,30 +72,16 @@ func (r Indexers) scan(sc scanner) (ManagedIndexer, error) {
 	if err := json.Unmarshal([]byte(settings), &m.Settings); err != nil {
 		return m, err
 	}
-	sealed := map[string]string{}
-	if err := json.Unmarshal([]byte(secrets), &sealed); err != nil {
-		return m, err
-	}
-	m.Secrets = map[string]string{}
-	for k, v := range sealed {
-		plain, err := r.s.Decrypt(v)
-		if err != nil {
-			return m, err
-		}
-		m.Secrets[k] = plain
-	}
-	return m, nil
+	var err error
+	m.Secrets, err = r.s.openSecrets(secrets)
+	return m, err
 }
 
 // Save inserts or replaces an instance (idempotent); CreatedAt is kept on update.
 func (r Indexers) Save(ctx context.Context, m ManagedIndexer, now time.Time) error {
-	sealed := map[string]string{}
-	for k, v := range m.Secrets {
-		s, err := r.s.Encrypt(v)
-		if err != nil {
-			return err
-		}
-		sealed[k] = s
+	sealed, err := r.s.sealSecrets(m.Secrets)
+	if err != nil {
+		return err
 	}
 	if m.Settings == nil {
 		m.Settings = map[string]any{}
@@ -104,7 +90,7 @@ func (r Indexers) Save(ctx context.Context, m ManagedIndexer, now time.Time) err
 		_, err := tx.ExecContext(ctx, `INSERT INTO indexer_instances (`+indexerCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT (key) DO UPDATE SET plugin_id = excluded.plugin_id, name = excluded.name, enabled = excluded.enabled,
 			settings = excluded.settings, secrets = excluded.secrets, updated_at = excluded.updated_at`,
-			m.Key, m.PluginID, m.Name, m.Enabled, jsonText(m.Settings), jsonText(sealed), ms(now), ms(now))
+			m.Key, m.PluginID, m.Name, m.Enabled, jsonText(m.Settings), sealed, ms(now), ms(now))
 		return err
 	})
 }

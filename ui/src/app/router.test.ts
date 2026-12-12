@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { isAccess, resolve } from './router';
+import { settingsSections } from './screens/settings/sections';
 import { areaLoaders } from './areas';
 import { shellNav } from '../lib/components/templates/AppShell/AppShell.svelte';
 
@@ -36,6 +37,14 @@ describe('resolve', () => {
     expect(resolve('/settings/plugins')).toMatchObject({ area: 'settings', screen: 'plugins' });
     expect(resolve('/settings/profiles')).toMatchObject({ area: 'settings', screen: 'profiles' });
     expect(resolve('/settings/custom-formats')).toMatchObject({ area: 'settings', screen: 'custom-formats' });
+    expect(resolve('/settings/download-clients')).toMatchObject({ area: 'settings', screen: 'downloadClients' });
+    expect(resolve('/settings/download-clients/harbourbox')).toEqual({ area: 'settings', screen: 'downloadClient', params: { key: 'harbourbox' } });
+    expect(resolve('/settings/connections')).toMatchObject({ area: 'settings', screen: 'connections' });
+    expect(resolve('/settings/connections/notifications.phone')).toEqual({ area: 'settings', screen: 'connection', params: { id: 'notifications.phone' } });
+    expect(resolve('/settings/metadata')).toMatchObject({ area: 'settings', screen: 'metadata' });
+    expect(resolve('/settings/metadata/tmdb')).toEqual({ area: 'settings', screen: 'metadata', params: { key: 'tmdb' } });
+    expect(resolve('/settings/import')).toMatchObject({ area: 'settings', screen: 'import' });
+    expect(resolve('/settings/configuration')).toMatchObject({ area: 'settings', screen: 'configuration' });
   });
 
   it('reads path params and tolerates a trailing slash', () => {
@@ -88,6 +97,14 @@ describe('resolve', () => {
     for (const link of system?.children ?? []) expect(resolve(link.path), link.path).toHaveProperty('screen');
   });
 
+  it('resolves every settings sidebar entry to a screen; other unbuilt settings paths stay later', () => {
+    for (const s of settingsSections()) {
+      const path = s.href.replace(/^#/, '');
+      expect(resolve(path), path).toMatchObject({ area: 'settings' });
+    }
+    expect(resolve('/settings/ui')).toEqual({ later: '/settings/ui' });
+  });
+
   it('knows the access screens', () => {
     expect(isAccess('/login')).toBe(true);
     expect(isAccess('/setup')).toBe(true);
@@ -99,7 +116,8 @@ describe('areaLoaders', () => {
   it('loads every area as a module with the screens the table names', async () => {
     const screens: Record<string, string[]> = {
       access: ['setup', 'login'], dashboard: ['dashboard'], library: ['movies', 'add', 'movie', 'series', 'addSeries', 'show'], wanted: ['missing', 'missingTv', 'cutoff', 'cutoffTv', 'cutoffMusic', 'calendar'],
-      activity: ['queue', 'history', 'blocklist'], system: ['health', 'tasks', 'logs', 'backups', 'federation', 'migration', 'about'], settings: ['general', 'plugins'],
+      activity: ['queue', 'history', 'blocklist'], system: ['health', 'tasks', 'logs', 'backups', 'federation', 'migration', 'about'],
+      settings: ['general', 'plugins', 'automation', 'downloadClients', 'downloadClient', 'connections', 'connection', 'metadata', 'import', 'configuration'],
       search: ['releases', 'parse'],
     };
     for (const [area, names] of Object.entries(screens)) {

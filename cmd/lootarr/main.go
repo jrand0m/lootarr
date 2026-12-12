@@ -7,7 +7,7 @@
 //	lootarr [serve] [--allow-root]          run the server (default); root is refused without --allow-root
 //	lootarr healthcheck [ready]             exit 0 when the running server is alive (starting counts) or, with ready, ready
 //	lootarr config validate [--plan]        validate the active config source
-//	lootarr config export [--format=yaml|env] [--full]
+//	lootarr config export [--format=yaml|env] [--full]   the config source only; the web UI export adds what was set up there
 //	lootarr config schema                   print the JSON Schema
 //	lootarr config defaults [--format=table|markdown|yaml|env]   every setting, its default and meaning
 //	lootarr migrate plan|run --source=… | --from=… --url=… --api-key-file=…   import an existing installation

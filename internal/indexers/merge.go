@@ -66,3 +66,23 @@ func Instance(m store.ManagedIndexer) config.Instance {
 	}
 	return config.Instance{Section: Section, Key: m.Key, Type: m.PluginID, Name: m.Name, Enabled: m.Enabled, Settings: s}
 }
+
+// Entries are the indexers added in the web UI as config entries (secrets
+// plain), for the config export.
+func (s *Service) Entries() []config.Entry {
+	s.snap.Lock()
+	managed := s.managed
+	s.snap.Unlock()
+	out := make([]config.Entry, len(managed))
+	for i, m := range managed {
+		values := maps.Clone(m.Settings)
+		if values == nil {
+			values = map[string]any{}
+		}
+		for k, v := range m.Secrets {
+			values[k] = v
+		}
+		out[i] = config.Entry{Section: Section, Key: m.Key, Plugin: m.PluginID, Name: m.Name, Enabled: m.Enabled, Values: values}
+	}
+	return out
+}

@@ -805,12 +805,14 @@ federation:
 #     # One service URL per entry. URLs usually contain keys or tokens, so they are stored as
 #     # secrets and shown masked.
 #     urls:
+#       # Give the value, ${env:NAME} or ${file:/path}.
 #       -
 #
 #     # ── with type: shoutrrr (Notification services (shoutrrr)) ──
 #     # One service URL per entry. URLs usually contain keys or tokens, so they are stored as
 #     # secrets and shown masked.
 #     urls:
+#       # Give the value, ${env:NAME} or ${file:/path}.
 #       -
 
 # Your source connections, one entry per name you choose (lower-case letters and digits).

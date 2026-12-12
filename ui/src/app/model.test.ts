@@ -259,6 +259,19 @@ describe('settingsFor', () => {
     expect(settingsFor('held')).toBe('#/settings/general');
     expect(settingsFor('indexer')).toBe('#/settings/plugins');
   });
+
+  it('opens the page of a download client, connection or metadata provider', () => {
+    expect(settingsFor('downloader', 'harbourbox')).toBe('#/settings/download-clients/harbourbox');
+    expect(settingsFor('notifier', 'my phone')).toBe('#/settings/connections/notifications.my%20phone');
+    expect(settingsFor('mediaserver', 'plex')).toBe('#/settings/connections/mediaServers.plex');
+    expect(settingsFor('chatbot', 'tg')).toBe('#/settings/connections/chatbots.tg');
+    expect(settingsFor('metadata', 'tmdb')).toBe('#/settings/metadata/tmdb');
+    expect(settingsFor('artwork', 'fanart')).toBe('#/settings/metadata/fanart');
+    expect(settingsFor('downloader')).toBe('#/settings/download-clients');
+    expect(settingsFor('notifier')).toBe('#/settings/connections');
+    expect(settingsFor('metadata')).toBe('#/settings/metadata');
+    expect(settingsFor('indexer', 'knaben')).toBe('#/settings/plugins');
+  });
 });
 
 describe('plugin form', () => {

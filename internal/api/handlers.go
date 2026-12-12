@@ -79,6 +79,9 @@ func (s *Server) configSchema(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) configExport(w http.ResponseWriter, r *http.Request) {
 	opts := config.ExportOptions{Full: r.URL.Query().Get("full") == "true"}
 	c := s.d.Config()
+	if s.d.Export != nil {
+		c = s.d.Export()
+	}
 	switch r.URL.Query().Get("format") {
 	case "", "yaml":
 		w.Header().Set("Content-Type", "application/yaml; charset=utf-8")

@@ -518,3 +518,35 @@ func TestMountAllRegistersEveryRoute(t *testing.T) {
 		t.Fatalf("routes %v", got)
 	}
 }
+
+func TestConfigExportWritesWhatExportGives(t *testing.T) {
+	exported, err := config.Load(config.Inputs{Environ: []string{"LOOTARR_MEDIAKINDS_MUSIC_MODE=disabled"}, Exists: func(string) bool { return false }}, plugin.NewRegistry())
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := newEnv(t, func(d *Deps) { d.Export = func() *config.Config { return exported } })
+	if _, body := get(t, e, "/api/v1/config/export?format=yaml"); !strings.Contains(body, "mode: disabled") || strings.Contains(body, "mode: shadow") {
+		t.Fatalf("yaml: %s", body)
+	}
+	if _, body := get(t, e, "/api/v1/config/export?format=env"); !strings.Contains(body, "LOOTARR_MEDIAKINDS_MUSIC_MODE=disabled") {
+		t.Fatalf("env: %s", body)
+	}
+}
+
+func TestRespondWritesTheValueOrHandsTheErrorOn(t *testing.T) {
+	rec := httptest.NewRecorder()
+	Respond(rec, http.StatusCreated, map[string]int{"n": 1}, nil, func(http.ResponseWriter, error) { t.Fatal("no error to answer") })
+	if rec.Code != http.StatusCreated || strings.TrimSpace(rec.Body.String()) != `{"n":1}` {
+		t.Fatal(rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	var got error
+	boom := errors.New("boom")
+	Respond(rec, http.StatusCreated, map[string]int{"n": 1}, boom, func(w http.ResponseWriter, err error) {
+		got = err
+		w.WriteHeader(http.StatusTeapot)
+	})
+	if got != boom || rec.Code != http.StatusTeapot || rec.Body.Len() != 0 {
+		t.Fatal(got, rec.Code, rec.Body.String())
+	}
+}

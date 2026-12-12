@@ -238,6 +238,7 @@ type ClientStatus struct {
 	Paused    bool        `json:"paused"`    // every download is stopped
 	Limits    SpeedLimits `json:"limits"`
 	AltSpeed  bool        `json:"altSpeed"`
+	Version   string      `json:"version,omitempty"` // the client's application version, when it reports one
 }
 
 // ClientStats is an optional downloader capability: current speeds, free

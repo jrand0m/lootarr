@@ -65,6 +65,14 @@ const routes: [pattern: string, area: Area, screen: string][] = [
   ['/settings/automation', 'settings', 'automation'],
   ['/search', 'search', 'releases'],
   ['/search/parse', 'search', 'parse'],
+  ['/settings/download-clients', 'settings', 'downloadClients'],
+  ['/settings/download-clients/:key', 'settings', 'downloadClient'],
+  ['/settings/connections', 'settings', 'connections'],
+  ['/settings/connections/:id', 'settings', 'connection'],
+  ['/settings/metadata', 'settings', 'metadata'],
+  ['/settings/metadata/:key', 'settings', 'metadata'],
+  ['/settings/import', 'settings', 'import'],
+  ['/settings/configuration', 'settings', 'configuration'],
 ];
 
 const redirects: Record<string, string> = {

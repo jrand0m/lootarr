@@ -16,8 +16,18 @@
 <Story name="Desktop dark" globals={desktopDark} />
 <Story name="Phone light" globals={phoneLight} />
 <Story name="Phone dark" globals={phoneDark} />
+<Story name="Pushover tab" args={{ tab: 'pushover' }} globals={desktopLight} />
+<Story name="Webhook tab" args={{ tab: 'webhook' }} globals={desktopDark} />
 <Story name="Raw URL tab desktop light" args={{ tab: 'raw' }} globals={desktopLight} />
 <Story name="Raw URL tab phone dark" args={{ tab: 'raw' }} globals={phoneDark} />
 <Story name="ntfy tab desktop dark" args={{ tab: 'ntfy' }} globals={desktopDark} />
 <Story name="Narrow desktop light" globals={narrowLight} />
 <Story name="Narrow desktop dark" globals={narrowDark} />
+<Story name="Send test passed" args={{ view: 'passed' }} globals={desktopLight} />
+<Story name="Send test failed" args={{ view: 'failed' }} globals={desktopDark} />
+<Story name="Save anyway" args={{ view: 'confirm' }} globals={desktopLight} />
+<Story name="Locked by config" args={{ view: 'locked' }} globals={desktopLight} />
+<Story name="Media server" args={{ view: 'mediaServer' }} globals={desktopLight} />
+<Story name="Chat bot read-only" args={{ view: 'chatbot' }} globals={phoneLight} />
+<Story name="Loading" args={{ view: 'loading' }} globals={desktopLight} />
+<Story name="Error" args={{ view: 'error' }} globals={desktopDark} />

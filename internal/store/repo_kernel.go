@@ -242,3 +242,22 @@ func (r RootFolders) Delete(ctx context.Context, path string) error {
 		return err
 	})
 }
+
+// Latest returns the newest entry of any of the given types; false when
+// History holds none.
+func (r History) Latest(ctx context.Context, types ...domain.EventType) (HistoryEntry, bool, error) {
+	if len(types) == 0 {
+		return HistoryEntry{}, false, nil
+	}
+	args := make([]any, len(types))
+	for i, t := range types {
+		args[i] = string(t)
+	}
+	var e HistoryEntry
+	var env string
+	err := r.s.R().QueryRowContext(ctx, "SELECT id, envelope FROM history WHERE type IN ("+placeholders(len(types))+") ORDER BY id DESC LIMIT 1", args...).Scan(&e.ID, &env)
+	if ok, err := found(err); !ok {
+		return HistoryEntry{}, false, err
+	}
+	return e, true, json.Unmarshal([]byte(env), &e.Event)
+}

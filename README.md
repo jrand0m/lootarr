@@ -137,6 +137,9 @@ listed in [`docs/configuration.md`](docs/configuration.md).
 [`deploy/lootarr.example.yml`](deploy/lootarr.example.yml) is a commented file holding every
 default, ready to copy and edit.
 
+Download clients, notifications, media servers and metadata providers can also be added in the
+web UI; [`docs/settings.md`](docs/settings.md) covers how they live beside the config file.
+
 Several instances can share what they want: [`docs/federation.md`](docs/federation.md) covers peers,
 tokens, membership modes, download hints and fetching files from a peer.
 How lootarr keeps every torrent's magnet, lets imported torrents leave the client and clears the

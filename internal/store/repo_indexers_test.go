@@ -6,6 +6,7 @@ package store
 
 import (
 	"context"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -26,12 +27,15 @@ func TestManagedIndexersRoundTripWithSealedSecrets(t *testing.T) {
 	if strings.Contains(raw, "sid=abc") {
 		t.Fatal("secret stored in clear")
 	}
+	if first, _, err := r.Get(ctx, "tpb"); err != nil || !reflect.DeepEqual(first.Settings, m.Settings) {
+		t.Fatalf("%+v %v", first, err)
+	}
 	m.Enabled, m.Settings = false, nil
 	if err := r.Save(ctx, m, t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	got, ok, err := r.Get(ctx, "tpb")
-	if err != nil || !ok || got.Enabled || got.Secrets["cookie"] != "sid=abc" || !got.CreatedAt.Equal(t0) || !got.UpdatedAt.Equal(t0.Add(time.Hour)) {
+	if err != nil || !ok || got.Enabled || got.Secrets["cookie"] != "sid=abc" || got.Settings == nil || len(got.Settings) != 0 || !got.CreatedAt.Equal(t0) || !got.UpdatedAt.Equal(t0.Add(time.Hour)) {
 		t.Fatalf("%+v %v", got, err)
 	}
 	list, err := r.List(ctx)

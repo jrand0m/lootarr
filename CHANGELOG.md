@@ -8,6 +8,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 
 - Your download client stays tidy: lootarr keeps every torrent's magnet, lets finished torrents go after import, clears the old backlog when you confirm and offers to fetch a lost file again.
 - Repeat downloads go too: a finished torrent of an episode, album or movie you already have at the quality its profile wants leaves the client with its files once its seeding is done.
+- Add and change download clients, notifications, media servers and metadata providers right in Settings; your config file keeps the last word.
 - See what every automatic clean-up did and why, undo it, and switch each rule between dry run and live from the web UI.
 - See what could still get better and what is coming: the Cutoff unmet list shows every item below its quality goal, and the calendar shows this week's episodes and releases, also in your phone's calendar.
 - Get replaced or deleted files back from the recycle area, and add files you copied into your library folders by hand in a few clicks.
@@ -67,7 +68,15 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Next command without a pause.** The poller asks for the next updates as soon as it has handled new ones; the one-second minimum between polls now applies only to an empty answer that came back early.
 - **Searches across kinds side by side.** `find_media` looks up movies, series and music at the same time, so a search takes as long as the slowest provider instead of all of them in turn.
 - **Bounded lookups in the chat.** The bot gives a search or a details page 12 s at the metadata providers; a kind whose provider has not answered by then is listed as not answering in time and the other results are shown.
-
+- **Settings sections.** Settings gains Download clients, Connections, Metadata, Import & naming and Configuration. Each shows the value that runs and where it comes from; objects from the config file are locked and say where to change them.
+- **Editing with a test first.** Objects added in Settings are checked and tested before they are saved, with "Save anyway" when the test fails. Secrets are write-only. When the config file later defines the same key, its entry runs and the saved copy waits until the entry is removed. A download client with downloads in progress stays until they finish.
+- **Download client page.** Version, free space, speed and categories per media kind, with pause and resume, speed limits and alternative speed, and the client's torrent lifecycle settings.
+- **Connections.** Notifications show the events they receive and send a test message; media servers can be tested; chat bots are listed with their health.
+- **Import & naming.** The naming templates of each enabled media kind with live examples, and how imports place files and use the recycle folder.
+- **Configuration.** The config source, the last apply with its outcome, and the export as YAML or environment variables. The export now includes everything added in the web UI (indexers too), with secrets as references, so a setup made in the UI moves into a config file.
+- **History.** Each change made in Settings is recorded with the changed field names; each config apply, at start and on every file change, is recorded with its outcome.
+- **Health links.** "Open settings" on a failing download client, connection or metadata provider opens its own page.
+- **Client version.** qBittorrent clients report their full version.
 
 ## v0.16.1
 

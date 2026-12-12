@@ -44,3 +44,13 @@ func TestNamingSectionIsReadAndValidated(t *testing.T) {
 		t.Fatalf("want template error, got %v", err)
 	}
 }
+
+func TestNamingTemplatesListEachKindsTemplateFields(t *testing.T) {
+	got := NamingTemplates(domain.KindMovie)
+	if len(got) != 2 || got[0].Field != "movieFolder" || got[1].Field != "movieFile" || got[0].Doc == "" {
+		t.Fatal(got)
+	}
+	if len(NamingTemplates(domain.KindTV)) != 3 || NamingTemplates(domain.KindBook) != nil {
+		t.Fatal("tv or book")
+	}
+}

@@ -35,9 +35,13 @@ func (a *App) newIndexerAdmin(ctx context.Context) error {
 	return a.IndexerAdmin.Load(ctx)
 }
 
-// applyInstances runs the config's instances plus the UI-managed indexers,
-// then hands each definition's request spacing to the shared client.
+// applyInstances runs the config's instances plus the integrations and
+// indexers added in the UI, then hands each definition's request spacing to
+// the shared client.
 func (a *App) applyInstances(cfg *config.Config) {
+	if a.Integrations != nil {
+		cfg = a.Integrations.Merged(cfg)
+	}
 	if a.IndexerAdmin != nil {
 		cfg = a.IndexerAdmin.Merged(cfg)
 	}
