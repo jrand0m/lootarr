@@ -11,9 +11,11 @@
   import Row from '../../../storybook/Row.svelte';
   import LogViewerDemo from '../../../storybook/LogViewerDemo.svelte';
   import { logLines } from '../../../storybook/log-lines';
+  import { expect, userEvent, within } from 'storybook/test';
 
   const many = logLines(50_000);
   const some = logLines(60);
+  const more = [...some, ...logLines(12, 60)];
 
   const { Story } = defineMeta({ title: 'Organisms/LogViewer', component: LogViewer, tags: ['autodocs'] });
 </script>
@@ -30,4 +32,26 @@
     <Row label="Nothing matches"><div style="width: 100%"><LogViewer lines={some} text="no such words" height="10rem" /></div></Row>
     <Row label="No lines yet, disconnected"><div style="width: 100%"><LogViewer lines={[]} connection="offline" height="10rem" /></div></Row>
   </ThemePair>
+</Story>
+
+<Story name="Paused with new lines" asChild>
+  <LogViewer lines={more} following={false} minLevel="trace" connection="live" height="14rem" />
+</Story>
+
+<Story name="With file download" asChild>
+  <LogViewer lines={some} fileHref="#log-file" connection="live" height="14rem" />
+</Story>
+
+<Story name="Dropped lines" asChild>
+  <LogViewer lines={some} dropped={37} connection="live" height="14rem" />
+</Story>
+
+<Story name="Space toggles pause" asChild play={async ({ canvasElement }) => {
+  const c = within(canvasElement);
+  await userEvent.keyboard(' ');
+  await expect(c.getByText('Paused')).toBeTruthy();
+  await userEvent.keyboard(' ');
+  await expect(c.getByRole('button', { name: 'Pause' })).toBeTruthy();
+}}>
+  <LogViewer lines={some} connection="live" height="14rem" />
 </Story>

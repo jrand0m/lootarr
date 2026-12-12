@@ -27,6 +27,7 @@
 
   const names: Record<string, { name: string; note: string }> = {
     'automation.rss': { name: 'Feed sync', note: 'Reads new releases from every indexer feed and grabs what is wanted.' },
+    'backups.scheduled': { name: 'Scheduled backup', note: 'Writes a backup archive and removes scheduled ones beyond the number kept.' },
     'history.prune': { name: 'Prune history', note: 'Drops history older than the retention window.' },
     'instances.test': { name: 'Test integrations', note: 'Checks every indexer, download client and service.' },
     'queue.poll': { name: 'Poll download clients', note: 'Runs while downloads are active; live updates come from it.' },

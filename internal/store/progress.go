@@ -23,6 +23,9 @@ type Progress struct {
 	Log   *slog.Logger       // nil: nothing is logged
 	Phase func(phase string) // nil: phases are not reported
 	Every time.Duration      // how often a running backup reports; 0 = every 30 s
+	// Prepare runs under the instance lock before the secret key and the
+	// database are opened, so it may replace both; an error fails the open.
+	Prepare func(dir string) error
 }
 
 // DefaultProgressEvery is how often a running backup reports by default.

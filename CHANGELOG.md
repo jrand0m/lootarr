@@ -12,6 +12,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - Get replaced or deleted files back from the recycle area, and add files you copied into your library folders by hand in a few clicks.
 - The Telegram bot shows at once that it got your command or button press, and that it is working on it, so a slow answer never leaves you guessing.
 - Search every indexer at once from the new Search screen, grab a result for any library item, and see exactly how lootarr reads a release title and scores it in each profile.
+- Read and follow lootarr's log in the web UI, back up with one click, keep weekly backups and restore one on the next start.
 
 ### Details
 
@@ -44,6 +45,12 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Parse tester.** Search › Parse tester reads up to 50 titles, one per line, as you type: the fields recognised and the ones the title does not say, the quality or audio quality, the music reading of an album title, which custom formats match, and how the title scores in each profile of its kind (format score, quality allowed, cutoff met, rejected or below the minimum), with the same rules automation applies. The format test now also answers each title's quality, audio quality and music reading.
 - **Show parse.** Every release in a movie's, series' or album's release list and every free-search result has a Show parse link that opens the parse tester with its title.
 - **Logs.** A free search logs one line with its counts, kind and timing when it ends (or when it is cancelled); the search text is logged at debug level only. Free search runs only while the screen asks: nothing runs in the background.
+- **Log file.** lootarr writes its log to `logs/lootarr.log` in the data folder as well as to the console, starts a new file at `log.fileSize` (10 MiB) and keeps `log.files` files (3); `log.files: 0` writes none. A log folder that cannot be written shows as failing in System › Health while the console keeps logging. Rotations log `log file rotated`.
+- **System › Logs.** The newest `log.recentLines` lines (10,000, within 4 MiB) with level, module and text filters kept in the address, a download of the whole log file, and a live tail while the page is open: lines arrive within a second, batched per frame, Pause (or Space) counts what came in, and a reconnect fills the gap. `GET /api/v1/system/logs`, `/system/logs/stream` and `/system/logs/file`.
+- **Backups.** One `.tar.gz` archive holds a consistent copy of the database, the secret key and a manifest with the version, schema and checksum. Archives are written by hand (Back up now, `lootarr backup`, also beside a running server) and on a schedule: `data.backups.interval` (weekly) and `data.backups.keep` (4 scheduled ones kept; manual, before-restore and before-migration archives stay until deleted). A backup checks free space first and reports progress, its outcome in History and its state in System › Health.
+- **System › Backups.** Archives newest first with kind, size and version; download (asks first, needs a signed-in session or the API key), delete and restore; the schedule with its config keys. `GET|POST /api/v1/system/backups`, `GET|DELETE /api/v1/system/backups/{name}`.
+- **Restore.** Restore on next start checks the archive, keeps the current data as a before-restore archive and starts on the restored data, upgrading an older schema; a damaged or newer archive leaves the data untouched and says why. The outcome is in History and System › About. `lootarr restore <archive>` restores at once while lootarr is stopped. `POST /api/v1/system/backups/{name}/restore`, `GET|DELETE /api/v1/system/backups/restore`.
+- **Docs.** `docs/backups-and-logs.md` covers where logs and archives live, what an archive holds and how to restore one.
 
 ## v0.16.1
 

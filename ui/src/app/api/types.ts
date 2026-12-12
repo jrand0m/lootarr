@@ -1001,3 +1001,55 @@ export interface CalendarEntry {
   status: CalendarStatus;
   runtimeMin?: number;
 }
+
+// ── backups ──────────────────────────────────────────────────────────────────
+export type BackupKind = 'scheduled' | 'manual' | 'pre-restore' | 'pre-migration';
+export interface BackupArchive {
+  name: string;
+  kind: BackupKind;
+  createdAt: string;
+  sizeBytes: number;
+  lootarrVersion?: string;
+  schemaVersion?: number;
+  restorable: boolean;
+  pendingRestore: boolean;
+}
+export interface BackupSchedule {
+  enabled: boolean;
+  intervalSeconds: number;
+  keep: number;
+  nextRun?: string;
+  intervalKey: string;
+  keepKey: string;
+  /** Where the settings come from: file, args or env. */
+  source: string;
+}
+export type RestoreState = 'pending' | 'applying' | 'done' | 'failed';
+export interface RestoreRecord {
+  state: RestoreState;
+  archive: string;
+  requestedAt: string;
+  requestedBy: string;
+  finishedAt?: string;
+  beforeArchive?: string;
+  fromVersion?: string;
+  schemaVersion?: number;
+  error?: string;
+}
+export interface CommandState {
+  id: string;
+  name: string;
+  state: 'running' | 'completed' | 'failed';
+  progress: number;
+  message?: string;
+  startedAt: string;
+  finishedAt?: string;
+  result?: { file?: string; sizeBytes?: number };
+}
+export interface BackupList {
+  schedule: BackupSchedule;
+  freeBytes: number;
+  command?: CommandState;
+  restore?: RestoreRecord;
+  archives: BackupArchive[];
+}

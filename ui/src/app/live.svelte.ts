@@ -18,6 +18,7 @@ export const EVENT_TYPES = [
   'config.applied', 'config.apply_failed', 'config.drifted', 'mediakind.mode_changed', 'plugin.loaded', 'plugin.changed', 'job.updated',
   'command.updated', 'migration.progress', 'migration.run_completed', 'quality.changed', 'refresh.abandoned', 'federation.hint', 'federation.applied', 'queue.downplayed', 'search.bundled', 'torrent.removed', 'torrent.redownload_offered',
   'file.restored', 'library.scanned', 'unmapped.adopted', 'unmapped.ignored',
+  'backup.completed', 'backup.failed', 'backup.removed', 'backup.restored', 'backup.restore_failed',
 ] as const;
 
 export type Handler = (ev: LiveEvent) => void;

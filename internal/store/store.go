@@ -70,6 +70,12 @@ func OpenWith(ctx context.Context, dir string, p Progress) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	if p.Prepare != nil {
+		if err := p.Prepare(dir); err != nil {
+			releaseLock(lock)
+			return nil, err
+		}
+	}
 	s := &Store{dir: dir, path: filepath.Join(dir, DBFile), lock: lock, queue: make(chan writeReq), done: make(chan struct{}),
 		drawHandle: newHandle}
 	if err := s.open(ctx, p); err != nil {

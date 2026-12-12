@@ -19,3 +19,9 @@
 <Story name="Loading the viewer" args={{ loading: true }} globals={desktopLight} />
 <Story name="Live tail" args={{ live: true }} globals={desktopDark} />
 <Story name="Disconnected" args={{ connection: 'offline' }} globals={phoneLight} />
+<Story name="Filters from the URL" args={{ minLevel: 'warn', module: 'indexer', text: 'request' }} globals={desktopLight} />
+<Story name="Paused" args={{ paused: true }} globals={desktopLight} />
+<Story name="No log file" args={{ noFile: true }} globals={desktopDark} />
+<Story name="Error loading" args={{ failed: true }} globals={desktopLight} />
+<Story name="Empty" args={{ empty: true }} globals={phoneDark} />
+<Story name="Dropped lines" args={{ dropped: 37 }} globals={desktopLight} />

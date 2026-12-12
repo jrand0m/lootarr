@@ -148,6 +148,10 @@ What the automation rules do, their modes, Run now and the 30-day undo are in
 Episodes and release dates can appear in your own calendar app: [`docs/calendar-feed.md`](docs/calendar-feed.md)
 covers subscribing, what the address grants and how to end it.
 
+lootarr keeps a rotating log file and weekly backups in the data folder; System › Logs and
+System › Backups show them, and [`docs/backups-and-logs.md`](docs/backups-and-logs.md) covers
+what an archive holds, retention and restoring one.
+
 ```bash
 lootarr config defaults          # every setting, its default and what it does
 lootarr config defaults --format=yaml > lootarr.yml   # the same as a commented config file

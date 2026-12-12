@@ -8,7 +8,8 @@
   LogViewer (lazy chunk): the live tail of lootarr's log. The page appends lines from
   the SSE stream; the viewer filters by level, module and text, follows the end while you read
   the newest lines, pauses when you scroll up (and says how many lines arrived since), and
-  downloads what the filters show. Virtualised: 50 000 lines keep a viewport of DOM. Click a
+  downloads what the filters show (or the whole log file, with `fileHref`). Space pauses and
+  resumes while focus is outside a text field. Virtualised: 50 000 lines keep a viewport of DOM. Click a
   line to read it whole with its fields. Load it with `loadLogViewer()`.
 -->
 <script lang="ts">
@@ -19,6 +20,7 @@
   import StatusBadge from '../../atoms/StatusBadge/StatusBadge.svelte';
   import TextInput from '../../atoms/TextInput/TextInput.svelte';
   import IconButton from '../../atoms/IconButton/IconButton.svelte';
+  import Kbd from '../../atoms/Kbd/Kbd.svelte';
   import EmptyState from '../../molecules/EmptyState/EmptyState.svelte';
   import PropertyList from '../../molecules/PropertyList/PropertyList.svelte';
   import { formatAbsolute, toDate } from '../../../format/time';
@@ -36,13 +38,17 @@
     text?: string;
     height?: string;
     filename?: string;
+    /** The whole log file from the server: shows a "Download log file" link. */
+    fileHref?: string;
+    /** Lines the server no longer had when this view caught up. */
+    dropped?: number;
     /** Replaces the in-browser download (receives the file text). */
     ondownload?: (text: string, filename: string) => void;
     onfilterchange?: (f: { minLevel: LogLevel; module: string; text: string }) => void;
   }
   let {
     lines, label = 'Log', connection, following = $bindable(true), minLevel = $bindable('info'), module = $bindable(''),
-    text = $bindable(''), height = '32rem', filename = 'lootarr.log', ondownload, onfilterchange,
+    text = $bindable(''), height = '32rem', filename = 'lootarr.log', fileHref, dropped = 0, ondownload, onfilterchange,
   }: Props = $props();
 
   const OVERSCAN = 10;
@@ -97,6 +103,16 @@
   function follow() {
     following = true;
   }
+  /** Space toggles pause, except where it types or picks (fields, selects, buttons). */
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key !== ' ' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+    e.preventDefault();
+    following = !following;
+  }
+  function typing(t: EventTarget | null): boolean {
+    if (!(t instanceof HTMLElement)) return false;
+    return t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(t.tagName);
+  }
   function filterChanged() {
     onfilterchange?.({ minLevel, module, text });
   }
@@ -124,6 +140,8 @@
   }
 </script>
 
+<svelte:window {onkeydown} />
+
 <section class="lv" aria-label={label}>
   <div class="toolbar">
     <span class="filter">
@@ -141,13 +159,16 @@
     <span class="push"></span>
     {#if connection}<StatusBadge family="connection" value={connection} size="sm" />{/if}
     {#if following}
-      <Button size="sm" icon="pause" onclick={pause}>Pause</Button>
+      <Button size="sm" icon="pause" onclick={pause} aria-keyshortcuts="Space">Pause</Button>
     {:else}
-      <Button size="sm" icon="play" onclick={follow}>Follow</Button>
+      <Button size="sm" icon="play" onclick={follow} aria-keyshortcuts="Space">Follow</Button>
     {/if}
+    <span class="hint" aria-hidden="true"><Kbd keys={['space']} /></span>
     <IconButton size="sm" icon="download" label="Download shown lines" variant="secondary" onclick={download} disabled={!filtered.length} />
+    {#if fileHref}<Button size="sm" variant="secondary" icon="file" href={fileHref}>Download log file</Button>{/if}
   </div>
 
+  {#if dropped > 0}<p class="dropped">{dropped === 1 ? '1 earlier line was dropped' : `${formatCount(dropped)} earlier lines were dropped`}</p>{/if}
   <p class="count">
     <span class="num">{filtered.length === lines.length ? `${formatCount(lines.length)} lines` : `${formatCount(filtered.length)} of ${formatCount(lines.length)} lines`}</span>
     {#if !following}<span class="paused"><Icon name="pause-circle" size="sm" />Paused</span>{/if}
@@ -201,6 +222,8 @@
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .search { flex: 1 1 12rem; max-width: 22rem; }
   .push { flex: 1; }
+  .hint { display: inline-flex; color: var(--ink-subtle); }
+  .dropped { font-size: var(--text-sm); color: var(--ink-subtle); }
   .count { display: flex; gap: var(--space-3); align-items: center; font-size: var(--text-sm); color: var(--ink-muted); }
   .paused { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--tone-warn-ink); font-weight: var(--weight-medium); }
   .frame { position: relative; min-width: 0; }
@@ -234,6 +257,7 @@
   .dmsg { font-family: var(--font-mono); font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
   @media (width < 48rem), (pointer: coarse) {
     .search { max-width: none; flex-basis: 100%; order: 5; }
+    .hint { display: none; }
     .line { height: var(--target-min); }
     .lb { line-height: var(--target-min); }
   }

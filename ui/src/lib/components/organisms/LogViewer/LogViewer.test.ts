@@ -61,4 +61,34 @@ describe('LogViewer', () => {
     await fireEvent.click(getAllByRole('button', { pressed: false })[0]);
     expect(getByRole('region', { name: 'Selected line' }).textContent).toContain(lines[0].message);
   });
+
+  it('toggles pause with Space outside text fields, selects and buttons', async () => {
+    const { getByRole, queryByText } = render(LogViewer, { lines });
+    await fireEvent.keyDown(document.body, { key: ' ' });
+    expect(queryByText('Paused')).toBeTruthy();
+    await fireEvent.keyDown(getByRole('searchbox', { name: 'Filter log text' }), { key: ' ' });
+    await fireEvent.keyDown(getByRole('combobox', { name: 'Module' }), { key: ' ' });
+    expect(queryByText('Paused')).toBeTruthy();
+    await fireEvent.keyDown(document.body, { key: ' ' });
+    expect(queryByText('Paused')).toBeNull();
+    expect(getByRole('button', { name: 'Pause' }).getAttribute('aria-keyshortcuts')).toBe('Space');
+  });
+
+  it('links the whole log file only when the server has one', () => {
+    const { getByRole, unmount } = render(LogViewer, { lines, fileHref: 'api/v1/system/logs/file' });
+    const link = getByRole('link', { name: 'Download log file' });
+    expect(link.getAttribute('href')).toBe('api/v1/system/logs/file');
+    unmount();
+    const { queryByRole } = render(LogViewer, { lines });
+    expect(queryByRole('link', { name: 'Download log file' })).toBeNull();
+  });
+
+  it('says how many earlier lines were dropped', async () => {
+    const { getByText, queryByText, rerender } = render(LogViewer, { lines, dropped: 1 });
+    expect(getByText('1 earlier line was dropped')).toBeTruthy();
+    await rerender({ lines, dropped: 1200 });
+    expect(getByText('1,200 earlier lines were dropped')).toBeTruthy();
+    await rerender({ lines, dropped: 0 });
+    expect(queryByText(/were dropped/)).toBeNull();
+  });
 });

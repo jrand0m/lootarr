@@ -245,6 +245,30 @@ func TestAuthModesLocalAndProxy(t *testing.T) {
 	}
 }
 
+func TestMountedRoutesKnowHowARequestSignedIn(t *testing.T) {
+	mount := func(d *Deps) {
+		d.Mounts = append(d.Mounts, func(m Mounter) {
+			m.Handle("GET /api/v1/whoami", func(w http.ResponseWriter, r *http.Request) {
+				WriteJSON(w, 200, map[string]string{"method": AuthMethod(r)})
+			})
+		})
+	}
+	local := newEnv(t, func(d *Deps) { d.AuthMode = "local"; mount(d) })
+	if _, m := local.do(t, "GET", "/api/v1/whoami", ""); m["method"] != "local" {
+		t.Fatalf("%v", m)
+	}
+	if _, m := local.do(t, "GET", "/api/v1/whoami", "", "X-Api-Key", local.key(t)); m["method"] != "apikey" {
+		t.Fatalf("%v", m)
+	}
+	pw := newEnv(t, mount)
+	if code, _ := pw.do(t, "GET", "/api/v1/whoami", ""); code != 401 {
+		t.Fatal("unauthenticated request admitted")
+	}
+	if AuthMethod(httptest.NewRequest("GET", "/", nil)) != "" {
+		t.Fatal("a request outside the API has a method")
+	}
+}
+
 func TestKernelEndpoints(t *testing.T) {
 	e := newEnv(t, nil)
 	h := []string{"X-Api-Key", e.key(t)}
