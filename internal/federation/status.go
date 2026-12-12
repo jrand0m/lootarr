@@ -60,6 +60,7 @@ type PeerStatus struct {
 type FallbackStatus struct {
 	Stalled       string `json:"stalled"`
 	NotFound      string `json:"notFound"`
+	Held          string `json:"held"`
 	AfterMisses   int    `json:"afterMisses"`
 	DownloadLimit int64  `json:"downloadLimit"`
 	Window        string `json:"window"`
@@ -117,7 +118,7 @@ func (s *Service) peerStatus(ctx context.Context, p config.FederationPeer, row s
 	out := PeerStatus{ID: p.ID, Name: p.Name, URL: p.URL, Kinds: p.Kinds, Status: s.runState(p.ID, row),
 		Health: s.peerHealth(p.ID, row), LastSyncAt: row.LastSyncAt, Mode: row.Mode, Protocol: row.Protocol,
 		Paused: row.Paused, Forgotten: row.Forgotten,
-		Fallback: FallbackStatus{Stalled: f.Stalled, NotFound: f.NotFound, AfterMisses: f.AfterMisses, DownloadLimit: f.DownloadLimit, Window: f.Window}}
+		Fallback: FallbackStatus{Stalled: f.Stalled, NotFound: f.NotFound, Held: f.Held, AfterMisses: f.AfterMisses, DownloadLimit: f.DownloadLimit, Window: f.Window}}
 	if out.Kinds == nil {
 		out.Kinds = []domain.MediaKind{}
 	}

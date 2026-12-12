@@ -119,12 +119,49 @@ Each peer has a `fallback` section:
 |---|---|---|
 | `stalled` | `automatic` | A download stalls (no seeders, no metadata) and the peer holds the item: fetch the files from the peer before the download is removed and searched for again. |
 | `notFound` | `manual` | Searches keep finding nothing: show a "Get from peer" offer in System > Federation. |
+| `held` | `automatic` | Wanted items the peer already holds are fetched from it (see Backfill); `off` leaves them to searches. |
 | `afterMisses` | `3` | Searches without a result before a not-found offer appears. |
 | `downloadLimit` | `0` | Most bytes per second for transfers from this peer; 0 means no limit. |
 | `window` | empty | Local time span (`HH:MM-HH:MM`, may cross midnight) when transfers may run. |
 
-`stalled` and `notFound` each take `off`, `automatic` or `manual`. A peer's files are offered only
-when they pass your own quality profile.
+`stalled` and `notFound` each take `off`, `automatic` or `manual`; `held` takes `off` or
+`automatic`. A peer's files are offered only when they pass your own quality profile.
+
+At most `transfers.maxDownloads` transfers from peers run at once (2 by default); the others wait
+queued and start in the order they were added. A transfer starts only when the staging folder has
+room for what it still needs plus a tenth of the item (at least 1 GiB); until then it waits queued,
+its reason shown with the transfer, and keeps what it already fetched.
+
+## Backfill
+
+With `held: automatic`, every wanted unit (a monitored movie, episode or album without a file) of a
+kind shared with the peer is listed once and asked of the peer in turn, while fewer than
+`transfers.maxDownloads` transfers run. A unit the peer holds with files your profile accepts is
+fetched from it; one it lacks is asked again after 6 hours; one whose transfer fails is left to
+searches. The list is built when lootarr starts, when a kind is newly shared, when replicated items
+arrive and every hour, so the existing library flows first and later gaps follow.
+
+Adding a kind to a peer takes effect without a restart: your existing library of that kind is
+shared at once, and both sides start backfilling it.
+
+### Measuring a backfill
+
+Each peer and kind that backfills has a start time: the first time it backfills, or when you press
+Restart in System › Federation › Backfill (`POST /api/v1/federation/experiments` with
+`{"peer": "<id>", "kind": "music"}`), which sets the clock to now and lists the missing items again.
+`GET /api/v1/federation/experiments` and the Backfill panel report, per peer and kind:
+
+| Field | Meaning |
+|---|---|
+| `startedAt` | When the measurement started. |
+| `itemsTotal`, `itemsDone`, `itemsRemaining` | Units to fetch from the peer, imported since the start, still to come. |
+| `itemsMissing`, `itemsFailed` | Units the peer lacks (or whose copy your profile refuses); transfers that failed. |
+| `bytesTotal`, `bytesDone`, `bytesRemaining` | Data; done counts imported units and what running transfers fetched. |
+| `estimated` | Some units were not asked for yet; their size is the average of the known ones. |
+| `rate`, `hourRate` | Bytes per second since the start, and over the last hour (imported units). |
+| `eta`, `finishedAt` | Expected finish at the current rate; when the last unit was imported. |
+
+The numbers survive restarts.
 
 ## Outages
 

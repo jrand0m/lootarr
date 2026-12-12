@@ -71,6 +71,21 @@ type Transfer struct {
 	Clock   Clock
 	Limit   *Bucket          // nil = unlimited
 	Window  daywindow.Window // zero = always
+	// Free reports the bytes free in the staging folder's file system; nil
+	// (or an error) skips the room check.
+	Free func() (int64, error)
+}
+
+// ErrNoRoom ends a run that waits for free space; the partial files stay.
+var ErrNoRoom = errors.New("not enough free space in the staging folder")
+
+// roomMargin is the least free space kept beyond a unit's bytes.
+const roomMargin = 1 << 30
+
+// roomNeeded is the free space a unit needs: what is still to fetch plus a
+// tenth of the unit, at least 1 GiB.
+func roomNeeded(m Manifest, onDisk int64) int64 {
+	return m.Size() - onDisk + max(m.Size()/10, roomMargin)
 }
 
 // Run fetches and verifies every file of the peer's manifest. It returns nil
@@ -97,6 +112,9 @@ func (m *mismatch) Error() string { return m.what + " mismatch" }
 
 func (j *job) run(ctx context.Context) error {
 	if err := j.readManifest(ctx); err != nil {
+		return err
+	}
+	if err := j.room(); err != nil {
 		return err
 	}
 	for {
@@ -132,6 +150,31 @@ func (j *job) readManifest(ctx context.Context) error {
 	j.man = m
 	j.report(ctx, StateDownloading, "")
 	return nil
+}
+
+// room refuses to start while the staging disk lacks room for the unit.
+func (j *job) room() error {
+	if j.Free == nil {
+		return nil
+	}
+	free, err := j.Free()
+	if err != nil {
+		return nil
+	}
+	if need := roomNeeded(j.man, j.onDisk()); free < need {
+		return fmt.Errorf("%w: %d bytes free, %d needed", ErrNoRoom, free, need)
+	}
+	return nil
+}
+
+// onDisk is how many bytes of the unit the staging folder holds already.
+func (j *job) onDisk() int64 {
+	var n int64
+	for _, f := range j.man.Files {
+		size, _, _ := j.Staging.Size(f.Name)
+		n += min(size, f.Size)
+	}
+	return n
 }
 
 // reread takes the peer's new manifest after its files changed and drops
@@ -326,6 +369,10 @@ func (j *job) finish(ctx context.Context, err error) error {
 		return nil
 	}
 	if ctx.Err() != nil {
+		return err
+	}
+	if errors.Is(err, ErrNoRoom) {
+		j.report(ctx, StateQueued, "waiting for free space: "+err.Error())
 		return err
 	}
 	f := j.failure(err)

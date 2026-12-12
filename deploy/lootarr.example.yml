@@ -600,6 +600,9 @@ federation:
     maxUploads: 2
     # Most bytes per second served to all peers together; 0 means no limit.
     uploadLimit: 0
+    # Most transfers from peers running at the same time; the others wait in line. A transfer also
+    # waits while the staging folder lacks room for it.
+    maxDownloads: 2
   # One entry per peer, keyed by the peer's own node id.
   # peers:
   #   <name>:
@@ -626,6 +629,10 @@ federation:
   #       # What happens when searches keep finding nothing and the peer has the item: off ignores it,
   #       # automatic fetches from the peer, manual offers it. One of: off, automatic, manual.
   #       notFound: manual
+  #       # What happens to wanted items this peer already has: automatic fetches them from the peer
+  #       # (existing gaps first, then whatever is still missing an hour after it arrives), off leaves
+  #       # them to searches. One of: off, automatic.
+  #       held: automatic
   #       # Searches without a result before a not-found fallback applies.
   #       afterMisses: 3
   #       # Most bytes per second for transfers from this peer; 0 means no limit.

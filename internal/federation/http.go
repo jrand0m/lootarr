@@ -14,11 +14,12 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/api"
 	"github.com/jrand0m/lootarr/internal/config"
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // The owner's API under /api/v1/federation: the status read model, recent
-// changes, transfers and offers, and the "sync now", "forget peer" and
-// "get from peer" actions. Every route is authenticated by the API server.
+// changes, transfers, offers and backfill experiments, and the "sync now",
+// "forget peer", "get from peer" and "restart backfill" actions. Every route is authenticated by the API server.
 
 // OfferAccepter starts the transfer an offer proposes; ErrNoOffer when
 // there is no such offer.
@@ -49,6 +50,8 @@ func (u UI) Mount(m api.Mounter) {
 	m.Handle("POST /api/v1/federation/sync", u.running(u.sync))
 	m.Handle("POST /api/v1/federation/peers/{id}/forget", u.running(u.forget))
 	m.Handle("POST /api/v1/federation/offers/accept", u.running(u.accept))
+	m.Handle("GET /api/v1/federation/experiments", u.list(func(s *Service, ctx context.Context) (any, error) { return s.Experiments(ctx) }))
+	m.Handle("POST /api/v1/federation/experiments", u.running(u.experiment))
 }
 
 func (u UI) status(w http.ResponseWriter, r *http.Request) {
@@ -181,6 +184,26 @@ func (u UI) accept(w http.ResponseWriter, r *http.Request, svc *Service) {
 	switch {
 	case errors.Is(err, ErrNoOffer):
 		api.WriteError(w, http.StatusNotFound, "not_found", err.Error(), "")
+	case err != nil:
+		answer(w, nil, err)
+	default:
+		w.WriteHeader(http.StatusAccepted)
+	}
+}
+
+// experiment (re)starts a peer's backfill of a kind.
+func (u UI) experiment(w http.ResponseWriter, r *http.Request, s *Service) {
+	var in struct {
+		Peer string           `json:"peer"`
+		Kind domain.MediaKind `json:"kind"`
+	}
+	if !decodeOptional(w, r, &in) || !u.knownPeer(w, in.Peer) {
+		return
+	}
+	err := s.StartExperiment(r.Context(), in.Peer, in.Kind)
+	switch {
+	case errors.Is(err, ErrNotBackfilling):
+		api.WriteError(w, http.StatusConflict, "not_backfilling", err.Error(), "kind")
 	case err != nil:
 		answer(w, nil, err)
 	default:

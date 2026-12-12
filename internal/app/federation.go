@@ -14,6 +14,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/federation"
 	"github.com/jrand0m/lootarr/internal/guard"
+	"github.com/jrand0m/lootarr/internal/rootfolders"
 	"github.com/jrand0m/lootarr/internal/scheduler"
 	"github.com/jrand0m/lootarr/internal/tv"
 )
@@ -83,6 +84,8 @@ func (a *App) applyFederation(ctx context.Context, cfg *config.Config) {
 	}
 	if want.Enabled && f.svc == nil {
 		a.startFederation(ctx, want)
+	} else if f.svc != nil {
+		f.svc.Reconfigured(ctx)
 	}
 	if f.jobAdded {
 		a.warn("federation sync job", a.d.Jobs.SetEnabled(federation.SyncJob, f.svc != nil))
@@ -163,7 +166,7 @@ func (a *App) federationDeps() federation.Deps {
 		Bus: a.d.Bus, Health: a.d.Health, HTTP: func(peer string) federation.Doer { return a.d.HTTP.For(federation.PeerRef(peer)) },
 		Movies: a.Movies, TV: fedTV{a.TV, a}, Music: a.Music, Profiles: fedProfiles{a}, Modes: a.mode, Search: fedSearch{a}, Log: a.d.Log,
 		Indexers: a.fedIndexersOf(), Queue: fedQueue{a}, Library: fedLibrary{a}, Searches: a.d.Store.Searches(), Roots: a.kindRoots,
-		Rules: a.Rules}
+		Rules: a.Rules, FreeSpace: rootfolders.FreeSpace}
 }
 
 // fedTV adds the seasons read to the TV service.

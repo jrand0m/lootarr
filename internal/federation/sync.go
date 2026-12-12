@@ -28,6 +28,7 @@ func (s *Service) SyncAll(ctx context.Context) error {
 		s.syncPeer(ctx, cfg.Peers[id])
 	}
 	s.warnErr("compact", s.Compact(ctx))
+	s.warnErr("backfill", s.Backfill(ctx))
 	return nil
 }
 
