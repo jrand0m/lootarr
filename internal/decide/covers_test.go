@@ -46,7 +46,9 @@ func TestCovers(t *testing.T) {
 			Candidate{Quality: "webdl-1080p", FormatScore: 100, Group: "A", Revision: 2}, false, false,
 			"webdl-1080p upgrades the library's webdl-1080p"},
 		{"library file outside the profile", on, CurrentFile{Quality: "sdtv"}, Candidate{Quality: "webdl-720p"}, false, false,
-			"webdl-720p upgrades the library's sdtv"},
+			"the library's sdtv is outside the profile; replacing it is a separate decision"},
+		{"library file outside the profile, release not allowed either", on, CurrentFile{Quality: "remux-2160p"},
+			Candidate{Quality: "remux-2160p"}, false, false, "the library's remux-2160p is outside the profile; replacing it is a separate decision"},
 	}
 	for _, c := range cases {
 		got, why := Covers(c.p, c.cur, c.cand, c.oversized)
@@ -62,7 +64,7 @@ func TestOversized(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	max := Bounds(p.Definition(DefaultDefinitions(), "webdl-1080p"), domain.KindMovie, 100).Max
+	max := Bounds(p.Definition(nil, "webdl-1080p"), domain.KindMovie, 100).Max
 	if max <= 0 {
 		t.Fatalf("max %d", max)
 	}
@@ -70,7 +72,7 @@ func TestOversized(t *testing.T) {
 		size int64
 		want bool
 	}{{0, false}, {max, false}, {max + 1, true}} {
-		if got := p.Oversized("webdl-1080p", domain.KindMovie, 100, c.size); got != c.want {
+		if got := p.Oversized(nil, "webdl-1080p", domain.KindMovie, 100, c.size); got != c.want {
 			t.Errorf("%d: %v", c.size, got)
 		}
 	}

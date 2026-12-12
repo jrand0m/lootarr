@@ -110,10 +110,15 @@ func TestCoverageOfMoviesFollowsTheProfile(t *testing.T) {
 }
 
 func TestCoverageKeepsAnUpgrade(t *testing.T) {
-	l := newShelfLib(t, "webdl-720p", "sdtv", "mp3-128")
+	l := newShelfLib(t, "hdtv-1080p", "sdtv", "mp3-128")
 	got := l.cover(domain.KindMovie, "Seven.Samurai.1954.1080p.BluRay.x264", 1<<30)
-	if got.State != lifecycle.CoverNotCovered || got.Why != "bluray-1080p upgrades the library's webdl-720p" {
+	if got.State != lifecycle.CoverNotCovered || got.Why != "bluray-1080p upgrades the library's hdtv-1080p" {
 		t.Fatalf("%+v", got)
+	}
+	// a library file outside its profile covers nothing: replacing it is another rule's decision
+	ep := l.cover(domain.KindTV, "Futurama.S11E03.2160p.WEB.H265-X", 1<<29)
+	if ep.State != lifecycle.CoverNotCovered || ep.Why != "the library's sdtv is outside the profile; replacing it is a separate decision" {
+		t.Fatalf("%+v", ep)
 	}
 }
 

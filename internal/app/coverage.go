@@ -202,7 +202,7 @@ func (c *coverage) coverItem(ctx context.Context, ref domain.ItemRef, title stri
 		return name, false, name + ": " + err.Error()
 	}
 	cand, size := candidateOf(ref.Kind, title, files, h.profile)
-	oversized := ref.Kind != domain.KindMusic && h.profile.Oversized(cand.Quality, ref.Kind, h.runtime, size)
+	oversized := ref.Kind != domain.KindMusic && h.profile.Oversized(nil, cand.Quality, ref.Kind, h.runtime, size)
 	var why string
 	for _, f := range h.files {
 		ok, w := decide.Covers(h.profile, importer.CurrentOf(f), cand, oversized)
