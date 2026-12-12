@@ -204,6 +204,8 @@ func (r Rules) LastRuns(ctx context.Context) (map[string]RuleRun, error) {
 
 // ActedSince counts, per rule, the actions classified acted created at or
 // after t (undone ones included: they acted).
+// Grouping by +rule_id keeps the read on the created_at index: the window
+// holds few of the stored actions.
 func (r Rules) ActedSince(ctx context.Context, t time.Time) (map[string]int, error) {
 	type row struct {
 		rule string
@@ -212,7 +214,7 @@ func (r Rules) ActedSince(ctx context.Context, t time.Time) (map[string]int, err
 	out := map[string]int{}
 	scan := func(sc scanner) (row, error) { var v row; return v, sc.Scan(&v.rule, &v.n) }
 	err := eachRow(ctx, r.s.R(), scan, func(v row) error { out[v.rule] = v.n; return nil },
-		"SELECT rule_id, count(*) FROM rule_actions WHERE classification = 'acted' AND created_at >= ? GROUP BY rule_id", ms(t))
+		"SELECT rule_id, count(*) FROM rule_actions WHERE classification = 'acted' AND created_at >= ? GROUP BY +rule_id", ms(t))
 	return out, err
 }
 

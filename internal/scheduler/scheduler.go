@@ -107,7 +107,7 @@ func NextDelay(interval time.Duration, failures int, base, maxDelay time.Duratio
 
 // Register adds a job before or after Start. Persisted state (last run,
 // failures, interval edits) is restored; a run interrupted by a crash
-// (started, never finished) is due at once.
+// (started, never finished) is due at once. Every job lists its next run from the start.
 func (s *Scheduler) Register(ctx context.Context, j Job) error {
 	if j.Name == "" || j.Run == nil || j.Interval <= 0 {
 		return fmt.Errorf("job needs a name, a func and a positive interval")
@@ -116,6 +116,9 @@ func (s *Scheduler) Register(ctx context.Context, j Job) error {
 	e.due = time.Now().Add(j.Interval)
 	if p, ok := s.persisted(ctx, j.Name); ok {
 		restore(e, p, time.Now())
+	}
+	if e.state.NextRun == nil {
+		e.state.NextRun = wall(e.due)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

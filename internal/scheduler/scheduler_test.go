@@ -288,3 +288,19 @@ func TestHeavyJobWaitingAtShutdownFinishesCancelled(t *testing.T) {
 		t.Fatalf("b: %+v", st.get("b"))
 	}
 }
+
+func TestRegisteredJobListsItsFirstRun(t *testing.T) {
+	st := newMem()
+	never := domain.JobState{Name: "paused-once", Enabled: true, Interval: 2 * time.Hour}
+	_ = st.Save(context.Background(), never)
+	s := New(Options{Store: st})
+	before := time.Now()
+	run := func(context.Context) error { return nil }
+	_ = s.Register(context.Background(), Job{Name: "fresh", Interval: time.Hour, Run: run})
+	_ = s.Register(context.Background(), Job{Name: "paused-once", Interval: time.Hour, Run: run})
+	for _, j := range s.List() {
+		if j.NextRun == nil || j.NextRun.Before(before.Add(time.Hour-time.Second)) || j.NextRun.After(time.Now().Add(time.Hour)) {
+			t.Fatalf("%s next run %v, want an hour from registration", j.Name, j.NextRun)
+		}
+	}
+}
