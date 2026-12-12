@@ -34,18 +34,19 @@
   import { Resource } from '../../resource.svelte';
   import { refetchOn } from '../../live.svelte';
   import { toApiError } from '../../api/client';
-  import type { CleanupGroup as Group, CleanupMember, CleanupView, CleanupOutcome, TorrentOffer, TorrentRecord } from '../../api/types';
+  import type { CleanupGroup as Group, CleanupMember, CleanupView, CleanupOutcome, RepeatEntry, TorrentOffer, TorrentRecord } from '../../api/types';
   import {
     answerOffer, archiveRow, cleanupConsequences, cleanupGroupCopy, cleanupNotice, confirmCleanup, forgetTorrent, lifecycleClients, loadArchive, loadCleanup,
-    loadDownloaders, loadMagnet, loadOffers, redownload, redownloadNotice, unsupportedBanner, type ArchiveFilter,
+    loadDownloaders, loadMagnet, loadOffers, loadRepeats, redownload, redownloadNotice, repeatGroupLabel, repeatSummary, unsupportedBanner, type ArchiveFilter,
   } from '../../torrents';
 
   const { api, live, toasts } = app();
 
   // ── tabs (?tab= in the URL; Cleanup is the default) ─────────────────────────
-  const tabIds = ['cleanup', 'archive', 'offers'];
+  const tabIds = ['cleanup', 'repeats', 'archive', 'offers'];
   let tab = $state(untrack(() => { const t = currentRoute().params.get('tab'); return t && tabIds.includes(t) ? t : 'cleanup'; }));
   function ontab(id: string) {
+    if (id === 'repeats') void repeats.load();
     const p = currentRoute().params;
     if (id === 'cleanup') p.delete('tab'); else p.set('tab', id);
     replaceParams(p);
@@ -134,6 +135,20 @@
       busy = undefined;
     }
   }
+
+  // ── repeats: downloads the library already holds as well or better (read only) ──
+  const repeats = new Resource((s) => (client ? loadRepeats(api, client.key, s) : Promise.resolve(undefined)));
+  $effect(() => {
+    void client?.key;
+    untrack(() => { if (client && tab === 'repeats') void repeats.load(); });
+  });
+  const repeatColumns: Column<RepeatEntry>[] = [
+    { id: 'name', label: 'Torrent', value: (r) => r.name, phone: 'title' },
+    { id: 'items', label: 'In the library', width: '14rem', value: (r) => r.items.join(', '), phone: 'meta', priority: 1 },
+    { id: 'size', label: 'Size', width: '5.5rem', align: 'end', value: (r) => r.size, phone: 'meta' },
+    { id: 'files', label: 'Files', width: '9rem', value: (r) => `${r.filesDeleted} deleted · ${r.filesKept} kept`, phone: 'meta', priority: 2 },
+    { id: 'group', label: 'Outcome', width: '16rem', value: (r) => repeatGroupLabel(r.group), phone: 'trailing' },
+  ];
 
   const memberColumns: Column<CleanupMember>[] = [
     { id: 'name', label: 'Torrent', value: (m) => m.name, phone: 'title' },
@@ -238,7 +253,7 @@
     void archive.first.load();
     void offers.load();
     const offs = [
-      refetchOn(live, ['torrent.removed', 'download.removed'], () => { void cleanup.load(true); void archive.reload(); }, 800),
+      refetchOn(live, ['torrent.removed', 'download.removed'], () => { void cleanup.load(true); void archive.reload(); if (repeats.data) void repeats.load(true); }, 800),
       refetchOn(live, ['torrent.redownload_offered', 'grab.sent'], () => void offers.load(true), 800),
     ];
     return () => offs.forEach((off) => off());
@@ -246,6 +261,7 @@
 
   const tabs = $derived([
     { id: 'cleanup', label: 'Cleanup', count: cleanup.data ? removableTotal : undefined },
+    { id: 'repeats', label: 'Repeats', count: repeats.data?.totals.remove?.count },
     { id: 'archive', label: 'Archive' },
     { id: 'offers', label: 'Offers', count: offers.data?.length },
   ]);
@@ -334,6 +350,31 @@
   {/if}
 {/snippet}
 
+{#snippet repeatCell(r: RepeatEntry, c: Column<RepeatEntry>)}
+  {#if c.id === 'size'}<Quantity kind="bytes" value={r.size} />
+  {:else if c.id === 'group'}<span title={r.reason}>{repeatGroupLabel(r.group)}{#if r.group !== 'remove'}<span class="muted">: {r.reason}</span>{/if}</span>
+  {:else}{c.value?.(r)}{/if}
+{/snippet}
+
+{#snippet repeatsTab()}
+  {#if !client}
+    <EmptyState title="No download client can report its torrents" icon="plug" level={2}>
+      Repeat downloads are found in clients that list their torrents and files, such as qBittorrent.
+    </EmptyState>
+  {:else}
+    <div class="stack">
+      {#if repeats.data}<p class="meta">{repeatSummary(repeats.data, client.key)}</p>{/if}
+      <DataTable label="Repeat downloads in {clientName}" rows={repeats.data?.torrents ?? []} columns={repeatColumns} rowKey={(r) => String(r.torrentId)}
+        cell={repeatCell} noun="torrent" height="28rem" loading={repeats.loading && !repeats.data} error={repeats.error?.message}
+        errorCode={repeats.error?.label} onretry={repeats.retry}>
+        {#snippet empty()}
+          <EmptyState title="No repeat downloads" icon="check" level={2}>No finished torrent in {clientName} repeats an episode, album or movie the library already has.</EmptyState>
+        {/snippet}
+      </DataTable>
+    </div>
+  {/if}
+{/snippet}
+
 {#snippet offersTab()}
   <DataTable label="Re-download offers" rows={offers.data ?? []} columns={offerColumns} rowKey={(o) => String(o.id)} cell={offerCell} noun="offer" height="auto"
     loading={offers.loading && !offers.data} error={offers.error?.message} errorCode={offers.error?.label} onretry={offers.retry}>
@@ -349,6 +390,7 @@
     <Tabs label="Torrents" {tabs} bind:value={tab} onchange={ontab}>
       {#snippet children(id)}
         {#if id === 'cleanup'}{@render cleanupTab()}
+        {:else if id === 'repeats'}{@render repeatsTab()}
         {:else if id === 'archive'}
           <TorrentArchiveTable rows={archive.rows.map(archiveRow)} bind:filter={archive.filter} onfilterchange={() => void archive.first.load()}
             loadmagnet={(r) => loadMagnet(api, r.id)} onredownload={(r) => readd(r.id, r.name)}

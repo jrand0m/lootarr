@@ -195,6 +195,66 @@ func TestTorrentLifecycleIsLive(t *testing.T) {
 	}
 }
 
+func TestRedundantRemovalIsOnByDefaultAndSwitchable(t *testing.T) {
+	if !mustLoad(t, inputs(nil, nil, nil)).TorrentLifecycle.Effective("qbit").RemoveRedundant {
+		t.Fatal("a client without an entry removes repeats")
+	}
+	c, err := lifecycleLoad(t, lifecycleClient+`automation:
+  torrentLifecycle:
+    clients:
+      qbit: { autoRemove: true }
+      other: { removeRedundant: false }
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := c.TorrentLifecycle
+	if !l.Effective("qbit").RemoveRedundant || l.Effective("other").RemoveRedundant || !l.Effective("other").AutoRemove {
+		t.Fatalf("%+v", l.Clients)
+	}
+}
+
+func TestSeedRules(t *testing.T) {
+	c, err := lifecycleLoad(t, lifecycleClient+`automation:
+  torrentLifecycle:
+    seedRules:
+      - { tracker: Tracker.Example.org, time: 72h }
+      - { tracker: other.example, ratio: 1.5 }
+      - { tracker: both.example, time: 1h, ratio: 0.5 }
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []SeedRule{{Tracker: "tracker.example.org", Time: 72 * time.Hour}, {Tracker: "other.example", Ratio: 1.5},
+		{Tracker: "both.example", Time: time.Hour, Ratio: 0.5}}
+	if !slices.Equal(c.TorrentLifecycle.SeedRules, want) {
+		t.Fatalf("%+v", c.TorrentLifecycle.SeedRules)
+	}
+	if got := mustLoad(t, inputs(nil, nil, nil)).TorrentLifecycle.SeedRules; len(got) != 0 {
+		t.Fatalf("no rules by default: %v", got)
+	}
+	const base = "automation.torrentLifecycle.seedRules.0."
+	for _, tc := range []struct{ yml, key string }{
+		{"{ tracker: \"\" }", "tracker"},
+		{"{ tracker: https://t.example }", "tracker"},
+		{"{ tracker: t.example/announce }", "tracker"},
+		{"{ tracker: t.example, ratio: -1 }", "ratio"},
+		{"{ tracker: t.example, time: soon }", "time"},
+	} {
+		_, err := lifecycleLoad(t, lifecycleClient+"automation:\n  torrentLifecycle:\n    seedRules:\n      - "+tc.yml+"\n")
+		var errs Errors
+		if !errors.As(err, &errs) || len(errs) != 1 || errs[0].Path != base+tc.key {
+			t.Errorf("%s: %v", tc.yml, err)
+		}
+	}
+	rows := NewSchema(testRegistry(t)).Reference().Rows
+	for _, key := range []string{"seedRules.<n>.tracker", "seedRules.<n>.time", "seedRules.<n>.ratio", "clients.<name>.removeRedundant"} {
+		if row := rowByKey(t, rows, "automation.torrentLifecycle."+key); !row.Live || strings.TrimSpace(row.Doc) == "" {
+			t.Errorf("%s: live=%v doc=%q", key, row.Live, row.Doc)
+		}
+	}
+}
+
 func TestParseSeedQueueLimit(t *testing.T) {
 	for in, want := range map[string]SeedQueueLimit{
 		"client": {}, "off": {Off: true}, "1h": {Fixed: time.Hour}, "48h": {Fixed: 48 * time.Hour},

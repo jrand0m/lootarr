@@ -7,6 +7,8 @@ package decide
 import (
 	"fmt"
 	"strings"
+
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Candidate is a release considered as a replacement for the current file.
@@ -63,4 +65,31 @@ func isQualifyingRevision(cur CurrentFile, cand Candidate) bool {
 		return false
 	}
 	return cand.Proper || strings.EqualFold(cand.Group, cur.Group)
+}
+
+// Covers reports whether the current file makes a release unneeded, by
+// the item's quality profile alone (never by raw resolution or bitrate): the
+// release's quality is not one the profile allows, it is larger than the
+// profile allows (oversized), or the profile would not take it as an
+// upgrade of the current file (cutoffs met, upgrades off, not better). Only
+// an upgrade is not covered. The string says why either way.
+func Covers(p QualityProfile, cur CurrentFile, cand Candidate, oversized bool) (bool, string) {
+	if _, ok := p.Rank(cand.Quality); !ok {
+		return true, fmt.Sprintf("%s is not allowed by the profile", cand.Quality)
+	}
+	if oversized {
+		return true, fmt.Sprintf("%s is larger than the profile allows", cand.Quality)
+	}
+	up, why := IsUpgrade(p, cur, cand)
+	if up {
+		return false, fmt.Sprintf("%s upgrades the library's %s", cand.Quality, cur.Quality)
+	}
+	return true, fmt.Sprintf("the profile keeps the library's %s over %s: %s", cur.Quality, cand.Quality, why)
+}
+
+// Oversized reports a release larger than the profile's size limit for its
+// quality and the item's runtime (0 = the kind's default runtime).
+func (p QualityProfile) Oversized(id QualityID, kind domain.MediaKind, runtime int, size int64) bool {
+	b := Bounds(p.Definition(DefaultDefinitions(), id), kind, runtime)
+	return size > 0 && b.Max > 0 && size > b.Max
 }

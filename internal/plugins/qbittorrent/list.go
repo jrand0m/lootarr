@@ -40,6 +40,7 @@ type torrentInfo struct {
 	Private      *bool   `json:"private"`
 	MagnetURI    string  `json:"magnet_uri"`
 	CompletionOn int64   `json:"completion_on"`
+	SeedingTime  int64   `json:"seeding_time"` // seconds spent seeding
 }
 
 // etaInfinity is qBittorrent's "no estimate" value.
@@ -125,10 +126,12 @@ func queueFields(s plugin.Snapshot, ti torrentInfo) plugin.Snapshot {
 }
 
 // lifecycleFields adds what the torrent lifecycle reads: the magnet link,
-// the seed phase, when the download finished and the client's fault.
+// the seed phase, when the download finished, how long it seeded and the
+// client's fault.
 func lifecycleFields(s plugin.Snapshot, ti torrentInfo) plugin.Snapshot {
 	s.Magnet, s.SeedPhase, s.Fault = ti.MagnetURI, seedPhases[ti.State], faults[ti.State]
 	s.CompletedOn = unixTime(ti.CompletionOn)
+	s.SeedingTime = time.Duration(max(ti.SeedingTime, 0)) * time.Second
 	return s
 }
 

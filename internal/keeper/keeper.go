@@ -98,6 +98,19 @@ type Queue interface {
 	Grab(ctx context.Context, req queue.GrabRequest) (domain.Grab, error)
 }
 
+// Shelf answers whether the library already holds what a torrent carries:
+// items are the grabbed download's linked items, or none for a torrent
+// lootarr did not grab (the shelf then matches the title). files are the
+// torrent's files relative to its save path.
+type Shelf interface {
+	Cover(ctx context.Context, kind domain.MediaKind, title string, files []lifecycle.File, items []domain.ItemRef) lifecycle.Coverage
+}
+
+// Refresher is a shelf that reads the library once per sync.
+type Refresher interface {
+	Refresh(ctx context.Context) error
+}
+
 // Jobs is the part of the scheduler the keeper needs.
 type Jobs interface {
 	RunNow(name string) error
@@ -125,6 +138,8 @@ type Deps struct {
 	// Importable reports a file lootarr imports (video, audio, book); nil =
 	// every file, so nothing counts as an extra.
 	Importable func(rel string, size, largest int64) bool
+	// Shelf answers for repeat downloads; nil = none is ever removed.
+	Shelf Shelf
 	// FS is the file system; nil = the local one.
 	FS FS
 	// Limiter paces file comparisons; nil = Config().CompareRate.

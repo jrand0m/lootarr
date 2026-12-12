@@ -602,6 +602,27 @@ func TestListReportsMagnetCompletionAndFault(t *testing.T) {
 	}
 }
 
+func TestListReportsSeedingTime(t *testing.T) {
+	f := newFake(t, "v5.0.1")
+	f.put("seeded", map[string]any{"name": "Seeded", "state": "stoppedUP", "seeding_time": 7200, "ratio": 1.5})
+	f.put("fresh", map[string]any{"name": "Fresh", "state": "downloading"})
+	f.put("odd", map[string]any{"name": "Odd", "state": "uploading", "seeding_time": -5})
+	snaps, err := newClient(t, f, nil).List(t.Context(), nil)
+	if err != nil || len(snaps) != 3 {
+		t.Fatal(err, snaps)
+	}
+	by := map[string]plugin.Snapshot{}
+	for _, s := range snaps {
+		by[s.DownloadID] = s
+	}
+	if s := by["seeded"]; s.SeedingTime != 2*time.Hour || s.Ratio != 1.5 {
+		t.Errorf("seeded: %v ratio %v", s.SeedingTime, s.Ratio)
+	}
+	if by["fresh"].SeedingTime != 0 || by["odd"].SeedingTime != 0 {
+		t.Errorf("unknown seeding time: %v %v", by["fresh"].SeedingTime, by["odd"].SeedingTime)
+	}
+}
+
 func TestSeedPhaseOfEveryState(t *testing.T) {
 	want := map[string]plugin.SeedPhase{
 		"uploading": plugin.SeedActive, "stalledUP": plugin.SeedActive, "forcedUP": plugin.SeedActive,

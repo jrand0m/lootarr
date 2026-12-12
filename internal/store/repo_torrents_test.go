@@ -130,10 +130,12 @@ func TestUpsertInsertsThenUpdatesAndKeepsTheFirstSighting(t *testing.T) {
 		t.Fatalf("%v\n%+v\n%+v", ids, x, want)
 	}
 	later := TorrentSeen{InfoHash: "aaa", Name: "Renamed", Category: "tv", Magnet: "magnet:?xt=urn:btih:aaa&dn=x",
-		SavePath: "/done", Size: 200, Trackers: []string{"https://u.example"}, Phase: lifecycle.PhaseSeeding, CompletedOn: &done}
+		SavePath: "/done", Size: 200, Trackers: []string{"https://u.example"}, Phase: lifecycle.PhaseSeeding, CompletedOn: &done,
+		Ratio: 1.25, SeedingTime: 90 * time.Minute}
 	again := upsert(t, r, "qb", tt0.Add(time.Minute), later, seenOf("bbb"))
 	x = get(t, r, id)
 	want.Name, want.Category, want.Magnet, want.SavePath, want.Size = "Renamed", "tv", later.Magnet, "/done", 200
+	want.Ratio, want.SeedingTime = 1.25, 90*time.Minute
 	want.Trackers, want.Phase, want.CompletedOn, want.LastSeen = later.Trackers, lifecycle.PhaseSeeding, &done, tt0.Add(time.Minute)
 	if again["aaa"] != id || again["bbb"] == id || again["bbb"] == 0 || !reflect.DeepEqual(x, want) {
 		t.Fatalf("%v\n%+v\n%+v", again, x, want)

@@ -27,7 +27,7 @@ func (a *App) newKeeper() *keeper.Service {
 	st := a.d.Store
 	return keeper.New(keeper.Deps{Torrents: st.Torrents(), Library: st.Library(), Downloads: st.Queue(), Queue: a.Queue,
 		Clients: (plugins{a}).Downloaders, Config: a.lifecycleConfig, Roots: a.rootPaths, Modes: domain.Modes(a.mode),
-		Importable: importableMedia, MissingGrace: queue.MissingGrace, Jobs: a.d.Jobs, Pub: a.d.Bus, Log: a.d.Log})
+		Importable: importableMedia, Shelf: newCoverage(st), MissingGrace: queue.MissingGrace, Jobs: a.d.Jobs, Pub: a.d.Bus, Log: a.d.Log})
 }
 
 func (a *App) lifecycleConfig() config.TorrentLifecycle { return a.d.Config().TorrentLifecycle }

@@ -57,6 +57,25 @@ const base = (extra: Record<string, Answer | Answer[]> = {}) => ({
 beforeEach(() => history.replaceState(null, '', '#/activity/torrents'));
 
 describe('Torrents screen', () => {
+  it('lists the repeat downloads and what their removal does', async () => {
+    history.replaceState(null, '', '#/activity/torrents?tab=repeats');
+    const report = {
+      clients: [{ client: 'qbittorrent', automatic: true }], totals: { remove: { count: 1, size: 3e9 }, 'needs-assignment': { count: 1, size: 1e9 } },
+      torrents: [
+        { torrentId: 4, client: 'qbittorrent', name: 'Futurama.S11E03.720p', category: 'tv', size: 3e9, grabbed: true, phase: 'stopped', group: 'remove',
+          reason: 'repeat download of Futurama S11E03: the profile keeps it', items: ['Futurama S11E03'], filesDeleted: 2, filesKept: 0 },
+        { torrentId: 5, client: 'qbittorrent', name: 'Mystery.Album', category: 'music', size: 1e9, grabbed: false, phase: 'stopped', group: 'needs-assignment',
+          reason: 'the name matches no library item', items: [], filesDeleted: 3, filesKept: 0 },
+      ],
+    };
+    const { calls } = mount(base({ 'GET torrents/redundant': [200, report] }));
+    expect(await screen.findByText('Futurama.S11E03.720p')).toBeTruthy();
+    expect(screen.getByText('Repeat downloads leave the client on their own. 1 torrent leaves at the next sync.')).toBeTruthy();
+    expect(screen.getByText('Leaves at the next sync')).toBeTruthy();
+    expect(screen.getByText(': the name matches no library item')).toBeTruthy();
+    expect(calls.some((c) => c.path === 'torrents/redundant?client=qbittorrent')).toBe(true);
+  });
+
   it('names the client it leaves alone and shows the four cleanup groups', async () => {
     mount(base());
     await screen.findByText(/^SABnzbd cannot report its torrents/);

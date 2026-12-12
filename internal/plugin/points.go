@@ -88,9 +88,10 @@ type Snapshot struct {
 	NoMetadata     bool   // a magnet whose metadata has not arrived
 	// Magnet is the torrent's magnet link; it may carry a passkey when Private.
 	Magnet      string
-	SeedPhase   SeedPhase  // where a finished torrent stands in its client's seeding
-	CompletedOn *time.Time // when the client finished the download; nil when unknown
-	Fault       Fault      // the client's own fault state for the torrent
+	SeedPhase   SeedPhase     // where a finished torrent stands in its client's seeding
+	CompletedOn *time.Time    // when the client finished the download; nil when unknown
+	SeedingTime time.Duration // how long the torrent has seeded; 0 when unknown
+	Fault       Fault         // the client's own fault state for the torrent
 }
 
 // Fault is a fault the client itself reports for a download.

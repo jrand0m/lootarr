@@ -38,11 +38,31 @@ func (s *Service) candidate(ctx context.Context, d store.StoredDownload, video F
 	if g, ok, err := s.d.Queue.GrabOf(ctx, d); err == nil && ok {
 		title = g.Release.Title
 	}
+	return videoCandidate(title, p)
+}
+
+// videoCandidate reads a video release from its name.
+func videoCandidate(title string, p decide.QualityProfile) candidate {
 	parsed := parse.ParseRelease(title)
 	q, _ := decide.QualityOf(parsed)
 	score, _ := p.ScoreTitle(title)
 	return candidate{quality: q, parsed: parsed, score: score}
 }
+
+// VideoCandidate is a video release as the upgrade check reads it from its
+// name.
+func VideoCandidate(title string, p decide.QualityProfile) decide.Candidate {
+	return videoCandidate(title, p).upgrade()
+}
+
+// AudioCandidate is a music release as the upgrade check reads it from its
+// name and one of its audio files.
+func AudioCandidate(title, file string, p decide.QualityProfile) decide.Candidate {
+	return audioCandidate(title, file, p).upgrade()
+}
+
+// CurrentOf is a library file as the upgrade check sees it.
+func CurrentOf(f domain.LibraryFile) decide.CurrentFile { return currentFile(f) }
 
 // FileName renders the movie file name from the naming's file template (the
 // original file's own name when renaming is off).

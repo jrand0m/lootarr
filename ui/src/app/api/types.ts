@@ -247,6 +247,16 @@ export interface CleanupView {
 export type CleanupOutcomeKind = 'removed' | 'removed-kept-files' | 'kept' | 'failed';
 export interface CleanupOutcome { torrentId: number; name?: string; outcome: CleanupOutcomeKind; why: string; filesRemoved: number; filesKept: number }
 export interface CleanupResult { results: CleanupOutcome[] | null; removed: number; kept: number; failed: number }
+/** Where the repeat report lists a torrent: removed at the next sync, waiting for its seeding, needing an item, or kept. */
+export type RepeatGroup = 'remove' | 'waiting' | 'needs-assignment' | 'kept';
+export interface RepeatEntry {
+  torrentId: number; client: string; name: string; category: string; size: number; grabbed: boolean; phase: string;
+  group: RepeatGroup; reason: string; items: string[]; filesDeleted: number; filesKept: number;
+}
+/** GET torrents/redundant: repeat downloads the library already holds, and what their removal would do; read only. */
+export interface RepeatReport {
+  clients: { client: string; automatic: boolean }[]; torrents: RepeatEntry[]; totals: Partial<Record<RepeatGroup, { count: number; size: number }>>;
+}
 
 export type TorrentOfferState = 'open' | 'accepted' | 'dismissed' | 'superseded';
 /** A re-download lootarr offers for a library file that went missing. */

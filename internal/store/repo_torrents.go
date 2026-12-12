@@ -47,6 +47,8 @@ type TorrentSeen struct {
 	Trackers                                   []string // origins
 	Phase                                      lifecycle.Phase
 	CompletedOn                                *time.Time
+	Ratio                                      float64       // uploaded / downloaded, as the client reports it
+	SeedingTime                                time.Duration // how long it has seeded, as the client reports it
 }
 
 // TorrentRemoval is how and why a torrent left its client.
@@ -73,6 +75,8 @@ type TorrentRecord struct {
 	SavePath            string
 	Phase               lifecycle.Phase
 	CompletedOn         *time.Time
+	Ratio               float64
+	SeedingTime         time.Duration
 	DownloadID          int64 // 0 = not grabbed
 	FirstSeen, LastSeen time.Time
 	InClient            bool
@@ -140,11 +144,11 @@ const reappeared = `UPDATE torrents SET download_id = NULL, removed_at = NULL, r
 		AND lower(d.download_id) = torrents.info_hash AND d.state <> 'removed')`
 
 const upsertTorrent = `INSERT INTO torrents (client, info_hash, name, size, category, magnet, private, trackers, save_path,
-	phase, completed_on, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	phase, completed_on, ratio, seeding_seconds, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	ON CONFLICT (client, info_hash) DO UPDATE SET name = excluded.name, size = excluded.size,
 	category = excluded.category, magnet = excluded.magnet, private = excluded.private, trackers = excluded.trackers,
 	save_path = excluded.save_path, phase = excluded.phase, completed_on = excluded.completed_on,
-	last_seen = excluded.last_seen, in_client = 1
+	ratio = excluded.ratio, seeding_seconds = excluded.seeding_seconds, last_seen = excluded.last_seen, in_client = 1
 	RETURNING id`
 
 // Upsert records the torrents a client lists now, in one transaction, and
@@ -177,7 +181,7 @@ func (r Torrents) upsertOne(ctx context.Context, tx *sql.Tx, client string, t To
 	}
 	var id int64
 	err = tx.QueryRowContext(ctx, upsertTorrent, client, hash, t.Name, t.Size, t.Category, magnet, t.Private,
-		jsonArray(t.Trackers), t.SavePath, string(t.Phase), nullMS(t.CompletedOn), ms(now), ms(now)).Scan(&id)
+		jsonArray(t.Trackers), t.SavePath, string(t.Phase), nullMS(t.CompletedOn), t.Ratio, int64(t.SeedingTime/time.Second), ms(now), ms(now)).Scan(&id)
 	return id, err
 }
 
@@ -208,7 +212,7 @@ func (r Torrents) Link(ctx context.Context, id, downloadID int64) error {
 
 const torrentCols = `id, client, info_hash, name, size, category, magnet, private, trackers, files, save_path, phase,
 	completed_on, download_id, first_seen, last_seen, in_client, metadata, verdict, verdict_files, verdict_at, plan,
-	removed_at, removed_reason, removed_cause, removed_by, files_removed, files_kept`
+	removed_at, removed_reason, removed_cause, removed_by, files_removed, files_kept, ratio, seeding_seconds`
 
 // torrentRow is a record as stored, before decoding.
 type torrentRow struct {
@@ -219,6 +223,7 @@ type torrentRow struct {
 	first, last                    int64
 	removedAt                      sql.NullInt64
 	removal                        TorrentRemoval
+	seeding                        int64
 }
 
 func (r Torrents) scan(sc scanner) (TorrentRecord, error) {
@@ -228,7 +233,7 @@ func (r Torrents) scan(sc scanner) (TorrentRecord, error) {
 	if err := sc.Scan(&x.ID, &x.Client, &x.InfoHash, &x.Name, &x.Size, &x.Category, &x.Magnet, &x.Private, &w.trackers,
 		&w.files, &x.SavePath, &w.phase, &w.completed, &w.download, &w.first, &w.last, &x.InClient, &w.metadata,
 		&w.verdict, &w.verdictFiles, &w.verdictAt, &x.Plan, &w.removedAt, &rm.Reason, &rm.Cause, &rm.By,
-		&rm.FilesRemoved, &rm.FilesKept); err != nil {
+		&rm.FilesRemoved, &rm.FilesKept, &x.Ratio, &w.seeding); err != nil {
 		return TorrentRecord{}, err
 	}
 	return r.decode(w)
@@ -239,7 +244,7 @@ func (r Torrents) decode(w torrentRow) (TorrentRecord, error) {
 	x := w.x
 	x.Phase, x.Metadata, x.Verdict = lifecycle.Phase(w.phase), MetadataState(w.metadata), lifecycle.Verdict(w.verdict)
 	x.CompletedOn, x.VerdictAt, x.DownloadID = ptrMS(w.completed), ptrMS(w.verdictAt), w.download.Int64
-	x.FirstSeen, x.LastSeen = fromMS(w.first), fromMS(w.last)
+	x.FirstSeen, x.LastSeen, x.SeedingTime = fromMS(w.first), fromMS(w.last), time.Duration(w.seeding)*time.Second
 	if at := ptrMS(w.removedAt); at != nil {
 		w.removal.At = *at
 		x.Removal = &w.removal
