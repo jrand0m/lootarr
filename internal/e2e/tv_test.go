@@ -27,7 +27,7 @@ func TestTVPipelineEndToEnd(t *testing.T) {
 	if code, body := s.call(t, "POST", "/api/v1/series", `{"tmdbId":77,"monitor":"all","searchNow":true}`); code != 201 {
 		t.Fatalf("add series: %d %s", code, body)
 	}
-	testkit.Eventually(t, chainTimeout, "import.completed in history", func() bool { return has(s.history(t), "import.completed") })
+	s.waitEvent(t, chainTimeout, "import.completed")
 
 	season := filepath.Join(s.shows, "Example Show (2020)", "Season 01")
 	for n, name := range map[string]string{
@@ -48,8 +48,8 @@ func TestTVPipelineEndToEnd(t *testing.T) {
 			t.Fatalf("a grabbed pack must not be followed by episode searches: %v", s.tz.tvQueries)
 		}
 	}
-	testkit.Eventually(t, 5*time.Second, "Plex refresh of the season folder", func() bool { return has(s.plex.refreshed(), season) })
-	testkit.Eventually(t, 5*time.Second, "one ntfy message", func() bool { return len(s.ntfy.messages("/lootarr")) >= 1 })
+	testkit.Eventually(t, stepTimeout, "Plex refresh of the season folder", func() bool { return has(s.plex.refreshed(), season) })
+	testkit.Eventually(t, stepTimeout, "one ntfy message", func() bool { return len(s.ntfy.messages("/lootarr")) >= 1 })
 	time.Sleep(300 * time.Millisecond)
 	if msgs := s.ntfy.messages("/lootarr"); len(msgs) != 1 || msgs[0] != "Imported: Example Show · S01 · 2 episodes" {
 		t.Fatalf("ntfy got %v", msgs)
@@ -79,7 +79,7 @@ func TestTVShadowModeDecidesButGrabsNothing(t *testing.T) {
 	if code, body := s.call(t, "POST", "/api/v1/series", `{"tmdbId":77,"searchNow":true}`); code != 201 {
 		t.Fatalf("add series: %d %s", code, body)
 	}
-	testkit.Eventually(t, 10*time.Second, "decision.shadowed in history", func() bool { return has(s.history(t), "decision.shadowed") })
+	s.waitEvent(t, stepTimeout, "decision.shadowed")
 	time.Sleep(300 * time.Millisecond)
 	if s.qb.added(showHash) || has(s.history(t), "grab.sent") {
 		t.Fatal("shadow mode sent a grab")

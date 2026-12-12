@@ -72,7 +72,7 @@ func TestChatBotInstancesRunAndPairFromTheSettingsAction(t *testing.T) {
 	if err := a.Start(ctx); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(30 * time.Second) // only a bound for a failing test: a busy machine is slow
 	for bot.polls.Load() == 0 && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
 	}

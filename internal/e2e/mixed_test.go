@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
@@ -64,8 +63,8 @@ func TestMovieThenShowInOneStack(t *testing.T) {
 	testkit.Eventually(t, chainTimeout, "movie imported", s.movieImported)
 	s.qb.setHold(true)
 	s.addShow(t)
-	testkit.Eventually(t, 10*time.Second, "show grabbed", func() bool { return s.qb.added(showHash) })
-	testkit.Eventually(t, 10*time.Second, "show progresses in the queue", func() bool { return s.downloading(t, showPack) })
+	testkit.Eventually(t, stepTimeout, "show grabbed", func() bool { return s.qb.added(showHash) })
+	testkit.Eventually(t, stepTimeout, "show progresses in the queue", func() bool { return s.downloading(t, showPack) })
 	s.qb.setHold(false)
 	testkit.Eventually(t, chainTimeout, "show imported", s.showImported)
 	s.twoImports(t)
@@ -76,7 +75,7 @@ func TestShowThenMovieInOneStack(t *testing.T) {
 	s.addShow(t)
 	testkit.Eventually(t, chainTimeout, "show imported", s.showImported)
 	s.addMovie(t)
-	testkit.Eventually(t, 10*time.Second, "movie grabbed", func() bool { return s.qb.added(infoHash) })
+	testkit.Eventually(t, stepTimeout, "movie grabbed", func() bool { return s.qb.added(infoHash) })
 	testkit.Eventually(t, chainTimeout, "movie imported", s.movieImported)
 	s.twoImports(t)
 }
@@ -86,17 +85,17 @@ func TestMovieAndShowInFlightTogether(t *testing.T) {
 	s.qb.setHold(true)
 	s.addMovie(t)
 	s.addShow(t)
-	testkit.Eventually(t, 10*time.Second, "both progress in the queue", func() bool {
+	testkit.Eventually(t, stepTimeout, "both progress in the queue", func() bool {
 		return s.downloading(t, releaseTitle) && s.downloading(t, showPack)
 	})
 	s.qb.setHold(false)
-	testkit.Eventually(t, 30*time.Second, "movie imported", s.movieImported)
-	testkit.Eventually(t, 30*time.Second, "show imported", s.showImported)
+	testkit.Eventually(t, stepTimeout, "movie imported", s.movieImported)
+	testkit.Eventually(t, stepTimeout, "show imported", s.showImported)
 	s.twoImports(t)
 }
 
 // twoImports waits for one import.completed per download in History.
 func (s *stack) twoImports(t *testing.T) {
 	t.Helper()
-	testkit.Eventually(t, 5*time.Second, "two imports in history", func() bool { return count(s.history(t), "import.completed") == 2 })
+	testkit.Eventually(t, stepTimeout, "two imports in history", func() bool { return count(s.history(t), "import.completed") == 2 })
 }

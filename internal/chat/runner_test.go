@@ -224,7 +224,7 @@ func TestARejectedTokenParksThePoller(t *testing.T) {
 	go func() { f.r.poll(context.Background()); close(done) }()
 	select {
 	case <-done:
-	case <-time.After(5 * time.Second):
+	case <-time.After(30 * time.Second): // only a bound for a failing test
 		t.Fatal("poller kept going after the token was rejected")
 	}
 	if len(f.bot.polls) != 1 || f.rep.list[0].Class != "auth" {
@@ -303,7 +303,7 @@ func TestSendWakesOnNewEntries(t *testing.T) {
 	go f.r.send(ctx)
 	_ = f.repo.Enqueue(ctx, store.ChatOutbox{Instance: "phone", ChatID: 1, Message: say("hi"), NextAt: t0, ExpiresAt: t0.Add(time.Hour), CreatedAt: t0})
 	f.r.wake.Poke()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(30 * time.Second) // only a bound for a failing test: a busy machine is slow
 	for {
 		f.bot.mu.Lock()
 		n := len(f.bot.sent)

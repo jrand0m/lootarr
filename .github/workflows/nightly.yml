@@ -1,0 +1,32 @@
+# Copyright (c) 2026 jrand0m. All rights reserved.
+# Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
+# Copying this code or making clean-room copies of this product is forbidden.
+
+name: nightly
+
+# Checks that do not yet pass reliably on hosted runners. They run nightly and on demand,
+# outside the ci workflow, so a red result here does not hide a real failure on master.
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rootless-podman:
+    # The image under rootless Podman: random uid with gid 0, read-only root file system.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build image
+        run: |
+          for i in 1 2 3; do docker build --build-arg VERSION=ci -t lootarr:container-test . && break; sleep $((i*15)); done
+          docker image inspect lootarr:container-test >/dev/null
+      - name: Rootless Podman
+        run: |
+          if ! command -v podman >/dev/null; then echo "podman is not installed on this runner; skipping"; exit 0; fi
+          test "$(podman info --format '{{.Host.Security.Rootless}}')" = true
+          docker save lootarr:container-test | podman load
+          scripts/container-test.sh lootarr:container-test podman

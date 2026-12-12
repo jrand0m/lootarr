@@ -79,7 +79,7 @@ func (c cli) openModules(b config.Bootstrap) error {
 	// Installs made before the configuration is read log at info level to
 	// stderr; the server swaps in its configured logger once it has one.
 	log := slog.New(slog.NewJSONHandler(c.stderr, nil))
-	eng, err := wasm.NewEngine(wasm.Options{Limits: limitsOf(b.Plugins), CacheDir: modules.Store{Dir: dir}.CacheDir(), Compiler: true, Log: log})
+	eng, err := wasm.NewEngine(wasm.Options{Limits: limitsOf(b.Plugins), CacheDir: compileCacheDir(dir), Compiler: true, Log: log})
 	if err != nil {
 		return err
 	}
@@ -90,6 +90,10 @@ func (c cli) openModules(b config.Bootstrap) error {
 	c.provision(b)
 	return nil
 }
+
+// compileCacheDir is where compiled module code is kept between starts: next
+// to the installed modules.
+var compileCacheDir = func(modulesDir string) string { return modules.Store{Dir: modulesDir}.CacheDir() }
 
 // catalogueKeys are the keys a catalogue must be signed with.
 var catalogueKeys = catalogue.Trusted

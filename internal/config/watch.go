@@ -63,10 +63,10 @@ func (d *debounce) step(cur fileSig) bool {
 	return false
 }
 
-// Watch polls path every interval until ctx ends and calls onChange(exists)
-// once per settled change. It never busy-loops.
-func Watch(ctx context.Context, path string, interval time.Duration, onChange func(exists bool)) {
-	d := &debounce{last: statSig(path)}
+// watch polls path every interval until ctx ends and calls onChange(exists)
+// once per settled change from the version last. It never busy-loops.
+func watch(ctx context.Context, path string, last fileSig, interval time.Duration, onChange func(exists bool)) {
+	d := &debounce{last: last}
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	for {
@@ -91,12 +91,15 @@ type Change struct {
 }
 
 // WatchFile reloads a file source on change and reports the section diff
-// against the last good config. Only a file source is watched.
+// against the last good config, until ctx ends. Only a file source is
+// watched. It reads the file's current version before it returns and polls
+// in the background, so every change made after the call is seen.
 func WatchFile(ctx context.Context, cur *Config, in Inputs, reg *plugin.Registry, interval time.Duration, apply func(Change)) {
 	if cur.Source.Kind != SourceFile {
 		return
 	}
-	Watch(ctx, cur.Source.Path, interval, func(exists bool) {
+	path := cur.Source.Path
+	go watch(ctx, path, statSig(path), interval, func(exists bool) {
 		ch := reload(cur, in, reg, exists)
 		if ch.Config != nil {
 			cur = ch.Config
