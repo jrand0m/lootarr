@@ -193,17 +193,30 @@ func pairingSamples() []sample {
 
 // healthIn renders /health in UTC so the waits read the same everywhere.
 func healthIn(integrations ...map[string]any) renderFn {
+	return inUTC(func(t *testing.T, f marks.Family) abi.ChatMessage {
+		report := map[string]any{"integrations": integrations}
+		if len(integrations) > 1 {
+			withFolders(report)
+		}
+		return said(t, talk(t, f, &fakeTools{results: map[string]any{"get_health": report}}), "/health")
+	})
+}
+
+// inUTC renders in UTC so times read the same everywhere.
+func inUTC(render renderFn) renderFn {
 	return func(t *testing.T, f marks.Family) abi.ChatMessage {
 		old := time.Local
 		time.Local = time.UTC
 		defer func() { time.Local = old }()
-		report := map[string]any{"integrations": integrations}
-		if len(integrations) > 1 {
-			report["rootFolders"] = []map[string]any{{"path": "/media/tv", "accessible": false}, {"path": "/media/m", "accessible": true}}
-			report["modes"] = map[string]string{"tv": "active", "movie": "shadow"}
-		}
-		return said(t, talk(t, f, &fakeTools{results: map[string]any{"get_health": report}}), "/health")
+		return render(t, f)
 	}
+}
+
+// withFolders adds a missing and a fine root folder and a kind in shadow mode.
+func withFolders(report map[string]any) map[string]any {
+	report["rootFolders"] = []map[string]any{{"path": "/media/tv", "accessible": false}, {"path": "/media/m", "accessible": true}}
+	report["modes"] = map[string]string{"tv": "active", "movie": "shadow"}
+	return report
 }
 
 func healthSamples() []sample {
@@ -238,25 +251,19 @@ var (
 // press set, the first fix button is pressed and health then reads as
 // press makes it.
 func healthLinked(press func(map[string]any) map[string]any, integrations ...map[string]any) renderFn {
-	return func(t *testing.T, f marks.Family) abi.ChatMessage {
-		old := time.Local
-		time.Local = time.UTC
-		defer func() { time.Local = old }()
-		report := map[string]any{"integrations": integrations, "link": "https://lootarr.example.invalid/#/system/health",
-			"rootFolders": []map[string]any{{"path": "/media/tv", "accessible": false}, {"path": "/media/m", "accessible": true}},
-			"modes":       map[string]string{"tv": "active", "movie": "shadow"}}
+	return inUTC(func(t *testing.T, f marks.Family) abi.ChatMessage {
+		report := withFolders(map[string]any{"integrations": integrations, "link": "https://lootarr.example.invalid/#/system/health"})
 		var after map[string]any
 		if press != nil {
 			after = press(report)
 		}
-		tools := &healthTools{fakeTools: &fakeTools{results: map[string]any{"get_health": report}}, after: after}
-		c := talk(t, f, tools)
+		c := talk(t, f, &healthTools{fakeTools: &fakeTools{results: map[string]any{"get_health": report}}, after: after})
 		m := said(t, c, "/health")
 		if press == nil {
 			return m
 		}
 		return tap(t, c, m, marks.Of(f, marks.ActionRefresh)+" 1")
-	}
+	})
 }
 
 // notified is the notification of ev with every group switched on.
