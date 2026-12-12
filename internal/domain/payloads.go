@@ -279,3 +279,24 @@ type PriorityRung struct {
 	Level   string `json:"level"`
 	Seeders int    `json:"seeders"`
 }
+
+// BackupEventData is the data of backup.completed, backup.failed and
+// backup.removed.
+type BackupEventData struct {
+	File       string `json:"file,omitempty"`
+	SizeBytes  int64  `json:"sizeBytes,omitempty"`
+	Kind       string `json:"kind"`
+	Reason     string `json:"reason"` // scheduled | manual | cli | before restore | retention | deleted
+	DurationMs int64  `json:"durationMs,omitempty"`
+	Error      string `json:"error,omitempty"`
+}
+
+// RestoreEventData is the data of backup.restored and backup.restore_failed.
+type RestoreEventData struct {
+	Archive       string `json:"archive"`
+	BeforeArchive string `json:"beforeArchive,omitempty"`
+	FromVersion   string `json:"fromVersion,omitempty"`
+	SchemaVersion int    `json:"schemaVersion,omitempty"`
+	RequestedBy   string `json:"requestedBy,omitempty"`
+	Error         string `json:"error,omitempty"`
+}

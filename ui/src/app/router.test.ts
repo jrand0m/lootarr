@@ -28,6 +28,8 @@ describe('resolve', () => {
     expect(resolve('/settings/automation')).toMatchObject({ area: 'settings', screen: 'automation' });
     expect(resolve('/system/health')).toMatchObject({ area: 'system', screen: 'health' });
     expect(resolve('/system/tasks')).toMatchObject({ area: 'system', screen: 'tasks' });
+    expect(resolve('/system/logs')).toMatchObject({ area: 'system', screen: 'logs' });
+    expect(resolve('/system/backups')).toMatchObject({ area: 'system', screen: 'backups' });
     expect(resolve('/system/federation')).toMatchObject({ area: 'system', screen: 'federation' });
     expect(resolve('/system/about')).toMatchObject({ area: 'system', screen: 'about' });
     expect(resolve('/settings/general')).toMatchObject({ area: 'settings', screen: 'general' });
@@ -80,6 +82,12 @@ describe('resolve', () => {
     expect(resolve('/search/x')).toBeNull();
   });
 
+  it('opens a built screen for every System link', () => {
+    const system = shellNav(['tv']).find((a) => a.path === '/system');
+    expect(system?.children?.length).toBeGreaterThan(0);
+    for (const link of system?.children ?? []) expect(resolve(link.path), link.path).toHaveProperty('screen');
+  });
+
   it('knows the access screens', () => {
     expect(isAccess('/login')).toBe(true);
     expect(isAccess('/setup')).toBe(true);
@@ -91,7 +99,7 @@ describe('areaLoaders', () => {
   it('loads every area as a module with the screens the table names', async () => {
     const screens: Record<string, string[]> = {
       access: ['setup', 'login'], dashboard: ['dashboard'], library: ['movies', 'add', 'movie', 'series', 'addSeries', 'show'], wanted: ['missing', 'missingTv', 'cutoff', 'cutoffTv', 'cutoffMusic', 'calendar'],
-      activity: ['queue', 'history', 'blocklist'], system: ['health', 'tasks', 'federation', 'migration', 'about'], settings: ['general', 'plugins'],
+      activity: ['queue', 'history', 'blocklist'], system: ['health', 'tasks', 'logs', 'backups', 'federation', 'migration', 'about'], settings: ['general', 'plugins'],
       search: ['releases', 'parse'],
     };
     for (const [area, names] of Object.entries(screens)) {

@@ -99,12 +99,26 @@ func privateRemote(addr string) bool {
 	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
 }
 
+type authMethodKey struct{}
+
+// AuthMethod says how a request to a mounted route signed in: apikey,
+// session, local (trusted for its private address) or proxy.
+func AuthMethod(r *http.Request) string {
+	m, _ := r.Context().Value(authMethodKey{}).(string)
+	return m
+}
+
+// WithAuthMethod is r signed in by method m, as requireAuth hands it on.
+func WithAuthMethod(r *http.Request, m string) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), authMethodKey{}, m))
+}
+
 // requireAuth admits authenticated requests; before first run it answers
 // setup_required so the UI shows only the first-run screen.
 func (s *Server) requireAuth(h http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s.authMethod(r) != "" {
-			h(w, r)
+		if m := s.authMethod(r); m != "" {
+			h(w, WithAuthMethod(r, m))
 			return
 		}
 		if _, ok, _ := s.d.Auth.Admin(r.Context()); !ok && s.d.AuthMode == "password" {

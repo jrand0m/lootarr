@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 )
 
@@ -38,4 +39,15 @@ func acquireLock(path string) (*os.File, error) {
 func releaseLock(f *os.File) {
 	unlockFile(f)
 	_ = f.Close()
+}
+
+// Exclusive runs fn while holding the instance lock of dir; ErrLocked when
+// a running lootarr holds it.
+func Exclusive(dir string, fn func() error) error {
+	lock, err := acquireLock(filepath.Join(dir, LockFile))
+	if err != nil {
+		return err
+	}
+	defer releaseLock(lock)
+	return fn()
 }

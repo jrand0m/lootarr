@@ -4,9 +4,11 @@
 
 import Health from '../screens/system/Health.svelte';
 import Tasks from '../screens/system/Tasks.svelte';
+import Logs from '../screens/system/Logs.svelte';
+import Backups from '../screens/system/Backups.svelte';
 import Federation from '../screens/system/Federation.svelte';
 import Migration from '../screens/system/Migration.svelte';
 import About from '../screens/system/About.svelte';
 import type { AreaModule } from '../areas';
 
-export const screens = { health: Health, tasks: Tasks, federation: Federation, migration: Migration, about: About } as unknown as AreaModule['screens'];
+export const screens = { health: Health, tasks: Tasks, logs: Logs, backups: Backups, federation: Federation, migration: Migration, about: About } as unknown as AreaModule['screens'];

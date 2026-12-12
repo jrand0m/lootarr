@@ -47,6 +47,8 @@ const routes: [pattern: string, area: Area, screen: string][] = [
   ['/activity/automation/runs/:id', 'activity', 'automationRun'],
   ['/system/health', 'system', 'health'],
   ['/system/tasks', 'system', 'tasks'],
+  ['/system/logs', 'system', 'logs'],
+  ['/system/backups', 'system', 'backups'],
   ['/system/federation', 'system', 'federation'],
   ['/system/migration', 'system', 'migration'],
   ['/system/about', 'system', 'about'],

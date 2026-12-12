@@ -13,19 +13,23 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"runtime/debug"
 	"sync/atomic"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/api"
 	"github.com/jrand0m/lootarr/internal/app"
+	"github.com/jrand0m/lootarr/internal/backup"
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/events"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/httpx"
+	"github.com/jrand0m/lootarr/internal/logbook"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/preflight"
+	"github.com/jrand0m/lootarr/internal/rootfolders"
 	"github.com/jrand0m/lootarr/internal/scheduler"
 	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/wasm"
@@ -49,9 +53,13 @@ type kernel struct {
 	http   *httpx.Client // shared outbound client for plugins (Env.HTTP)
 	hub    *events.Hub   // SSE stream; its client count is the "UI connected" signal
 	app    *app.App      // the media pipeline (instances, movies, queue, import, automation, notify)
+	book   *logbook.Book // recent lines and the log file; nil when only stderr is logged
+	backup *backup.Service
 }
 
 var configRef = domain.IntegrationRef{Type: "config", Key: "source"}
+
+var logFileRef = domain.IntegrationRef{Type: "log", Key: "file"}
 
 // serve runs until ctx ends; ready (tests) receives the listen address once
 // lootarr is ready. The listener opens before the database is backed up and
@@ -63,11 +71,13 @@ func (c cli) serve(ctx context.Context, ready func(addr string)) int {
 		return 2 // invalid bootstrap config refuses start
 	}
 	applyRuntimeDefaults(c.in.Environ)
-	log := newLogger(c, cfg.Log.Level)
-	if err := c.preflight(cfg, log); err != nil {
+	if err := c.preflight(cfg, newLogger(c, cfg.Log.Level)); err != nil {
 		fmt.Fprintln(c.stderr, "lootarr:", err)
 		return 1
 	}
+	book := newBook(c, cfg)
+	defer book.Close()
+	log := book.Logger()
 	gate := api.NewGate(cfg.Server.BasePath, version)
 	srv, ln, err := listen(cfg, gate)
 	if err != nil {
@@ -87,6 +97,7 @@ func (c cli) serve(ctx context.Context, ready func(addr string)) int {
 		return 1
 	}
 	defer k.close()
+	k.attachBook(book)
 	c.recordProvisioned(k.bus)
 	c.runModules(ctx, k.bus)
 	if err := k.open(ctx, cfg, gate); err != nil {
@@ -112,6 +123,27 @@ func (c cli) preflight(cfg *config.Config, log *slog.Logger) error {
 		log.Warn(warning)
 	}
 	return err
+}
+
+// newBook is the server's logger: stderr, the rotating file under the data
+// folder and the recent lines of System › Logs.
+func newBook(c cli, cfg *config.Config) *logbook.Book {
+	var lv slog.Level
+	_ = lv.UnmarshalText([]byte(cfg.Log.Level)) // validated by config
+	return logbook.New(logbook.Options{Stderr: c.stderr, Dir: filepath.Join(cfg.Data.Dir, "logs"), Level: lv,
+		RecentLines: cfg.Log.RecentLines, FileSize: cfg.Log.FileSize, Files: cfg.Log.Files})
+}
+
+// attachBook reports the log file's health: failing once it stops.
+func (k *kernel) attachBook(b *logbook.Book) {
+	k.book = b
+	if _, _, ok := b.File(); ok {
+		k.health.OK(logFileRef)
+	}
+	b.OnFileProblem(func(err error) {
+		k.log.Warn("log file stopped; lines still go to the console and System › Logs", "err", err)
+		k.health.Fail(logFileRef, health.ClassPath, err.Error())
+	})
 }
 
 func newLogger(c cli, level string) *slog.Logger {
@@ -146,7 +178,8 @@ func startKernel(ctx context.Context, cfg *config.Config, log *slog.Logger, mods
 	if phase == nil {
 		phase = func(string) {}
 	}
-	st, err := store.OpenWith(ctx, cfg.Data.Dir, store.Progress{Log: log, Phase: phase})
+	restorer := backup.Restorer{Log: log, Version: version, FreeSpace: rootfolders.FreeSpace}
+	st, err := store.OpenWith(ctx, cfg.Data.Dir, store.Progress{Log: log, Phase: phase, Prepare: restorer.Prepare})
 	if err != nil {
 		return nil, err
 	}
@@ -160,6 +193,12 @@ func startKernel(ctx context.Context, cfg *config.Config, log *slog.Logger, mods
 	if list, err := st.Health().List(ctx); err == nil {
 		k.health.Load(list)
 	}
+	if err := backup.Report(cfg.Data.Dir, k.bus); err != nil {
+		log.Warn("restore outcome not recorded in history", "err", err)
+	}
+	k.backup = backup.New(backup.Options{DataDir: cfg.Data.Dir, Snapshot: st.Snapshot, Bus: k.bus, Health: k.health, Log: log,
+		Version: version, FreeSpace: rootfolders.FreeSpace, Keep: cfg.Data.Backups.Keep, Interval: cfg.Data.Backups.Interval,
+		Source: string(cfg.Source.Kind), NextRun: k.nextRun(backup.JobName)})
 	k.http = newOutbound(ctx, cfg, st, k.health, log)
 	k.health.OK(configRef)
 	k.jobs = scheduler.New(scheduler.Options{Store: st.Jobs(), Events: k.bus,
@@ -213,7 +252,40 @@ func (k *kernel) registerJobs(ctx context.Context) error {
 			return err
 		}
 	}
+	return k.registerBackups(ctx, k.cfg.Load().Data.Backups.Interval)
+}
+
+// registerBackups adds the scheduled backup unless it is off; the configured
+// interval wins over one kept from an earlier start. The first due time is
+// stored at once, so restarts before the first run do not keep moving it.
+func (k *kernel) registerBackups(ctx context.Context, every time.Duration) error {
+	if every <= 0 {
+		return nil
+	}
+	if err := k.jobs.Register(ctx, scheduler.Job{Name: backup.JobName, Interval: every, Run: k.backup.Scheduled}); err != nil {
+		return err
+	}
+	if st, ok := k.job(backup.JobName); ok && (st.Interval != every || st.NextRun == nil) {
+		return k.jobs.SetInterval(backup.JobName, every)
+	}
 	return nil
+}
+
+func (k *kernel) job(name string) (domain.JobState, bool) {
+	for _, j := range k.jobs.List() {
+		if j.Name == name {
+			return j, true
+		}
+	}
+	return domain.JobState{}, false
+}
+
+// nextRun is when a job runs next, read when asked.
+func (k *kernel) nextRun(name string) func() *time.Time {
+	return func() *time.Time {
+		st, _ := k.job(name)
+		return st.NextRun
+	}
 }
 
 // listen opens the listener with h serving it.
@@ -234,7 +306,7 @@ func (k *kernel) open(ctx context.Context, cfg *config.Config, gate *api.Gate) e
 		Version: version, Started: time.Now(), BasePath: cfg.Server.BasePath, AuthMode: cfg.Auth.Mode,
 		Auth: k.store.Auth(), History: k.store.History(), Jobs: k.jobs, Health: k.health, Plugins: plugin.Default,
 		Config: k.cfg.Load, Events: k.hub, UI: web.Assets(),
-		DBSize: k.store.Size, Ready: k.ready, Log: k.log, Mounts: append(k.app.Mounts(), k.mountRateLimits),
+		DBSize: k.store.Size, Ready: k.ready, Log: k.log, Mounts: append(k.app.Mounts(), k.kernelMounts()...),
 	})
 	if err != nil {
 		return err
@@ -242,6 +314,15 @@ func (k *kernel) open(ctx context.Context, cfg *config.Config, gate *api.Gate) e
 	gate.Open(a.Handler())
 	k.log.Info("lootarr ready")
 	return nil
+}
+
+// kernelMounts are the kernel's own routes beside the modules'.
+func (k *kernel) kernelMounts() []func(api.Mounter) {
+	mounts := []func(api.Mounter){k.mountRateLimits, k.backup.Mount}
+	if k.book != nil {
+		mounts = append(mounts, k.book.Mount)
+	}
+	return mounts
 }
 
 // mountRateLimits serves what the outbound client learned about each

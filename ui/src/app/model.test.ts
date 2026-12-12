@@ -3,7 +3,7 @@
 // Copying this code or making clean-room copies of this product is forbidden.
 
 import { describe, expect, it } from 'vitest';
-import { actorLabel, availableAt, indexerTrouble, noGrabAction, integrationType, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
+import { actorLabel, availableAt, indexerTrouble, noGrabAction, integrationName, integrationType, nothingAdded, eventDetail, eventSubject, eventView, isAvailable, isWaiting, movieStatus, needsAttention, parseEnvExport, queuedMovieIds, settingsFor, toQueueCard, waitingText } from './model';
 import { applyList, facetCounts } from './list';
 import type { Download, IntegrationHealth, Movie } from './api/types';
 import { instanceView, toSchemaField } from './screens/settings/plugin-form';
@@ -386,5 +386,37 @@ describe('noGrabAction', () => {
     expect(run(noGrabAction({ indexers: 42, failed: 0, queued: 30, releases: 5 }, only))).toEqual(['Check indexers', 'indexers']);
     expect(run(noGrabAction({ indexers: 4, failed: 0, releases: 5 }, only))).toEqual([undefined, '']);
     expect(noGrabAction({ indexers: 4, failed: 0, releases: 0 }, only)).toEqual({});
+  });
+});
+
+describe('backups and the log file', () => {
+  const ev = (type: string, data?: Record<string, unknown>) => ({ eventId: 'b', type, occurredAt: '', actor: 'automation', data });
+  it('labels every backup event', () => {
+    expect(eventView(ev('backup.completed'))).toEqual({ label: 'Backup written', family: 'check', value: 'pass' });
+    expect(eventView(ev('backup.failed'))).toEqual({ label: 'Backup failed', family: 'check', value: 'fail' });
+    expect(eventView(ev('backup.removed'))).toEqual({ label: 'Backup removed', family: 'download', value: 'removed' });
+    expect(eventView(ev('backup.restored'))).toEqual({ label: 'Restored from a backup', family: 'check', value: 'pass' });
+    expect(eventView(ev('backup.restore_failed'))).toEqual({ label: 'Restore failed', family: 'check', value: 'fail' });
+  });
+  it('names the archive and says what happened to it', () => {
+    const done = ev('backup.completed', { file: 'lootarr-20261208T031500Z-scheduled.tar.gz', sizeBytes: 18_874_368, kind: 'scheduled', reason: 'scheduled' });
+    expect(eventSubject(done)).toBe('lootarr-20261208T031500Z-scheduled.tar.gz');
+    expect(eventDetail(done)).toBe('scheduled · 18.9 MB');
+    expect(eventDetail(ev('backup.failed', { kind: 'manual', reason: 'manual', error: 'not enough free space' }))).toBe('manual · not enough free space');
+    expect(eventDetail(ev('backup.removed', { file: 'x.tar.gz', kind: 'scheduled', reason: 'retention' }))).toBe('retention');
+    const restored = ev('backup.restored', { archive: 'a.tar.gz', beforeArchive: 'b.tar.gz' });
+    expect(eventSubject(restored)).toBe('a.tar.gz');
+    expect(eventDetail(restored)).toBe('the data before it is kept in b.tar.gz');
+    expect(eventDetail(ev('backup.restore_failed', { archive: 'a.tar.gz', error: 'the archive is damaged' }))).toBe('the archive is damaged');
+    expect(eventDetail(ev('backup.removed', {}))).toBeUndefined();
+    expect(eventSubject(ev('backup.removed', {}))).toBe('backup.removed');
+  });
+  it('names the backup and log file health entries and links their screens', () => {
+    expect(integrationType('backup')).toBe('Backups');
+    expect(integrationType('log')).toBe('Log file');
+    expect(integrationName({ type: 'log', key: 'file' })).toBe('lootarr.log');
+    expect(integrationName({ type: 'backup', key: 'schedule' })).toBe('schedule');
+    expect(settingsFor('backup')).toBe('#/system/backups');
+    expect(settingsFor('log')).toBe('#/system/logs');
   });
 });

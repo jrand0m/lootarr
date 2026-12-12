@@ -14,6 +14,8 @@
 //	lootarr admin reset-password [--username=…]   new admin password from stdin
 //	lootarr admin reset-limits [key…]              forget learned rate limits (all, or the named ones)
 //	lootarr plugin list|test|load|unload|rollback   plugin modules (see docs/plugins.md)
+//	lootarr backup                                 write a backup archive (works beside a running server)
+//	lootarr restore <archive>                      restore an archive now; lootarr must be stopped
 //	lootarr version
 //
 // Configuration args (`--server.address=:8090`, `--configFile=…`) may follow
@@ -99,6 +101,7 @@ var commands = map[string]func(c cli, ctx context.Context) int{
 	"mcp stdio":            func(c cli, ctx context.Context) int { return c.mcpStdio(ctx) },
 	"plugin":               func(c cli, ctx context.Context) int { return c.plugin(ctx) },
 	"service":              func(c cli, ctx context.Context) int { return c.service(ctx, "") },
+	"backup":               func(c cli, ctx context.Context) int { return c.backupNow(ctx) },
 }
 
 func run(ctx context.Context, args, environ []string, stdout, stderr io.Writer) int {
@@ -113,7 +116,10 @@ func run(ctx context.Context, args, environ []string, stdout, stderr io.Writer) 
 	if len(c.cmd) > 1 && c.cmd[0] == "admin" && c.cmd[1] == "reset-limits" {
 		return c.resetLimits(ctx, c.cmd[2:])
 	}
-	fmt.Fprintf(stderr, "unknown command %q (serve | healthcheck [ready] | config validate|export|schema|defaults | migrate plan|run | admin reset-password|reset-limits | plugin list|test|load|unload | version)\n", name)
+	if len(c.cmd) > 0 && c.cmd[0] == "restore" {
+		return c.restoreNow(ctx, c.cmd[1:])
+	}
+	fmt.Fprintf(stderr, "unknown command %q (serve | healthcheck [ready] | config validate|export|schema|defaults | migrate plan|run | admin reset-password|reset-limits | plugin list|test|load|unload | backup | restore <archive> | version)\n", name)
 	return 2
 }
 

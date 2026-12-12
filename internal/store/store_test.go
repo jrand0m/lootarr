@@ -295,12 +295,12 @@ func TestLoadMigrations(t *testing.T) {
 	}
 }
 
-func TestBackup(t *testing.T) {
+func TestSnapshotHoldsTheWrites(t *testing.T) {
 	s := open(t, t.TempDir())
 	ctx := context.Background()
 	_ = s.Settings().Set(ctx, "k", "v")
-	p, err := s.Backup(ctx)
-	if err != nil {
+	p := filepath.Join(t.TempDir(), "copy.db")
+	if err := s.Snapshot(ctx, p); err != nil {
 		t.Fatal(err)
 	}
 	db, err := sql.Open("sqlite", "file:"+p+"?mode=ro")

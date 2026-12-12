@@ -72,6 +72,13 @@ const (
 	EvLibraryScanned  EventType = "library.scanned"  // root folders were scanned for files no item holds
 	EvUnmappedAdopted EventType = "unmapped.adopted" // a file found in a root folder was linked to its item in place
 	EvUnmappedIgnored EventType = "unmapped.ignored" // a file found in a root folder was ignored or listed again
+
+	// Backup archives: written, failed, removed, and a restore's outcome.
+	EvBackupCompleted     EventType = "backup.completed"
+	EvBackupFailed        EventType = "backup.failed"
+	EvBackupRemoved       EventType = "backup.removed"
+	EvBackupRestored      EventType = "backup.restored"
+	EvBackupRestoreFailed EventType = "backup.restore_failed"
 )
 
 // eventFlags records which events go to History (H) and SSE (S).
@@ -95,6 +102,7 @@ var eventFlags = map[EventType]struct{ History, Stream bool }{
 	EvPriorityStarted: {true, false}, EvPrioritySwitched: {true, false}, EvPriorityAsked: {true, false},
 	EvPriorityListed: {true, false}, EvPriorityNoted: {true, false}, EvPriorityEnded: {true, false},
 	EvFileRestored: {true, true}, EvLibraryScanned: {true, true}, EvUnmappedAdopted: {true, true}, EvUnmappedIgnored: {true, true},
+	EvBackupCompleted: {true, true}, EvBackupFailed: {true, true}, EvBackupRemoved: {true, true}, EvBackupRestored: {true, true}, EvBackupRestoreFailed: {true, true},
 }
 
 // Persisted reports whether the event belongs in History.
@@ -149,7 +157,7 @@ const (
 
 // IntegrationRef identifies something whose health is tracked.
 type IntegrationRef struct {
-	Type string    `json:"type"` // indexer|downloader|metadata|mediaserver|notifier|rootFolder|disk|config|plugin|scheduler
+	Type string    `json:"type"` // indexer|downloader|metadata|mediaserver|notifier|rootFolder|disk|config|plugin|scheduler|backup|log
 	Key  ObjectKey `json:"key"`
 }
 

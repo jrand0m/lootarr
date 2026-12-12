@@ -198,23 +198,5 @@ func backup(ctx context.Context, db *sql.DB, dir, name string) error {
 	for _, f := range stale {
 		_ = os.Remove(f)
 	}
-	dst := filepath.Join(dir, name)
-	tmp := dst + partialSuffix
-	_, err := db.ExecContext(ctx, "VACUUM INTO ?", tmp)
-	if err == nil {
-		err = os.Rename(tmp, dst)
-	}
-	if err != nil {
-		_ = os.Remove(tmp)
-	}
-	return err
-}
-
-// Backup writes a consistent single-file copy of the database into backups/
-// on the writer goroutine, so no write interleaves; it returns the path.
-func (s *Store) Backup(ctx context.Context) (string, error) {
-	name := "lootarr-" + time.Now().UTC().Format("20060102T150405.000") + ".db"
-	dir := filepath.Join(s.dir, BackupsDir)
-	err := s.onWriter(ctx, func() error { return backup(ctx, s.write, dir, name) })
-	return filepath.Join(dir, name), err
+	return copyInto(ctx, db, filepath.Join(dir, name))
 }

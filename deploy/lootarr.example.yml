@@ -41,6 +41,14 @@ data:
   # Permission mask for every file lootarr creates, in octal; 002 lets a shared media group
   # write, 022 keeps files writable by lootarr only.
   umask: "002"
+  # Backup archives of the database and the secret key.
+  backups:
+    # How often lootarr writes a backup archive of the database and the secret key to the backups
+    # folder; 0 turns scheduled backups off. A duration such as 90s, 15m or 2h.
+    interval: 168h0m0s
+    # How many scheduled backups are kept; older scheduled ones are removed. Backups made by hand
+    # or before a restore or migration stay until you delete them.
+    keep: 4
 
 # Artwork cache: posters and covers are fetched once, stored and served by lootarr (applies at
 # start).
@@ -82,6 +90,15 @@ log:
   # How much is logged; use debug while tracking down a problem, warn or error to keep logs
   # short. One of: debug, info, warn, error.
   level: info
+  # How many recent log lines lootarr keeps in memory for System › Logs; they also stay within
+  # 4 MiB, oldest first out.
+  recentLines: 10000
+  # Size at which the log file in the logs folder of the data folder starts a new file, with a
+  # unit such as 10MiB.
+  fileSize: 10MiB
+  # How many log files are kept, the current one included; 0 writes no log file (lines still go
+  # to the console and System › Logs).
+  files: 3
 
 # Sign-in (applies at start).
 auth:

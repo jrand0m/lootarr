@@ -80,11 +80,12 @@ type Config struct {
 		RateLearning RateLearning
 	}
 	Data struct {
-		Dir   string
-		Umask int
+		Dir     string
+		Umask   int
+		Backups Backups
 	}
 	Cache       Cache
-	Log         struct{ Level string }
+	Log         Log
 	Auth        struct{ Mode string }
 	MediaKinds  map[domain.MediaKind]domain.KindMode
 	RootFolders []RootFolder
@@ -347,7 +348,8 @@ func build(s *Schema, t tree) *Config {
 		c.Server.EgressAllow = append(c.Server.EgressAllow, h.(string))
 	}
 	c.Server.RateLearning = rateLearningOf(t["server"].(tree))
-	c.Log.Level = str(t, "log", "level")
+	c.Log = logOf(t)
+	c.Data.Backups = backupsOf(t)
 	c.Auth.Mode = str(t, "auth", "mode")
 	for k, v := range t["mediaKinds"].(tree) {
 		c.MediaKinds[domain.MediaKind(k)] = domain.KindMode(v.(tree)["mode"].(string))

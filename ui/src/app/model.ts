@@ -10,6 +10,7 @@ import type { MediaKind } from '../lib/tokens';
 import type { Download, HealthStatus, IndexerCounts, IntegrationHealth, LiveEvent, Movie } from './api/types';
 import { count, summariseEpisodes } from './tv';
 import { formatUntil } from '../lib/format/time';
+import { formatBytes } from '../lib/format/quantity';
 
 const DAY = 86_400_000;
 /** With only a cinema date, a movie counts as released 90 days later. */
@@ -130,6 +131,11 @@ const eventViews: Record<string, EventView> = {
   'library.scanned': { label: 'Root folders scanned', family: 'check', value: 'pass' },
   'unmapped.adopted': { label: 'File adopted', family: 'importOutcome', value: 'imported' },
   'unmapped.ignored': { label: 'File ignored', family: 'link', value: 'skipped' },
+  'backup.completed': { label: 'Backup written', family: 'check', value: 'pass' },
+  'backup.failed': { label: 'Backup failed', family: 'check', value: 'fail' },
+  'backup.removed': { label: 'Backup removed', family: 'download', value: 'removed' },
+  'backup.restored': { label: 'Restored from a backup', family: 'check', value: 'pass' },
+  'backup.restore_failed': { label: 'Restore failed', family: 'check', value: 'fail' },
 };
 
 /** Label and badge for a History event; health changes take the new health state. */
@@ -168,6 +174,14 @@ function pluginChangeDetail(d: Record<string, unknown>): string | undefined {
   return parts.length ? parts.join(' · ') : undefined;
 }
 
+/** "scheduled · 18.9 MB", "manual · not enough free space", or where the data before a restore went. */
+function backupDetail(d: Record<string, unknown>): string | undefined {
+  const size = typeof d.sizeBytes === 'number' ? formatBytes(d.sizeBytes) : '';
+  const before = typeof d.beforeArchive === 'string' ? `the data before it is kept in ${d.beforeArchive}` : '';
+  const parts = [d.reason, d.error, size, before].filter((x) => typeof x === 'string' && x);
+  return parts.length ? parts.join(' · ') : undefined;
+}
+
 const healthLabel: Record<string, string> = {
   ok: 'OK', degraded: 'degraded', backed_off: 'waiting (rate limit)', failing: 'failing', action_needed: 'action needed', disabled: 'disabled',
 };
@@ -200,6 +214,7 @@ function itemsSubject(items: NonNullable<LiveEvent['items']>): string {
 function dataSubject(ev: LiveEvent): string | undefined {
   const d = ev.data ?? {};
   if (ev.type === 'plugin.changed' && typeof d.id === 'string') return d.id;
+  if (ev.type.startsWith('backup.')) return (d.file ?? d.archive) as string | undefined;
   const ref = d.ref as { type?: string; key?: string } | undefined;
   if (ref?.key) return integrationName(ref as IntegrationHealth['ref']);
   return (d.release as { title?: string } | undefined)?.title || (d.title as string | undefined);
@@ -209,6 +224,7 @@ function dataSubject(ev: LiveEvent): string | undefined {
 export function eventDetail(ev: LiveEvent): string | undefined {
   const d = ev.data ?? {};
   if (ev.type === 'plugin.changed') return pluginChangeDetail(d);
+  if (ev.type.startsWith('backup.')) return backupDetail(d);
   const parts = [d.message, d.reason, (d.release as { title?: string } | undefined)?.title, d.path].filter((x) => typeof x === 'string' && x);
   return parts.length ? parts.join(' · ') : undefined;
 }
@@ -216,11 +232,11 @@ export function eventDetail(ev: LiveEvent): string | undefined {
 const typeNames: Record<string, string> = {
   indexer: 'Indexer', downloader: 'Download client', downloaderSetup: 'Download client settings', metadata: 'Metadata', mediaserver: 'Media server', notifier: 'Notifications',
   rootFolder: 'Root folder', libraryFiles: 'Library files', disk: 'Disk', config: 'Configuration', plugin: 'Plugin', scheduler: 'Scheduler', peer: 'Peer',
-  recycle: 'Recycle area', held: 'Held item',
+  recycle: 'Recycle area', held: 'Held item', backup: 'Backups', log: 'Log file',
 };
 export const integrationType = (t: string) => typeNames[t] ?? t;
-export const integrationName = (ref: { type: string; key: string }) =>
-  ref.type === 'config' && ref.key === 'source' ? 'Configuration source' : `${ref.key}`;
+const fixedNames: Record<string, string> = { 'config:source': 'Configuration source', 'log:file': 'lootarr.log' };
+export const integrationName = (ref: { type: string; key: string }) => fixedNames[`${ref.type}:${ref.key}`] ?? `${ref.key}`;
 
 /** Health problems first (action needed → degraded), then OK, then disabled. */
 export const healthRank: Record<HealthStatus, number> = { action_needed: 0, failing: 1, backed_off: 2, degraded: 3, ok: 4, disabled: 5 };
@@ -261,7 +277,8 @@ export function noGrabAction(s: IndexerCounts & { releases: number }, fix: { int
 
 /** Settings › section that configures an integration type (for "Open settings"). */
 const generalTypes = new Set(['rootFolder', 'libraryFiles', 'disk', 'config', 'recycle', 'held']);
-export const settingsFor = (type: string) => (type === 'peer' ? '#/system/federation' : generalTypes.has(type) ? '#/settings/general' : '#/settings/plugins');
+const systemScreens: Record<string, string> = { peer: '#/system/federation', backup: '#/system/backups', log: '#/system/logs' };
+export const settingsFor = (type: string) => systemScreens[type] ?? (generalTypes.has(type) ? '#/settings/general' : '#/settings/plugins');
 
 // ── config export (read-only views) ─────────────────────────────────────────
 
