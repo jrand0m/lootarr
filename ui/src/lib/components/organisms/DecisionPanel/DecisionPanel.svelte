@@ -78,6 +78,7 @@
 
 <script lang="ts">
   import Button from '../../atoms/Button/Button.svelte';
+  import Link from '../../atoms/Link/Link.svelte';
   import Chip from '../../atoms/Chip/Chip.svelte';
   import Icon from '../../atoms/Icon/Icon.svelte';
   import Quantity from '../../atoms/Quantity/Quantity.svelte';
@@ -98,8 +99,10 @@
     level?: 2 | 3;
     /** Opens the rejection details (stories). */
     expanded?: boolean;
+    /** Where "Show parse" leads: how lootarr reads this release title. */
+    parseHref?: string;
   }
-  let { decision: d, ongrab, now, level = 3, expanded = false }: Props = $props();
+  let { decision: d, ongrab, now, level = 3, expanded = false, parseHref }: Props = $props();
 
   const id = $props.id();
   const grouped = $derived(order.map((c) => ({ c, items: d.reasons.filter((r) => r.category === c) })).filter((g) => g.items.length));
@@ -176,9 +179,11 @@
     </details>
   {/if}
 
-  {#if ongrab}
+  {#if ongrab || parseHref}
     <footer>
-      {#if d.verdict === 'accept'}
+      {#if parseHref}<span class="parse"><Link href={parseHref}>Show parse</Link></span>{/if}
+      {#if !ongrab}<!-- read-only: the parse link alone -->
+      {:else if d.verdict === 'accept'}
         <Button variant={pick ? 'primary' : 'secondary'} icon="download" onclick={() => ongrab([])}>Grab</Button>
       {:else if level$ === 'never'}
         <p class="never"><Icon name="lock" size="sm" />A safety rule failed, so this release can’t be grabbed.</p>
@@ -241,6 +246,7 @@
   .group li { line-height: var(--leading-snug); }
   .rule { margin-left: var(--space-2); font-size: var(--text-xs); color: var(--ink-subtle); }
 
-  footer { display: flex; justify-content: flex-end; }
+  footer { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-3); }
+  .parse { margin-inline-end: auto; font-size: var(--text-sm); }
   .never { display: flex; align-items: center; gap: var(--space-1-5); font-size: var(--text-sm); color: var(--tone-error-ink); }
 </style>

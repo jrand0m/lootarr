@@ -19,6 +19,12 @@ export type { WizardStep } from './Wizard/Wizard.svelte';
 export { default as EvidencePanel } from './EvidencePanel/EvidencePanel.svelte';
 export { default as DecisionPanel, overrideLevel, mainReason } from './DecisionPanel/DecisionPanel.svelte';
 export { default as ReleaseResults } from './ReleaseResults/ReleaseResults.svelte';
+export { default as ReleaseSearchTable } from './ReleaseSearchTable/ReleaseSearchTable.svelte';
+export { default as GrabItemDialog } from './GrabItemDialog/GrabItemDialog.svelte';
+export { default as ProfileScoreTable } from './ProfileScoreTable/ProfileScoreTable.svelte';
+export type { SearchRow, SearchRelease, GrabFocus } from './ReleaseSearchTable/ReleaseSearchTable.svelte';
+export type { DialogAnswer } from './GrabItemDialog/GrabItemDialog.svelte';
+export type { ProfileScore } from './ProfileScoreTable/ProfileScoreTable.svelte';
 export type { Evidence, Threshold, ReasonCategory } from './EvidencePanel/EvidencePanel.svelte';
 export type { AutomationOutcome, Decision, DecisionReason, OverrideLevel } from './DecisionPanel/DecisionPanel.svelte';
 

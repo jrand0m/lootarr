@@ -113,3 +113,14 @@
     </Row>
   </ThemePair>
 </Story>
+
+<Story name="Row shortcuts" asChild>
+  <ThemePair>
+    <Row label="Focus a row: Ctrl/Cmd+Enter and Space run the page's own actions (logged in the Actions panel)">
+      <div style="width: 100%">
+        <DataTable rows={rows.slice(0, 8)} {columns} rowKey={key} label="Library, row shortcuts" mode="table" height="18rem"
+          rowKeys={{ 'Ctrl+Enter': (r) => console.info('grab', r.title), 'Meta+Enter': (r) => console.info('grab', r.title), Space: (r) => console.info('reasons', r.title) }} />
+      </div>
+    </Row>
+  </ThemePair>
+</Story>

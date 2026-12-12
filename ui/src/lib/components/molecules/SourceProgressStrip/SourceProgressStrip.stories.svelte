@@ -40,6 +40,13 @@
     { id: 'b', name: 'The Pirate Bay', state: 'ok', count: 12, ms: 2, final: true, cachedAt: '2026-12-04T11:40:00Z' },
     { id: 'c', name: 'Harbour Torrents', state: 'ok', count: 7, ms: 920, final: true },
   ];
+  const skips: SourceProgress[] = [
+    { id: 'a', name: 'NZBgeek', state: 'ok', count: 38, ms: 840, final: true },
+    { id: 'b', name: 'Harbour Torrents', state: 'skipped', reason: 'waiting out a rate limit', until: slot, final: true },
+    { id: 'c', name: 'Pier Public', state: 'skipped', reason: 'query limit used up', until: slot, untilLabel: 'resets', final: true },
+    { id: 'd', name: 'OldDock', state: 'skipped', reason: 'switched off', final: true },
+    { id: 'e', name: 'Book Barge', state: 'skipped', reason: 'serves no movie categories', final: true },
+  ];
   const { Story } = defineMeta({ title: 'Molecules/SourceProgressStrip', component: SourceProgressStrip, tags: ['autodocs'], args: { sources: done, label: 'Indexers' } });
 </script>
 
@@ -55,5 +62,11 @@
     <Row label="Compact (strip only)"><SourceProgressStrip sources={live} label="Indexers" compact /></Row>
     <Row label="Migration sources"><SourceProgressStrip label="Sources" unit="objects" sources={[{ id: 's', name: 'Sonarr export', state: 'ok', count: 412, ms: 2300 }, { id: 'r', name: 'Radarr export', state: 'running' }]} /></Row>
     <Row label="Migration, plus lootarr's own settings"><SourceProgressStrip label="Sources read" unit="objects" own={1} sources={[{ id: 's', name: 'Sonarr', state: 'ok', count: 5240, ms: 2300 }, { id: 'r', name: 'Radarr', state: 'ok', count: 451, ms: 1900 }]} /></Row>
+  </ThemePair>
+</Story>
+
+<Story name="Skipped with reasons" asChild>
+  <ThemePair>
+    <SourceProgressStrip sources={skips} label="Indexers" now={slotNow} />
   </ThemePair>
 </Story>

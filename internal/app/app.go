@@ -26,6 +26,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/events"
 	"github.com/jrand0m/lootarr/internal/federation"
 	"github.com/jrand0m/lootarr/internal/filecheck"
+	"github.com/jrand0m/lootarr/internal/freesearch"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/imagecache"
 	"github.com/jrand0m/lootarr/internal/importer"
@@ -135,6 +136,10 @@ type App struct {
 	Images *imagecache.Cache
 	// Plugins installs and manages plugin modules from the catalogue.
 	Plugins *PluginAdmin
+
+	// FreeSearch searches every indexer at once from the Search screen.
+	FreeSearch *freesearch.Service
+
 	wg      sync.WaitGroup
 	cancel  context.CancelFunc
 	ctx     context.Context // the running pipeline's context (set by Start)
@@ -207,6 +212,7 @@ func (a *App) build() {
 	a.Files = a.newFileCheck()
 	a.Legacy = a.newLegacy()
 	a.Plugins = a.newPluginAdmin()
+	a.FreeSearch = a.newFreeSearch()
 	a.MCP = a.newMCP()
 	a.Chat = a.newChat()
 	a.syncChat()
@@ -409,7 +415,7 @@ func (a *App) Mounts() []func(api.Mounter) {
 	return []func(api.Mounter){a.Movies.Mount, a.Queue.Mount, a.Automation.Mount, a.Rules.Mount,
 		a.Roots.Mount, a.Notify.Mount, a.TV.Mount, a.TVAuto.Mount, a.IndexerAdmin.Mount, a.Migrate.Mount,
 		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount, a.mountFederation,
-		a.Rotator.Mount, a.Keeper.Mount, a.RuleAdmin.Mount, a.Importer.Mount, a.Librarian.Mount, a.mountWanted}
+		a.Rotator.Mount, a.Keeper.Mount, a.RuleAdmin.Mount, a.Importer.Mount, a.Librarian.Mount, a.mountWanted, a.FreeSearch.Mount}
 }
 
 func typeIn(types ...domain.EventType) func(domain.EventType) bool {

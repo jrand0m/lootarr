@@ -72,7 +72,14 @@ func (a *App) testDownloader(ctx context.Context, key domain.ObjectKey) error {
 	return a.Instances.Test(ctx, plugin.KindDownloader, key)
 }
 
-func (a *App) indexers() []automation.Indexer {
+// indexers are the usable indexers for automation: their answers are kept
+// and reused under nice indexing.
+func (a *App) indexers() []automation.Indexer { return a.indexersWith(true) }
+
+// indexersWith lists the usable indexers, each reporting its failures to
+// health and carrying its query limit. With cached false every search asks
+// the indexer and leaves the stored answers alone.
+func (a *App) indexersWith(cached bool) []automation.Indexer {
 	var out []automation.Indexer
 	var throttle func(domain.IntegrationRef, time.Duration)
 	if t, ok := a.d.HTTP.(interface {
@@ -82,7 +89,10 @@ func (a *App) indexers() []automation.Indexer {
 	}
 	for _, n := range append(usable[plugin.Indexer](a, plugin.KindIndexer), sources[plugin.Indexer](a)...) {
 		impl := reported(n.Impl, reporting{Indexer: n.Impl, ref: n.Ref(), health: a.d.Health, throttle: throttle})
-		out = append(out, automation.Indexer{Key: n.Key, Impl: a.cached(n.Running, impl),
+		if cached {
+			impl = a.cached(n.Running, impl)
+		}
+		out = append(out, automation.Indexer{Key: n.Key, Impl: impl,
 			Limit: automation.ParseLimit(n.Settings.Int("queryLimit", 0), first(n.Settings.Strings("queryLimitPer")))})
 	}
 	return out

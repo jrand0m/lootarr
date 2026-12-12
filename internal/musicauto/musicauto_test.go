@@ -296,8 +296,8 @@ func TestInteractiveSearchAndManualGrab(t *testing.T) {
 	if _, _, err := f.svc.GrabRelease(ctx, id, mp3, false); !errors.Is(err, automation.ErrNeedsConfirm) {
 		t.Fatalf("a rejected quality needs confirmation: %v", err)
 	}
-	if g, d, err := f.svc.GrabRelease(ctx, id, mp3, true); err != nil || g.ID == 0 || d.Decision.Accepted {
-		t.Fatalf("%+v %v", g, err)
+	if g, d, err := f.svc.GrabRelease(ctx, id, mp3, true); err != nil || g.ID == 0 || d.Decision.Accepted || !f.q.grabs[len(f.q.grabs)-1].Override {
+		t.Fatalf("a confirmed rejected release is grabbed as an override: %+v %v", g, err)
 	}
 	if _, _, err := f.svc.GrabRelease(ctx, id, "nope", false); !errors.Is(err, automation.ErrUnknownRelease) {
 		t.Fatal(err)

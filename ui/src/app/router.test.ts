@@ -61,7 +61,6 @@ describe('resolve', () => {
   it('marks known later screens and unknown paths', () => {
     expect(resolve('/wanted/elsewhere')).toEqual({ later: '/wanted/elsewhere' });
     expect(resolve('/library/books')).toEqual({ later: '/library/books' });
-    expect(resolve('/search')).toEqual({ later: '/search' });
     expect(resolve('/nowhere')).toBeNull();
   });
 
@@ -73,6 +72,12 @@ describe('resolve', () => {
     const wanted = shellNav(['tv', 'movie', 'music']).find((a) => a.path === '/wanted');
     for (const link of wanted?.children ?? []) expect(resolve(link.path), link.path).toMatchObject({ area: 'wanted' });
     expect(wanted?.children?.length).toBe(3);
+  });
+
+  it('serves the search screens and nothing else under search', () => {
+    expect(resolve('/search')).toEqual({ area: 'search', screen: 'releases', params: {} });
+    expect(resolve('/search/parse')).toEqual({ area: 'search', screen: 'parse', params: {} });
+    expect(resolve('/search/x')).toBeNull();
   });
 
   it('knows the access screens', () => {
@@ -87,6 +92,7 @@ describe('areaLoaders', () => {
     const screens: Record<string, string[]> = {
       access: ['setup', 'login'], dashboard: ['dashboard'], library: ['movies', 'add', 'movie', 'series', 'addSeries', 'show'], wanted: ['missing', 'missingTv', 'cutoff', 'cutoffTv', 'cutoffMusic', 'calendar'],
       activity: ['queue', 'history', 'blocklist'], system: ['health', 'tasks', 'federation', 'migration', 'about'], settings: ['general', 'plugins'],
+      search: ['releases', 'parse'],
     };
     for (const [area, names] of Object.entries(screens)) {
       const mod = await areaLoaders[area as keyof typeof areaLoaders]();

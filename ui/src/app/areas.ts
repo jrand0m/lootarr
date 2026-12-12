@@ -16,4 +16,5 @@ export const areaLoaders: Record<Area, () => Promise<AreaModule>> = {
   activity: () => import('./areas/activity'),
   system: () => import('./areas/system'),
   settings: () => import('./areas/settings'),
+  search: () => import('./areas/search'),
 };

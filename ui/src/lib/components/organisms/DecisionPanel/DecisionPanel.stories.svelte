@@ -96,6 +96,13 @@
   </div>
 </Story>
 
+<Story name="With parse link" asChild>
+  <ThemePair>
+    <Row label="Accepted, with Show parse"><div class="w"><DecisionPanel decision={accepted} {now} ongrab={() => {}} parseHref="#/search/parse?title=Dockside" /></div></Row>
+    <Row label="Read-only, with Show parse"><div class="w"><DecisionPanel decision={blocked} {now} parseHref="#/search/parse?title=Dockside" /></div></Row>
+  </ThemePair>
+</Story>
+
 <style>
   .w { width: min(100%, 34rem); }
   .ba { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: var(--space-6); padding: var(--space-4); background: var(--surface); }

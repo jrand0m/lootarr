@@ -6,7 +6,7 @@
 // path maps to an area (one lazily loaded chunk), a screen inside it and its path params.
 // Routes the MVP does not ship yet resolve to `later`, so links from the nav never dead-end.
 
-export type Area = 'access' | 'dashboard' | 'library' | 'wanted' | 'activity' | 'system' | 'settings';
+export type Area = 'access' | 'dashboard' | 'library' | 'wanted' | 'activity' | 'system' | 'settings' | 'search';
 
 export interface Match {
   area: Area;
@@ -61,6 +61,8 @@ const routes: [pattern: string, area: Area, screen: string][] = [
   ['/settings/profiles/setup', 'settings', 'providerSetup'],
   ['/settings/custom-formats', 'settings', 'custom-formats'],
   ['/settings/automation', 'settings', 'automation'],
+  ['/search', 'search', 'releases'],
+  ['/search/parse', 'search', 'parse'],
 ];
 
 const redirects: Record<string, string> = {
@@ -72,7 +74,7 @@ const redirects: Record<string, string> = {
 };
 
 /** Known web UI areas whose screens are not built yet (shown as "not in this version yet"). */
-const laterPrefixes = ['/library/', '/wanted/', '/activity/', '/search', '/settings/', '/system/'];
+const laterPrefixes = ['/library/', '/wanted/', '/activity/', '/settings/', '/system/'];
 
 function matchPattern(pattern: string, path: string): Record<string, string> | null {
   const a = pattern.split('/');

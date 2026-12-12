@@ -10,6 +10,7 @@
   grab goes through the override rules (409 asks to confirm, 403 refuses).
 -->
 <script lang="ts">
+  import { parseLink } from '../../parse';
   import { onMount } from 'svelte';
   import DetailPage from '../../../lib/components/templates/DetailPage/DetailPage.svelte';
   import Button from '../../../lib/components/atoms/Button/Button.svelte';
@@ -366,6 +367,7 @@
       {/if}
       {#if ranked.length}
         <ReleaseResults {items} {sort} {sortOptions} onsort={setSort} ongrab={grabKey}
+          parseHref={(key) => parseLink(ranked.find((d) => d.release.id === key)?.release.title ?? '')}
           note={summary && !accepted ? nothingAcceptedNote(ranked.length, summary.rejections) : undefined} />
       {/if}
       {#if streaming}

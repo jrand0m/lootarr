@@ -100,6 +100,35 @@ describe('DataTable', () => {
     expect(getByRole('status').textContent).toBe('20 rows selected');
   });
 
+  it('runs extra row shortcuts on the focused row only', async () => {
+    const grab = vi.fn();
+    const reasons = vi.fn();
+    const rows = libraryRows(3);
+    const rowKeys = { 'Ctrl+Enter': grab, 'Meta+Enter': grab, Space: reasons };
+    const { container } = render(DataTable<LibraryRow>, { ...base, rows, rowKeys, selectable: true });
+    const row = container.querySelector<HTMLElement>('[data-index="1"]')!;
+    await fireEvent.keyDown(row, { key: 'Enter', ctrlKey: true });
+    await fireEvent.keyDown(row, { key: 'Enter', metaKey: true });
+    await fireEvent.keyDown(row, { key: ' ' });
+    expect(grab.mock.calls).toEqual([[rows[1]], [rows[1]]]);
+    expect(reasons).toHaveBeenCalledWith(rows[1]);
+    expect(row.getAttribute('aria-selected')).not.toBe('true');
+    const input = document.createElement('input');
+    row.appendChild(input);
+    await fireEvent.keyDown(input, { key: ' ' });
+    await fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
+    expect(reasons).toHaveBeenCalledTimes(1);
+    expect(grab).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps its own keys without extra shortcuts', async () => {
+    const rows = libraryRows(3);
+    const { container } = render(DataTable<LibraryRow>, { ...base, rows, selectable: true });
+    const row = container.querySelector<HTMLElement>('[data-index="1"]')!;
+    await fireEvent.keyDown(row, { key: ' ' });
+    expect(row.getAttribute('aria-selected')).toBe('true');
+  });
+
   it('opens the row actions with "."', async () => {
     const onaction = vi.fn();
     const { container } = render(DataTable<LibraryRow>, {

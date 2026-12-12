@@ -33,4 +33,10 @@ describe('ReleaseResults', () => {
     await fireEvent.click(getByRole('button', { name: 'Grab' }));
     expect(ongrab).toHaveBeenCalledWith('a', []);
   });
+
+  it('gives each release its parse link', () => {
+    const { getAllByRole } = render(ReleaseResults, { items: [{ key: 'a', decision: decision('A') }, { key: 'b', decision: decision('B') }], sort: 'automation', sortOptions: options,
+      parseHref: (key: string) => `#/search/parse?title=${key}` });
+    expect(getAllByRole('link', { name: 'Show parse' }).map((a) => a.getAttribute('href'))).toEqual(['#/search/parse?title=a', '#/search/parse?title=b']);
+  });
 });

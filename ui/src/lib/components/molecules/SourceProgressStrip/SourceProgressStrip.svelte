@@ -10,7 +10,8 @@
   alone); the list below names each one with its result count, time, skip reason or error.
   Progress counts answered sources; the summary is announced once, when all have answered.
   Sources that ended without an answer are counted by state: failed, timed out, queued, skipped.
-  A queued source's wait names its day when that is not today.
+  A queued source's wait names its day when that is not today; a skipped source with `until`
+  says when it may be asked again.
   `own` counts results added by the caller itself, from no source (a migration's lootarr
   settings): they join the total, named by `ownLabel`, so it matches the list it summarises.
   A source that answered from results stored earlier says when they were stored; `onrefresh`
@@ -26,8 +27,10 @@
     ms?: number;
     /** Skip reason or error message. */
     reason?: string;
-    /** When a queued source's rate-limit slot opens (ISO time). */
+    /** When a queued source's rate-limit slot opens, or a skipped one may be asked again (ISO time). */
     until?: string;
+    /** Word before a skipped source's `until`: "resets"; default "until". */
+    untilLabel?: string;
     /** The source has ended (a queued one was not asked). */
     final?: boolean;
     /** The answer came from results stored at this time (ISO); the source was not asked. */
@@ -97,6 +100,7 @@
             {#if s.state === 'queued' && s.until}<span>until {formatUntil(new Date(s.until), new Date(now ?? Date.now()))}</span>{/if}
             {#if s.cachedAt}<span class="stored">stored {age(s.cachedAt)}</span>{/if}
             {#if s.reason}<span class="reason">{s.reason}</span>{/if}
+            {#if s.state === 'skipped' && s.until}<span>{s.untilLabel ?? 'until'} {formatUntil(new Date(s.until), new Date(now ?? Date.now()))}</span>{/if}
           </span>
         </li>
       {/each}

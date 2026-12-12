@@ -124,8 +124,8 @@ func TestPackInQueue_InteractiveShowsWhyAndAPersonMayOverride(t *testing.T) {
 	if d.Decision.Accepted || d.Decision.Reasons[0].RuleID != "queue.in_queue" || d.Decision.Override != domain.OverrideAllowed {
 		t.Fatalf("decision %+v", d.Decision)
 	}
-	if _, _, err := e.svc.GrabRelease(ctx, s.ID, single, false); err != nil {
-		t.Fatalf("a person may grab it anyway: %v", err)
+	if _, _, err := e.svc.GrabRelease(ctx, s.ID, single, false); err != nil || !e.q.grabs[len(e.q.grabs)-1].Override {
+		t.Fatalf("a person may grab it anyway, as an override: %v", err)
 	}
 }
 

@@ -114,19 +114,34 @@ type Searches interface {
 	PruneQueries(ctx context.Context, before time.Time) error
 }
 
+// QueryLog is the per-indexer query log a query-limit check reads and writes.
+type QueryLog interface {
+	RecordQuery(ctx context.Context, indexer domain.ObjectKey, at time.Time) error
+	Queries(ctx context.Context, indexer domain.ObjectKey, since time.Time) (int, time.Time, error)
+}
+
+// QueryLimit returns the check every search runs before asking an indexer:
+// an indexer whose query limit is used up is refused with a LimitError
+// naming when the window frees up; otherwise the query is recorded.
+func QueryLimit(log QueryLog, now func() time.Time) func(context.Context, Indexer) error {
+	return func(ctx context.Context, ix Indexer) error {
+		at := now()
+		if ix.Limit.Queries > 0 {
+			n, oldest, err := log.Queries(ctx, ix.Key, at.Add(-ix.Limit.Per))
+			if err != nil {
+				return err
+			}
+			if n >= ix.Limit.Queries {
+				return LimitError{Indexer: ix.Key, Resets: oldest.Add(ix.Limit.Per)}
+			}
+		}
+		return log.RecordQuery(ctx, ix.Key, at)
+	}
+}
+
 // allow checks an indexer's limit and, when there is room, logs the query.
 func (s *Service) allow(ctx context.Context, ix Indexer) error {
-	now := s.d.Now()
-	if ix.Limit.Queries > 0 {
-		n, oldest, err := s.d.Searches.Queries(ctx, ix.Key, now.Add(-ix.Limit.Per))
-		if err != nil {
-			return err
-		}
-		if n >= ix.Limit.Queries {
-			return LimitError{Indexer: ix.Key, Resets: oldest.Add(ix.Limit.Per)}
-		}
-	}
-	return s.d.Searches.RecordQuery(ctx, ix.Key, now)
+	return QueryLimit(s.d.Searches, s.d.Now)(ctx, ix)
 }
 
 // record stores the result of one search for the movie.
