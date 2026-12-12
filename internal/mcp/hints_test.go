@@ -26,6 +26,8 @@ var wantHints = map[string]string{
 	"pause_all": "W-I-", "resume_all": "W-I-", "list_plugins": "----", "list_profile_providers": "----", "get_federation_status": "----",
 	"downplay_stalled": "W---", "list_priorities": "----", "prioritize_download": "W-I-", "stop_priority": "W-I-",
 	"answer_priority": "W---", "list_priority_releases": "----", "grab_priority_release": "W--O",
+	"list_torrent_archive": "----", "get_torrent": "----", "torrent_cleanup": "----", "confirm_torrent_cleanup": "WD--",
+	"redownload_release": "W---", "list_redownload_offers": "----", "answer_redownload_offer": "W---",
 }
 
 func TestToolHintsAsListed(t *testing.T) {

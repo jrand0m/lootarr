@@ -116,6 +116,15 @@
       ],
       [
         {
+          "text": "/cleanup",
+          "style": "code"
+        },
+        {
+          "text": " clear finished and given-up torrents out of the download client, group by group"
+        }
+      ],
+      [
+        {
           "text": "/health",
           "style": "code"
         },

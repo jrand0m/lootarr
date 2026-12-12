@@ -96,6 +96,8 @@ type Config struct {
 	NiceIndexing NiceIndexing
 	// RepeatedFailures is automation.repeatedFailures.
 	RepeatedFailures RepeatedFailures
+	// TorrentLifecycle is automation.torrentLifecycle.
+	TorrentLifecycle TorrentLifecycle
 	// PriorityMax is automation.priority.max: how many downloads may be
 	// prioritised at once.
 	PriorityMax int
@@ -196,6 +198,7 @@ func LoadFrom(src Source, in Inputs, reg *plugin.Registry) (*Config, error) {
 		}
 	}
 	c.Warnings = append(c.Warnings, c.settingWarnings(s.Plugins)...)
+	c.Warnings = append(c.Warnings, c.lifecycleWarnings()...)
 	if len(src.Ignored) > 0 {
 		c.Warnings = append(c.Warnings, "config file in use; ignored keys from other sources: "+strings.Join(src.Ignored, ", "))
 	}
@@ -360,6 +363,7 @@ func build(s *Schema, t tree) *Config {
 	c.Rotation = rotationOf(t)
 	c.NiceIndexing = niceIndexingOf(t)
 	c.RepeatedFailures = repeatedFailuresOf(t)
+	c.TorrentLifecycle = torrentLifecycleOf(t)
 	c.PriorityMax = intOf(t["automation"].(tree)["priority"].(tree)["max"])
 	c.Legacy = legacyApps(t)
 	c.MCP = mcpOf(t)

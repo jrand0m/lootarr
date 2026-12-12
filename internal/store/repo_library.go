@@ -168,3 +168,44 @@ func (r Library) RecordImport(ctx context.Context, downloadID int64, source, des
 	return r.s.exec(ctx, `INSERT OR IGNORE INTO import_records (download_id, source_path, dest_path, file_id, imported_at)
 		VALUES (?, ?, ?, ?, ?)`, downloadID, source, dest, fileID, ms(now()))
 }
+
+// FilesBySize lists the library files of exactly size bytes, by id.
+func (r Library) FilesBySize(ctx context.Context, size int64) ([]domain.LibraryFile, error) {
+	return queryAll(ctx, r.s.R(), scanFile, "SELECT "+fileCols+" FROM library_files WHERE size = ? ORDER BY id", size)
+}
+
+// ImportRecord is one file an import brought from a download into the
+// library; FileID is 0 for a file without a library record (an extra).
+type ImportRecord struct {
+	DownloadID   int64
+	Source, Dest string
+	FileID       int64
+}
+
+const importCols = "download_id, source_path, dest_path, file_id"
+
+func scanImport(sc scanner) (ImportRecord, error) {
+	var x ImportRecord
+	err := sc.Scan(&x.DownloadID, &x.Source, &x.Dest, &x.FileID)
+	return x, err
+}
+
+// ImportsOfFile lists the imports that brought the library file fileID, by
+// download and source; none for 0.
+func (r Library) ImportsOfFile(ctx context.Context, fileID int64) ([]ImportRecord, error) {
+	return queryAll(ctx, r.s.R(), scanImport, "SELECT "+importCols+` FROM import_records
+		WHERE file_id = ? AND file_id <> 0 ORDER BY download_id, source_path`, fileID)
+}
+
+// ImportsOfDest lists the imports that brought a library file to a path, by
+// download.
+func (r Library) ImportsOfDest(ctx context.Context, dest string) ([]ImportRecord, error) {
+	return queryAll(ctx, r.s.R(), scanImport, "SELECT "+importCols+` FROM import_records
+		WHERE dest_path = ? AND file_id <> 0 ORDER BY download_id, source_path`, dest)
+}
+
+// ImportsOfDownload lists every file imported from a download, by source.
+func (r Library) ImportsOfDownload(ctx context.Context, downloadID int64) ([]ImportRecord, error) {
+	return queryAll(ctx, r.s.R(), scanImport, "SELECT "+importCols+` FROM import_records
+		WHERE download_id = ? ORDER BY source_path`, downloadID)
+}

@@ -21,6 +21,7 @@ describe('resolve', () => {
     expect(resolve('/activity/queue')).toMatchObject({ area: 'activity', screen: 'queue' });
     expect(resolve('/activity/history')).toMatchObject({ area: 'activity', screen: 'history' });
     expect(resolve('/activity/blocklist')).toMatchObject({ area: 'activity', screen: 'blocklist' });
+    expect(resolve('/activity/torrents')).toMatchObject({ area: 'activity', screen: 'torrents' });
     expect(resolve('/system/health')).toMatchObject({ area: 'system', screen: 'health' });
     expect(resolve('/system/tasks')).toMatchObject({ area: 'system', screen: 'tasks' });
     expect(resolve('/system/federation')).toMatchObject({ area: 'system', screen: 'federation' });

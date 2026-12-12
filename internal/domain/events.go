@@ -54,6 +54,10 @@ const (
 	EvFederationApplied EventType = "federation.applied" // a peer's change was applied to the library
 	EvQueueDownplayed   EventType = "queue.downplayed"   // the user sent stalled downloads to the bottom of their client queue
 	EvSearchBundled     EventType = "search.bundled"     // searches asked for in quick succession ran as one bundle
+	EvTorrentRemoved    EventType = "torrent.removed"    // a torrent lootarr did not grab left its client
+	// A library file went missing and its release can be fetched again
+	// from the stored magnet once the owner agrees.
+	EvRedownloadOffered EventType = "torrent.redownload_offered"
 
 	// A prioritised download's rescue: each rung of the ladder.
 	EvPriorityStarted  EventType = "priority.started"
@@ -81,7 +85,7 @@ var eventFlags = map[EventType]struct{ History, Stream bool }{
 	EvMigrationProgress: {false, true}, EvMigrationComplete: {true, true},
 	EvMCPCalled: {true, false}, EvQualityChanged: {true, true},
 	EvFederationHint: {true, true}, EvFederationApplied: {true, true}, EvQueueDownplayed: {true, true},
-	EvSearchBundled:   {true, true},
+	EvSearchBundled: {true, true}, EvTorrentRemoved: {true, true}, EvRedownloadOffered: {true, true},
 	EvPriorityStarted: {true, false}, EvPrioritySwitched: {true, false}, EvPriorityAsked: {true, false},
 	EvPriorityListed: {true, false}, EvPriorityNoted: {true, false}, EvPriorityEnded: {true, false},
 }

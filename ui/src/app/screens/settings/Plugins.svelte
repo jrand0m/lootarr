@@ -23,6 +23,9 @@
   import SegmentedControl from '../../../lib/components/molecules/SegmentedControl/SegmentedControl.svelte';
   import DataTable, { type Column } from '../../../lib/components/organisms/DataTable/DataTable.svelte';
   import SchemaForm from '../../../lib/components/organisms/SchemaForm/SchemaForm.svelte';
+  import PropertyList from '../../../lib/components/molecules/PropertyList/PropertyList.svelte';
+  import Timestamp from '../../../lib/components/atoms/Timestamp/Timestamp.svelte';
+  import { lifecycleFacts, loadDownloader } from '../../torrents';
   import { app } from '../../context.svelte';
   import { Resource } from '../../resource.svelte';
   import { refetchOn } from '../../live.svelte';
@@ -79,6 +82,11 @@
     { id: 'used', label: 'Instances', width: '6rem', align: 'end', value: (r) => instances.filter((i) => i.plugin === r.id).length, phone: 'trailing' },
   ];
   const view = $derived(current && manifestOf(current) ? instanceView(current, manifestOf(current)!) : undefined);
+
+  // A download client's page also shows its torrent lifecycle: support and the settings in effect.
+  const downloaderKey = $derived(current?.section === 'downloadClients' ? current.key : undefined);
+  const downloader = new Resource((s) => (downloaderKey ? loadDownloader(api, downloaderKey, s) : Promise.resolve(undefined)));
+  $effect(() => { if (downloaderKey) void downloader.load(); });
 </script>
 
 {#snippet cell(r: ConfiguredInstance, c: Column<ConfiguredInstance>)}
@@ -111,6 +119,20 @@
       <EmptyState title="The plugin {current.plugin} is not in this build" icon="plug" level={2}>lootarr ignores this instance until a build with that plugin runs.</EmptyState>
     {:else}
       <div class="editor"><SchemaForm schema={view.schema} values={view.values} meta={view.meta} label="{current.name ?? current.key} settings" readonly managedBanner={false} /></div>
+    {/if}
+    {#if downloaderKey}
+      <section class="block" aria-labelledby="sp-lifecycle">
+        <h2 id="sp-lifecycle">Torrent lifecycle</h2>
+        {#if downloader.data}
+          <PropertyList label="Torrent lifecycle of {current?.name ?? downloaderKey}" items={lifecycleFacts(downloader.data.lifecycle)}>
+            {#snippet value(p)}<Timestamp value={String(p.value)} />{/snippet}
+          </PropertyList>
+        {:else if downloader.error}
+          <ErrorState size="sm" title="Couldn't read the client's torrent lifecycle" code={downloader.error.label} onretry={downloader.retry} level={3}>{downloader.error.message}</ErrorState>
+        {:else}
+          <Skeleton shape="block" height="8rem" />
+        {/if}
+      </section>
     {/if}
   </SettingsPage>
 {:else}

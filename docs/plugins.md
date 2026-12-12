@@ -17,6 +17,8 @@ Today modules can implement the **downloader** kind (download clients), the
 module downloader is used exactly like a built-in one: the queue, the
 download-client screens and the assistant tools see the same operations and
 the same optional capabilities.
+The torrent archive and removal after import (see [`torrents.md`](torrents.md)) need the
+built-in **archive** capability, which modules do not offer yet: their torrents are left alone.
 
 ## Official modules
 

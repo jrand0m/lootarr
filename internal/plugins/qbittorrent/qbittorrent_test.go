@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -28,6 +29,8 @@ func TestConformance(t *testing.T) {
 	for _, version := range []string{"v4.6.2", "v5.0.1"} {
 		t.Run(version, func(t *testing.T) {
 			f := newFake(t, version)
+			f.put(fixtureHash(), map[string]any{"name": "x", "category": "movies", "state": "stalledUP", "progress": 1,
+				"magnet_uri": "magnet:?xt=urn:btih:" + fixtureHash() + "&dn=x", "completion_on": 1700000000, "export": torrentFile})
 			c := newClient(t, f, nil)
 			conformance.Downloader(t, c, plugin.AddRequest{Payload: magnetPayload(), Category: "movies", SavePath: "/downloads/movies"})
 		})
@@ -553,5 +556,79 @@ func TestListQueuePositionAndPaused(t *testing.T) {
 	}
 	if a := snaps[0]; a.NoMetadata || a.Private {
 		t.Errorf("unknown metadata and privacy read as known and public: %+v", a)
+	}
+}
+
+func TestListReportsMagnetCompletionAndFault(t *testing.T) {
+	f := newFake(t, "v5.0.1")
+	magnet := "magnet:?xt=urn:btih:" + magnetHex + "&dn=Done"
+	f.put("done", map[string]any{"name": "Done", "category": "movies", "state": "stoppedUP", "progress": 1,
+		"magnet_uri": magnet, "completion_on": 1700000000, "last_activity": 1700000100, "save_path": "/d", "content_path": "/d/Done"})
+	f.put("first", map[string]any{"name": "First second", "state": "uploading", "completion_on": 1})
+	f.put("never", map[string]any{"name": "Never", "state": "downloading", "completion_on": 0})
+	f.put("unset", map[string]any{"name": "Unset", "state": "downloading", "completion_on": -1})
+	f.put("broken", map[string]any{"name": "Broken", "state": "error"})
+	f.put("gone", map[string]any{"name": "Gone", "state": "missingFiles"})
+	snaps, err := newClient(t, f, nil).List(t.Context(), nil)
+	if err != nil || len(snaps) != 6 {
+		t.Fatal(err, snaps)
+	}
+	by := map[string]plugin.Snapshot{}
+	for _, s := range snaps {
+		by[s.DownloadID] = s
+	}
+	done := by["done"]
+	if done.Magnet != magnet || done.CompletedOn == nil || !done.CompletedOn.Equal(time.Unix(1700000000, 0)) ||
+		done.CompletedOn.Location() != time.UTC || done.Fault != plugin.FaultNone {
+		t.Errorf("done: magnet %q completed %v fault %q", done.Magnet, done.CompletedOn, done.Fault)
+	}
+	if done.State != domain.StateCompleted || done.LastActivityAt == nil || done.LastActivityAt.Unix() != 1700000100 ||
+		len(done.Files) != 1 || done.Files[0] != "/d/Done" || done.Name != "Done" || done.SavePath != "/d" {
+		t.Errorf("existing fields changed: %+v", done)
+	}
+	if c := by["first"].CompletedOn; c == nil || c.Unix() != 1 {
+		t.Errorf("completion_on 1: %v", c)
+	}
+	for _, id := range []string{"never", "unset"} {
+		if c := by[id].CompletedOn; c != nil {
+			t.Errorf("%s: completed %v, want unknown", id, c)
+		}
+	}
+	if by["never"].Magnet != "" {
+		t.Errorf("no magnet_uri: %q", by["never"].Magnet)
+	}
+	if by["broken"].Fault != plugin.FaultError || by["gone"].Fault != plugin.FaultMissingFiles {
+		t.Errorf("faults: %q %q", by["broken"].Fault, by["gone"].Fault)
+	}
+}
+
+func TestSeedPhaseOfEveryState(t *testing.T) {
+	want := map[string]plugin.SeedPhase{
+		"uploading": plugin.SeedActive, "stalledUP": plugin.SeedActive, "forcedUP": plugin.SeedActive,
+		"queuedUP": plugin.SeedQueued, "pausedUP": plugin.SeedStopped, "stoppedUP": plugin.SeedStopped,
+		"checkingUP": plugin.SeedNone, "error": plugin.SeedNone, "missingFiles": plugin.SeedNone,
+		"allocating": plugin.SeedNone, "downloading": plugin.SeedNone, "metaDL": plugin.SeedNone,
+		"forcedMetaDL": plugin.SeedNone, "forcedDL": plugin.SeedNone, "checkingDL": plugin.SeedNone,
+		"checkingResumeData": plugin.SeedNone, "moving": plugin.SeedNone, "stalledDL": plugin.SeedNone,
+		"queuedDL": plugin.SeedNone, "pausedDL": plugin.SeedNone, "stoppedDL": plugin.SeedNone,
+		"somethingNew": plugin.SeedNone,
+	}
+	for state := range states {
+		if _, ok := want[state]; !ok {
+			t.Errorf("state %s has no expected seed phase", state)
+		}
+	}
+	f := newFake(t, "v5.0.1")
+	for state := range want {
+		f.put(state, map[string]any{"name": state, "state": state})
+	}
+	snaps, err := newClient(t, f, nil).List(t.Context(), nil)
+	if err != nil || len(snaps) != len(want) {
+		t.Fatal(err, len(snaps))
+	}
+	for _, s := range snaps {
+		if s.SeedPhase != want[s.DownloadID] {
+			t.Errorf("%s: seed phase %q, want %q", s.DownloadID, s.SeedPhase, want[s.DownloadID])
+		}
 	}
 }

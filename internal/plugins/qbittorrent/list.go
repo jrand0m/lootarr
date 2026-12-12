@@ -38,6 +38,8 @@ type torrentInfo struct {
 	InfoHashV1   string  `json:"infohash_v1"`
 	HasMetadata  *bool   `json:"has_metadata"`
 	Private      *bool   `json:"private"`
+	MagnetURI    string  `json:"magnet_uri"`
+	CompletionOn int64   `json:"completion_on"`
 }
 
 // etaInfinity is qBittorrent's "no estimate" value.
@@ -66,6 +68,16 @@ var warnings = map[string]string{
 	"error":        "qBittorrent reports an error for this torrent (often a full disk or a permission problem); fix it and resume the torrent in qBittorrent",
 	"missingFiles": "qBittorrent cannot find the files of this torrent (often an unmounted drive); fix it and recheck the torrent in qBittorrent",
 }
+
+// seedPhases places the finished states in the client's seeding; every other
+// state (unfinished, or a finished torrent being checked) has no seed phase.
+var seedPhases = map[string]plugin.SeedPhase{
+	"uploading": plugin.SeedActive, "stalledUP": plugin.SeedActive, "forcedUP": plugin.SeedActive,
+	"queuedUP": plugin.SeedQueued, "pausedUP": plugin.SeedStopped, "stoppedUP": plugin.SeedStopped,
+}
+
+// faults are the states in which the client itself reports a fault.
+var faults = map[string]plugin.Fault{"error": plugin.FaultError, "missingFiles": plugin.FaultMissingFiles}
 
 // paused are the states of a torrent stopped by hand.
 var paused = map[string]bool{"pausedDL": true, "stoppedDL": true}
@@ -96,7 +108,7 @@ func (c *Client) List(ctx context.Context, categories []string) ([]plugin.Snapsh
 		for _, ti := range infos {
 			if !seen[ti.Hash] {
 				seen[ti.Hash] = true
-				out = append(out, queueFields(c.snapshot(ti), ti))
+				out = append(out, lifecycleFields(queueFields(c.snapshot(ti), ti), ti))
 			}
 		}
 	}
@@ -110,6 +122,23 @@ func queueFields(s plugin.Snapshot, ti torrentInfo) plugin.Snapshot {
 	s.Private = ti.Private != nil && *ti.Private
 	s.NoMetadata = ti.HasMetadata != nil && !*ti.HasMetadata
 	return s
+}
+
+// lifecycleFields adds what the torrent lifecycle reads: the magnet link,
+// the seed phase, when the download finished and the client's fault.
+func lifecycleFields(s plugin.Snapshot, ti torrentInfo) plugin.Snapshot {
+	s.Magnet, s.SeedPhase, s.Fault = ti.MagnetURI, seedPhases[ti.State], faults[ti.State]
+	s.CompletedOn = unixTime(ti.CompletionOn)
+	return s
+}
+
+// unixTime reads a time in unix seconds; 0 or less means unknown.
+func unixTime(sec int64) *time.Time {
+	if sec <= 0 {
+		return nil
+	}
+	t := time.Unix(sec, 0).UTC()
+	return &t
 }
 
 func (c *Client) info(ctx context.Context, category string) ([]torrentInfo, error) {
@@ -139,10 +168,7 @@ func (c *Client) snapshot(ti torrentInfo) plugin.Snapshot {
 	if ti.ETA > 0 && ti.ETA < etaInfinity {
 		s.ETASeconds = ti.ETA
 	}
-	if ti.LastActivity > 0 {
-		t := time.Unix(ti.LastActivity, 0).UTC()
-		s.LastActivityAt = &t
-	}
+	s.LastActivityAt = unixTime(ti.LastActivity)
 	if s.State == domain.StateCompleted && s.ContentPath != "" {
 		s.Files = []string{s.ContentPath}
 	}

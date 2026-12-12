@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"path"
 	"strings"
+
+	"github.com/jrand0m/lootarr/internal/bencode"
 )
 
 // maxBody bounds how much of a scrape reply is read.
@@ -81,7 +83,7 @@ func (s *Scraper) get(ctx context.Context, u *url.URL) ([]byte, error) {
 // parseScrape reads the "files" dictionary of a scrape reply; a "failure
 // reason" makes the whole reply a failure.
 func parseScrape(body []byte) (map[hash]Count, error) {
-	v, err := decode(body)
+	v, err := bencode.Decode(body)
 	if err != nil {
 		return nil, err
 	}

@@ -71,3 +71,5 @@ export const loadCalendar = () => import('./Calendar/Calendar.svelte').then((m) 
 export const loadLogViewer = () => import('./LogViewer/LogViewer.svelte').then((m) => m.default);
 export type { CalendarEvent, CalendarView } from './Calendar/Calendar.svelte';
 export type { LogLine, LogLevel } from '../../format/log';
+export { default as TorrentArchiveTable, archiveFilters } from './TorrentArchiveTable/TorrentArchiveTable.svelte';
+export type { ArchiveRow, ArchiveFilter } from './TorrentArchiveTable/TorrentArchiveTable.svelte';

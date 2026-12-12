@@ -1,0 +1,29 @@
+{
+  "type": "cleanup",
+  "sample": "nothing",
+  "family": "text",
+  "title": "Cleanup · nothing to clean up",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Cleanup · qbittorrent",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "Nothing to clean up in qbittorrent."
+        }
+      ]
+    ]
+  }
+}

@@ -160,7 +160,7 @@ func TestMain(m *testing.M) {
 func missingOutputs() int {
 	h := &harness{modes: map[domain.MediaKind]domain.KindMode{}}
 	h.setMCP(config.MCP{Enabled: true})
-	s := New(Deps{Config: h.cfg.Load, Downloaders: &fakeDownloaders{}})
+	s := New(Deps{Config: h.cfg.Load, Downloaders: &fakeDownloaders{}, Torrents: &fakeTorrents{}})
 	code := 0
 	for _, tool := range s.Tools() {
 		if _, ok := validated.Load(tool.Name); !ok && tool.Name != "request_book" { // books always refuse in this build

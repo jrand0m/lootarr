@@ -13,6 +13,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/api"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 // Mount registers the queue and downloader-control routes:
@@ -118,7 +119,8 @@ func (s *Service) action(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength != 0 && !api.DecodeJSON(w, r, &body) {
 		return
 	}
-	run, ok := s.actions(r, id, body)[r.PathValue("action")]
+	var ans answer
+	run, ok := s.actions(r, id, body, &ans)[r.PathValue("action")]
 	if !ok {
 		api.WriteError(w, http.StatusNotFound, "not_found", "action must be "+actionNames, "action")
 		return
@@ -132,19 +134,41 @@ func (s *Service) action(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	api.WriteJSON(w, http.StatusOK, d)
+	api.WriteJSON(w, http.StatusOK, ans.of(d))
 }
 
-func (s *Service) actions(r *http.Request, id int64, body actionBody) map[string]func() error {
+// answer is what an action adds to the download it answers with.
+type answer struct {
+	filesKept *int // remove: files kept because the library uses them
+}
+
+// removedDownload is the answer to a removal.
+type removedDownload struct {
+	store.StoredDownload
+	FilesKept int `json:"filesKept"`
+}
+
+func (a answer) of(d store.StoredDownload) any {
+	if a.filesKept == nil {
+		return d
+	}
+	return removedDownload{StoredDownload: d, FilesKept: *a.filesKept}
+}
+
+func (s *Service) actions(r *http.Request, id int64, body actionBody, ans *answer) map[string]func() error {
 	ctx := r.Context()
 	return map[string]func() error{
-		"pause":        func() error { return s.Pause(ctx, id) },
-		"resume":       func() error { return s.Resume(ctx, id) },
-		"priority":     func() error { return s.SetPriority(ctx, id, body.Priority) },
-		"recheck":      func() error { return s.Recheck(ctx, id) },
-		"reannounce":   func() error { return s.Reannounce(ctx, id) },
-		"category":     func() error { return s.setCategory(ctx, id, body.Category) },
-		"remove":       func() error { return s.Remove(ctx, id, body.RemoveOptions) },
+		"pause":      func() error { return s.Pause(ctx, id) },
+		"resume":     func() error { return s.Resume(ctx, id) },
+		"priority":   func() error { return s.SetPriority(ctx, id, body.Priority) },
+		"recheck":    func() error { return s.Recheck(ctx, id) },
+		"reannounce": func() error { return s.Reannounce(ctx, id) },
+		"category":   func() error { return s.setCategory(ctx, id, body.Category) },
+		"remove": func() error {
+			rm, err := s.removeByUser(ctx, id, body.RemoveOptions)
+			ans.filesKept = &rm.kept
+			return err
+		},
 		"retry-import": func() error { return s.RetryImport(ctx, id) },
 		"hold":         func() error { return s.Hold(ctx, id, true) },
 		"release":      func() error { return s.Hold(ctx, id, false) },

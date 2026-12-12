@@ -235,6 +235,37 @@ export const vocabulary = {
   limit: {
     over: e('Over', 'alert-octagon', 'error'),
   },
+  torrentPhase: {
+    downloading: e('Downloading', 'arrow-down', 'info', true),
+    'queued-download': e('Queued', 'clock', 'neutral'),
+    stalled: e('Stalled', 'pause-circle', 'warn'),
+    'no-metadata': { ...e('No metadata', 'help-circle', 'warn'), hint: 'The client is still asking its peers for the file list.' },
+    error: e('Error', 'x-circle', 'error'),
+    'missing-files': { ...e('Files missing', 'file-x', 'error'), hint: 'The client cannot find the files it downloaded.' },
+    seeding: e('Seeding', 'arrow-up', 'ok', true),
+    'seed-queued': { ...e('Waiting to seed', 'clock', 'info'), hint: 'Finished and waiting for a seeding slot in the client.' },
+    stopped: { ...e('Stopped', 'check', 'ok'), hint: 'Finished and no longer seeding.' },
+    gone: { ...e('Gone from client', 'minus-circle', 'neutral'), hint: 'The client no longer lists it; lootarr keeps its magnet.' },
+  },
+  torrentVerdict: {
+    unchecked: { ...e('Not checked yet', 'clock', 'neutral'), hint: 'lootarr compares the files with the library on its next sync.' },
+    'in-library': { ...e('In library', 'library', 'ok'), hint: 'The library holds every file that matters, so removing the torrent loses nothing.' },
+    'only-copy': { ...e('Only copy', 'alert-triangle', 'warn'), hint: 'The torrent holds files the library does not have, so it stays.' },
+    unknown: { ...e('Files not visible', 'help-circle', 'neutral'), hint: 'Some files are missing or lootarr cannot see them, so it stays.' },
+    checking: e('Checking', 'refresh', 'info', true),
+  },
+  cleanupOutcome: {
+    removed: e('Removed', 'check-circle', 'ok'),
+    'removed-kept-files': { ...e('Removed, files kept', 'check', 'ok'), hint: 'The torrent left the client; the files the library uses stayed in place.' },
+    kept: e('Kept', 'minus-circle', 'neutral'),
+    failed: e('Failed', 'x-circle', 'error'),
+  },
+  torrentOffer: {
+    open: e('Offered', 'download', 'info'),
+    accepted: e('Re-downloading', 'arrow-down', 'ok'),
+    dismissed: e('Dismissed', 'minus-circle', 'neutral'),
+    superseded: { ...e('Replaced', 'swap', 'neutral'), hint: 'A newer download for the item took its place.' },
+  },
 } as const satisfies Record<string, Family>;
 
 export type StatusFamily = keyof typeof vocabulary;

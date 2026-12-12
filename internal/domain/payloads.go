@@ -75,7 +75,32 @@ type DownloadEventData struct {
 	Cause        string          `json:"cause,omitempty"` // user | external | unsafe_payload | downloader
 	Blocklist    bool            `json:"blocklist,omitempty"`
 	Research     bool            `json:"research,omitempty"`
-	Held         bool            `json:"held,omitempty"` // on hold: automation leaves it alone
+	Held         bool            `json:"held,omitempty"`         // on hold: automation leaves it alone
+	FilesRemoved int             `json:"filesRemoved,omitempty"` // files deleted with the download
+	FilesKept    int             `json:"filesKept,omitempty"`    // files kept because the library uses them
+}
+
+// TorrentEventData is the data of torrent.removed: a torrent lootarr did
+// not grab left its client.
+type TorrentEventData struct {
+	TorrentID    int64  `json:"torrentId"`
+	Client       string `json:"client"`
+	InfoHash     string `json:"infoHash"`
+	Name         string `json:"name"`
+	Reason       string `json:"reason"`
+	Cause        string `json:"cause"`
+	By           string `json:"by"`
+	FilesRemoved int    `json:"filesRemoved"`
+	FilesKept    int    `json:"filesKept"`
+}
+
+// RedownloadOfferData is the data of torrent.redownload_offered.
+type RedownloadOfferData struct {
+	Offer     int64   `json:"offerId"`
+	TorrentID int64   `json:"torrentId"`
+	Name      string  `json:"name"` // the release
+	Item      ItemRef `json:"item"`
+	Path      string  `json:"path"` // the missing library file
 }
 
 // ClientActionData is the data of downloader.shadowed: the write that would

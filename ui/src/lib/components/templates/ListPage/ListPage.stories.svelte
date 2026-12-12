@@ -12,6 +12,8 @@
   import Quantity from '../../atoms/Quantity/Quantity.svelte';
   import Banner from '../../molecules/Banner/Banner.svelte';
   import EmptyState from '../../molecules/EmptyState/EmptyState.svelte';
+  import Tabs from '../../molecules/Tabs/Tabs.svelte';
+  import DataTable from '../../organisms/DataTable/DataTable.svelte';
   import type { Column } from '../../organisms/DataTable/DataTable.svelte';
   import { libraryRows, type LibraryRow } from '../../../storybook/library-rows';
 
@@ -86,5 +88,18 @@
 <Story name="Stale banner, phone" asChild globals={phone}>
   <ListPage title="Movies" actions={add} {facets} searchLabel="Filter movies" rows={rows.slice(0, 30)} {columns} rowKey={key} {cell} {poster} noun="movie" height="30rem">
     {#snippet banner()}<Banner preset="stale">Live updates are paused; this list was loaded at 14:05.</Banner>{/snippet}
+  </ListPage>
+</Story>
+
+<Story name="Tabs of lists" asChild globals={desktop}>
+  <ListPage title="Movies" description="Three views of one collection">
+    {#snippet banner()}<Banner tone="info" title="One client is not covered">SABnzbd cannot report its downloads, so it is left as it is.</Banner>{/snippet}
+    {#snippet body()}
+      <Tabs label="Movies views" tabs={[{ id: 'missing', label: 'Missing', count: 12 }, { id: 'all', label: 'All', count: 240 }, { id: 'recent', label: 'Recent' }]}>
+        {#snippet children(tab)}
+          <DataTable label="{tab} movies" rows={tab === 'missing' ? rows.slice(0, 12) : rows} {columns} rowKey={key} {cell} noun="movie" height="22rem" />
+        {/snippet}
+      </Tabs>
+    {/snippet}
   </ListPage>
 </Story>

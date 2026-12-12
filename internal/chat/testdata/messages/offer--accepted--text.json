@@ -1,0 +1,34 @@
+{
+  "type": "offer",
+  "sample": "accepted",
+  "family": "text",
+  "title": "Re-download · accepted",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "✓ Re-downloading "
+        },
+        {
+          "text": "Family Guy S18E02",
+          "style": "bold"
+        },
+        {
+          "text": " · "
+        },
+        {
+          "text": "k7m2",
+          "style": "code"
+        }
+      ]
+    ]
+  }
+}

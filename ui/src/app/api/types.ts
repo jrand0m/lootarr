@@ -185,7 +185,91 @@ export interface Download {
   held: boolean;
   statusReason?: string;
   addedAt: string;
+  /** Detail only (GET queue/{id}): the torrent record of a torrent download. */
+  torrent?: QueueTorrent | null;
 }
+
+// ── torrent lifecycle ─────────────────────────────────────────────────────────
+
+export type TorrentPhase =
+  | 'downloading' | 'queued-download' | 'stalled' | 'no-metadata' | 'error' | 'missing-files' | 'seeding' | 'seed-queued' | 'stopped' | 'gone';
+/** How the torrent's files compare with the library; '' until compared. */
+export type TorrentVerdict = '' | 'in-library' | 'only-copy' | 'unknown' | 'checking';
+export type TorrentMetadataState = 'none' | 'stored' | 'too-large' | 'unsupported';
+
+/** How and when a torrent left its client. */
+export interface TorrentRemoval { at: string; reason: string; cause: string; by: string; filesRemoved: number; filesKept: number }
+
+/** The torrent of a queue download (GET queue/{id}). */
+export interface QueueTorrent { id: number; magnetAvailable: boolean; private: boolean; removal?: TorrentRemoval | null }
+
+/** An archived torrent (GET torrents): every torrent lootarr has seen in a client, newest seen first. */
+export interface TorrentRecord {
+  id: number;
+  client: string;
+  infoHash: string;
+  name: string;
+  size: number;
+  category: string;
+  private: boolean;
+  trackers: string[] | null;
+  phase: TorrentPhase;
+  completedOn?: string | null;
+  grabbed: boolean;
+  downloadId?: number;
+  firstSeen: string;
+  lastSeen: string;
+  inClient: boolean;
+  metadata: TorrentMetadataState;
+  verdict: TorrentVerdict;
+  removal?: TorrentRemoval | null;
+}
+
+/** One record with its magnet and files (GET torrents/{id}). */
+export interface TorrentDetail extends TorrentRecord {
+  magnet: string;
+  files?: { p: string; s: number }[] | null;
+  download?: { id: number; state: DownloadState } | null;
+}
+
+export type CleanupGroupKey = 'imported-stopped' | 'given-up' | 'stuck-untracked' | 'finished-untracked';
+export interface CleanupMember {
+  torrentId: number; name: string; size: number; phase: TorrentPhase; verdict: TorrentVerdict;
+  removable: boolean; delete: number; keep: number; why: string; waiting?: boolean;
+}
+export interface CleanupGroup {
+  key: CleanupGroupKey; count: number; size: number; removable: number; removableSize: number; kept: number; members: CleanupMember[] | null;
+}
+/** GET torrents/cleanup: a client's torrents in four groups, with what a confirmation would remove. */
+export interface CleanupView {
+  client: string; checkedAt: string; checking: number; groups: CleanupGroup[] | null; excluded: { keepSeeding: number; held: number };
+}
+export type CleanupOutcomeKind = 'removed' | 'removed-kept-files' | 'kept' | 'failed';
+export interface CleanupOutcome { torrentId: number; name?: string; outcome: CleanupOutcomeKind; why: string; filesRemoved: number; filesKept: number }
+export interface CleanupResult { results: CleanupOutcome[] | null; removed: number; kept: number; failed: number }
+
+export type TorrentOfferState = 'open' | 'accepted' | 'dismissed' | 'superseded';
+/** A re-download lootarr offers for a library file that went missing. */
+export interface TorrentOffer { id: number; torrentId: number; name: string; item: ItemRef; path: string; offeredAt: string; state: TorrentOfferState }
+/** A re-added torrent: the grab and the download it started. */
+export interface Readd { grabId: number; downloadId: number }
+
+/** A download client's torrent lifecycle: support, the effective settings and the last sync. */
+export interface DownloaderLifecycle {
+  supported: boolean;
+  autoRemove: boolean;
+  keepSeeding: string[] | null;
+  /** As configured: "client", "off" or a duration ("48h"). */
+  seedQueueLimit: string;
+  /** Resolved, in seconds; 0 = a torrent waiting to seed is never treated as finished. */
+  effectiveSeedQueueLimit: number;
+  lastSync?: string | null;
+  lastError?: string;
+  archived: number;
+  backfilled: boolean;
+}
+/** GET downloaders: the configured download clients. */
+export interface DownloaderView { key: string; name: string; type: string; protocols: string[] | null; capabilities: string[] | null; lifecycle?: DownloaderLifecycle | null }
 
 /** One download's place in its client queue (GET /queue/order). */
 export interface QueueOrderItem { id: number; position: number; downplayed?: boolean }

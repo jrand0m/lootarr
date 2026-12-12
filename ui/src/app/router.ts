@@ -36,6 +36,7 @@ const routes: [pattern: string, area: Area, screen: string][] = [
   ['/activity/queue', 'activity', 'queue'],
   ['/activity/history', 'activity', 'history'],
   ['/activity/blocklist', 'activity', 'blocklist'],
+  ['/activity/torrents', 'activity', 'torrents'],
   ['/system/health', 'system', 'health'],
   ['/system/tasks', 'system', 'tasks'],
   ['/system/federation', 'system', 'federation'],

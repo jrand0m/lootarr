@@ -376,6 +376,38 @@ automation:
     limit: 3
     # The time span in which those failures are counted. A duration such as 90s, 15m or 2h.
     window: 24h0m0s
+  # Torrent lifecycle: every torrent in a download client is archived with its magnet link, so
+  # it can be fetched again after it is gone. Torrents lootarr imported are removed once the
+  # client stops seeding them, and torrents lootarr gave up on are removed too; a media file is
+  # deleted only when the library holds its own copy, while extras such as samples and text
+  # files go with the torrent.
+  torrentLifecycle:
+    # How often the download clients are checked; at least 5m. A duration such as 90s, 15m or 2h.
+    interval: 15m0s
+    # Most bytes read per second when a torrent's files are compared with library files of the
+    # same size, with a unit such as 64MiB.
+    compareRate: 64MiB
+    # Most bytes compared in one check, with a unit such as 32GiB; 0 compares no file contents, so
+    # files that only match in size wait as checking.
+    compareBudget: 32GiB
+    # Most torrent files copied from the clients into the archive in one check, from 0 to 1000;
+    # the rest follow in later checks.
+    exportsPerRun: 100
+    # Settings per download client, keyed by the client's name in downloadClients; a client
+    # without an entry uses the defaults.
+    # clients:
+    #   <name>:
+    #     # Remove imported torrents once the client stops seeding them, and torrents lootarr gave up
+    #     # on; false leaves removal to you. true or false.
+    #     autoRemove: true
+    #     # Client categories lootarr never removes on its own; leave empty for lan and lootarr-share.
+    #     # lootarr-share, the category of torrents shared with federation peers, is always kept.
+    #     # keepSeeding:
+    #     #   -
+    #     # How long an imported torrent may wait for a seeding slot before it counts as stopped: client
+    #     # uses the client's own seeding time limit, off never counts waiting as stopped, or a duration
+    #     # of at least 1h such as 48h.
+    #     seedQueueLimit: client
   # Priority from the chat bot: a prioritised torrent goes to the top of its client queue and
   # stays there; when it gets no seeders lootarr looks for a release with more, then asks before
   # taking a lower quality, then lists the other releases it found.

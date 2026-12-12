@@ -53,6 +53,7 @@ type fakeQB struct {
 	upLimit    int64
 	alt        bool
 	trackers   map[string][]map[string]any
+	exportCode int // non-zero: torrents/export answers this status (older clients lack the call)
 }
 
 func newFake(t *testing.T, version string) *fakeQB {
@@ -149,6 +150,8 @@ func (f *fakeQB) route(w http.ResponseWriter, r *http.Request, path string) {
 		f.remove(w, r)
 	case "torrents/files":
 		f.files(w, r)
+	case "torrents/export":
+		f.export(w, r)
 	case "torrents/categories":
 		f.listCategories(w)
 	case "torrents/createCategory", "torrents/editCategory":
@@ -319,6 +322,25 @@ func (f *fakeQB) files(w http.ResponseWriter, r *http.Request) {
 		files = []map[string]any{}
 	}
 	_ = json.NewEncoder(w).Encode(files)
+}
+
+// export answers like qBittorrent 4.5+: 404 for an unknown hash, 409 while
+// the metadata is missing, else the torrent's "export" bytes.
+func (f *fakeQB) export(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	ti := f.torrents[r.URL.Query().Get("hash")]
+	switch {
+	case f.exportCode != 0:
+		w.WriteHeader(f.exportCode)
+	case ti == nil:
+		w.WriteHeader(http.StatusNotFound)
+	case ti["has_metadata"] == false:
+		w.WriteHeader(http.StatusConflict)
+	default:
+		b, _ := ti["export"].([]byte)
+		_, _ = w.Write(b)
+	}
 }
 
 func (f *fakeQB) listCategories(w http.ResponseWriter) {

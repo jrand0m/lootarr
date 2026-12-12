@@ -31,7 +31,8 @@
   import { refetchOn } from '../../live.svelte';
   import { ApiError, toApiError } from '../../api/client';
   import type { Decided, Download, HistoryEntry, Movie, ReleaseLine, RootFolder, SearchSummary } from '../../api/types';
-  import { actorLabel, availableAt, eventDetail, eventView, indexerTrouble, isActiveDownload, noGrabAction, movieStatus, parseEnvExport, queuedMovieIds, toQueueCard } from '../../model';
+  import { actorLabel, availableAt, eventView, indexerTrouble, isActiveDownload, noGrabAction, movieStatus, parseEnvExport, queuedMovieIds, toQueueCard } from '../../model';
+  import { historyDetail } from '../../torrents';
   import { actionDone, pausedIds, queueAction } from '../../queue.svelte';
   import type { ScreenProps } from '../../screen';
   import { artSrc } from '../../art';
@@ -286,7 +287,7 @@
 
   const timeline = $derived<TimelineEntry[]>((history.data ?? []).map((h) => {
     const v = eventView(h.event);
-    return { id: String(h.id), at: h.event.occurredAt, kind: 'observation', title: v.label, status: { family: v.family, value: v.value }, actor: actorLabel(h.event.actor), detail: eventDetail(h.event) };
+    return { id: String(h.id), at: h.event.occurredAt, kind: 'observation', title: v.label, status: { family: v.family, value: v.value }, actor: actorLabel(h.event.actor), detail: historyDetail(h.event) };
   }));
 
   function onkeydown(e: KeyboardEvent) {

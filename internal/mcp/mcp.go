@@ -165,6 +165,7 @@ type Deps struct {
 	Federation  Federation  // nil leaves get_federation_status out
 	Downplay    Downplayer  // nil leaves downplay_stalled out
 	Priority    Prioritiser // nil leaves the priority tools out
+	Torrents    Torrents    // nil leaves the torrent archive, cleanup and offer tools out
 	// ProfileProviders backs list_profile_providers (nil leaves it out).
 	ProfileProviders ProfileProviders
 	Library          Library
@@ -222,6 +223,7 @@ func New(d Deps) *Service {
 	s.register(s.federationTools()...)
 	s.register(s.downplayTools()...)
 	s.register(s.priorityTools()...)
+	s.register(s.torrentTools()...)
 	outputs := toolOutputs()
 	for i := range s.tools {
 		if s.tools[i].Output == nil {

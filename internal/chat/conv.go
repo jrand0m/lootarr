@@ -140,7 +140,8 @@ func (c *conv) commands() map[string]func(context.Context, abi.ChatUpdate, strin
 		"priority": c.priorityCommand, "prio": c.priorityCommand, "prioritise": c.priorityCommand,
 		"pause": c.downloadHandler("pause"), "resume": c.downloadHandler("resume"), "info": c.downloadHandler("info"),
 		"status": c.statusCommand, "health": c.health, "unpair": c.unpair, "remove": c.remove,
-		"search": search(""), "movie": search("movie"), "tv": search("tv"), "series": search("tv"), "music": search("music"),
+		"cleanup": c.cleanupCommand,
+		"search":  search(""), "movie": search("movie"), "tv": search("tv"), "series": search("tv"), "music": search("music"),
 	}
 }
 

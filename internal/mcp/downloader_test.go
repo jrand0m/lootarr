@@ -51,7 +51,9 @@ type fakeDownloaders struct {
 	c         *calls
 	shadow    bool
 	filter    queue.Filter
-	described []int // the number of items of each Describe call
+	described []int              // the number of items of each Describe call
+	clients   []queue.ClientView // the clients listed, when set
+	torrent   *queue.TorrentRef  // the torrent record download 1 names
 }
 
 func (f *fakeDownloaders) act(name string, key domain.ObjectKey) error {
@@ -73,6 +75,9 @@ func keyOfDownload(id int64) domain.ObjectKey {
 }
 
 func (f *fakeDownloaders) Clients(context.Context) []queue.ClientView {
+	if f.clients != nil {
+		return f.clients
+	}
 	return []queue.ClientView{{Key: "qbit", Type: "qbittorrent"}, {Key: "sab", Type: "sabnzbd"}}
 }
 
@@ -85,7 +90,8 @@ func (f *fakeDownloaders) Detail(_ context.Context, id int64) (queue.Detail, err
 	if id != 1 {
 		return queue.Detail{}, queue.ErrNotFound
 	}
-	return queue.Detail{StoredDownload: store.StoredDownload{Download: domain.Download{ID: 1, Title: "Show.S01", State: domain.StateDownloading, Progress: 0.25}}}, nil
+	return queue.Detail{StoredDownload: store.StoredDownload{Download: domain.Download{ID: 1, Title: "Show.S01", State: domain.StateDownloading, Progress: 0.25}},
+		Torrent: f.torrent}, nil
 }
 
 func (f *fakeDownloaders) Pause(_ context.Context, id int64) error {

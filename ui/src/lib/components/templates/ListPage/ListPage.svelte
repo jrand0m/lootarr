@@ -9,7 +9,9 @@
   lists). Page header with actions, FilterBar, a table (with its bulk action bar, phone
   list and expandable rows) or a poster grid, and the standard states: loading, empty,
   filtered-empty, error and a banner slot for stale or shadow notices. With `syncUrl` the filters,
-  sort and view live in the hash query so back/forward and shared links restore them.
+  sort and view live in the hash query so back/forward and shared links restore them. A screen of
+  several lists (tabs of tables) passes `body` instead: the header and banner stay, the body
+  replaces the filter bar and the table.
 -->
 <script lang="ts" generics="T">
   import { untrack, type Snippet } from 'svelte';
@@ -44,9 +46,11 @@
     /** Read and write filters, sort and view in the URL. */
     syncUrl?: boolean;
     onstatechange?: (state: ListState) => void;
-    rows: T[];
-    columns: Column<T>[];
-    rowKey: (row: T) => string;
+    rows?: T[];
+    columns?: Column<T>[];
+    rowKey?: (row: T) => string;
+    /** The page's own lists (Tabs of tables), in place of the filter bar and the table. */
+    body?: Snippet;
     cell?: Snippet<[T, Column<T>]>;
     expand?: Snippet<[T]>;
     /** Keys of expanded rows. */
@@ -76,7 +80,7 @@
   }
   let {
     title, description, actions, banner, facets = [], filter = $bindable(emptyFilter()), searchLabel, placeholder, summary,
-    poster, view = $bindable('table'), sort = $bindable(), syncUrl = false, onstatechange, rows, columns, rowKey, cell, expand, expanded = $bindable([]),
+    poster, view = $bindable('table'), sort = $bindable(), syncUrl = false, onstatechange, rows = [], columns = [], rowKey = String, body, cell, expand, expanded = $bindable([]),
     rowActions, onaction, onopen, current, selectable = false, selected = $bindable([]), bulkActions, density = $bindable('comfortable'),
     noun = 'item', nounPlural, total, loading = false, error, errorCode, onretry, hasMore = false, loadingMore = false, onloadmore,
     empty, height = 'max(22rem, calc(100dvh - 17rem))',
@@ -124,6 +128,9 @@
 
   {#if banner}{@render banner()}{/if}
 
+  {#if body}
+    {@render body()}
+  {:else}
   {#if facets.length || searchLabel || poster}
     <FilterBar {facets} bind:value={filter} {searchLabel} {placeholder} {summary}>
       {#snippet trailing()}
@@ -150,6 +157,7 @@
       {hasMore} {loadingMore} {onloadmore} {height} densitySwitch>
       {#snippet empty()}{@render emptyState()}{/snippet}
     </DataTable>
+  {/if}
   {/if}
 </div>
 

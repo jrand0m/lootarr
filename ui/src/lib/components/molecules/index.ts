@@ -74,3 +74,5 @@ export type { QueueCardData, QueueAction } from './QueueCard/QueueCard.svelte';
 export const loadTimeSeries = () => import('./TimeSeries/TimeSeries.svelte').then((m) => m.default);
 export type { TimeBucket, TimeRange } from './TimeSeries/TimeSeries.svelte';
 export { default as NewPasswordField, passwordStrength } from './NewPasswordField/NewPasswordField.svelte';
+export { default as RemovalNote, removalParts, removalText } from './RemovalNote/RemovalNote.svelte';
+export { default as CleanupGroup } from './CleanupGroup/CleanupGroup.svelte';

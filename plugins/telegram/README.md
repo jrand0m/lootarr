@@ -20,6 +20,7 @@ until they can be sent.
 | `/pause HANDLE`, `/resume HANDLE` | pause or resume one of lootarr's downloads; text lists the matching ones, nothing lists them all |
 | `/health` | integrations that are not OK, root folder problems and media kinds not active |
 | `/prioritise HANDLE` (`/priority`, `/prio`) | prioritise the download at once; with text or nothing, the prioritised downloads, then lootarr's unfinished torrents (filtered by the text, five a page) to open |
+| `/cleanup` | clear the download client's backlog group by group (see below); `/cleanup CLIENT` for another client |
 | `/pair CODE` | pair your account with a one-time code from lootarr |
 | `/unpair` | stop using the bot from this account |
 
@@ -46,6 +47,33 @@ notes (prioritised, on hold, a client lootarr cannot reach). Its buttons:
 **Remove** (keep or delete the data; the buttons work for two minutes) and
 **‹ Back** to where you opened it. The card carries the download's poster or
 cover when there is one.
+
+lootarr keeps every torrent's magnet. While the archive has it, the card shows
+**🧲 Magnet**, which answers with the magnet as one message to copy; a private
+torrent's magnet stays in the web UI. Once a download has left its client, the
+card says where it went, why, and how many files stayed in the library and how
+many were deleted, and shows **Re-download** while a re-download offer for it
+is open.
+
+## Cleanup
+
+`/cleanup` sums up the torrents of the download client that can go, in four
+groups: imported and stopped, given up, stuck and not grabbed by lootarr, and
+finished and not grabbed by lootarr. Each group shows its count, size, how
+many can go and why the others stay (only copy in the library, still being
+checked); torrents in a keep-seeding category or on hold are left alone.
+**Details** lists a group's torrents ten a page. **Remove** asks first, naming
+how many torrents go; the confirmation works once, for two minutes. Library
+files always stay, and magnets are kept. When the group changed in between,
+nothing is removed: the answer shows the new counts and asks again. The
+result says how many were removed, kept and failed, and why.
+
+## Re-download offers
+
+When a library file goes missing, lootarr offers to download its release again
+from the stored magnet. Every allowed account gets the question with
+**Re-download** and **Dismiss**; one answer closes it, and the reply names the
+new download's handle.
 
 Lists page with **« Previous** and **Next »**; **‹ Back** goes one level up.
 

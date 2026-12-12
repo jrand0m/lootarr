@@ -43,6 +43,9 @@ type stored struct {
 	StatusReason   string     `json:"statusReason"`
 	AddedAt        time.Time  `json:"addedAt"`
 	LastActivityAt *time.Time `json:"lastActivityAt"`
+
+	// The torrent record of a torrent download, when the archive has one.
+	Torrent *torrentRef `json:"torrent"`
 }
 
 // torrent is the stored download as a line source, for when the clients
@@ -60,6 +63,8 @@ type card struct {
 	v     *rescuer.View
 	el    *rescuer.Eligibility
 	where string // the client's name, for the last-known note
+
+	offer *offerItem // the open re-download offer of a removed download
 }
 
 // prioritised reports a download with a running priority.
@@ -83,7 +88,7 @@ func cardLines(k card, f marks.Family, now time.Time) [][]abi.ChatSpan {
 			lines = append(lines, line(plain(s)))
 		}
 	}
-	return append(lines, k.notes(f)...)
+	return slices.Concat(lines, k.removalLines(f), k.notes(f))
 }
 
 func (k card) quality() string {
@@ -223,6 +228,7 @@ func (c *conv) readCard(ctx context.Context, id int64) (k card, gone bool, err e
 	if c.call(ctx, "list_priorities", map[string]any{"downloadId": id}, &l) == nil {
 		k.v, k.el = l.Download, l.Eligible
 	}
+	k.offer = c.openOffer(ctx, k.d.Torrent)
 	return k, false, nil
 }
 
@@ -246,6 +252,7 @@ func (c *conv) cardView(ctx context.Context, u abi.ChatUpdate, a action) (abi.Ch
 		rows, v.err = c.prioButtons(ctx, u, *k.v, "")
 		v.m.Buttons = append(v.m.Buttons, rows...)
 	}
+	c.archiveButtons(v, k, at)
 	c.cardTail(v, k, at)
 	return v.done()
 }
@@ -265,9 +272,11 @@ func (c *conv) cardButtons(v *view, k card, at action) {
 
 // cardTail are Remove and, when the card was opened from a list, Back.
 func (c *conv) cardTail(v *view, k card, at action) {
-	remove := with(at, actDlRemove)
-	remove.Title = lineOf(k.t).Name
-	v.row(v.button(marks.Of(c.family, marks.ActionRemove)+" Remove", remove))
+	if l := lineOf(k.t); l.Status != marks.StatusRemoved {
+		remove := with(at, actDlRemove)
+		remove.Title = l.Name
+		v.row(v.button(marks.Of(c.family, marks.ActionRemove)+" Remove", remove))
+	}
 	if at.From != nil {
 		v.row(v.button(marks.Of(c.family, marks.NavBack)+" Back", *at.From))
 	}
