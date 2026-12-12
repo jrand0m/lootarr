@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SettingsPluginModules from './SettingsPluginModules.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Settings Plugin Modules', component: SettingsPluginModules, parameters: fullscreen });
 </script>
@@ -21,3 +21,5 @@
 <Story name="Empty" args={{ view: 'empty' }} globals={desktopLight} />
 <Story name="Loading" args={{ view: 'loading' }} globals={desktopDark} />
 <Story name="Error" args={{ view: 'error' }} globals={desktopLight} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

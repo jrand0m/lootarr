@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import AddMovie from './AddMovie.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Add movie', component: AddMovie, parameters: fullscreen });
 </script>
@@ -18,3 +18,5 @@
 <Story name="Phone dark" globals={phoneDark} />
 <Story name="Searching" args={{ phase: 'searching' }} globals={desktopLight} />
 <Story name="Provider offline, phone" args={{ phase: 'offline' }} globals={phoneDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

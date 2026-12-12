@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import ActivityQueue from './ActivityQueue.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Activity Queue', component: ActivityQueue, parameters: fullscreen });
 </script>
@@ -34,3 +34,5 @@
 <Story name="State sorted A to Z phone" args={{ stateSort: 'asc' }} globals={phoneDark} />
 <Story name="Empty" args={{ empty: true }} globals={desktopLight} />
 <Story name="Empty phone" args={{ empty: true }} globals={phoneDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

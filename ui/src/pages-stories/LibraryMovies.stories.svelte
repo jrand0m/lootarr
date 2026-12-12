@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import LibraryMovies from './LibraryMovies.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Library Movies', component: LibraryMovies, parameters: fullscreen });
 </script>
@@ -21,3 +21,5 @@
 <Story name="Posters phone light" args={{ view: 'posters' }} globals={phoneLight} />
 <Story name="Posters phone dark" args={{ view: 'posters' }} globals={phoneDark} />
 <Story name="Selection with bulk bar" args={{ selected: ['m1', 'm3', 'm8'] }} globals={desktopLight} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

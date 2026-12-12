@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SettingsGeneral from './SettingsGeneral.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Settings General', component: SettingsGeneral, parameters: fullscreen });
 </script>
@@ -18,3 +18,5 @@
 <Story name="Phone dark" globals={phoneDark} />
 <Story name="Regenerate API key confirm" args={{ regenerate: true }} globals={desktopLight} />
 <Story name="Regenerate API key confirm phone dark" args={{ regenerate: true }} globals={phoneDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

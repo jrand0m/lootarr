@@ -10,10 +10,11 @@ const preview: Preview = {
   parameters: {
     layout: 'padded',
     a11y: { test: 'error' },
-    // Page stories pin these through `globals.viewport` (375 px phone, 1280 px desktop).
+    // Page stories pin these through `globals.viewport` (375 px phone, 1160 px narrow desktop, 1280 px desktop).
     viewport: {
       options: {
         phone: { name: 'Phone 375', styles: { width: '375px', height: '812px' }, type: 'mobile' },
+        narrow: { name: 'Narrow desktop 1160', styles: { width: '1160px', height: '800px' }, type: 'desktop' },
         desktop: { name: 'Desktop 1280', styles: { width: '1280px', height: '800px' }, type: 'desktop' },
       },
     },

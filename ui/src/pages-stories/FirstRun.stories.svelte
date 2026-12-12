@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import FirstRun from './FirstRun.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/First run', component: FirstRun, parameters: fullscreen });
   const typed = { value: 'Quay-lights-7-after-dark', confirm: 'Quay-lights-7-after-dusk' };
@@ -20,3 +20,5 @@
 <Story name="Confirm does not match" args={typed} globals={desktopLight} />
 <Story name="Submitted empty, phone" args={{ showErrors: true }} globals={phoneDark} />
 <Story name="Saving" args={{ value: typed.value, confirm: typed.value, saving: true }} globals={desktopDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SettingsQualityScreen from './SettingsQualityScreen.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Settings Profiles and Formats', component: SettingsQualityScreen, parameters: fullscreen });
 </script>
@@ -23,3 +23,5 @@
 <Story name="Format editor" args={{ screen: 'formats', view: 'edit' }} globals={desktopLight} />
 <Story name="New format" args={{ screen: 'formats', view: 'new' }} globals={desktopDark} />
 <Story name="No formats" args={{ screen: 'formats', view: 'empty' }} globals={desktopLight} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

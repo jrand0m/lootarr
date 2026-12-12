@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SettingsNotifications from './SettingsNotifications.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Settings Notifications', component: SettingsNotifications, parameters: fullscreen });
 </script>
@@ -19,3 +19,5 @@
 <Story name="Raw URL tab desktop light" args={{ tab: 'raw' }} globals={desktopLight} />
 <Story name="Raw URL tab phone dark" args={{ tab: 'raw' }} globals={phoneDark} />
 <Story name="ntfy tab desktop dark" args={{ tab: 'ntfy' }} globals={desktopDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

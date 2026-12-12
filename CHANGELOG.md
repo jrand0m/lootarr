@@ -14,6 +14,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - The Telegram bot shows at once that it got your command or button press, and that it is working on it, so a slow answer never leaves you guessing.
 - Search every indexer at once from the new Search screen, grab a result for any library item, and see exactly how lootarr reads a release title and scores it in each profile.
 - Read and follow lootarr's log in the web UI, back up with one click, keep weekly backups and restore one on the next start.
+- The design catalogue now shows the shipped Dashboard, Blocklist, Missing TV and music, Tasks, Migration and About screens in every state, at phone, narrow desktop and desktop widths.
 
 ### Details
 
@@ -53,6 +54,10 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **System › Backups.** Archives newest first with kind, size and version; download (asks first, needs a signed-in session or the API key), delete and restore; the schedule with its config keys. `GET|POST /api/v1/system/backups`, `GET|DELETE /api/v1/system/backups/{name}`.
 - **Restore.** Restore on next start checks the archive, keeps the current data as a before-restore archive and starts on the restored data, upgrading an older schema; a damaged or newer archive leaves the data untouched and says why. The outcome is in History and System › About. `lootarr restore <archive>` restores at once while lootarr is stopped. `POST /api/v1/system/backups/{name}/restore`, `GET|DELETE /api/v1/system/backups/restore`.
 - **Docs.** `docs/backups-and-logs.md` covers where logs and archives live, what an archive holds and how to restore one.
+- **Screen stories.** A story harness mounts the shipped screens with an in-memory API, so each story picks data, empty, still loading or a server error through its fixtures. New page stories: Dashboard (also with one region failing or still loading), Activity › Blocklist, Wanted › Missing TV and music, System › Tasks, Migration and About, each light and dark at 1280, 1160 and 375 px.
+- **Narrow desktop width.** A 1160 px viewport joins the phone and desktop ones; every page story gains narrow light and dark variants.
+- **Chat preview.** The chat view widget has its own story: a picture message, a text-only one and one with long titles and button labels.
+
 
 ## v0.16.1
 
