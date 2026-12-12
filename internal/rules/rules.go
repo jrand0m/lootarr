@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sort"
 	"sync"
 	"time"
@@ -61,6 +62,12 @@ type Rule struct {
 	// Act mutates and returns the undo payload ("" = cannot be undone).
 	Act  func(ctx context.Context, c Candidate) (string, error)
 	Undo func(ctx context.Context, payload string) error
+	// Subject is what a candidate key names: "download" (a download id),
+	// "file" (a path) or "" (neither).
+	Subject string
+	// Trigger says, in plain words, when a rule that is handed its
+	// candidates by an event runs ("when …"); empty for rules run by a job.
+	Trigger string
 }
 
 // Store is the persistence the runner owns (store.Rules implements it).
@@ -72,6 +79,11 @@ type Store interface {
 	Action(ctx context.Context, id int64) (store.RuleAction, bool, error)
 	Actions(ctx context.Context, cursor int64, limit int) ([]store.RuleAction, int64, error)
 	ActedBefore(ctx context.Context, ruleID string, t time.Time, fn func(store.RuleAction) error) error
+	ActionsWhere(ctx context.Context, f store.ActionFilter, cursor int64, limit int) ([]store.RuleAction, int64, error)
+	Runs(ctx context.Context, ruleID string, cursor int64, limit int) ([]store.RuleRun, int64, error)
+	Run(ctx context.Context, id int64) (store.RuleRun, bool, error)
+	LastRuns(ctx context.Context) (map[string]store.RuleRun, error)
+	ActedSince(ctx context.Context, t time.Time) (map[string]int, error)
 }
 
 // Publisher is the event bus.
@@ -87,6 +99,9 @@ type Runner struct {
 	mu    sync.Mutex
 	rules map[string]Rule
 	modes map[string]Mode // configured modes overriding each rule's default
+	// running counts the runs of each rule in progress.
+	running map[string]int
+	log     *slog.Logger
 }
 
 // New returns a runner; now may be nil.
@@ -94,7 +109,28 @@ func New(st Store, pub Publisher, now func() time.Time) *Runner {
 	if now == nil {
 		now = time.Now
 	}
-	return &Runner{st: st, pub: pub, now: now, rules: map[string]Rule{}}
+	return &Runner{st: st, pub: pub, now: now, rules: map[string]Rule{}, running: map[string]int{}, log: discard}
+}
+
+// Running reports whether a run of the rule is in progress.
+func (r *Runner) Running(id string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.running[id] > 0
+}
+
+// enter marks a run of the rule in progress until the returned func runs.
+func (r *Runner) enter(id string) func() {
+	r.mu.Lock()
+	r.running[id]++
+	r.mu.Unlock()
+	return func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if r.running[id]--; r.running[id] == 0 {
+			delete(r.running, id)
+		}
+	}
 }
 
 // ErrUnknownRule and friends are the runner's refusals.
@@ -174,6 +210,7 @@ func (r *Runner) Run(ctx context.Context, id string) (map[string]int, error) {
 	if err != nil || rule.Mode == ModeOff || rule.Find == nil {
 		return map[string]int{}, err
 	}
+	defer r.enter(rule.ID)()
 	cands, err := rule.Find(ctx)
 	if err != nil {
 		return nil, err
@@ -188,6 +225,7 @@ func (r *Runner) Apply(ctx context.Context, id string, c Candidate) (store.RuleA
 	if err != nil {
 		return store.RuleAction{}, err
 	}
+	defer r.enter(rule.ID)()
 	var last store.RuleAction
 	_, err = r.run(ctx, rule, []Candidate{c}, func(a store.RuleAction) { last = a })
 	return last, err
@@ -214,7 +252,8 @@ func (r *Runner) run(ctx context.Context, rule Rule, cands []Candidate, seen fun
 	if err := r.st.FinishRun(ctx, runID, counts, r.now()); err != nil {
 		return counts, err
 	}
-	r.publish(domain.EvRuleRunCompleted, domain.RuleEventData{RuleID: rule.ID, Mode: string(rule.Mode), Counts: counts})
+	r.publish(domain.EvRuleRunCompleted, "automation", domain.RuleEventData{RuleID: rule.ID, Mode: string(rule.Mode), Counts: counts, RunID: runID})
+	r.log.Info("rule run", "rule", rule.ID, "mode", rule.Mode, "run", runID, "counts", counts)
 	return counts, nil
 }
 
@@ -259,47 +298,47 @@ func (r *Runner) act(ctx context.Context, rule Rule, a store.RuleAction, c Candi
 	a.ActedAt = &at
 	if err != nil {
 		a.Status, a.Error, a.Cause = "failed", err.Error(), err
+		r.log.Warn("rule action failed", "rule", rule.ID, "action", a.ID, "candidate", c.Key, "err", err)
 		return a, r.st.FinishAction(ctx, a)
 	}
 	a.Status, a.Undo, a.UndoAvailable = "acted", undo, undo != "" && rule.Undo != nil
 	if err := r.st.FinishAction(ctx, a); err != nil {
 		return a, err
 	}
-	r.publish(domain.EvRuleActed, domain.RuleEventData{RuleID: rule.ID, Mode: string(rule.Mode), ActionID: a.ID,
-		Classification: ClassActed, Evidence: c.Evidence, Ops: c.Ops, UndoAvailable: a.UndoAvailable})
+	r.publish(domain.EvRuleActed, "automation", domain.RuleEventData{RuleID: rule.ID, Mode: string(rule.Mode), ActionID: a.ID,
+		Classification: ClassActed, Evidence: c.Evidence, Ops: c.Ops, UndoAvailable: a.UndoAvailable, RunID: a.RunID})
+	r.log.Info("rule acted", "rule", rule.ID, "action", a.ID, "candidate", c.Key, "ops", c.Ops)
 	return a, nil
 }
 
-// Undo reverses an acted action within the undo window.
+// Undo reverses an acted action within the undo window on the automation's
+// behalf.
 func (r *Runner) Undo(ctx context.Context, actionID int64) (store.RuleAction, error) {
+	return r.UndoBy(ctx, actionID, "automation")
+}
+
+// UndoBy reverses an acted action within the undo window; actor is who asked
+// (history records it). A refusal or the rule's own failure is an *UndoError.
+func (r *Runner) UndoBy(ctx context.Context, actionID int64, actor string) (store.RuleAction, error) {
 	a, ok, err := r.st.Action(ctx, actionID)
 	if err != nil || !ok {
 		return a, errors.Join(fmt.Errorf("%w: no action %d", ErrUnknownRule, actionID), err)
 	}
 	rule, err := r.rule(a.RuleID)
-	if err != nil {
-		return a, err
-	}
-	if !r.undoable(a, rule) {
-		return a, ErrNoUndo
+	if refused := undoRefusal(a, rule, err == nil, r.now()); refused != nil {
+		return a, refused
 	}
 	if err := rule.Undo(ctx, a.Undo); err != nil {
-		return a, err
+		return a, &UndoError{Reason: ReasonUndoFailed, Message: err.Error(), cause: err}
 	}
 	at := r.now()
 	a.Status, a.UndoneAt, a.UndoAvailable = "undone", &at, false
 	if err := r.st.FinishAction(ctx, a); err != nil {
 		return a, err
 	}
-	r.publish(domain.EvRuleUndone, domain.RuleEventData{RuleID: a.RuleID, Mode: a.Mode, ActionID: a.ID})
+	r.publish(domain.EvRuleUndone, actor, domain.RuleEventData{RuleID: a.RuleID, Mode: a.Mode, ActionID: a.ID, RunID: a.RunID})
+	r.log.Info("rule undone", "rule", a.RuleID, "action", a.ID, "actor", actor)
 	return a, nil
-}
-
-func (r *Runner) undoable(a store.RuleAction, rule Rule) bool {
-	if !a.UndoAvailable || rule.Undo == nil || a.ActedAt == nil {
-		return false
-	}
-	return r.now().Sub(*a.ActedAt) <= UndoWindow
 }
 
 // Actions pages stored actions newest first.
@@ -307,8 +346,8 @@ func (r *Runner) Actions(ctx context.Context, cursor int64, limit int) ([]store.
 	return r.st.Actions(ctx, cursor, limit)
 }
 
-func (r *Runner) publish(t domain.EventType, data domain.RuleEventData) {
+func (r *Runner) publish(t domain.EventType, actor string, data domain.RuleEventData) {
 	if r.pub != nil {
-		_, _ = r.pub.Publish(domain.Event{Type: t, Actor: "automation", Data: data})
+		_, _ = r.pub.Publish(domain.Event{Type: t, Actor: actor, Data: data})
 	}
 }

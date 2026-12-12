@@ -22,6 +22,9 @@ describe('resolve', () => {
     expect(resolve('/activity/history')).toMatchObject({ area: 'activity', screen: 'history' });
     expect(resolve('/activity/blocklist')).toMatchObject({ area: 'activity', screen: 'blocklist' });
     expect(resolve('/activity/torrents')).toMatchObject({ area: 'activity', screen: 'torrents' });
+    expect(resolve('/activity/automation')).toMatchObject({ area: 'activity', screen: 'automation' });
+    expect(resolve('/activity/automation/runs/12')).toEqual({ area: 'activity', screen: 'automationRun', params: { id: '12' } });
+    expect(resolve('/settings/automation')).toMatchObject({ area: 'settings', screen: 'automation' });
     expect(resolve('/system/health')).toMatchObject({ area: 'system', screen: 'health' });
     expect(resolve('/system/tasks')).toMatchObject({ area: 'system', screen: 'tasks' });
     expect(resolve('/system/federation')).toMatchObject({ area: 'system', screen: 'federation' });

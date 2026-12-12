@@ -142,6 +142,9 @@ tokens, membership modes, download hints and fetching files from a peer.
 How lootarr keeps every torrent's magnet, lets imported torrents leave the client and clears the
 backlog is in [`docs/torrents.md`](docs/torrents.md).
 
+What the automation rules do, their modes, Run now and the 30-day undo are in
+[`docs/automation.md`](docs/automation.md).
+
 ```bash
 lootarr config defaults          # every setting, its default and what it does
 lootarr config defaults --format=yaml > lootarr.yml   # the same as a commented config file

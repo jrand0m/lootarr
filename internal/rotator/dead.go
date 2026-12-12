@@ -23,8 +23,8 @@ const RuleDeadRelease = "deadrelease"
 // first offered to the peer fallback, else removed with its files, its
 // release blocklisted and its items searched again.
 func (s *Service) DeadReleaseRule() rules.Rule {
-	return rules.Rule{ID: RuleDeadRelease, Mode: rules.ModeDryRun, Cap: 5,
-		Description: "Give up a torrent proven to have no seeders: remove it, blocklist the release and search again",
+	return rules.Rule{ID: RuleDeadRelease, Mode: rules.ModeDryRun, Cap: 5, Subject: "download",
+		Description: "Gives up a torrent proven to have no seeders: removes it, blocklists the release and searches again",
 		Find:        s.findDead,
 		Recheck: func(ctx context.Context, c rules.Candidate) (bool, error) {
 			_, ok, err := s.dead(ctx, c.Key)
@@ -45,10 +45,22 @@ func (s *Service) findDead(ctx context.Context) ([]rules.Candidate, error) {
 		if r, ok := recs[d.ID]; ok && !rescued(marks, d.ID) && s.isDead(ctx, d, r) {
 			out = append(out, rules.Candidate{Key: strconv.FormatInt(d.ID, 10), Ops: []string{"remove", "blocklist", "search"},
 				Evidence: map[string]any{"title": d.Title, "trials": r.Trials, "scrapeSeeds": r.ScrapeSeeds,
-					"lastProgress": r.ProgressAt, "firstSeen": r.FirstSeen}})
+					"lastProgress": r.ProgressAt, "firstSeen": r.FirstSeen, "hoursWithoutProgress": s.hoursIdle(r), "limits": deadLimits}})
 		}
 	}
 	return out, nil
+}
+
+// deadLimits are the thresholds a dead release crossed, keyed like its evidence.
+var deadLimits = map[string]any{"trials": rotation.DeadTrials, "hoursWithoutProgress": int(rotation.DeadAfter.Hours()), "scrapeSeeds": 0}
+
+// hoursIdle is how long a download has shown no progress, in whole hours.
+func (s *Service) hoursIdle(r rotation.Record) int {
+	last := r.ProgressAt
+	if last.IsZero() {
+		last = r.FirstSeen
+	}
+	return int(s.d.Now().Sub(last).Hours())
 }
 
 func (s *Service) state(ctx context.Context) ([]store.StoredDownload, map[int64]rotation.Record, error) {

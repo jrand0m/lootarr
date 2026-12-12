@@ -50,6 +50,7 @@ export { default as FilterBar } from './FilterBar/FilterBar.svelte';
 export { default as DataTable } from './DataTable/DataTable.svelte';
 export { default as PosterGrid } from './PosterGrid/PosterGrid.svelte';
 export { default as Timeline } from './Timeline/Timeline.svelte';
+export { default as RuleTable } from './RuleTable/RuleTable.svelte';
 export type { SetupDriver, SetupCode, SetupOutcome } from './SetupFlow/SetupFlow.svelte';
 export type {
   SettingsSchema, SchemaField, SchemaFieldType, SchemaOption, SchemaGroup, SchemaCondition, SchemaValidation,

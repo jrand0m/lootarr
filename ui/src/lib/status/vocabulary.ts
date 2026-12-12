@@ -266,6 +266,26 @@ export const vocabulary = {
     dismissed: e('Dismissed', 'minus-circle', 'neutral'),
     superseded: { ...e('Replaced', 'swap', 'neutral'), hint: 'A newer download for the item took its place.' },
   },
+  actionStatus: {
+    planned: e('Planned', 'clock', 'neutral'),
+    acted: e('Done', 'check-circle', 'ok'),
+    failed: e('Failed', 'x-circle', 'error'),
+    undone: e('Undone', 'undo', 'neutral'),
+    'would-act': e('Would act', 'eye', 'info'),
+    deferred: e('Deferred', 'clock', 'neutral'),
+    aborted: e('Left alone', 'skip', 'warn'),
+  },
+  modeSource: {
+    config: e('Managed by config', 'lock', 'managed'),
+    stored: e('Set here', 'pencil', 'neutral'),
+    'stored-all': e('Set by migration', 'swap', 'neutral'),
+    default: e('Default', 'minus-circle', 'neutral'),
+  },
+  ruleRun: {
+    finished: e('Finished', 'check', 'ok'),
+    running: e('Running', 'refresh', 'info', true),
+    interrupted: e('Interrupted', 'alert-triangle', 'warn'),
+  },
 } as const satisfies Record<string, Family>;
 
 export type StatusFamily = keyof typeof vocabulary;

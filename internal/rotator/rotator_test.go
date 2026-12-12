@@ -364,3 +364,30 @@ func TestNewDefaults(t *testing.T) {
 		t.Fatal("clock")
 	}
 }
+
+func TestDeadReleaseDescribesItsLimits(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	e.st.recs[1] = deadRecord(1)
+	rule := e.svc.DeadReleaseRule()
+	if rule.Subject != "download" || rule.Trigger != "" ||
+		rule.Description != "Gives up a torrent proven to have no seeders: removes it, blocklists the release and searches again" {
+		t.Fatalf("%+v", rule)
+	}
+	cands, err := rule.Find(t.Context())
+	if err != nil || len(cands) != 1 {
+		t.Fatal(cands, err)
+	}
+	ev := cands[0].Evidence
+	limits := ev["limits"].(map[string]any)
+	if limits["trials"] != rotation.DeadTrials || limits["hoursWithoutProgress"] != 48 || limits["scrapeSeeds"] != 0 ||
+		ev["hoursWithoutProgress"] != 72 {
+		t.Fatalf("%+v", ev)
+	}
+	rec := deadRecord(1)
+	rec.ProgressAt = t0.Add(-50 * time.Hour)
+	e.st.recs[1] = rec
+	if cands, _ := rule.Find(t.Context()); len(cands) != 1 || cands[0].Evidence["hoursWithoutProgress"] != 50 {
+		t.Fatalf("since the last progress: %+v", cands)
+	}
+}

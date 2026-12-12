@@ -7,6 +7,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 ### What's new
 
 - Your download client stays tidy: lootarr keeps every torrent's magnet, lets imported torrents go once seeding is done, clears the old backlog group by group after you confirm, and offers to bring back a release whose files went missing.
+- See, explain and undo every automatic clean-up, and switch each rule between dry run and live from the web UI.
 
 ### Details
 
@@ -17,6 +18,14 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Re-download offers.** When the file check finds an imported library file missing, lootarr offers to download its release again from the stored magnet (Activity › Torrents › Offers, a notification, a bot message with Re-download and Dismiss) and starts only when you accept.
 - **Assistant tools.** `list_torrent_archive`, `get_torrent`, `torrent_cleanup`, `confirm_torrent_cleanup`, `redownload_release`, `list_redownload_offers` and `answer_redownload_offer`; `get_download` names the download's torrent and its removal.
 - **API.** `/api/v1/torrents` (archive, `.torrent` download, forget, cleanup, offers, re-download); queue detail and download client views carry the torrent and the lifecycle settings. qBittorrent reports magnets, seeding phase and completion time and exports `.torrent` files.
+- **Activity › Automation.** The Rules tab lists every rule with what it does, its mode and where that comes from (managed by config, set here, set by migration or default), its cap, its last run with what it found, when it runs next or the event it waits for, and its actions in the last 24 hours; a rule opens to its recent runs. The Actions tab lists every candidate every run recorded, filtered by rule, outcome, status and time in the address, with the evidence of each (thresholds crossed, what the rule saw, what it did, links to the download, item and run) and Undo while the 30-day window is open. Each run has its own page. Everything follows live events; nothing polls.
+- **Modes and Run now.** A rule's mode can be set from the screen (switching to live asks first) and put back to the default; the config still wins and the screen shows where it sets the mode. Rules run by a job have Run now.
+- **Settings › Automation.** The rules with their modes and the effective automation settings with the lock where the config sets them.
+- **Dashboard.** A "Rule actions, 24 h" tile links to those actions.
+- **Undo.** A refused undo says why (nothing to undo, already undone, not reversible, the 30-day window closed, the rule is gone); a rule whose undo meets a changed state answers with its reason. History records who undid an action.
+- **API.** `GET /api/v1/rules`, `PUT|DELETE /api/v1/rules/{id}/mode`, `POST /api/v1/rules/{id}/run`, `GET /api/v1/rules/runs` and `/runs/{id}`, filters `rule`, `classification`, `status`, `run` and `since` on `GET /api/v1/rules/actions`, and `GET /api/v1/config/effective?section=`. `rule.acted` and `rule.run_completed` events carry `runId`.
+- **Log.** The rule runner logs every run, action, failure, undo, mode change and Run now. Guide: `docs/automation.md`.
+- **Tasks.** A job lists its next run from the moment lootarr starts, before its first run.
 
 ## v0.16.1
 

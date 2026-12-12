@@ -42,6 +42,8 @@
   import { downplay, downplayBlocked, downplayNotice, loadOrder } from '../../downplay';
   import { queueRows } from '../../queuesort';
   import { loadQueueTorrent, removalNote, type QueueTorrentView } from '../../torrents';
+  import { linkedDownload } from '../../automation';
+  import { currentRoute } from '../../../lib/route/hash';
 
   const { api, live, movies, toasts } = app();
 
@@ -76,7 +78,9 @@
     return () => mq.removeEventListener('change', on);
   });
 
-  const downloads = $derived((queue.data ?? []).filter(isActiveDownload));
+  // A link from elsewhere (`?download=<id>`, as from a rule action) narrows the queue to that download.
+  const linked = linkedDownload(currentRoute().params);
+  const downloads = $derived((queue.data ?? []).filter((d) => isActiveDownload(d) && (!linked || d.id === linked)));
   const clientOf = $derived(new Map(downloads.map((d) => [String(d.id), d.downloader])));
   let sort = $state<SortState>({ column: 'position', direction: 'asc' });
   const rows = $derived<QueueCardData[]>(queueRows(downloads.map((d) => ({ ...toQueueCard(d, movies.title), paused: pausedIds.has(String(d.id)) })),

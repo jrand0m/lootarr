@@ -327,3 +327,11 @@ func TestOnlyPeersThatAllowItAreUsed(t *testing.T) {
 		t.Fatalf("grabbed %+v", grabbed)
 	}
 }
+
+func TestPeerFallbackRuleDescribesItself(t *testing.T) {
+	rule := federation.PeerFallbackRule(func() *federation.Service { return nil })
+	if rule.Subject != "download" || rule.Trigger != "when a copy from a peer is imported" ||
+		rule.Description != "Removes a dead download once a copy fetched from a peer is imported" {
+		t.Fatalf("%+v", rule)
+	}
+}

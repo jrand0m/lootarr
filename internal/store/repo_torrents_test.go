@@ -84,7 +84,7 @@ func TestTheArchiveMigrationAppliesOnTheSchemaBefore(t *testing.T) {
 	}
 }
 
-var t0 = time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+var tt0 = time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
 
 func seenOf(hash string) TorrentSeen {
 	return TorrentSeen{InfoHash: hash, Name: "Name " + hash, Category: "movies", Magnet: "magnet:?xt=urn:btih:" + hash,
@@ -117,34 +117,34 @@ func idsOf(xs []TorrentRecord) []int64 {
 
 func TestUpsertInsertsThenUpdatesAndKeepsTheFirstSighting(t *testing.T) {
 	r := open(t, t.TempDir()).Torrents()
-	done := t0.Add(-time.Hour)
+	done := tt0.Add(-time.Hour)
 	first := seenOf("AAA")
-	ids := upsert(t, r, "qb", t0, first)
+	ids := upsert(t, r, "qb", tt0, first)
 	id := ids["aaa"]
 	x := get(t, r, id)
 	want := TorrentRecord{ID: id, Client: "qb", InfoHash: "aaa", Name: "Name AAA", Size: 100, Category: "movies",
 		Magnet: "magnet:?xt=urn:btih:AAA", Trackers: []string{"udp://t.example:80"}, Files: []lifecycle.File{}, SavePath: "/dl",
-		Phase: lifecycle.PhaseDownloading, FirstSeen: t0, LastSeen: t0, InClient: true, Metadata: MetaNone,
+		Phase: lifecycle.PhaseDownloading, FirstSeen: tt0, LastSeen: tt0, InClient: true, Metadata: MetaNone,
 		VerdictFiles: []lifecycle.FileVerdict{}}
 	if len(ids) != 1 || !reflect.DeepEqual(x, want) {
 		t.Fatalf("%v\n%+v\n%+v", ids, x, want)
 	}
 	later := TorrentSeen{InfoHash: "aaa", Name: "Renamed", Category: "tv", Magnet: "magnet:?xt=urn:btih:aaa&dn=x",
 		SavePath: "/done", Size: 200, Trackers: []string{"https://u.example"}, Phase: lifecycle.PhaseSeeding, CompletedOn: &done}
-	again := upsert(t, r, "qb", t0.Add(time.Minute), later, seenOf("bbb"))
+	again := upsert(t, r, "qb", tt0.Add(time.Minute), later, seenOf("bbb"))
 	x = get(t, r, id)
 	want.Name, want.Category, want.Magnet, want.SavePath, want.Size = "Renamed", "tv", later.Magnet, "/done", 200
-	want.Trackers, want.Phase, want.CompletedOn, want.LastSeen = later.Trackers, lifecycle.PhaseSeeding, &done, t0.Add(time.Minute)
+	want.Trackers, want.Phase, want.CompletedOn, want.LastSeen = later.Trackers, lifecycle.PhaseSeeding, &done, tt0.Add(time.Minute)
 	if again["aaa"] != id || again["bbb"] == id || again["bbb"] == 0 || !reflect.DeepEqual(x, want) {
 		t.Fatalf("%v\n%+v\n%+v", again, x, want)
 	}
-	if other := upsert(t, r, "other", t0, seenOf("aaa")); other["aaa"] == id {
+	if other := upsert(t, r, "other", tt0, seenOf("aaa")); other["aaa"] == id {
 		t.Fatal("each client has its own record of a hash")
 	}
 	bare := TorrentSeen{InfoHash: "ccc"}
-	cid := upsert(t, r, "qb", t0, bare)["ccc"]
+	cid := upsert(t, r, "qb", tt0, bare)["ccc"]
 	must(t, r.SetFiles(ctx, cid, nil))
-	must(t, r.SetVerdict(ctx, cid, lifecycle.VerdictInLibrary, nil, t0))
+	must(t, r.SetVerdict(ctx, cid, lifecycle.VerdictInLibrary, nil, tt0))
 	var lists string
 	must(t, r.s.R().QueryRow("SELECT trackers || files || verdict_files FROM torrents WHERE id = ?", cid).Scan(&lists))
 	if lists != "[][][]" {
@@ -193,9 +193,9 @@ func TestAReappearedTorrentLosesItsLinkUnlessADownloadIsLive(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s := open(t, t.TempDir())
 			r := s.Torrents()
-			id := upsert(t, r, "qb", t0, seenOf("abc"))["abc"]
+			id := upsert(t, r, "qb", tt0, seenOf("abc"))["abc"]
 			must(t, r.Link(ctx, id, 42))
-			rm := TorrentRemoval{At: t0, Reason: "done", Cause: "imported_stopped", By: "automation", FilesRemoved: 2, FilesKept: 1}
+			rm := TorrentRemoval{At: tt0, Reason: "done", Cause: "imported_stopped", By: "automation", FilesRemoved: 2, FilesKept: 1}
 			if c.removed {
 				must(t, r.MarkRemoved(ctx, id, rm))
 			}
@@ -203,13 +203,13 @@ func TestAReappearedTorrentLosesItsLinkUnlessADownloadIsLive(t *testing.T) {
 				must(t, r.RecordRemoval(ctx, id, rm))
 			}
 			if c.gone {
-				_, err := r.MarkGone(ctx, "qb", nil, t0.Add(time.Second))
+				_, err := r.MarkGone(ctx, "qb", nil, tt0.Add(time.Second))
 				must(t, err)
 			}
 			if c.download != nil {
 				c.download(t, s)
 			}
-			upsert(t, r, "qb", t0.Add(time.Hour), seenOf("abc"))
+			upsert(t, r, "qb", tt0.Add(time.Hour), seenOf("abc"))
 			x := get(t, r, id)
 			if !x.InClient {
 				t.Fatal("a listed torrent is in its client")
@@ -234,22 +234,22 @@ func TestAReappearedTorrentLosesItsLinkUnlessADownloadIsLive(t *testing.T) {
 func TestARemovalStaysWhileTheClientKeepsListingTheTorrent(t *testing.T) {
 	s := open(t, t.TempDir())
 	r := s.Torrents()
-	id := upsert(t, r, "qb", t0, seenOf("abc"))["abc"]
+	id := upsert(t, r, "qb", tt0, seenOf("abc"))["abc"]
 	must(t, r.Link(ctx, id, 42))
-	must(t, r.MarkRemoved(ctx, id, TorrentRemoval{At: t0, Reason: "done"}))
+	must(t, r.MarkRemoved(ctx, id, TorrentRemoval{At: tt0, Reason: "done"}))
 	dl := liveDownload(t, s, "qb", "abc", "imported")
-	upsert(t, r, "qb", t0.Add(time.Hour), seenOf("abc"))
+	upsert(t, r, "qb", tt0.Add(time.Hour), seenOf("abc"))
 	if x := get(t, r, id); x.DownloadID != 42 || x.Removal == nil || !x.InClient {
 		t.Fatalf("a live download keeps both: %+v", x)
 	}
 	must(t, s.exec(ctx, "UPDATE downloads SET state = 'removed' WHERE id = ?", dl))
-	upsert(t, r, "qb", t0.Add(2*time.Hour), seenOf("abc"))
+	upsert(t, r, "qb", tt0.Add(2*time.Hour), seenOf("abc"))
 	if x := get(t, r, id); x.DownloadID != 42 || x.Removal == nil || !x.InClient {
 		t.Fatalf("a torrent that never left its client stays lootarr's: %+v", x)
 	}
-	_, err := r.MarkGone(ctx, "qb", nil, t0.Add(3*time.Hour))
+	_, err := r.MarkGone(ctx, "qb", nil, tt0.Add(3*time.Hour))
 	must(t, err)
-	upsert(t, r, "qb", t0.Add(4*time.Hour), seenOf("abc"))
+	upsert(t, r, "qb", tt0.Add(4*time.Hour), seenOf("abc"))
 	if x := get(t, r, id); x.DownloadID != 0 || x.Removal != nil || !x.InClient {
 		t.Fatalf("back after it left: %+v", x)
 	}
@@ -257,10 +257,10 @@ func TestARemovalStaysWhileTheClientKeepsListingTheTorrent(t *testing.T) {
 
 func TestRecordRemovalKeepsTheTorrentInItsClientAndItsPlan(t *testing.T) {
 	r := open(t, t.TempDir()).Torrents()
-	id := upsert(t, r, "qb", t0, seenOf("abc"))["abc"]
+	id := upsert(t, r, "qb", tt0, seenOf("abc"))["abc"]
 	must(t, r.Link(ctx, id, 42))
 	must(t, r.SetPlan(ctx, id, []byte(`{"step":"planned"}`)))
-	rm := TorrentRemoval{At: t0.Add(time.Hour), Reason: "removed by user", Cause: "user", By: "user", FilesRemoved: 2, FilesKept: 1}
+	rm := TorrentRemoval{At: tt0.Add(time.Hour), Reason: "removed by user", Cause: "user", By: "user", FilesRemoved: 2, FilesKept: 1}
 	must(t, r.RecordRemoval(ctx, id, rm))
 	x := get(t, r, id)
 	if !x.InClient || x.DownloadID != 42 || string(x.Plan) != `{"step":"planned"}` || !reflect.DeepEqual(x.Removal, &rm) {
@@ -269,7 +269,7 @@ func TestRecordRemovalKeepsTheTorrentInItsClientAndItsPlan(t *testing.T) {
 }
 
 func TestATorrentRemovalSerialisesInCamelCase(t *testing.T) {
-	b, err := json.Marshal(TorrentRemoval{At: t0, Reason: "r", Cause: "c", By: "user", FilesRemoved: 2, FilesKept: 1})
+	b, err := json.Marshal(TorrentRemoval{At: tt0, Reason: "r", Cause: "c", By: "user", FilesRemoved: 2, FilesKept: 1})
 	must(t, err)
 	want := `{"at":"2026-12-01T10:00:00Z","reason":"r","cause":"c","by":"user","filesRemoved":2,"filesKept":1}`
 	if string(b) != want {
@@ -279,10 +279,10 @@ func TestATorrentRemovalSerialisesInCamelCase(t *testing.T) {
 
 func TestMarkGoneTakesOnlyUnlistedRecordsOfThatClientSeenBeforeTheCutoff(t *testing.T) {
 	r := open(t, t.TempDir()).Torrents()
-	old := upsert(t, r, "qb", t0, seenOf("aaa"), seenOf("bbb"), seenOf("ccc"))
-	fresh := upsert(t, r, "qb", t0.Add(time.Minute), seenOf("ddd"))
-	other := upsert(t, r, "other", t0, seenOf("eee"))
-	n, err := r.MarkGone(ctx, "qb", []string{"BBB", "zzz"}, t0.Add(time.Minute))
+	old := upsert(t, r, "qb", tt0, seenOf("aaa"), seenOf("bbb"), seenOf("ccc"))
+	fresh := upsert(t, r, "qb", tt0.Add(time.Minute), seenOf("ddd"))
+	other := upsert(t, r, "other", tt0, seenOf("eee"))
+	n, err := r.MarkGone(ctx, "qb", []string{"BBB", "zzz"}, tt0.Add(time.Minute))
 	if err != nil || n != 2 {
 		t.Fatal(n, err)
 	}
@@ -294,7 +294,7 @@ func TestMarkGoneTakesOnlyUnlistedRecordsOfThatClientSeenBeforeTheCutoff(t *test
 	if !reflect.DeepEqual(inClient, want) {
 		t.Fatalf("%v", inClient)
 	}
-	if n, err := r.MarkGone(ctx, "qb", []string{"bbb"}, t0.Add(time.Minute)); err != nil || n != 0 {
+	if n, err := r.MarkGone(ctx, "qb", []string{"bbb"}, tt0.Add(time.Minute)); err != nil || n != 0 {
 		t.Fatalf("records already out of the client are not counted again: %d %v", n, err)
 	}
 	listed, err := r.ByClient(ctx, "qb")
@@ -305,9 +305,9 @@ func TestMarkGoneTakesOnlyUnlistedRecordsOfThatClientSeenBeforeTheCutoff(t *test
 
 func TestLinkAndTheLookupsByDownloadAndHash(t *testing.T) {
 	r := open(t, t.TempDir()).Torrents()
-	a := upsert(t, r, "qb", t0, seenOf("aaa"))["aaa"]
-	b := upsert(t, r, "other", t0, seenOf("aaa"))["aaa"]
-	upsert(t, r, "qb", t0, seenOf("bbb"))
+	a := upsert(t, r, "qb", tt0, seenOf("aaa"))["aaa"]
+	b := upsert(t, r, "other", tt0, seenOf("aaa"))["aaa"]
+	upsert(t, r, "qb", tt0, seenOf("bbb"))
 	must(t, r.Link(ctx, a, 7))
 	must(t, r.Link(ctx, b, 7))
 	if x, ok, err := r.ByDownload(ctx, 7); err != nil || !ok || x.ID != b || x.DownloadID != 7 {
@@ -337,7 +337,7 @@ func TestAPrivateTorrentsMagnetAndMetadataAreSealed(t *testing.T) {
 	r := s.Torrents()
 	priv := seenOf("aaa")
 	priv.Private, priv.Magnet = true, "magnet:?xt=urn:btih:aaa&tr=https://t.example/passkey/announce"
-	ids := upsert(t, r, "qb", t0, priv, seenOf("bbb"))
+	ids := upsert(t, r, "qb", tt0, priv, seenOf("bbb"))
 	magnet := "SELECT magnet FROM torrents WHERE id = ?"
 	if raw := rawColumn[string](t, s, magnet, ids["aaa"]); !strings.HasPrefix(raw, sealPrefix) || strings.Contains(raw, "passkey") {
 		t.Fatalf("stored %q", raw)
@@ -349,8 +349,8 @@ func TestAPrivateTorrentsMagnetAndMetadataAreSealed(t *testing.T) {
 		t.Fatalf("%+v", x)
 	}
 	body := []byte("d8:announce30:https://t.example/passkey/annee")
-	must(t, r.PutMetadata(ctx, ids["aaa"], body, true, t0))
-	must(t, r.PutMetadata(ctx, ids["bbb"], body, false, t0))
+	must(t, r.PutMetadata(ctx, ids["aaa"], body, true, tt0))
+	must(t, r.PutMetadata(ctx, ids["bbb"], body, false, tt0))
 	bytesOf := "SELECT bytes FROM torrent_metadata WHERE torrent_id = ?"
 	if raw := rawColumn[[]byte](t, s, bytesOf, ids["aaa"]); !strings.HasPrefix(string(raw), sealPrefix) {
 		t.Fatalf("stored %q", raw)
@@ -378,16 +378,16 @@ func TestAPrivateTorrentsMagnetAndMetadataAreSealed(t *testing.T) {
 
 func TestMetadataStatesAndMissingMetadataOldestFirst(t *testing.T) {
 	r := open(t, t.TempDir()).Torrents()
-	c := upsert(t, r, "qb", t0.Add(2*time.Minute), seenOf("ccc"))["ccc"]
-	a := upsert(t, r, "qb", t0, seenOf("aaa"))["aaa"]
-	b := upsert(t, r, "qb", t0.Add(time.Minute), seenOf("bbb"))["bbb"]
-	stored := upsert(t, r, "qb", t0, seenOf("sss"))["sss"]
-	large := upsert(t, r, "qb", t0, seenOf("lll"))["lll"]
-	gone := upsert(t, r, "qb", t0, seenOf("ggg"))["ggg"]
-	upsert(t, r, "other", t0, seenOf("ooo"))
-	must(t, r.PutMetadata(ctx, stored, []byte("x"), false, t0))
+	c := upsert(t, r, "qb", tt0.Add(2*time.Minute), seenOf("ccc"))["ccc"]
+	a := upsert(t, r, "qb", tt0, seenOf("aaa"))["aaa"]
+	b := upsert(t, r, "qb", tt0.Add(time.Minute), seenOf("bbb"))["bbb"]
+	stored := upsert(t, r, "qb", tt0, seenOf("sss"))["sss"]
+	large := upsert(t, r, "qb", tt0, seenOf("lll"))["lll"]
+	gone := upsert(t, r, "qb", tt0, seenOf("ggg"))["ggg"]
+	upsert(t, r, "other", tt0, seenOf("ooo"))
+	must(t, r.PutMetadata(ctx, stored, []byte("x"), false, tt0))
 	must(t, r.SetMetadataState(ctx, large, MetaTooLarge))
-	must(t, r.MarkRemoved(ctx, gone, TorrentRemoval{At: t0}))
+	must(t, r.MarkRemoved(ctx, gone, TorrentRemoval{At: tt0}))
 	if x := get(t, r, large); x.Metadata != MetaTooLarge {
 		t.Fatal(x.Metadata)
 	}
@@ -405,21 +405,21 @@ func TestMetadataStatesAndMissingMetadataOldestFirst(t *testing.T) {
 
 func TestFilesVerdictPlanAndRemoval(t *testing.T) {
 	r := open(t, t.TempDir()).Torrents()
-	id := upsert(t, r, "qb", t0, seenOf("aaa"))["aaa"]
+	id := upsert(t, r, "qb", tt0, seenOf("aaa"))["aaa"]
 	files := []lifecycle.File{{Path: "A/a.mkv", Size: 90}, {Path: "A/a.nfo", Size: 1}}
 	must(t, r.SetFiles(ctx, id, files))
-	vf := []lifecycle.FileVerdict{{Path: "A/a.mkv", Class: lifecycle.ClassCopy, LibraryFile: 3, Size: 90, ModTime: t0,
-		LibModTime: t0.Add(time.Hour), Importable: true}, {Path: "A/a.nfo", Class: lifecycle.ClassNone, Size: 1, ModTime: t0}}
-	must(t, r.SetVerdict(ctx, id, lifecycle.VerdictInLibrary, vf, t0.Add(time.Minute)))
+	vf := []lifecycle.FileVerdict{{Path: "A/a.mkv", Class: lifecycle.ClassCopy, LibraryFile: 3, Size: 90, ModTime: tt0,
+		LibModTime: tt0.Add(time.Hour), Importable: true}, {Path: "A/a.nfo", Class: lifecycle.ClassNone, Size: 1, ModTime: tt0}}
+	must(t, r.SetVerdict(ctx, id, lifecycle.VerdictInLibrary, vf, tt0.Add(time.Minute)))
 	x := get(t, r, id)
 	if !reflect.DeepEqual(x.Files, files) || !reflect.DeepEqual(x.VerdictFiles, vf) || x.Verdict != lifecycle.VerdictInLibrary ||
-		x.VerdictAt == nil || !x.VerdictAt.Equal(t0.Add(time.Minute)) || x.Plan != nil {
+		x.VerdictAt == nil || !x.VerdictAt.Equal(tt0.Add(time.Minute)) || x.Plan != nil {
 		t.Fatalf("%+v", x)
 	}
 	if p, _ := r.Pending(ctx); len(p) != 0 {
 		t.Fatal(idsOf(p))
 	}
-	other := upsert(t, r, "qb", t0, seenOf("bbb"))["bbb"]
+	other := upsert(t, r, "qb", tt0, seenOf("bbb"))["bbb"]
 	must(t, r.SetPlan(ctx, id, []byte(`{"step":"planned"}`)))
 	must(t, r.SetPlan(ctx, other, []byte(`{}`)))
 	p, err := r.Pending(ctx)
@@ -430,7 +430,7 @@ func TestFilesVerdictPlanAndRemoval(t *testing.T) {
 	if p, _ := r.Pending(ctx); !reflect.DeepEqual(idsOf(p), []int64{id}) || get(t, r, other).Plan != nil {
 		t.Fatal(idsOf(p))
 	}
-	rm := TorrentRemoval{At: t0.Add(time.Hour), Reason: "imported and stopped", Cause: "imported_stopped", By: "automation",
+	rm := TorrentRemoval{At: tt0.Add(time.Hour), Reason: "imported and stopped", Cause: "imported_stopped", By: "automation",
 		FilesRemoved: 1, FilesKept: 1}
 	must(t, r.MarkRemoved(ctx, id, rm))
 	x = get(t, r, id)
@@ -444,10 +444,10 @@ func TestFilesVerdictPlanAndRemoval(t *testing.T) {
 
 func TestForgetDropsTheRecordWithItsMetadataAndOffers(t *testing.T) {
 	r := open(t, t.TempDir()).Torrents()
-	ids := upsert(t, r, "qb", t0, seenOf("aaa"), seenOf("bbb"))
+	ids := upsert(t, r, "qb", tt0, seenOf("aaa"), seenOf("bbb"))
 	for _, id := range []int64{ids["aaa"], ids["bbb"]} {
-		must(t, r.PutMetadata(ctx, id, []byte("x"), false, t0))
-		_, _, err := r.PutOffer(ctx, TorrentOffer{TorrentID: id, Item: domain.ItemRef{Kind: domain.KindMovie, ID: 1}, Path: "/m/a.mkv", OfferedAt: t0})
+		must(t, r.PutMetadata(ctx, id, []byte("x"), false, tt0))
+		_, _, err := r.PutOffer(ctx, TorrentOffer{TorrentID: id, Item: domain.ItemRef{Kind: domain.KindMovie, ID: 1}, Path: "/m/a.mkv", OfferedAt: tt0})
 		must(t, err)
 	}
 	must(t, r.Forget(ctx, ids["aaa"]))
@@ -469,13 +469,13 @@ func TestForgetDropsTheRecordWithItsMetadataAndOffers(t *testing.T) {
 func TestPageFiltersAndPagesLastSeenFirst(t *testing.T) {
 	r := open(t, t.TempDir()).Torrents()
 	named := func(hash, name string) TorrentSeen { x := seenOf(hash); x.Name = name; return x }
-	a := upsert(t, r, "qb", t0, named("aaa", "The.Movie.2020"))["aaa"]
-	b := upsert(t, r, "qb", t0.Add(time.Minute), named("bbb", "Other.Show"))["bbb"]
-	c := upsert(t, r, "qb", t0.Add(time.Minute), named("ccc", "another movie"))["ccc"]
-	d := upsert(t, r, "other", t0.Add(2*time.Minute), named("ddd", "MOVIE.Three"))["ddd"]
+	a := upsert(t, r, "qb", tt0, named("aaa", "The.Movie.2020"))["aaa"]
+	b := upsert(t, r, "qb", tt0.Add(time.Minute), named("bbb", "Other.Show"))["bbb"]
+	c := upsert(t, r, "qb", tt0.Add(time.Minute), named("ccc", "another movie"))["ccc"]
+	d := upsert(t, r, "other", tt0.Add(2*time.Minute), named("ddd", "MOVIE.Three"))["ddd"]
 	must(t, r.Link(ctx, b, 5))
 	must(t, r.Link(ctx, d, 6))
-	must(t, r.MarkRemoved(ctx, c, TorrentRemoval{At: t0}))
+	must(t, r.MarkRemoved(ctx, c, TorrentRemoval{At: tt0}))
 	yes, no := true, false
 	cases := []struct {
 		f    TorrentFilter
@@ -526,32 +526,32 @@ func TestPageFiltersAndPagesLastSeenFirst(t *testing.T) {
 
 func TestOffersStayOneOpenPerTorrentAndItem(t *testing.T) {
 	r := open(t, t.TempDir()).Torrents()
-	ids := upsert(t, r, "qb", t0, seenOf("aaa"), seenOf("bbb"))
+	ids := upsert(t, r, "qb", tt0, seenOf("aaa"), seenOf("bbb"))
 	movie := domain.ItemRef{Kind: domain.KindMovie, ID: 1}
-	o := TorrentOffer{TorrentID: ids["aaa"], Item: movie, Path: "/m/a.mkv", OfferedAt: t0}
+	o := TorrentOffer{TorrentID: ids["aaa"], Item: movie, Path: "/m/a.mkv", OfferedAt: tt0}
 	first, created, err := r.PutOffer(ctx, o)
 	if err != nil || !created || first == 0 {
 		t.Fatal(first, created, err)
 	}
-	o.OfferedAt = t0.Add(time.Minute)
+	o.OfferedAt = tt0.Add(time.Minute)
 	if again, created, err := r.PutOffer(ctx, o); err != nil || created || again != first {
 		t.Fatal(again, created, err)
 	}
 	ep := domain.ItemRef{Kind: domain.KindTV, ID: 1}
-	other, _, err := r.PutOffer(ctx, TorrentOffer{TorrentID: ids["bbb"], Item: ep, Path: "/tv/e.mkv", OfferedAt: t0.Add(time.Hour)})
+	other, _, err := r.PutOffer(ctx, TorrentOffer{TorrentID: ids["bbb"], Item: ep, Path: "/tv/e.mkv", OfferedAt: tt0.Add(time.Hour)})
 	must(t, err)
 	got, ok, err := r.Offer(ctx, first)
-	want := TorrentOffer{ID: first, TorrentID: ids["aaa"], Item: movie, Path: "/m/a.mkv", State: "open", OfferedAt: t0}
+	want := TorrentOffer{ID: first, TorrentID: ids["aaa"], Item: movie, Path: "/m/a.mkv", State: "open", OfferedAt: tt0}
 	if err != nil || !ok || !reflect.DeepEqual(got, want) {
 		t.Fatalf("%v %v %+v", err, ok, got)
 	}
 	if _, ok, err := r.Offer(ctx, 999); ok || err != nil {
 		t.Fatal(ok, err)
 	}
-	must(t, r.CloseOffer(ctx, first, "dismissed", t0.Add(2*time.Hour)))
-	must(t, r.CloseOffer(ctx, first, "accepted", t0.Add(3*time.Hour)))
+	must(t, r.CloseOffer(ctx, first, "dismissed", tt0.Add(2*time.Hour)))
+	must(t, r.CloseOffer(ctx, first, "accepted", tt0.Add(3*time.Hour)))
 	got, _, _ = r.Offer(ctx, first)
-	if got.State != "dismissed" || got.ClosedAt == nil || !got.ClosedAt.Equal(t0.Add(2*time.Hour)) {
+	if got.State != "dismissed" || got.ClosedAt == nil || !got.ClosedAt.Equal(tt0.Add(2*time.Hour)) {
 		t.Fatalf("a closed offer stays as it closed: %+v", got)
 	}
 	reopened, created, err := r.PutOffer(ctx, o)
@@ -583,24 +583,24 @@ func TestOffersStayOneOpenPerTorrentAndItem(t *testing.T) {
 func TestTorrentsReportAStoreError(t *testing.T) {
 	s := open(t, t.TempDir())
 	r := s.Torrents()
-	ids := upsert(t, r, "qb", t0, seenOf("aaa"))
+	ids := upsert(t, r, "qb", tt0, seenOf("aaa"))
 	s.Close()
 	id := ids["aaa"]
 	errs := []error{}
 	add := func(err error) { errs = append(errs, err) }
-	_, err := r.Upsert(ctx, "qb", []TorrentSeen{seenOf("bbb")}, t0)
+	_, err := r.Upsert(ctx, "qb", []TorrentSeen{seenOf("bbb")}, tt0)
 	add(err)
-	_, err = r.MarkGone(ctx, "qb", nil, t0)
+	_, err = r.MarkGone(ctx, "qb", nil, tt0)
 	add(err)
 	add(r.Link(ctx, id, 1))
-	add(r.RecordRemoval(ctx, id, TorrentRemoval{At: t0}))
+	add(r.RecordRemoval(ctx, id, TorrentRemoval{At: tt0}))
 	_, err = r.ByClient(ctx, "qb")
 	add(err)
 	_, _, err = r.Page(ctx, TorrentFilter{}, "", 1)
 	add(err)
 	_, _, err = r.Get(ctx, id)
 	add(err)
-	add(r.PutMetadata(ctx, id, []byte("x"), false, t0))
+	add(r.PutMetadata(ctx, id, []byte("x"), false, tt0))
 	_, _, err = r.Metadata(ctx, id)
 	add(err)
 	_, _, err = r.PutOffer(ctx, TorrentOffer{TorrentID: id})
@@ -619,7 +619,7 @@ func TestStoreWritesFailInsideTheirTransaction(t *testing.T) {
 	if _, _, err := r.PutOffer(ctx, TorrentOffer{TorrentID: 999, Item: domain.ItemRef{Kind: domain.KindMovie, ID: 1}}); err == nil {
 		t.Fatal("an offer needs its torrent")
 	}
-	if err := r.PutMetadata(ctx, 999, []byte("x"), false, t0); err == nil {
+	if err := r.PutMetadata(ctx, 999, []byte("x"), false, tt0); err == nil {
 		t.Fatal("metadata needs its torrent")
 	}
 }

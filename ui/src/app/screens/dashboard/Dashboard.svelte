@@ -17,6 +17,7 @@
   import type { Download, HistoryEntry, IntegrationHealth, WantedEntry } from '../../api/types';
   import { actorLabel, eventDetail, eventSubject, eventView, healthRank, integrationName, integrationType, isActiveDownload, needsAttention, settingsFor, toQueueCard } from '../../model';
   import { actionDone, pausedIds, queueAction } from '../../queue.svelte';
+  import { loadRules, ruleTile } from '../../automation';
 
   const { api, live, movies, toasts, navigate } = app();
 
@@ -24,18 +25,21 @@
   const health = new Resource((s) => api.list<IntegrationHealth>('health/integrations', undefined, s));
   const history = new Resource((s) => api.page<HistoryEntry>('history', undefined, 8, undefined, s));
   const wanted = new Resource((s) => api.page<WantedEntry>('wanted/missing', undefined, 200, undefined, s));
+  const rules = new Resource((s) => loadRules(api, s));
 
   onMount(() => {
     void queue.load();
     void health.load();
     void history.load();
     void wanted.load();
+    void rules.load();
     movies.ensure();
     const offs = [
       refetchOn(live, ['download.*', 'grab.sent', 'import.*'], () => void queue.load(true), 500),
       refetchOn(live, ['health.changed'], () => void health.load(true)),
       refetchOn(live, ['grab.*', 'download.failed', 'download.removed', 'import.*', 'payload.rejected', 'blocklist.*', 'rule.*', 'health.changed', 'item.added', 'item.deleted'], () => void history.load(true), 800),
       refetchOn(live, ['item.*', 'import.completed', 'file.deleted'], () => void wanted.load(true), 800),
+      refetchOn(live, ['rule.*'], () => void rules.load(true), 800),
     ];
     return () => offs.forEach((off) => off());
   });
@@ -63,6 +67,7 @@
     { label: 'Downloading', value: queue.data ? active.filter((d) => d.state === 'downloading').length : null, kind: 'count' as const, href: '#/activity/queue', linkLabel: 'Open the queue', loading: queue.loading && !queue.data },
     { label: 'Integrations OK', value: health.data ? health.data.length - problems.length : null, limit: health.data?.length, kind: 'count' as const, href: '#/system/health', linkLabel: 'Open health',
       tone: (problems.length ? 'warn' : 'ok') as 'warn' | 'ok', loading: health.loading && !health.data },
+    ruleTile(rules.data, rules.loading && !rules.data),
   ]);
 
   const healthView = $derived(health.data ? {

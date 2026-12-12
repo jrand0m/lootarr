@@ -28,6 +28,14 @@ describe('ListPage', () => {
     expect(getByRole('table', { name: 'Movies' })).toBeTruthy();
   });
 
+  it('shows its own body in place of the filters and table', () => {
+    const body = createRawSnippet(() => ({ render: () => '<p>Rules here</p>' }));
+    const { getByText, queryByRole } = render(ListPage<LibraryRow>, { ...base, rows: libraryRows(5), body });
+    expect(getByText('Rules here')).toBeTruthy();
+    expect(queryByRole('table')).toBeNull();
+    expect(queryByRole('searchbox')).toBeNull();
+  });
+
   it('switches to posters and back', async () => {
     const onstatechange = vi.fn();
     const { getByRole, queryByRole } = render(ListPage<LibraryRow>, { ...base, rows: libraryRows(5), poster, onstatechange });

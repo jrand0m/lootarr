@@ -196,6 +196,7 @@ type RuleEventData struct {
 	Ops            []string       `json:"ops,omitempty"`
 	UndoAvailable  bool           `json:"undoAvailable,omitempty"`
 	Counts         map[string]int `json:"counts,omitempty"`
+	RunID          int64          `json:"runId,omitempty"`
 }
 
 // RefreshEventData is the data of refresh.abandoned.

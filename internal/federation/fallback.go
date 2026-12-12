@@ -234,8 +234,8 @@ func refStrings(refs []domain.ItemRef) []string {
 // PeerFallbackRule is the rule that removes a dead download after a peer's
 // copy replaced it; current is the running federation (nil while off).
 func PeerFallbackRule(current func() *Service) rules.Rule {
-	return rules.Rule{ID: RulePeerFallback, Mode: rules.ModeLive,
-		Description: "Remove a dead download once a copy fetched from a peer is imported",
+	return rules.Rule{ID: RulePeerFallback, Mode: rules.ModeLive, Subject: "download", Trigger: "when a copy from a peer is imported",
+		Description: "Removes a dead download once a copy fetched from a peer is imported",
 		Recheck: func(ctx context.Context, c rules.Candidate) (bool, error) {
 			s := current()
 			if s == nil {
