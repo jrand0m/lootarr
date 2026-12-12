@@ -123,7 +123,7 @@ func TestBackfillMovesMusicBothWaysAndARestartResetsTheClock(t *testing.T) {
 	h.Advance(5 * time.Second) // b gets the artist and asks a for album A
 	br, _ := b.Lib.Music().ByMBID(artist)
 	have(b, br.ID, albumB, 2)
-	h.Advance(time.Hour) // a lists its wanted album B again
+	h.Advance(6 * time.Hour) // a asked b for album B before b had it: it asks again
 	fill(t, h, a, b)
 	for _, n := range []*fedtest.Node{a, b} {
 		id := ar.ID

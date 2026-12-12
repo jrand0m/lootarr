@@ -6,6 +6,7 @@ package federation
 
 import (
 	"errors"
+	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
@@ -73,16 +74,30 @@ func TestInflightCountsOnlyTheExperimentsPeerAndKind(t *testing.T) {
 
 func TestAskOutcome(t *testing.T) {
 	b := store.FedBackfill{Peer: "ee", ItemKey: "movie:tmdb:1", State: store.BackfillPending}
-	if got := askOutcome(b, peerdl.ErrPreparing, false, 0, start); got.State != store.BackfillPending || !got.RetryAt.Equal(start.Add(time.Minute)) {
-		t.Fatalf("preparing %+v", got)
+	check := func(name string, got store.FedBackfill, busy bool, state string, retry time.Duration, wantBusy bool) {
+		t.Helper()
+		wantRetry := time.Time{}
+		if retry > 0 {
+			wantRetry = start.Add(retry)
+		}
+		if got.State != state || !got.RetryAt.Equal(wantRetry) || busy != wantBusy {
+			t.Fatalf("%s: %+v busy=%v", name, got, busy)
+		}
 	}
-	if got := askOutcome(b, nil, true, 70, start); got.State != store.BackfillFetching || got.Size != 70 || !got.RetryAt.IsZero() {
-		t.Fatalf("fetched %+v", got)
+	got, busy := askOutcome(b, nil, true, 70, start)
+	check("fetched", got, busy, store.BackfillFetching, 0, false)
+	if got.Size != 70 {
+		t.Fatalf("size %+v", got)
 	}
-	for _, err := range []error{nil, errRefused, peerdl.ErrNotFound, errors.New("down")} {
-		if got := askOutcome(b, err, false, 70, start); got.State != store.BackfillAbsent || got.Size != 0 ||
-			!got.RetryAt.Equal(start.Add(6*time.Hour)) {
-			t.Fatalf("%v: %+v", err, got)
+	got, busy = askOutcome(b, peerdl.ErrPreparing, false, 0, start)
+	check("preparing", got, busy, store.BackfillPending, time.Minute, false)
+	got, busy = askOutcome(b, errors.New("429 slow down"), false, 0, start)
+	check("busy", got, busy, store.BackfillPending, time.Minute, true)
+	for _, err := range []error{nil, errRefused, peerdl.ErrNotFound} {
+		got, busy := askOutcome(b, err, false, 70, start)
+		check(fmt.Sprint(err), got, busy, store.BackfillAbsent, 6*time.Hour, false)
+		if got.Size != 0 {
+			t.Fatalf("%v: size %+v", err, got)
 		}
 	}
 }

@@ -29,25 +29,28 @@ import (
 
 // Backfill pacing.
 const (
-	backfillProbes = 20            // units asked for per peer and pass
-	backfillRescan = time.Hour     // how often the wanted units are listed again
-	retryPrepare   = time.Minute   // the peer still computes its checksums
-	retryAbsent    = 6 * time.Hour // the peer lacks the unit, or this node refuses it
-	retryLostFetch = time.Hour     // a transfer ended without an import
+	backfillProbes  = 200                    // units asked for at most per peer and pass
+	probeBurst      = 10                     // units asked for at once before the pace applies
+	probeGap        = 150 * time.Millisecond // between later questions: below the peer's request limit
+	retryUnanswered = time.Minute            // the peer did not answer, or asked to slow down
+	backfillRescan  = time.Hour              // how often the wanted units are listed again
+	retryPrepare    = time.Minute            // the peer still computes its checksums
+	retryAbsent     = 6 * time.Hour          // the peer lacks the unit, or this node refuses it
+	retryLostFetch  = time.Hour              // a transfer ended without an import
 )
 
 // backfillState serialises passes and remembers when each pair was listed.
 type backfillState struct {
 	mu      sync.Mutex
 	scanned map[sharePair]time.Time
-	// arrived is set when a replicated item became wanted here: the next
-	// pass lists the wanted units again, so the peer is asked before the
-	// item's first search.
+	// arrived is set when an item became wanted here (added locally or
+	// replicated): the next pass lists the wanted units again, so the peer
+	// is asked before the item's first search.
 	arrived atomic.Bool
 }
 
-// wantedArrived notes a replicated item added here and runs a pass, unless
-// one is due already.
+// wantedArrived notes an item added here and runs a pass, unless one is
+// due already.
 func (s *Service) wantedArrived() {
 	if s.fill.arrived.CompareAndSwap(false, true) {
 		s.backfillSoon()
@@ -281,46 +284,53 @@ func (s *Service) freeSlots(ctx context.Context) (int, error) {
 	return s.d.Config().Transfers.MaxDownloads - len(active), err
 }
 
-// askFor probes the due units until the room is used; it returns the room left.
+// askFor asks the peer for the due units until the room is used or the
+// peer stops answering; it returns the room left.
 func (s *Service) askFor(ctx context.Context, due []store.FedBackfill, room int) (int, error) {
-	for _, b := range due {
-		if room <= 0 {
+	for i, b := range due {
+		if room <= 0 || i >= probeBurst && s.transferClock().Sleep(ctx, probeGap) != nil {
 			break
 		}
-		fetching, err := s.askOne(ctx, b)
-		if err != nil {
+		next, busy, err := s.askOne(ctx, b)
+		if err != nil || busy {
 			return room, err
 		}
-		if fetching {
+		if next.State == store.BackfillFetching {
 			room--
 		}
 	}
 	return room, nil
 }
 
-// askOne asks the peer for one unit and records the outcome; it reports
-// whether a transfer started.
-func (s *Service) askOne(ctx context.Context, b store.FedBackfill) (bool, error) {
+// askOne asks the peer for one unit and records the outcome; busy reports
+// that the peer did not answer, so the rest waits.
+func (s *Service) askOne(ctx context.Context, b store.FedBackfill) (store.FedBackfill, bool, error) {
 	w, wanted := s.stillWanted(ctx, b)
 	if !wanted {
-		return false, s.do(ctx, CmdBackfill, func(ctx context.Context) error { return s.d.Store.DeleteBackfill(ctx, b) })
+		return b, false, s.do(ctx, CmdBackfill, func(ctx context.Context) error { return s.d.Store.DeleteBackfill(ctx, b) })
 	}
 	hr, err := s.peerRelease(ctx, b.Peer, w, 0)
-	next := askOutcome(b, err, err == nil && s.fetch(ctx, w, hr), hr.Release.Size, s.clock.Now())
-	return next.State == store.BackfillFetching, s.setBackfill(ctx, next)
+	next, busy := askOutcome(b, err, err == nil && s.fetch(ctx, w, hr), hr.Release.Size, s.clock.Now())
+	return next, busy, s.setBackfill(ctx, next)
 }
 
-// askOutcome is a unit's row after the peer was asked for it (pure).
-func askOutcome(b store.FedBackfill, err error, fetched bool, size int64, now time.Time) store.FedBackfill {
+// askOutcome is a unit's row after the peer was asked for it (pure): a
+// fetch runs; the peer lacks the unit or this node refuses its copy (asked
+// again in 6 h); the peer prepares its checksums (in a minute); the peer
+// did not answer (busy: in a minute).
+func askOutcome(b store.FedBackfill, err error, fetched bool, size int64, now time.Time) (store.FedBackfill, bool) {
 	switch {
-	case errors.Is(err, peerdl.ErrPreparing):
-		b.State, b.RetryAt = store.BackfillPending, now.Add(retryPrepare)
 	case fetched:
 		b.State, b.Size = store.BackfillFetching, size
-	default:
+	case err == nil, errors.Is(err, peerdl.ErrNotFound), errors.Is(err, errRefused):
 		b.State, b.RetryAt = store.BackfillAbsent, now.Add(retryAbsent)
+	case errors.Is(err, peerdl.ErrPreparing):
+		b.State, b.RetryAt = store.BackfillPending, now.Add(retryPrepare)
+	default:
+		b.State, b.RetryAt = store.BackfillPending, now.Add(retryUnanswered)
+		return b, true
 	}
-	return b
+	return b, false
 }
 
 // backfillImported marks the unit of an imported peer transfer done now.

@@ -309,6 +309,7 @@ func (s *Service) issue(key crdt.ItemKey, b baseline, ops localOps) ([]crdt.Delt
 	var out []crdt.Delta
 	if ops.add {
 		out = append(out, s.writer.Add(key))
+		s.wantedArrived() // a peer may hold it already
 	}
 	if ops.remove {
 		if d, ok := s.writer.Remove(key, b.dots); ok {
