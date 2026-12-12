@@ -178,9 +178,18 @@ func (s *Service) captureLocal(ctx context.Context, lib library, kind domain.Med
 // Reconcile captures every library item of the shared kinds and notices
 // items deleted while no event reached the federation.
 func (s *Service) Reconcile(ctx context.Context) error {
+	return s.reconcileKinds(ctx, replicatedKinds)
+}
+
+// replicatedKinds are the kinds with a library port.
+var replicatedKinds = []domain.MediaKind{domain.KindMovie, domain.KindTV, domain.KindMusic}
+
+// reconcileKinds is the reconcile scan limited to kinds.
+func (s *Service) reconcileKinds(ctx context.Context, kinds []domain.MediaKind) error {
+	scanned := func(k domain.MediaKind) bool { return slices.Contains(kinds, k) && s.captures(k) }
 	seen := map[string]bool{}
-	for _, kind := range []domain.MediaKind{domain.KindMovie, domain.KindTV, domain.KindMusic} {
-		if !s.captures(kind) {
+	for _, kind := range kinds {
+		if !scanned(kind) {
 			continue
 		}
 		err := s.lib(kind).each(ctx, func(p Projection) error {
@@ -191,19 +200,19 @@ func (s *Service) Reconcile(ctx context.Context) error {
 			return err
 		}
 	}
-	return s.reconcileGone(ctx, seen)
+	return s.reconcileGone(ctx, seen, scanned)
 }
 
-// reconcileGone processes the items the baseline holds in the library that
-// the scan did not find.
-func (s *Service) reconcileGone(ctx context.Context, seen map[string]bool) error {
+// reconcileGone processes the items of the scanned kinds the baseline holds
+// in the library that the scan did not find.
+func (s *Service) reconcileGone(ctx context.Context, seen map[string]bool, scanned func(domain.MediaKind) bool) error {
 	rows, err := s.d.Store.ObservedAll(ctx)
 	if err != nil {
 		return err
 	}
 	for _, o := range rows {
 		k, err := crdt.ParseItemKey(o.ItemKey)
-		if err != nil || o.LocalID == 0 || seen[o.ItemKey] || !s.captures(k.Kind()) {
+		if err != nil || o.LocalID == 0 || seen[o.ItemKey] || !scanned(k.Kind()) {
 			continue
 		}
 		if err := s.do(ctx, CmdReconcile, func(ctx context.Context) error { return s.process(ctx, k, nil) }); err != nil {
@@ -300,6 +309,7 @@ func (s *Service) issue(key crdt.ItemKey, b baseline, ops localOps) ([]crdt.Delt
 	var out []crdt.Delta
 	if ops.add {
 		out = append(out, s.writer.Add(key))
+		s.wantedArrived() // a peer may hold it already
 	}
 	if ops.remove {
 		if d, ok := s.writer.Remove(key, b.dots); ok {

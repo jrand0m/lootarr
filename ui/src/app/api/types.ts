@@ -885,7 +885,7 @@ export interface FederationPeer {
   fallback: FederationFallback;
 }
 /** off | automatic | manual for each trigger; downloadLimit in bytes/s, 0 = no limit. */
-export interface FederationFallback { stalled: string; notFound: string; afterMisses: number; downloadLimit: number; window: string }
+export interface FederationFallback { stalled: string; notFound: string; held?: string; afterMisses: number; downloadLimit: number; window: string }
 export interface FederationStatus {
   enabled: boolean;
   node: FederationNode;
@@ -918,6 +918,30 @@ export interface FederationTransfer {
   /** Bytes per second. */
   rate: number;
   error?: string;
+}
+/** Progress of one peer's backfill of a kind, measured from its start time. */
+export interface FederationExperiment {
+  peer: string;
+  kind: string;
+  startedAt: string;
+  itemsTotal: number;
+  itemsDone: number;
+  itemsRemaining: number;
+  /** Units the peer lacks (or whose copy this node's profile refuses). */
+  itemsMissing: number;
+  itemsFailed: number;
+  bytesTotal: number;
+  /** Imported plus fetched so far by running transfers. */
+  bytesDone: number;
+  bytesRemaining: number;
+  /** Some units were not asked for yet: their size is the average of the known ones. */
+  estimated: boolean;
+  /** Bytes per second since the start. */
+  rate: number;
+  /** Bytes per second over the last hour (imported units). */
+  hourRate: number;
+  eta?: string;
+  finishedAt?: string;
 }
 export interface FederationOffer {
   itemKey: string;

@@ -62,7 +62,7 @@ func (s *Service) Downloader() (plugin.Downloader, bool) {
 // fetchesFrom reports whether a peer's files may be fetched at all.
 func fetchesFrom(p config.FederationPeer) bool {
 	return slices.Contains([]string{policyAutomatic, policyManual}, p.Fallback.Stalled) ||
-		slices.Contains([]string{policyAutomatic, policyManual}, p.Fallback.NotFound)
+		slices.Contains([]string{policyAutomatic, policyManual}, p.Fallback.NotFound) || p.Fallback.Held == policyAutomatic
 }
 
 // Fallback policies.
@@ -77,11 +77,34 @@ func (s *Service) peerDownloader() *peerdl.Downloader {
 	f.dlMu.Lock()
 	defer f.dlMu.Unlock()
 	if f.dl == nil {
-		f.dl = peerdl.NewDownloader(peerdl.DownloaderConfig{Repo: s.d.Store, Dir: s.d.Config().Transfers.StagingDir,
-			Peer: s.peerSource, Clock: s.transferClock(), Health: s.stagingHealth, Staging: s.d.TransferStaging})
+		dir := s.d.Config().Transfers.StagingDir
+		f.dl = peerdl.NewDownloader(peerdl.DownloaderConfig{Repo: s.d.Store, Dir: dir,
+			Peer: s.peerSource, Clock: s.transferClock(), Health: s.stagingHealth, Staging: s.d.TransferStaging,
+			MaxRunning: func() int { return s.d.Config().Transfers.MaxDownloads }, Free: s.freeSpace(dir)})
 		s.warnErr("resume peer downloads", f.dl.Start(s.life))
 	}
 	return f.dl
+}
+
+// errFreeUnknown says the free space of the staging folder is unknown.
+var errFreeUnknown = errors.New("free space unknown")
+
+// freeSpace reads the free space of dir, or of its nearest existing
+// parent while it does not exist yet; nil without a FreeSpace port.
+func (s *Service) freeSpace(dir string) func() (int64, error) {
+	if s.d.FreeSpace == nil {
+		return nil
+	}
+	return func() (int64, error) {
+		for p := filepath.Clean(dir); ; p = filepath.Dir(p) {
+			if _, err := os.Stat(p); err == nil || p == filepath.Dir(p) {
+				if n := s.d.FreeSpace(p); n > 0 {
+					return n, nil
+				}
+				return 0, errFreeUnknown
+			}
+		}
+	}
 }
 
 // stopDownloader interrupts the running transfers (Stop).

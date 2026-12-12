@@ -61,6 +61,9 @@ type Deps struct {
 	Roots func(domain.MediaKind) []string
 	// TransferClock paces uploads and peer downloads; nil uses the system clock.
 	TransferClock peerdl.Clock
+	// FreeSpace reports the bytes free at a path (0 when unknown); nil starts
+	// peer transfers without checking for room.
+	FreeSpace func(path string) int64
 	// TransferStaging opens a peer download's folder; nil writes to disk.
 	TransferStaging func(folder string) peerdl.Staging
 	// Rules runs the rule that removes a stalled download once a peer's

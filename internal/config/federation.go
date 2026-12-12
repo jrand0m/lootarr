@@ -45,9 +45,10 @@ type FederationNode struct {
 
 // FederationTransfers are the file transfer settings.
 type FederationTransfers struct {
-	StagingDir  string // never empty: defaults to <data.dir>/peer-downloads
-	MaxUploads  int
-	UploadLimit int64 // bytes/s served in total; 0 = unlimited
+	StagingDir   string // never empty: defaults to <data.dir>/peer-downloads
+	MaxUploads   int
+	UploadLimit  int64 // bytes/s served in total; 0 = unlimited
+	MaxDownloads int   // most peer transfers running at once on this node
 }
 
 // FederationPeer is one peers entry.
@@ -65,6 +66,7 @@ type FederationPeer struct {
 type PeerFallback struct {
 	Stalled       string // off | automatic | manual
 	NotFound      string // off | automatic | manual
+	Held          string // off | automatic: fetch wanted units the peer holds
 	AfterMisses   int
 	DownloadLimit int64  // bytes/s; 0 = unlimited
 	Window        string // "HH:MM-HH:MM" local time, "" = always
@@ -83,6 +85,7 @@ const (
 
 var (
 	fedPolicies = []string{"off", "automatic", "manual"}
+	fedHeld     = []string{"off", "automatic"}
 	fedKinds    = []string{string(domain.KindMovie), string(domain.KindTV), string(domain.KindMusic), string(domain.KindBook)}
 	// resolveHost looks up a peer host name for the insecureLan check.
 	resolveHost = net.LookupIP
@@ -121,6 +124,8 @@ func federationNode() *Node {
 				Doc: "Most files served to peers at the same time."}},
 			Field{Name: "uploadLimit", Node: &Node{Kind: KindInt, Default: "0", Check: nonNegative,
 				Doc: "Most bytes per second served to all peers together; 0 means no limit."}},
+			Field{Name: "maxDownloads", Node: &Node{Kind: KindInt, Default: "2", Check: positiveInt,
+				Doc: "Most transfers from peers running at the same time; the others wait in line. A transfer also waits while the staging folder lacks room for it."}},
 		)},
 		Field{Name: "peers", Node: &Node{Kind: KindMap,
 			Doc:  "One entry per peer, keyed by the peer's own node id.",
@@ -142,6 +147,7 @@ func peerNode() *Node {
 		Field{Name: "fallback", Node: obj("When files are fetched from this peer instead of searching.",
 			Field{Name: "stalled", Node: enum("automatic", "What happens when a local download stalls and the peer has the item: off ignores it, automatic fetches from the peer, manual offers it.", fedPolicies...)},
 			Field{Name: "notFound", Node: enum("manual", "What happens when searches keep finding nothing and the peer has the item: off ignores it, automatic fetches from the peer, manual offers it.", fedPolicies...)},
+			Field{Name: "held", Node: enum("automatic", "What happens to wanted items this peer already has: automatic fetches them from the peer (existing gaps first, then whatever is still missing an hour after it arrives), off leaves them to searches.", fedHeld...)},
 			Field{Name: "afterMisses", Node: &Node{Kind: KindInt, Default: "3", Check: positiveInt,
 				Doc: "Searches without a result before a not-found fallback applies."}},
 			Field{Name: "downloadLimit", Node: &Node{Kind: KindInt, Default: "0", Check: nonNegative,
@@ -196,7 +202,7 @@ func federationOf(t tree, dataDir string) Federation {
 		AlertAfter: durOf(f["alertAfter"]), SearchesPerHour: intOf(f["searchesPerHour"]),
 		Apply: map[domain.MediaKind][]string{}, Peers: map[string]FederationPeer{},
 		Transfers: FederationTransfers{StagingDir: strOf(tr["stagingDir"]), MaxUploads: intOf(tr["maxUploads"]),
-			UploadLimit: int64Of(tr["uploadLimit"])}}
+			UploadLimit: int64Of(tr["uploadLimit"]), MaxDownloads: intOf(tr["maxDownloads"])}}
 	out.Enabled = boolOf(f["enabled"])
 	if out.Transfers.StagingDir == "" {
 		out.Transfers.StagingDir = filepath.Join(dataDir, "peer-downloads")
@@ -215,7 +221,7 @@ func federationOf(t tree, dataDir string) Federation {
 func peerOf(id string, p tree) FederationPeer {
 	fb, _ := p["fallback"].(tree)
 	out := FederationPeer{ID: id, Name: strOf(p["name"]), URL: strOf(p["url"]), InsecureLan: boolOf(p["insecureLan"]),
-		Fallback: PeerFallback{Stalled: strOf(fb["stalled"]), NotFound: strOf(fb["notFound"]), AfterMisses: intOf(fb["afterMisses"]),
+		Fallback: PeerFallback{Stalled: strOf(fb["stalled"]), NotFound: strOf(fb["notFound"]), Held: strOf(fb["held"]), AfterMisses: intOf(fb["afterMisses"]),
 			DownloadLimit: int64Of(fb["downloadLimit"]), Window: strOf(fb["window"])}}
 	out.Token, _ = p["token"].(Secret)
 	for _, k := range stringList(p["kinds"]) {

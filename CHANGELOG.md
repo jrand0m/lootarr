@@ -21,6 +21,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - Searching from the chat shows movies and series without waiting for a slow music service.
 - When something needs a look, the Telegram bot's health message links straight to lootarr's health page and offers a button to check each fixable problem again, then shows whether it is fixed.
 - Keep an ebook and audiobook library: follow authors, add a book by ISBN, and get ebooks and audiobooks found, downloaded and filed on their own.
+- Linked lootarr instances now fill each other's gaps: items one already has come straight from it, a newly shared media type starts moving at once, and System › Federation shows how fast each type arrives and when it will finish.
 
 ### Details
 
@@ -92,6 +93,10 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Searching.** Wanted ebooks and audiobooks are searched by author and title on Torznab book categories (7000, and 3030 for audiobooks), ranked with the built-in `ebook` (EPUB cutoff) and `audiobook` (M4B cutoff) profiles, with nice indexing bundles per author.
 - **Importing.** Downloads are matched to their book by ISBN or ASIN in the files, then EPUB, MOBI and audio tags, then names; a sure match is filed as `Author/Title (Year)/Author - Title` with numbered parts for audiobook chapters, and an unsure or different book waits in a manual import that shows the candidates and lets you order the parts.
 - **Assistant.** `request_book` asks for an ebook, an audiobook or both by title or ISBN, and status and cancel follow book requests.
+- **Federation backfill.** Every wanted movie, episode or album (monitored, no file) of a kind shared with a peer is asked of that peer, and fetched from it when it holds files your profile accepts; searches cover the rest. Existing gaps go first after an upgrade or a newly shared kind, items that arrive later follow within the hour (or at once when they arrive from the peer), a unit the peer lacks is asked again after 6 hours. Per peer `fallback.held` (`automatic` by default, `off` leaves everything to searches).
+- **Kinds shared live.** Adding a kind to a peer in the configuration shares your existing library of that kind at once; no restart needed.
+- **Peer transfers wait their turn.** `federation.transfers.maxDownloads` (default 2) caps the transfers from peers running at once; the others wait queued. A transfer starts only when the staging folder has room for what it still needs plus a tenth (at least 1 GiB) and otherwise waits queued with the reason, keeping what it fetched.
+- **Backfill speed.** System › Federation › Backfill lists each peer and kind with items and data done and left (estimated until every item was asked for), the speed since the start and over the last hour, the expected finish and, once done, when it finished and how long it took. The clock starts the first time a peer backfills a kind; Restart sets it to now. API: `GET /api/v1/federation/experiments`, `POST /api/v1/federation/experiments` with `{"peer", "kind"}`. Guide: `docs/federation.md`.
 
 ## v0.16.1
 

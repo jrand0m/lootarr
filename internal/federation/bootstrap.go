@@ -53,6 +53,7 @@ func (s *Service) leftOut(doc crdt.Item) bool {
 // wanted before the join is due now, paced with the rest of the library it
 // came with; a new one waits for a peer's hint first (worker).
 func (s *Service) queueFirstSearch(ctx context.Context, key crdt.ItemKey, doc crdt.Item) error {
+	s.wantedArrived()
 	if !s.beforeJoin(doc) {
 		return s.queueSearch(ctx, key, reasonHintWait)
 	}

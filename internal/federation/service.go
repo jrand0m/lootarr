@@ -36,6 +36,7 @@ const (
 	CmdDrainSearch   Command = "drain search"     // release due searches within the pace
 	CmdRecordOffer   Command = "record offer"     // keep a "get from peer" offer
 	CmdPublishHint   Command = "publish hint"     // replicate where an import came from
+	CmdBackfill      Command = "backfill"         // list, mark or clear units to fetch from a peer
 )
 
 // ErrStopped is returned for work handed to a service that is not running.
@@ -89,6 +90,10 @@ type Service struct {
 
 	// files serves and fetches files (files.go); it has its own writers.
 	files fileState
+	// shares are the kinds and pairs shared when the config was last read.
+	shared shareState
+	// fill serialises backfill passes (backfill.go).
+	fill backfillState
 }
 
 // New builds a stopped service.
@@ -121,7 +126,9 @@ func (s *Service) Start(ctx context.Context) error {
 	s.cancel, s.life = cancel, wctx
 	go s.loop(wctx)
 	s.state.Store(stateRunning)
+	s.shared.update(s.currentShares())
 	s.reconcileSoon()
+	s.backfillSoon()
 	return s.do(ctx, CmdDrainSearch, s.armSearch)
 }
 

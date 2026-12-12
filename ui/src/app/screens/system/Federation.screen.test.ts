@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import Federation from './Federation.svelte';
 import { appContextKey } from '../../context.svelte';
-import type { FederationChanges, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from '../../api/types';
+import type { FederationChanges, FederationExperiment, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from '../../api/types';
 
 const node = { id: 'home', name: 'Home', mode: 'active', protocol: '1' };
 const peer = (o: Partial<FederationPeer> = {}): FederationPeer => ({
@@ -18,13 +18,19 @@ const offer: FederationOffer = { itemKey: 'movie:603', unit: '', title: 'The Mat
 const transfer: FederationTransfer = { downloadId: 7, itemKey: 'movie:11', title: 'Star Wars', peer: 'cabin', state: 'downloading', size: 1000, done: 500, rate: 2_000_000 };
 const changes: FederationChanges = { items: [{ at: '2026-12-02T11:00:00Z', origin: 'cabin', originName: 'Cabin', kind: 'movie', itemKey: 'movie:603', title: 'Heat', op: 'add', applied: true }] };
 
-function mount(first: FederationStatus, extra: { transfers?: FederationTransfer[]; offers?: FederationOffer[] } = {}) {
+const experiment: FederationExperiment = { peer: 'cabin', kind: 'music', startedAt: '2026-12-02T10:00:00Z', itemsTotal: 10, itemsDone: 4, itemsRemaining: 6,
+  itemsMissing: 1, itemsFailed: 0, bytesTotal: 2e9, bytesDone: 5e8, bytesRemaining: 1.5e9, estimated: false, rate: 1.5e6, hourRate: 2e6 };
+
+function mount(first: FederationStatus, extra: { transfers?: FederationTransfer[]; offers?: FederationOffer[]; experiments?: FederationExperiment[] } = {}) {
   let current = first;
   const handlers = new Map<string, () => void>();
   const posts: { path: string; body: unknown }[] = [];
   const api = {
     get: vi.fn(async (path: string) => (path === 'federation' ? current : changes)),
-    list: vi.fn(async (path: string) => (path === 'federation/transfers' ? extra.transfers ?? [] : extra.offers ?? [])),
+    list: vi.fn(async (path: string) => {
+      if (path === 'federation/experiments') return extra.experiments ?? [];
+      return path === 'federation/transfers' ? extra.transfers ?? [] : extra.offers ?? [];
+    }),
     post: vi.fn(async (path: string, body?: unknown) => { posts.push({ path, body }); return undefined; }),
   };
   const live = { on: (p: string, fn: () => void) => { handlers.set(p, fn); return () => handlers.delete(p); }, onreconnect: () => () => {} };
@@ -126,5 +132,21 @@ describe('Federation screen', () => {
     m.emit('health.changed');
     await peerReady('Barn');
     expect(statusCalls(m.api)).toBeGreaterThan(before);
+  });
+
+  it('shows each backfill with its progress and restarts one', async () => {
+    const { posts, toasts } = mount(status([peer()]), { experiments: [experiment] });
+    const restart = await screen.findByRole('button', { name: 'Restart the music backfill from Cabin' });
+    expect(screen.getByText('4 of 10 items · 1 not on the peer')).toBeTruthy();
+    expect(screen.getByText('1.5 MB/s overall · 2.0 MB/s last hour')).toBeTruthy();
+    await fireEvent.click(restart);
+    await waitFor(() => expect(posts).toEqual([{ path: 'federation/experiments', body: { peer: 'cabin', kind: 'music' } }]));
+    expect(toasts.push).toHaveBeenCalledWith(expect.objectContaining({ tone: 'ok', message: 'Backfill of music restarted' }));
+  });
+
+  it('hides the backfill section while nothing backfills', async () => {
+    mount(status([peer()]));
+    await peerReady('Cabin');
+    expect(screen.queryByRole('heading', { name: 'Backfill' })).toBeNull();
   });
 });

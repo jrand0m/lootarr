@@ -63,6 +63,11 @@ type DownloaderConfig struct {
 	Health func(error)
 	// Staging opens a job's folder; nil writes to disk.
 	Staging func(folder string) Staging
+	// MaxRunning is the most jobs running at once; nil or 0 runs every job.
+	MaxRunning func() int
+	// Free reports the free bytes of the staging folder's file system; nil
+	// starts jobs without checking.
+	Free func() (int64, error)
 }
 
 // Downloader is the peer download client.
@@ -115,11 +120,13 @@ func (d *Downloader) Stop() {
 // Wait returns when no job is running.
 func (d *Downloader) Wait() { d.wg.Wait() }
 
-// run starts a job unless it runs already or the downloader is stopped.
+// run starts a job unless it runs already, the downloader is stopped or
+// the running jobs reached the cap (it stays queued). A job that ends
+// completed or failed frees its slot for the oldest queued job.
 func (d *Downloader) run(t store.FedTransfer) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if _, ok := d.running[t.ClientID]; ok || d.life == nil || d.life.Err() != nil || d.refused != nil {
+	if _, ok := d.running[t.ClientID]; ok || d.life == nil || d.life.Err() != nil || d.refused != nil || d.full() {
 		return
 	}
 	ctx, cancel := context.WithCancel(d.life)
@@ -127,23 +134,41 @@ func (d *Downloader) run(t store.FedTransfer) {
 	d.wg.Add(1)
 	go func() {
 		defer d.wg.Done()
-		d.transfer(ctx, t)
+		ended := d.transfer(ctx, t)
 		d.mu.Lock()
 		delete(d.running, t.ClientID)
 		d.mu.Unlock()
 		cancel()
+		if ended == StateCompleted || ended == StateFailed {
+			d.resumeQueued(ctx)
+		}
 	}()
 }
 
-func (d *Downloader) transfer(ctx context.Context, t store.FedTransfer) {
+// full reports whether the running jobs reached the cap (lock held).
+func (d *Downloader) full() bool {
+	return d.c.MaxRunning != nil && d.c.MaxRunning() > 0 && len(d.running) >= d.c.MaxRunning()
+}
+
+// resumeQueued runs the queued jobs, oldest first, up to the cap.
+func (d *Downloader) resumeQueued(ctx context.Context) {
+	jobs, _ := d.c.Repo.TransfersIn(context.WithoutCancel(ctx), string(StateQueued))
+	for _, t := range jobs {
+		d.run(t)
+	}
+}
+
+// transfer runs one job and returns the state it last reported.
+func (d *Downloader) transfer(ctx context.Context, t store.FedTransfer) State {
 	sink := &jobSink{repo: d.c.Repo, row: t, clock: d.c.Clock}
 	p, err := d.c.Peer(t.Peer)
 	if err != nil {
 		sink.Report(ctx, Status{State: StateStalled, Reason: err.Error()})
-		return
+		return sink.last
 	}
 	_ = Transfer{Source: p.Open(t.ItemKey, t.Unit), Staging: d.c.Staging(t.Folder), Sink: sink, Clock: d.c.Clock,
-		Limit: NewBucket(p.Rate, d.c.Clock), Window: p.Window}.Run(ctx)
+		Limit: NewBucket(p.Rate, d.c.Clock), Window: p.Window, Free: d.c.Free}.Run(ctx)
+	return sink.last
 }
 
 // jobSink stores a job's progress, and its manifest when it changes.
@@ -151,9 +176,11 @@ type jobSink struct {
 	repo  Repo
 	row   store.FedTransfer
 	clock Clock
+	last  State
 }
 
 func (s *jobSink) Report(ctx context.Context, st Status) {
+	s.last = st.State
 	if st.Manifest.ETag != "" && !strings.Contains(s.row.Manifest, st.Manifest.ETag) {
 		man, _ := json.Marshal(st.Manifest)
 		s.row.Manifest, s.row.Size, s.row.UpdatedAt = string(man), st.Manifest.Size(), s.clock.Now()
@@ -199,8 +226,11 @@ func parsePeerURL(raw string) (unitJob, error) {
 }
 
 // clientID names a job: one per unit and peer.
-func clientID(j unitJob) string {
-	h := sha256.Sum256([]byte(j.peer + "\x00" + j.item + "\x00" + j.unit))
+func clientID(j unitJob) string { return JobID(j.peer, j.item, j.unit) }
+
+// JobID is the download id of the job fetching unit of item from peer.
+func JobID(peer, item, unit string) string {
+	h := sha256.Sum256([]byte(peer + "\x00" + item + "\x00" + unit))
 	return "peer-" + hex.EncodeToString(h[:8])
 }
 
@@ -237,18 +267,23 @@ func (d *Downloader) Add(ctx context.Context, req plugin.AddRequest) (string, er
 	return id, nil
 }
 
-// List reports the jobs of the categories; stalled ones run again.
+// List reports the jobs of the categories; waiting ones run again, queued
+// before stalled.
 func (d *Downloader) List(ctx context.Context, categories []string) ([]plugin.Snapshot, error) {
 	jobs, err := d.c.Repo.TransfersIn(ctx, allStates...)
 	var out []plugin.Snapshot
+	var waiting [2][]store.FedTransfer // queued, stalled
 	for _, t := range jobs {
 		if !slices.Contains(categories, t.Category) {
 			continue
 		}
-		if t.State == string(StateStalled) {
-			d.run(t)
+		if i := slices.Index([]string{string(StateQueued), string(StateStalled)}, t.State); i >= 0 {
+			waiting[i] = append(waiting[i], t)
 		}
 		out = append(out, d.snapshot(t))
+	}
+	for _, t := range slices.Concat(waiting[0], waiting[1]) {
+		d.run(t)
 	}
 	return out, err
 }

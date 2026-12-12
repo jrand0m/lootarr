@@ -45,7 +45,8 @@ func TestFederationDefaults(t *testing.T) {
 		f.SearchesPerHour != 30 || f.AlertAfter != time.Hour {
 		t.Fatalf("timings: %+v", f)
 	}
-	if f.Transfers.StagingDir != "/data/peer-downloads" || f.Transfers.MaxUploads != 2 || f.Transfers.UploadLimit != 0 {
+	if f.Transfers.StagingDir != "/data/peer-downloads" || f.Transfers.MaxUploads != 2 || f.Transfers.UploadLimit != 0 ||
+		f.Transfers.MaxDownloads != 2 {
 		t.Fatalf("transfers: %+v", f.Transfers)
 	}
 }
@@ -62,7 +63,7 @@ func TestFederationPeerValuesAndFallbackDefaults(t *testing.T) {
 		!slices.Equal(p.Kinds, []domain.MediaKind{domain.KindMovie, domain.KindMusic}) {
 		t.Fatalf("peer: %+v", p)
 	}
-	if want := (PeerFallback{Stalled: "automatic", NotFound: "manual", AfterMisses: 3}); p.Fallback != want {
+	if want := (PeerFallback{Stalled: "automatic", NotFound: "manual", Held: "automatic", AfterMisses: 3}); p.Fallback != want {
 		t.Fatalf("fallback: %+v", p.Fallback)
 	}
 }
@@ -108,6 +109,8 @@ func TestFederationValidation(t *testing.T) {
 		{"neg alert", strings.Replace(fedBase, "enabled: true", "enabled: true\n  alertAfter: -1h", 1), "federation.alertAfter"},
 		{"bad window", strings.Replace(fedBase, "      kinds:", "      fallback:\n        window: 25:00-06:00\n      kinds:", 1), "federation.peers.ee.fallback.window"},
 		{"bad stalled", strings.Replace(fedBase, "      kinds:", "      fallback:\n        stalled: always\n      kinds:", 1), "federation.peers.ee.fallback.stalled"},
+		{"bad held", strings.Replace(fedBase, "      kinds:", "      fallback:\n        held: manual\n      kinds:", 1), "federation.peers.ee.fallback.held"},
+		{"zero downloads", strings.Replace(fedBase, "enabled: true", "enabled: true\n  transfers:\n    maxDownloads: 0", 1), "federation.transfers.maxDownloads"},
 		{"movie tags", strings.Replace(fedBase, "enabled: true", "enabled: true\n  apply:\n    movie:\n      tags: [x]", 1), "movie"},
 	}
 	for _, tc := range cases {

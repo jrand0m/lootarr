@@ -5,9 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   changeEntry, lagText, peerLabel, lastSyncText, mismatchBanner, offerLabel, offerReasonText, fallbackText, offerTitle, pendingText, peerRank, peerStatusText, peerHealth,
-  sortPeers, transferProgress, transferRateText,
+  sortPeers, transferProgress, transferRateText, experimentProgress, experimentItemsText, experimentBytesText, experimentSpeedText, experimentEndText,
 } from './federation';
-import type { FederationChange, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from './api/types';
+import type { FederationExperiment, FederationChange, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from './api/types';
 
 const NOW = new Date('2026-12-02T12:00:00Z');
 const node = { id: 'home', name: 'Home', mode: 'active', protocol: '1' };
@@ -160,5 +160,39 @@ describe('changeEntry', () => {
   });
   it('gives each change its own id', () => {
     expect(changeEntry(change()).id).not.toBe(changeEntry(change({ itemKey: 'movie:604' })).id);
+  });
+});
+
+describe('backfill experiments', () => {
+  const exp = (o: Partial<FederationExperiment> = {}): FederationExperiment => ({
+    peer: 'cabin', kind: 'music', startedAt: '2026-12-02T10:00:00Z', itemsTotal: 10, itemsDone: 4, itemsRemaining: 6, itemsMissing: 0, itemsFailed: 0,
+    bytesTotal: 2e9, bytesDone: 5e8, bytesRemaining: 1.5e9, estimated: false, rate: 1.5e6, hourRate: 2e6, ...o,
+  });
+  it('measures progress by bytes, by items before any size is known, and not at all when empty', () => {
+    expect(experimentProgress(exp())).toBe(0.25);
+    expect(experimentProgress(exp({ bytesTotal: 0 }))).toBe(0.4);
+    expect(experimentProgress(exp({ bytesTotal: 0, itemsTotal: 0 }))).toBe(0);
+    expect(experimentProgress(exp({ bytesDone: 3e9 }))).toBe(1);
+  });
+  it('names the items, the ones the peer lacks and the failed ones', () => {
+    expect(experimentItemsText(exp())).toBe('4 of 10 items');
+    expect(experimentItemsText(exp({ itemsTotal: 1, itemsDone: 1, itemsMissing: 2, itemsFailed: 1 }))).toBe('1 of 1 item · 2 not on the peer · 1 failed');
+  });
+  it('marks an estimated total', () => {
+    expect(experimentBytesText(exp())).toBe('500 MB of 2.0 GB');
+    expect(experimentBytesText(exp({ estimated: true }))).toBe('500 MB of about 2.0 GB');
+  });
+  it('shows both rates', () => {
+    expect(experimentSpeedText(exp())).toBe('1.5 MB/s overall · 2.0 MB/s last hour');
+  });
+  it('says how it ends', () => {
+    expect(experimentEndText(exp({ finishedAt: '2026-12-02T11:30:00Z' }), NOW)).toBe('Finished 30m ago, took 1h 30m');
+    expect(experimentEndText(exp({ itemsTotal: 0 }), NOW)).toBe('Nothing to fetch');
+    expect(experimentEndText(exp({ eta: '2026-12-03T09:00:00Z' }), NOW)).toMatch(/^Done around tomorrow \d\d:00$/);
+    expect(experimentEndText(exp(), NOW)).toBe('Measuring');
+  });
+  it('lists the backfill policy of a peer when it has one', () => {
+    expect(fallbackText({ stalled: 'automatic', notFound: 'off', held: 'automatic', afterMisses: 3, downloadLimit: 0, window: '' }))
+      .toBe('Stalled downloads: automatic · Nothing found: off · Items it already has: automatic');
   });
 });

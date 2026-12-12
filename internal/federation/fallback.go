@@ -170,19 +170,35 @@ func (s *Service) shares(peer string, kind domain.MediaKind) bool {
 // holds reads the peer's manifest of the unit and decides on the release it
 // describes; ok when the peer has files this node's profile accepts.
 func (s *Service) holds(ctx context.Context, peer string, w wantedUnit, replaces int64) (HintedRelease, bool) {
+	hr, err := s.peerRelease(ctx, peer, w, replaces)
+	return hr, err == nil
+}
+
+// errRefused says this node's profile does not take the peer's copy.
+var errRefused = errors.New("the profile refuses the peer's copy")
+
+// peerRelease is the peer's copy of the unit when this node's profile
+// accepts it; peerdl.ErrPreparing while the peer still reads its files.
+func (s *Service) peerRelease(ctx context.Context, peer string, w wantedUnit, replaces int64) (HintedRelease, error) {
 	src, err := s.peerSource(peer)
 	if err != nil {
-		return HintedRelease{}, false
+		return HintedRelease{}, err
 	}
 	man, err := src.Open(w.key.String(), w.unit).Manifest(ctx)
-	if err != nil || len(man.Files) == 0 {
-		return HintedRelease{}, false
+	if err == nil && len(man.Files) == 0 {
+		err = peerdl.ErrNotFound
+	}
+	if err != nil {
+		return HintedRelease{}, err
 	}
 	hr := HintedRelease{Release: domain.Release{Title: man.Release, Protocol: domain.ProtoPeer, Size: man.Size()},
 		Payload:  &plugin.Payload{Kind: peerdl.PayloadKind, URL: peerdl.PeerURL(peer, w.key.String(), w.unit, replaces), Name: man.Release},
 		Replaces: replaces, Downloader: PeerDownloader}
 	d, err := s.d.Search.DecideHinted(ctx, w.target, hr)
-	return hr, err == nil && d.Accepted
+	if err == nil && !d.Accepted {
+		err = errRefused
+	}
+	return hr, err
 }
 
 // fetch grabs the peer's copy through the peer download client.
@@ -205,15 +221,15 @@ func (s *Service) offer(ctx context.Context, w wantedUnit, peer, reason string, 
 // finishFallback removes the download a peer's copy replaced, once that copy
 // is imported, through the peer fallback rule.
 func (s *Service) finishFallback(ctx context.Context, out domain.ImportOutcome) error {
-	if out.Status != domain.ImportImported || s.d.Queue == nil || s.d.Rules == nil {
+	if s.d.Rules == nil {
 		return nil
 	}
-	dl, err := s.d.Queue.Get(ctx, out.DownloadID)
-	if err != nil || dl.Downloader != PeerDownloader {
+	t, _, err := s.importedTransfer(ctx, out) // none found replaces nothing
+	if err != nil || t.Replaces == 0 {
 		return err
 	}
-	t, _, err := s.d.Store.TransferByClient(ctx, dl.DownloadID) // none found replaces nothing
-	if err != nil || t.Replaces == 0 {
+	dl, err := s.d.Queue.Get(ctx, out.DownloadID)
+	if err != nil {
 		return err
 	}
 	c := rules.Candidate{Key: strconv.FormatInt(t.Replaces, 10), Ops: []string{"remove download", "delete its files", "blocklist"},

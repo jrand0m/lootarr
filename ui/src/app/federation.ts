@@ -4,10 +4,10 @@
 
 // System › Federation: the words and numbers the page shows for peers, transfers, offers and
 // recent changes. Pure: callers pass `now`.
-import { formatRelative } from '../lib/format/time';
-import { formatSpeed } from '../lib/format/quantity';
+import { formatRelative, formatUntil } from '../lib/format/time';
+import { formatBytes, formatDuration, formatSpeed } from '../lib/format/quantity';
 import type { TimelineEntry } from '../lib/components/organisms/Timeline/Timeline.svelte';
-import type { FederationFallback,
+import type { FederationExperiment, FederationFallback,
   FederationChange, FederationNode, FederationOffer, FederationPeer, FederationStatus, FederationTransfer, HealthStatus,
 } from './api/types';
 import { healthRank } from './model';
@@ -96,6 +96,7 @@ function notFoundText(f: FederationFallback): string {
 /** When this node takes files from the peer, in one line. */
 export function fallbackText(f: FederationFallback): string {
   const parts = [`Stalled downloads: ${f.stalled}`, `Nothing found: ${notFoundText(f)}`];
+  if (f.held) parts.push(`Items it already has: ${f.held}`);
   if (f.window) parts.push(f.window);
   return parts.join(' · ');
 }
@@ -112,4 +113,36 @@ export function changeEntry(c: FederationChange): TimelineEntry {
     detail: c.applied ? undefined : 'Waiting to be applied here',
     fields: [{ label: 'Kind', value: c.kind }],
   };
+}
+
+/** Share of a backfill done: by bytes when sizes are known, else by items. */
+export function experimentProgress(e: FederationExperiment): number {
+  if (e.bytesTotal > 0) return Math.min(1, e.bytesDone / e.bytesTotal);
+  return e.itemsTotal > 0 ? e.itemsDone / e.itemsTotal : 0;
+}
+
+export function experimentItemsText(e: FederationExperiment): string {
+  const parts = [`${e.itemsDone} of ${plural(e.itemsTotal, 'item')}`];
+  if (e.itemsMissing) parts.push(`${e.itemsMissing} not on the peer`);
+  if (e.itemsFailed) parts.push(`${e.itemsFailed} failed`);
+  return parts.join(' · ');
+}
+
+export function experimentBytesText(e: FederationExperiment): string {
+  const total = `${e.estimated ? 'about ' : ''}${formatBytes(e.bytesTotal)}`;
+  return `${formatBytes(e.bytesDone)} of ${total}`;
+}
+
+export const experimentSpeedText = (e: FederationExperiment) => `${formatSpeed(e.rate)} overall · ${formatSpeed(e.hourRate)} last hour`;
+
+/** How the backfill ends: finished after how long, the expected finish, or why there is none yet. */
+export function experimentEndText(e: FederationExperiment, now: Date): string {
+  const start = new Date(e.startedAt);
+  if (e.finishedAt) {
+    const end = new Date(e.finishedAt);
+    return `Finished ${formatRelative(end, now)}, took ${formatDuration((end.getTime() - start.getTime()) / 1000)}`;
+  }
+  if (!e.itemsTotal) return 'Nothing to fetch';
+  if (e.eta) return `Done around ${formatUntil(new Date(e.eta), now)}`;
+  return 'Measuring';
 }

@@ -5,8 +5,9 @@
 -->
 
 <!--
-  System › Federation (presentation): peers with their shared kinds, last sync and lag; peer
-  transfers; offers to get an item from a peer; recent applied changes. Data and actions come in
+  System › Federation (presentation): peers with their shared kinds, last sync and lag; backfill
+  progress per peer and kind; peer transfers; offers to get an item from a peer; recent applied
+  changes. Data and actions come in
   as props so the screen and its story share it.
 -->
 <script lang="ts">
@@ -28,8 +29,9 @@
   import Timeline from '../../../lib/components/organisms/Timeline/Timeline.svelte';
   import type { MediaKind } from '../../../lib/tokens';
   import { formatAbsolute } from '../../../lib/format/time';
-  import type { FederationChange, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from '../../api/types';
+  import type { FederationChange, FederationExperiment, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from '../../api/types';
   import {
+    experimentBytesText, experimentEndText, experimentItemsText, experimentProgress, experimentSpeedText,
     changeEntry, lagText, peerLabel, lastSyncText, mismatchBanner, offerLabel, offerReasonText, fallbackText, offerTitle, peerHealth, peerStatusText, pendingText,
     sortPeers, transferProgress, transferRateText,
   } from '../../federation';
@@ -39,6 +41,7 @@
     transfers?: FederationTransfer[];
     offers?: FederationOffer[];
     changes?: FederationChange[];
+    experiments?: FederationExperiment[];
     loading?: boolean;
     error?: string;
     errorCode?: string;
@@ -47,13 +50,16 @@
     syncing?: string;
     /** `${itemKey}|${unit}|${peer}` of the offer being accepted. */
     accepting?: string;
+    /** `${peer}|${kind}` of the backfill being restarted. */
+    restarting?: string;
+    onrestart?: (e: FederationExperiment) => void;
     onsync?: (peer?: string) => void;
     onforget?: (peer: FederationPeer) => void;
     onaccept?: (offer: FederationOffer) => void;
     /** Fixed "now" for stories. */
     now?: Date;
   }
-  let { status, transfers = [], offers = [], changes = [], loading = false, error, errorCode, onretry, syncing, accepting, onsync, onforget, onaccept, now }: Props = $props();
+  let { status, transfers = [], offers = [], changes = [], experiments = [], loading = false, error, errorCode, onretry, syncing, accepting, restarting, onrestart, onsync, onforget, onaccept, now }: Props = $props();
 
   const peers = $derived(sortPeers(status?.peers ?? []));
   const node = $derived(status?.node);
@@ -91,6 +97,16 @@
     { id: 'progress', label: 'Progress', width: '11rem', value: (t) => transferProgress(t), phone: 'hidden' },
     { id: 'rate', label: 'Speed', width: '14rem', value: transferRateText, phone: 'hidden' },
     { id: 'size', label: 'Size', width: '6rem', align: 'end', value: (t) => t.size, phone: 'hidden' },
+  ];
+  const experimentKey = (e: FederationExperiment) => `${e.peer}|${e.kind}`;
+  const experimentColumns: Column<FederationExperiment>[] = [
+    { id: 'from', label: 'From', value: (e) => `${peerLabel(peers, e.peer)} · ${e.kind}`, phone: 'title' },
+    { id: 'items', label: 'Items', width: '13rem', value: experimentItemsText, phone: 'meta' },
+    { id: 'progress', label: 'Progress', width: '11rem', value: experimentProgress, phone: 'hidden' },
+    { id: 'bytes', label: 'Data', width: '11rem', value: experimentBytesText, phone: 'hidden' },
+    { id: 'speed', label: 'Speed', width: '16rem', value: experimentSpeedText, phone: 'hidden' },
+    { id: 'end', label: 'Finish', width: '14rem', value: (e) => experimentEndText(e, clock), phone: 'trailing' },
+    { id: 'restart', label: 'Restart', width: '8rem', hideLabel: true, value: () => 'Restart', phone: 'hidden' },
   ];
   const offerColumns: Column<FederationOffer>[] = [
     { id: 'title', label: 'Item', value: offerTitle, phone: 'title' },
@@ -137,6 +153,13 @@
   {:else}{c.value?.(t)}{/if}
 {/snippet}
 
+{#snippet experimentCell(e: FederationExperiment, c: Column<FederationExperiment>)}
+  {#if c.id === 'from'}<span class="name"><MediaKindIcon kind={e.kind as MediaKind} size="sm" />{peerLabel(peers, e.peer)}</span>
+  {:else if c.id === 'progress'}<Progress label="{e.kind} from {peerLabel(peers, e.peer)}" value={experimentProgress(e)} size="sm" showValue tone={e.finishedAt ? 'ok' : 'info'} />
+  {:else if c.id === 'restart'}<Button size="sm" icon="refresh" loading={restarting === experimentKey(e)} aria-label="Restart the {e.kind} backfill from {peerLabel(peers, e.peer)}" onclick={() => onrestart?.(e)}>Restart</Button>
+  {:else}{c.value?.(e)}{/if}
+{/snippet}
+
 {#snippet offerCell(o: FederationOffer, c: Column<FederationOffer>)}
   {#if c.id === 'at'}<Timestamp value={o.createdAt} now={clock} />
   {:else if c.id === 'get'}<Button size="sm" icon="arrow-down" loading={accepting === offerKey(o)} aria-label="{getLabel(o)}: {offerTitle(o)}" onclick={() => onaccept?.(o)}>{getLabel(o)}</Button>
@@ -162,6 +185,13 @@
 </ListPage>
 
 {#if status?.enabled && peers.length}
+  {#if experiments.length}
+    <section class="section" aria-labelledby="fed-backfill">
+      <div class="head"><h2 id="fed-backfill">Backfill</h2><p>Items fetched from each peer since the backfill started, and how fast. Restart sets the clock to now.</p></div>
+      <DataTable rows={experiments} columns={experimentColumns} rowKey={experimentKey} cell={experimentCell} label="Backfill from peers" height="auto" density="compact" noun="backfill" />
+    </section>
+  {/if}
+
   {#if transfers.length}
     <section class="section" aria-labelledby="fed-transfers">
       <div class="head"><h2 id="fed-transfers">Transfers</h2><p>Items coming from a peer.</p></div>

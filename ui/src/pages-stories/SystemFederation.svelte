@@ -6,10 +6,10 @@
 
 <!-- Page composition (story only): System › Federation in each state the page can be in. -->
 <script lang="ts" module>
-  import type { FederationChange, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from '../app/api/types';
+  import type { FederationChange, FederationExperiment, FederationOffer, FederationPeer, FederationStatus, FederationTransfer } from '../app/api/types';
   import { NOW } from '../lib/storybook/fixtures';
 
-  export type Scenario = 'healthy' | 'degraded' | 'mismatch' | 'transfers' | 'offers' | 'empty' | 'off';
+  export type Scenario = 'healthy' | 'degraded' | 'mismatch' | 'transfers' | 'offers' | 'backfill' | 'empty' | 'off';
 
   const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
   const node = { id: 'home', name: 'Home', mode: 'active', protocol: '1' };
@@ -27,6 +27,7 @@
     mismatch: status([cabin, peer({ id: 'barn', name: 'Barn', kinds: ['music'], mode: 'shadow', paused: 'mode_mismatch', status: 'paused', lastSyncAt: ago(60 * 30) })]),
     transfers: status([cabin, barn]),
     offers: status([cabin, barn]),
+    backfill: status([cabin, barn]),
     empty: status([]),
     off: status([], false),
   };
@@ -39,6 +40,14 @@
   export const offerRows: FederationOffer[] = [
     { itemKey: 'movie:603', unit: '', title: 'The Matrix', peer: 'Cabin', reason: 'stalled', createdAt: ago(25) },
     { itemKey: 'tv:95396', unit: 'S02E04', title: 'Severance', peer: 'Cabin', reason: 'not-found', quality: 'Bluray-1080p', createdAt: ago(90) },
+  ];
+  export const experimentRows: FederationExperiment[] = [
+    { peer: 'barn', kind: 'music', startedAt: ago(180), itemsTotal: 412, itemsDone: 167, itemsRemaining: 245, itemsMissing: 31, itemsFailed: 0,
+      bytesTotal: 38e9, bytesDone: 15.2e9, bytesRemaining: 22.8e9, estimated: true, rate: 1.41e6, hourRate: 1.9e6, eta: ago(-270) },
+    { peer: 'cabin', kind: 'movie', startedAt: ago(60 * 26), itemsTotal: 18, itemsDone: 18, itemsRemaining: 0, itemsMissing: 2, itemsFailed: 1,
+      bytesTotal: 141e9, bytesDone: 141e9, bytesRemaining: 0, estimated: false, rate: 1.6e6, hourRate: 0, finishedAt: ago(95) },
+    { peer: 'cabin', kind: 'tv', startedAt: ago(2), itemsTotal: 0, itemsDone: 0, itemsRemaining: 0, itemsMissing: 0, itemsFailed: 0,
+      bytesTotal: 0, bytesDone: 0, bytesRemaining: 0, estimated: false, rate: 0, hourRate: 0 },
   ];
   export const changeRows: FederationChange[] = [
     { at: ago(4), origin: 'cabin', originName: 'Cabin', kind: 'movie', itemKey: 'movie:603', title: 'The Matrix', op: 'add', applied: true },
@@ -60,5 +69,6 @@
   <FederationView status={statuses[scenario]} now={nowDate}
     transfers={busy && (scenario === 'transfers' || scenario === 'healthy') ? transferRows : []}
     offers={scenario === 'offers' || scenario === 'healthy' ? offerRows : []}
-    changes={busy ? changeRows : []} />
+    changes={busy ? changeRows : []}
+    experiments={scenario === 'backfill' || scenario === 'healthy' ? experimentRows : []} />
 </Shell>

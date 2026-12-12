@@ -20,6 +20,9 @@
 <Story name="Mode mismatch" args={{ scenario: 'mismatch' }} globals={desktopLight} />
 <Story name="Transfers" args={{ scenario: 'transfers' }} globals={desktopLight} />
 <Story name="Offers" args={{ scenario: 'offers' }} globals={desktopLight} />
+<Story name="Backfill" args={{ scenario: 'backfill' }} globals={desktopLight} />
+<Story name="Backfill dark" args={{ scenario: 'backfill' }} globals={desktopDark} />
+<Story name="Backfill phone" args={{ scenario: 'backfill' }} globals={phoneLight} />
 <Story name="Empty" args={{ scenario: 'empty' }} globals={desktopLight} />
 <Story name="Off" args={{ scenario: 'off' }} globals={desktopLight} />
 <Story name="Off phone dark" args={{ scenario: 'off' }} globals={phoneDark} />
