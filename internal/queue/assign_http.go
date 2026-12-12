@@ -47,7 +47,7 @@ func writeOptions(w http.ResponseWriter, r *http.Request, read func(domain.Media
 	api.WriteJSON(w, http.StatusOK, opts)
 }
 
-func (s *Service) untracked(w http.ResponseWriter, r *http.Request) {
+func (s *Service) listUntracked(w http.ResponseWriter, r *http.Request) {
 	list, err := s.Untracked(r.Context())
 	if err != nil {
 		writeErr(w, err)

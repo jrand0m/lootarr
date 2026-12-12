@@ -22,8 +22,6 @@ const ReasonUntracked = "untracked"
 const OriginAdopted = domain.SearchOrigin("adopted")
 
 var (
-	// ErrTracked: lootarr already tracks the download; assign it instead.
-	ErrTracked = errors.New("lootarr already tracks this download; assign it from the queue")
 	// ErrNotInClient: the client does not list the download.
 	ErrNotInClient = errors.New("the download client does not list this download")
 	// ErrNoMatch: no explicit items and no single library item the name names.
@@ -169,18 +167,12 @@ func (s *Service) Adopt(ctx context.Context, client domain.ObjectKey, id string,
 // planAdopt checks an adoption and decides its links; it changes nothing.
 func (s *Service) planAdopt(ctx context.Context, client domain.ObjectKey, id string, req AdoptRequest) (store.StoredDownload, []domain.ItemRef, AssignResult, error) {
 	none := AssignResult{Links: []domain.ItemRef{}}
-	if _, err := domain.ParseMediaKind(string(req.Kind)); err != nil {
-		return store.StoredDownload{}, nil, none, plugin.Errorf(plugin.ClassConfig, "%v", err)
-	}
-	if why := unavailable[req.Kind]; why != "" {
-		return store.StoredDownload{}, nil, none, plugin.Errorf(plugin.ClassConfig, "%s", why)
+	if err := importableKind(req.Kind); err != nil {
+		return store.StoredDownload{}, nil, none, err
 	}
 	d, err := s.stray(ctx, client, id)
-	if err == nil && req.DryRun {
-		err = s.d.Modes.CheckActive(req.Kind)
-	}
-	if err == nil && len(req.Items) > 0 && s.d.Shelf != nil {
-		err = s.d.Shelf.Check(ctx, req.Kind, req.Items)
+	if err == nil {
+		err = s.checkPick(ctx, req.Kind, req.Items, req.DryRun)
 	}
 	if err != nil {
 		return d, nil, none, err
@@ -189,14 +181,31 @@ func (s *Service) planAdopt(ctx context.Context, client domain.ObjectKey, id str
 	if err != nil {
 		return d, nil, none, err
 	}
-	v := resolveTarget(req.Items, cands, true)
+	links, res, err := adoptVerdict(resolveTarget(req.Items, cands, true))
+	return d, links, res, err
+}
+
+// importableKind refuses an unknown kind and one that cannot be imported.
+func importableKind(kind domain.MediaKind) error {
+	if _, err := domain.ParseMediaKind(string(kind)); err != nil {
+		return plugin.Errorf(plugin.ClassConfig, "%v", err)
+	}
+	if why := unavailable[kind]; why != "" {
+		return plugin.Errorf(plugin.ClassConfig, "%s", why)
+	}
+	return nil
+}
+
+// adoptVerdict is what an adoption links (pure): an adopted download must be
+// linked, so a verdict without links is ErrNoMatch with the candidates.
+func adoptVerdict(v verdict) ([]domain.ItemRef, AssignResult, error) {
 	if v.ok && len(v.links) > 0 {
-		return d, v.links, none, nil
+		return v.links, AssignResult{Links: []domain.ItemRef{}}, nil
 	}
 	if v.message == "" {
 		v.message = "No library item matches the name; pick one"
 	}
-	return d, nil, AssignResult{Status: NeedsConfirmation, Links: []domain.ItemRef{}, Message: v.message, Candidates: v.candidates},
+	return nil, AssignResult{Status: NeedsConfirmation, Links: []domain.ItemRef{}, Message: v.message, Candidates: v.candidates},
 		fmt.Errorf("%w: %s", ErrNoMatch, v.message)
 }
 

@@ -52,7 +52,7 @@ type assignShelf struct{ lib libraryWalker }
 // items whose title holds the query, exact matches first, at most
 // maxCandidates.
 func (s assignShelf) Candidates(ctx context.Context, kind domain.MediaKind, release, query string) ([]queue.Candidate, error) {
-	want := wanted(query)
+	want := assignFilter(query)
 	switch kind {
 	case domain.KindMovie:
 		return s.movies(ctx, parse.ParseRelease(release), want)
@@ -64,9 +64,9 @@ func (s assignShelf) Candidates(ctx context.Context, kind domain.MediaKind, rele
 	return []queue.Candidate{}, nil
 }
 
-// wanted keeps the exact matches without a query, else the items one of
+// assignFilter keeps the exact matches without a query, else the items one of
 // whose names holds it (letters and digits only, any case).
-func wanted(query string) func(exact bool, names ...string) bool {
+func assignFilter(query string) func(exact bool, names ...string) bool {
 	q := movies.Normalize(query)
 	return func(exact bool, names ...string) bool {
 		if query == "" {

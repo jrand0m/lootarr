@@ -35,7 +35,7 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("POST /api/v1/queue/{id}/{action}", s.action)
 	m.Handle("GET /api/v1/queue/{id}/assign", s.assignOptions)
 	m.Handle("POST /api/v1/queue/assign", s.assign)
-	m.Handle("GET /api/v1/queue/untracked", s.untracked)
+	m.Handle("GET /api/v1/queue/untracked", s.listUntracked)
 	m.Handle("GET /api/v1/downloaders/{key}/torrents/{id}/adopt", s.adoptOptions)
 	m.Handle("POST /api/v1/downloaders/{key}/torrents/{id}/adopt", s.adopt)
 	m.Handle("GET /api/v1/downloaders", s.listClients)

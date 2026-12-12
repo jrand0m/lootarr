@@ -296,7 +296,7 @@ func categoryOr(dl plugin.Downloader, kind domain.MediaKind) string {
 	if dl == nil {
 		return DefaultCategories[kind]
 	}
-	return categoryFor(dl, kind)
+	return CategoryFor(dl, kind)
 }
 
 // Assign files downloads under a kind's category in their clients and links
@@ -340,15 +340,8 @@ func (s *Service) plan(ctx context.Context, req AssignRequest, t AssignTarget) (
 	if err := s.canAssign(d, req.Kind); err != nil {
 		return d, verdict{}, err
 	}
-	if req.DryRun {
-		if err := s.d.Modes.CheckActive(req.Kind); err != nil {
-			return d, verdict{}, err
-		}
-	}
-	if len(t.Items) > 0 && s.d.Shelf != nil {
-		if err := s.d.Shelf.Check(ctx, req.Kind, t.Items); err != nil {
-			return d, verdict{}, err
-		}
+	if err := s.checkPick(ctx, req.Kind, t.Items, req.DryRun); err != nil {
+		return d, verdict{}, err
 	}
 	if t.Unlinked && len(t.Items) == 0 {
 		return d, verdict{links: []domain.ItemRef{}, ok: true}, nil
@@ -360,6 +353,20 @@ func (s *Service) plan(ctx context.Context, req AssignRequest, t AssignTarget) (
 	return d, resolveTarget(t.Items, cands, req.Confirm), nil
 }
 
+// checkPick refuses a dry run into a kind that is not active, and picked
+// items that are not in the library.
+func (s *Service) checkPick(ctx context.Context, kind domain.MediaKind, items []domain.ItemRef, dryRun bool) error {
+	if dryRun {
+		if err := s.d.Modes.CheckActive(kind); err != nil {
+			return err
+		}
+	}
+	if len(items) > 0 && s.d.Shelf != nil {
+		return s.d.Shelf.Check(ctx, kind, items)
+	}
+	return nil
+}
+
 // canAssign refuses a download in the wrong state or without its client,
 // and a kind that cannot be imported. A kind that is not active is refused
 // by the dry run, and recorded as a shadow write by the real run.
@@ -367,8 +374,8 @@ func (s *Service) canAssign(d store.StoredDownload, kind domain.MediaKind) error
 	if !assignable[d.State] {
 		return fmt.Errorf("%w (download %d is %s)", ErrNotAssignable, d.ID, d.State)
 	}
-	if why := unavailable[kind]; why != "" {
-		return plugin.Errorf(plugin.ClassConfig, "%s", why)
+	if err := importableKind(kind); err != nil {
+		return err
 	}
 	if _, ok := s.downloader(d.Downloader); !ok {
 		return ErrNoDownloader

@@ -46,11 +46,10 @@ func Triage(d store.StoredDownload, own string, mode domain.KindMode) *Attention
 	if quiet[d.State] || d.OnHold() {
 		return nil
 	}
+	if a := kindOff(d.Kind, mode); a != nil {
+		return a
+	}
 	switch {
-	case d.Kind != "" && mode == domain.ModeShadow:
-		return &Attention{Reason: ReasonKindOff, Message: kindName(d.Kind) + " " + are(d.Kind) + " in shadow mode: lootarr watches this download and imports nothing"}
-	case d.Kind != "" && mode == domain.ModeDisabled:
-		return &Attention{Reason: ReasonKindOff, Message: kindName(d.Kind) + " " + are(d.Kind) + " turned off: lootarr leaves this download alone"}
 	case len(d.Links) == 0:
 		return &Attention{Reason: ReasonUnlinked, Message: "Not linked to a library item: lootarr cannot import it", Assignable: true}
 	case own != "" && d.Category != own:
@@ -60,6 +59,22 @@ func Triage(d store.StoredDownload, own string, mode domain.KindMode) *Attention
 		return &Attention{Reason: ReasonImportBlocked, Message: blockedMessage(d.StatusReason), Assignable: true}
 	}
 	return nil
+}
+
+// offModes say what lootarr does with a download of a kind that is not active.
+var offModes = map[domain.KindMode]string{
+	domain.ModeShadow:   "in shadow mode: lootarr watches this download and imports nothing",
+	domain.ModeDisabled: "turned off: lootarr leaves this download alone",
+}
+
+// kindOff is the attention of a download whose kind is not active; nil
+// when it is, or when the kind is unknown.
+func kindOff(kind domain.MediaKind, mode domain.KindMode) *Attention {
+	words, off := offModes[mode]
+	if kind == "" || !off {
+		return nil
+	}
+	return &Attention{Reason: ReasonKindOff, Message: kindName(kind) + " " + are(kind) + " " + words}
 }
 
 func blockedMessage(reason string) string {
@@ -114,5 +129,5 @@ func (s *Service) ownCategory(d store.StoredDownload) string {
 	if !ok || d.Kind == "" {
 		return ""
 	}
-	return categoryFor(dl, d.Kind)
+	return CategoryFor(dl, d.Kind)
 }
