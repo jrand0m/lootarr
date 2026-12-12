@@ -23,26 +23,18 @@ func action(t *testing.T, st *Store, rule, status, candidate, undo string, ev ma
 	return id
 }
 
-func ids(list []RuleAction) []int64 {
-	out := []int64{}
-	for _, a := range list {
-		out = append(out, a.ID)
-	}
-	return out
-}
-
 func TestRecycledListsActedRecycleActionsNewestFirst(t *testing.T) {
 	st := open(t, t.TempDir())
 	up := action(t, st, "upgradereplace", "acted", "/m/D/d.mkv", `{"from":"/m/D/d.mkv","to":"/m/.r/1/d.mkv"}`,
-		map[string]any{"item": "movie:7", "title": "Dockside", "cause": "upgrade", "size": 10}, t0)
+		map[string]any{"item": "movie:7", "title": "Dockside", "cause": "upgrade", "size": 10}, ut0)
 	del := action(t, st, "itemdelete", "acted", "/tv/S/e.mkv", `{"from":"/tv/S/e.mkv","to":"/tv/.r/2/e.mkv"}`,
-		map[string]any{"item": "tv:3", "title": "Show S01E01", "size": 20}, t0.Add(time.Hour))
+		map[string]any{"item": "tv:3", "title": "Show S01E01", "size": 20}, ut0.Add(time.Hour))
 	res := action(t, st, "upgradereplace", "acted", "/m/H/h.mkv", `{"from":"/m/H/h.mkv","to":"/m/.r/3/h.mkv"}`,
-		map[string]any{"item": "movie:8", "title": "Harbour", "cause": "restore", "size": 30}, t0.Add(2*time.Hour))
-	action(t, st, "upgradereplace", "undone", "/m/x.mkv", `{}`, nil, t0)
-	action(t, st, "upgradereplace", "purged", "/m/y.mkv", `{}`, nil, t0)
-	action(t, st, "recyclepurge", "acted", "/m/.r/9/z.mkv", ``, nil, t0)
-	action(t, st, "deadrelease", "acted", "x", ``, nil, t0)
+		map[string]any{"item": "movie:8", "title": "Harbour", "cause": "restore", "size": 30}, ut0.Add(2*time.Hour))
+	action(t, st, "upgradereplace", "undone", "/m/x.mkv", `{}`, nil, ut0)
+	action(t, st, "upgradereplace", "purged", "/m/y.mkv", `{}`, nil, ut0)
+	action(t, st, "recyclepurge", "acted", "/m/.r/9/z.mkv", ``, nil, ut0)
+	action(t, st, "deadrelease", "acted", "x", ``, nil, ut0)
 	r := st.Rules()
 	list := func(q RecycleQuery) []int64 {
 		t.Helper()
@@ -89,8 +81,8 @@ func TestRecycledListsActedRecycleActionsNewestFirst(t *testing.T) {
 
 func TestSetStatusAndPurgedIsNotUndoable(t *testing.T) {
 	st := open(t, t.TempDir())
-	id := action(t, st, "upgradereplace", "acted", "/m/a", `{"from":"/m/a","to":"/m/.r/1/a"}`, nil, t0)
-	other := action(t, st, "upgradereplace", "acted", "/m/b", `{"from":"/m/b","to":"/m/.r/2/b"}`, nil, t0)
+	id := action(t, st, "upgradereplace", "acted", "/m/a", `{"from":"/m/a","to":"/m/.r/1/a"}`, nil, ut0)
+	other := action(t, st, "upgradereplace", "acted", "/m/b", `{"from":"/m/b","to":"/m/.r/2/b"}`, nil, ut0)
 	r := st.Rules()
 	must(t, r.SetStatus(ctx, id, "purged"))
 	a, _, err := r.Action(ctx, id)
@@ -108,15 +100,15 @@ func TestSetStatusAndPurgedIsNotUndoable(t *testing.T) {
 // already deleted and leaves every other row alone.
 func TestRecyclePurgedBackfill(t *testing.T) {
 	st := open(t, t.TempDir())
-	gone := action(t, st, "upgradereplace", "acted", "/m/a", `{"from":"/m/a","to":"/m/.r/1/a"}`, nil, t0)
-	goneDel := action(t, st, "itemdelete", "acted", "/m/b", `{"from":"/m/b","to":"/m/.r/2/b"}`, nil, t0)
-	kept := action(t, st, "upgradereplace", "acted", "/m/c", `{"from":"/m/c","to":"/m/.r/3/c"}`, nil, t0)
-	dry := action(t, st, "upgradereplace", "acted", "/m/d", `{"from":"/m/d","to":"/m/.r/4/d"}`, nil, t0)
-	undone := action(t, st, "upgradereplace", "undone", "/m/e", `{"from":"/m/e","to":"/m/.r/5/e"}`, nil, t0)
-	action(t, st, "recyclepurge", "acted", "/m/.r/1/a", "", nil, t0)
-	action(t, st, "recyclepurge", "acted", "/m/.r/2/b", "", nil, t0)
-	action(t, st, "recyclepurge", "would-act", "/m/.r/4/d", "", nil, t0)
-	action(t, st, "recyclepurge", "acted", "/m/.r/5/e", "", nil, t0)
+	gone := action(t, st, "upgradereplace", "acted", "/m/a", `{"from":"/m/a","to":"/m/.r/1/a"}`, nil, ut0)
+	goneDel := action(t, st, "itemdelete", "acted", "/m/b", `{"from":"/m/b","to":"/m/.r/2/b"}`, nil, ut0)
+	kept := action(t, st, "upgradereplace", "acted", "/m/c", `{"from":"/m/c","to":"/m/.r/3/c"}`, nil, ut0)
+	dry := action(t, st, "upgradereplace", "acted", "/m/d", `{"from":"/m/d","to":"/m/.r/4/d"}`, nil, ut0)
+	undone := action(t, st, "upgradereplace", "undone", "/m/e", `{"from":"/m/e","to":"/m/.r/5/e"}`, nil, ut0)
+	action(t, st, "recyclepurge", "acted", "/m/.r/1/a", "", nil, ut0)
+	action(t, st, "recyclepurge", "acted", "/m/.r/2/b", "", nil, ut0)
+	action(t, st, "recyclepurge", "would-act", "/m/.r/4/d", "", nil, ut0)
+	action(t, st, "recyclepurge", "acted", "/m/.r/5/e", "", nil, ut0)
 	body, err := migrationFS.ReadFile("migrations/0471_recycle_purged.sql")
 	must(t, err)
 	must(t, st.Write(ctx, func(tx *sql.Tx) error { _, err := tx.ExecContext(ctx, string(body)); return err }))

@@ -12,6 +12,7 @@
 package importer
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -223,7 +224,7 @@ func (s *Service) publish(t domain.EventType, items []domain.EventItem, data any
 }
 
 func (s *Service) publishAs(actor string, t domain.EventType, items []domain.EventItem, data any) {
-	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: cmpOr(actor, "automation"), Kind: domain.KindOf(items, domain.KindMovie), Items: items, Data: data})
+	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: cmp.Or(actor, "automation"), Kind: domain.KindOf(items, domain.KindMovie), Items: items, Data: data})
 }
 
 func (s *Service) warn(msg string, err error, args ...any) {

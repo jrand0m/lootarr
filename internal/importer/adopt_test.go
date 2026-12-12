@@ -6,6 +6,7 @@ package importer
 
 import (
 	"bytes"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -182,5 +183,75 @@ func TestAdoptRefusals(t *testing.T) {
 	}
 	if e.mv.m.FileID != 0 || len(e.rec.Of(domain.EvImportCompleted)) != 0 {
 		t.Fatal("a refused adoption changed something")
+	}
+}
+
+func TestAdoptRefusalsSayWhy(t *testing.T) {
+	e := newEnv(t)
+	e.rooted()
+	path := write(t, filepath.Join(e.lib, "a.mkv"), "x")
+	for name, items := range map[string][]domain.ItemRef{"no items": nil, "mixed": {movieRef(), {Kind: domain.KindTV, ID: 1}}} {
+		if r := e.svc.Adopt(ctx, AdoptRequest{Path: path, Items: items}); r.Message != "the items must be of one media kind" {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+	e.mv.setErr = errors.New("disk full")
+	if r := e.svc.Adopt(ctx, AdoptRequest{Path: path, Items: []domain.ItemRef{movieRef()}}); r.Outcome != AdoptFailed || r.Message != "disk full" {
+		t.Errorf("link fails: %+v", r)
+	}
+}
+
+func TestAdoptNeedsALinkerOfTheKind(t *testing.T) {
+	book := []domain.ItemRef{{Kind: domain.KindBook, ID: 1}}
+	tvE, _, _ := tvEnv(t, "")
+	musicE, _, _ := musicEnv(t, "")
+	for name, e := range map[string]*env{"tv": tvE, "music": musicE} {
+		e.rooted()
+		path := write(t, filepath.Join(e.lib, "a.epub"), "x")
+		if r := e.svc.Adopt(ctx, AdoptRequest{Path: path, Items: book}); r.Message != "files of this kind cannot be linked yet" {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+}
+
+func TestAdoptOntoEpisodesSharingAFile(t *testing.T) {
+	e, svc, eps := tvEnv(t, "")
+	root := filepath.Join(filepath.Dir(e.lib), "tv")
+	e.rooted(root)
+	old := write(t, filepath.Join(root, "Example Show", "Season 01", "old.mkv"), "old")
+	f, _ := e.st.Library().SaveFile(ctx, domain.LibraryFile{Item: eps[0].Ref(), Path: old, Quality: "hdtv-720p", Revision: 1})
+	_ = svc.SetEpisodeFile(ctx, []int64{eps[0].ID, eps[1].ID}, f.ID)
+	path := write(t, filepath.Join(root, "Example Show", "Season 01", "Example Show - S01E01E02.mkv"), "new")
+	req := AdoptRequest{Path: path, Items: []domain.ItemRef{eps[0].Ref(), eps[1].Ref()}, Actor: "user"}
+	if r := e.svc.Adopt(ctx, req); r.Outcome != AdoptOccupied || len(r.Current) != 1 {
+		t.Fatalf("occupied: %+v", r)
+	}
+	req.Replace = true
+	if r := e.svc.Adopt(ctx, req); r.Outcome != AdoptAdopted || len(r.Replaced) != 1 || r.Replaced[0] != old || exists(old) {
+		t.Fatalf("replace: %+v", r)
+	}
+}
+
+func TestAdoptAWholeAlbumFile(t *testing.T) {
+	e, svc, al := musicEnv(t, "")
+	root := filepath.Join(filepath.Dir(e.lib), "music")
+	e.rooted(root)
+	tracks, _ := svc.Tracks(ctx, al.ID)
+	var refs []domain.ItemRef
+	for _, tr := range tracks {
+		refs = append(refs, tr.Ref())
+	}
+	path := write(t, filepath.Join(root, "Example Artist", "First Album (2020)", "First Album.flac"), "flac")
+	if r := e.svc.Adopt(ctx, AdoptRequest{Path: path, Items: refs, Actor: "user"}); r.Outcome != AdoptAdopted {
+		t.Fatalf("%+v", r)
+	}
+	after, _ := svc.Tracks(ctx, al.ID)
+	for _, tr := range after {
+		if tr.FileID == 0 || tr.FileID != after[0].FileID {
+			t.Fatalf("tracks %+v", after)
+		}
+	}
+	if f, _, _ := e.st.Library().File(ctx, after[0].FileID); f.Revision != 1 || f.Quality != "flac" {
+		t.Fatalf("%+v", f)
 	}
 }

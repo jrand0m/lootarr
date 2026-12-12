@@ -45,14 +45,16 @@ func scanFile(sc scanner) (domain.LibraryFile, error) {
 
 // File returns a library file by id.
 func (r Library) File(ctx context.Context, id int64) (domain.LibraryFile, bool, error) {
-	f, err := scanFile(r.s.R().QueryRowContext(ctx, "SELECT "+fileCols+" FROM library_files WHERE id = ?", id))
-	ok, err := found(err)
-	return f, ok, err
+	return r.fileWhere(ctx, "id = ?", id)
 }
 
 // FileByPath returns the library file recorded at a path.
 func (r Library) FileByPath(ctx context.Context, path string) (domain.LibraryFile, bool, error) {
-	f, err := scanFile(r.s.R().QueryRowContext(ctx, "SELECT "+fileCols+" FROM library_files WHERE path = ?", path))
+	return r.fileWhere(ctx, "path = ?", path)
+}
+
+func (r Library) fileWhere(ctx context.Context, where string, arg any) (domain.LibraryFile, bool, error) {
+	f, err := scanFile(r.s.R().QueryRowContext(ctx, "SELECT "+fileCols+" FROM library_files WHERE "+where, arg))
 	ok, err := found(err)
 	return f, ok, err
 }

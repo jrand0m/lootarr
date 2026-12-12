@@ -128,34 +128,51 @@ func (s *Service) apply(ctx context.Context, r Root, c unmapped.Changes, p *pass
 	suggest := func(e domain.UnmappedEntry) []domain.Suggestion {
 		return p.ix.Suggest(unmapped.File{Root: r.Path, Kind: r.Kind, Path: e.Path, Alone: media.alone(e.Path)})
 	}
-	fresh := make([]domain.UnmappedEntry, 0, len(c.Add))
-	for _, a := range c.Add {
-		e := domain.UnmappedEntry{Root: r.Path, Kind: r.Kind, Path: a.Path, Size: a.Size, ModifiedAt: a.ModifiedAt, FirstSeen: p.now, LastSeen: p.now}
-		e.Suggestions = suggest(e)
-		fresh = append(fresh, e)
-	}
-	seen := make([]domain.UnmappedEntry, 0, len(c.Update)+len(c.Touch))
-	for _, u := range c.Update {
-		e := u.Entry
-		e.Size, e.ModifiedAt = u.Seen.Size, u.Seen.ModifiedAt
-		seen = append(seen, e)
-	}
-	seen = append(seen, c.Touch...)
-	for i := range seen {
-		seen[i].LastSeen = p.now
-	}
+	fresh := added(r, c.Add, p.now, suggest)
+	seen := seenAgain(c, p.now)
 	if p.refresh {
 		fresh = append(fresh, unmapped.Refresh(seen, suggest)...)
 		fresh = append(fresh, unmapped.Refresh(c.Unchanged, suggest)...)
 	}
+	return s.store(ctx, fresh, seen, c.Remove)
+}
+
+// added are the entries of files found for the first time.
+func added(r Root, found []unmapped.Seen, now time.Time, suggest func(domain.UnmappedEntry) []domain.Suggestion) []domain.UnmappedEntry {
+	out := make([]domain.UnmappedEntry, 0, len(found))
+	for _, a := range found {
+		e := domain.UnmappedEntry{Root: r.Path, Kind: r.Kind, Path: a.Path, Size: a.Size, ModifiedAt: a.ModifiedAt, FirstSeen: now, LastSeen: now}
+		e.Suggestions = suggest(e)
+		out = append(out, e)
+	}
+	return out
+}
+
+// seenAgain are the changed files and the entries last seen long ago, seen now.
+func seenAgain(c unmapped.Changes, now time.Time) []domain.UnmappedEntry {
+	out := make([]domain.UnmappedEntry, 0, len(c.Update)+len(c.Touch))
+	for _, u := range c.Update {
+		e := u.Entry
+		e.Size, e.ModifiedAt = u.Seen.Size, u.Seen.ModifiedAt
+		out = append(out, e)
+	}
+	out = append(out, c.Touch...)
+	for i := range out {
+		out[i].LastSeen = now
+	}
+	return out
+}
+
+// store upserts the fresh entries, marks the seen ones and deletes the gone ones.
+func (s *Service) store(ctx context.Context, fresh, seen, gone []domain.UnmappedEntry) error {
 	if _, err := s.d.Entries.UpsertAll(ctx, fresh); err != nil {
 		return err
 	}
 	if err := s.d.Entries.Seen(ctx, seen); err != nil {
 		return err
 	}
-	ids := make([]int64, len(c.Remove))
-	for i, e := range c.Remove {
+	ids := make([]int64, len(gone))
+	for i, e := range gone {
 		ids[i] = e.ID
 	}
 	return s.d.Entries.Delete(ctx, ids...)
@@ -183,34 +200,48 @@ func (f folderCounts) alone(path string) bool { return f.dirs[filepath.Dir(path)
 // walk lists the media files of a root folder that no item holds and no
 // queued download is writing, without opening any of them.
 func walk(r Root, p *pass) ([]unmapped.Seen, folderCounts, error) {
-	var seen []unmapped.Seen
-	media := folderCounts{dirs: map[string]int{}}
-	err := filepath.WalkDir(r.Path, func(path string, de fs.DirEntry, err error) error {
-		if err != nil || path == r.Path {
-			return nil // an unreadable folder is passed over
-		}
-		if de.IsDir() && downloading(p.downloads, path) {
-			return filepath.SkipDir
-		}
-		if skip, ret := unmapped.Skip(de); skip {
-			return ret
-		}
-		if !de.Type().IsRegular() || !unmapped.IsMedia(r.Kind, de.Name()) || downloading(p.downloads, path) {
-			return nil
-		}
-		media.total++
-		media.dirs[filepath.Dir(path)]++
-		if _, ok := p.tracked[path]; ok {
-			return nil
-		}
-		fi, err := de.Info()
-		if err != nil {
-			return nil // gone since the folder was read
-		}
-		seen = append(seen, unmapped.Seen{Path: path, Size: fi.Size(), ModifiedAt: fi.ModTime().UTC().Truncate(time.Millisecond)})
+	w := &walker{r: r, p: p, media: folderCounts{dirs: map[string]int{}}}
+	err := filepath.WalkDir(r.Path, w.visit)
+	return w.seen, w.media, err
+}
+
+// walker collects one root folder's media files.
+type walker struct {
+	r     Root
+	p     *pass
+	seen  []unmapped.Seen
+	media folderCounts
+}
+
+func (w *walker) visit(path string, de fs.DirEntry, err error) error {
+	if err != nil || path == w.r.Path {
+		return nil // an unreadable folder is passed over
+	}
+	if de.IsDir() && downloading(w.p.downloads, path) {
+		return filepath.SkipDir
+	}
+	if skip, ret := unmapped.Skip(de); skip {
+		return ret
+	}
+	if !de.Type().IsRegular() || !unmapped.IsMedia(w.r.Kind, de.Name()) || downloading(w.p.downloads, path) {
 		return nil
-	})
-	return seen, media, err
+	}
+	w.count(path, de)
+	return nil
+}
+
+// count counts a media file and keeps it when no item holds it.
+func (w *walker) count(path string, de fs.DirEntry) {
+	w.media.total++
+	w.media.dirs[filepath.Dir(path)]++
+	if _, ok := w.p.tracked[path]; ok {
+		return
+	}
+	fi, err := de.Info()
+	if err != nil {
+		return // gone since the folder was read
+	}
+	w.seen = append(w.seen, unmapped.Seen{Path: path, Size: fi.Size(), ModifiedAt: fi.ModTime().UTC().Truncate(time.Millisecond)})
 }
 
 // downloading reports whether path is, or is inside, a queued download's content.

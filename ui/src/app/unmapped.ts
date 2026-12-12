@@ -31,7 +31,9 @@ export function groupRows(entries: UnmappedEntry[]): UnmappedRow[] {
   const groups = new Map<string, UnmappedEntry[]>();
   for (const e of entries) {
     const g = groupOf(e);
-    groups.set(g, [...(groups.get(g) ?? []), e]);
+    const list = groups.get(g);
+    if (list) list.push(e);
+    else groups.set(g, [e]);
   }
   return [...groups].flatMap(([group, list]) => list.map((e, i) => ({ ...e, group, groupStart: i === 0, groupSize: list.length })));
 }
@@ -112,7 +114,7 @@ export function itemHref(ref: ItemRef & { variant?: string }): string | undefine
 export function candidate(s: Suggestion, kind: MediaKind): MatchCandidate {
   return {
     label: s.label, href: s.items.length === 1 ? itemHref(s.items[0].ref) : undefined, kind,
-    confidence: s.confidence || 'none', reasons: s.reasons ?? [], hasFile: s.hasFile,
+    confidence: s.confidence || 'none', reasons: s.reasons || [], hasFile: s.hasFile,
   };
 }
 
@@ -122,7 +124,7 @@ export const refsKey = (items: LibraryItem[]): string => items.map((i) => `${i.r
 export function pickerOptions(list: Suggestion[]): PickerOption[] {
   return list.map((s) => ({
     value: refsKey(s.items), label: s.label, kind: s.items[0]?.ref.kind,
-    description: s.confidence ? (lookupStatus('matchConfidence', s.confidence)?.label ?? s.confidence) : 'Library match',
+    description: s.confidence ? (lookupStatus('matchConfidence', s.confidence)?.label || s.confidence) : 'Library match',
   }));
 }
 

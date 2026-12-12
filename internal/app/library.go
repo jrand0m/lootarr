@@ -97,11 +97,12 @@ func (a *App) libraryJobs() []scheduler.Job {
 // schedule: 0 turns the schedule off, and Scan now still runs the job.
 func (a *App) applyScan(cfg *config.Config) {
 	every := cfg.Import.ScanInterval
+	on := every >= time.Hour // the config takes 0 (no schedule) or at least an hour
 	j, _ := a.scanState()
-	if every > 0 && every != j.Interval {
+	if on && every != j.Interval {
 		a.warn("set the library scan interval", a.d.Jobs.SetInterval(librarian.ScanJob, every))
 	}
-	if j.Enabled != (every > 0) {
-		a.warn("turn the library scan schedule on or off", a.d.Jobs.SetEnabled(librarian.ScanJob, every > 0))
+	if j.Enabled != on {
+		a.warn("turn the library scan schedule on or off", a.d.Jobs.SetEnabled(librarian.ScanJob, on))
 	}
 }

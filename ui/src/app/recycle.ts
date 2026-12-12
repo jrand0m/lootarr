@@ -10,10 +10,10 @@ import type { PurgeOutcome, PurgeResult, RecycledFile, RecycleReason, RecycleSum
 
 const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
 
-export const reasonLabel = (r: RecycleReason): string => lookupStatus('recycleReason', r)?.label ?? r;
+export const reasonLabel = (r: RecycleReason): string => lookupStatus('recycleReason', r)?.label || r;
 
 /** The last part of a path, for either separator. */
-export const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
+export const fileName = (path: string): string => path.split(/[\\/]/).pop() || path;
 
 /** "Kept (purge is in dry-run)", "Kept (purge is off)" or when the purge takes it: "in 3 days". */
 export function expiryText(row: RecycledFile, summary: RecycleSummary | undefined, now: Date): string {
@@ -53,7 +53,8 @@ export function recycleActions(row: RecycledFile): ActionItem[] {
 
 /** The toast after a restore; `undo` is the recycle entry of the file it replaced. */
 export function restoreToast(res: RestoreResult): { message: string; detail: string; undo: number | undefined } {
-  let detail = res.relinked ? `It is the current file of ${res.items?.map((i) => i.title).join(', ')} again.` : 'Its item is gone, so it is listed under Unmapped files.';
+  const names = res.items?.map((i) => i.title).join(', ');
+  let detail = !res.relinked ? 'Its item is gone, so it is listed under Unmapped files.' : `It is the current file of ${names || 'its item'} again.`;
   if (res.replaced) detail += ` ${fileName(res.replaced)} moved to the recycle area.`;
   return { message: `Restored ${fileName(res.path)}`, detail, undo: res.replaced ? res.replacedAction : undefined };
 }

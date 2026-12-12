@@ -18,11 +18,13 @@ import (
 
 // Mount registers the unmapped files routes.
 func (s *Service) Mount(m api.Mounter) {
-	m.Handle("GET /api/v1/library/unmapped", s.listHTTP)
-	m.Handle("GET /api/v1/library/unmapped/summary", s.summaryHTTP)
-	m.Handle("GET /api/v1/library/unmapped/{id}/candidates", s.candidatesHTTP)
-	m.Handle("POST /api/v1/library/unmapped/adopt", s.adoptHTTP)
-	m.Handle("POST /api/v1/library/unmapped/ignore", s.ignoreHTTP)
+	api.MountAll(m, map[string]http.HandlerFunc{
+		"GET /api/v1/library/unmapped":                 s.listHTTP,
+		"GET /api/v1/library/unmapped/summary":         s.summaryHTTP,
+		"GET /api/v1/library/unmapped/{id}/candidates": s.candidatesHTTP,
+		"POST /api/v1/library/unmapped/adopt":          s.adoptHTTP,
+		"POST /api/v1/library/unmapped/ignore":         s.ignoreHTTP,
+	})
 }
 
 // LastScan is when the last scan finished, how long it took and how it ended.

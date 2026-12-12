@@ -36,3 +36,32 @@ func TestTargets(t *testing.T) {
 		t.Errorf("no match %+v", got)
 	}
 }
+
+func TestTargetsListEveryMatchingSeriesAndAlbum(t *testing.T) {
+	c := catalog()
+	other := c.Series[0]
+	other.Series.ID, other.Series.Title, other.Series.Path = 2, "Harbour Nights", tvRoot+"/Harbour Nights"
+	c.Series = append(c.Series, other)
+	more := c.Albums[0]
+	more.Album.ID, more.Album.Title = 2, "Second Album"
+	c.Albums = append(c.Albums, more)
+	ix := NewIndex(c)
+	ep := File{Root: tvRoot, Kind: domain.KindTV, Path: tvRoot + "/x/Some Show - S01E03.mkv"}
+	if got := ix.Targets(ep, "harbour", 20); len(got) != 2 {
+		t.Errorf("episodes %+v", got)
+	}
+	track := File{Root: musicRoot, Kind: domain.KindMusic, Path: musicRoot + "/x/02 - Something.flac"}
+	if got := ix.Targets(track, "example", 20); len(got) != 2 {
+		t.Errorf("tracks %+v", got)
+	}
+}
+
+func TestOwnerIsTheItemOfTheKind(t *testing.T) {
+	ix := NewIndex(catalog())
+	if i, ok := ix.owner(movieRoot+"/Dockside (2026)/a.mkv", domain.KindTV); ok || i != 0 {
+		t.Errorf("another kind's folder: %d %v", i, ok)
+	}
+	if i, ok := ix.owner(movieRoot+"/Dockside (1990)/a.mkv", domain.KindMovie); !ok || ix.movies[i].ID != 2 {
+		t.Errorf("own folder: %d %v", i, ok)
+	}
+}

@@ -16,10 +16,12 @@ import (
 
 // Mount registers the recycle area's routes under /api/v1/library/recycle.
 func (s *Service) Mount(m api.Mounter) {
-	m.Handle("GET /api/v1/library/recycle", s.listRecycled)
-	m.Handle("GET /api/v1/library/recycle/summary", s.recycleSummary)
-	m.Handle("POST /api/v1/library/recycle/{id}/restore", s.restoreHTTP)
-	m.Handle("POST /api/v1/library/recycle/purge", s.purgeHTTP)
+	api.MountAll(m, map[string]http.HandlerFunc{
+		"GET /api/v1/library/recycle":               s.listRecycled,
+		"GET /api/v1/library/recycle/summary":       s.recycleSummary,
+		"POST /api/v1/library/recycle/{id}/restore": s.restoreHTTP,
+		"POST /api/v1/library/recycle/purge":        s.purgeHTTP,
+	})
 }
 
 func (s *Service) listRecycled(w http.ResponseWriter, r *http.Request) {

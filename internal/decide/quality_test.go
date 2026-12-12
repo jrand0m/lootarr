@@ -161,3 +161,15 @@ func TestQualityIDByNameCoversBothLadders(t *testing.T) {
 		}
 	}
 }
+
+func TestQualityNameNamesKnownIDsAndKeepsOthers(t *testing.T) {
+	if got := QualityName(string(Ladder()[1].ID)); got != Ladder()[1].Name {
+		t.Fatalf("known: %q", got)
+	}
+	if got := QualityName("flac-24"); got != "FLAC 24bit" {
+		t.Fatalf("audio: %q", got)
+	}
+	if got := QualityName("nope"); got != "nope" {
+		t.Fatalf("unknown: %q", got)
+	}
+}

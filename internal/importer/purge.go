@@ -5,6 +5,7 @@
 package importer
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -46,7 +47,7 @@ func (s *Service) Purge(ctx context.Context, ids []int64, actor string) ([]Purge
 	}
 	out := make([]PurgeResult, len(ids))
 	for i, id := range ids {
-		out[i] = s.purgeOne(ctx, id, cmpOr(actor, "user"))
+		out[i] = s.purgeOne(ctx, id, cmp.Or(actor, "user"))
 	}
 	return out, nil
 }

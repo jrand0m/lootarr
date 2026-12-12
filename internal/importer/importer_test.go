@@ -50,7 +50,10 @@ func (q *fakeQueue) ReportImport(_ context.Context, o domain.ImportOutcome) erro
 	return nil
 }
 
-type fakeMovies struct{ m domain.Movie }
+type fakeMovies struct {
+	m      domain.Movie
+	setErr error // SetFile fails with it
+}
 
 func (f *fakeMovies) Get(_ context.Context, id int64) (domain.Movie, error) {
 	if id != f.m.ID {
@@ -59,6 +62,9 @@ func (f *fakeMovies) Get(_ context.Context, id int64) (domain.Movie, error) {
 	return f.m, nil
 }
 func (f *fakeMovies) SetFile(_ context.Context, _, fileID int64) error {
+	if f.setErr != nil {
+		return f.setErr
+	}
 	f.m.FileID = fileID
 	return nil
 }

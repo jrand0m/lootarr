@@ -5,6 +5,7 @@
 package importer
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -141,14 +142,15 @@ func (s *Service) currentUses(ctx context.Context, refs []domain.ItemRef) []file
 	return uses
 }
 
-// relinkRestored links a restored file to its items when they still exist;
-// otherwise it stays on disk for the owner to adopt.
+// relinkRestored links a restored file to its items when they still exist
+// and have no other file (a restore clears the way first); otherwise it
+// stays on disk for the owner to adopt.
 func (s *Service) relinkRestored(ctx context.Context, m moveRecord) []domain.EventItem {
 	if m.Relink == nil {
 		return nil
 	}
 	f := m.Relink.File
-	r := s.Adopt(ctx, AdoptRequest{Path: m.From, Items: m.Relink.Items, Quality: &f, Replace: true, Actor: "user", Cause: CauseRestore})
+	r := s.Adopt(ctx, AdoptRequest{Path: m.From, Items: m.Relink.Items, Quality: &f, Actor: "user", Cause: CauseRestore})
 	if r.Outcome != AdoptAdopted {
 		return nil
 	}
@@ -192,7 +194,7 @@ func (s *Service) Restore(ctx context.Context, id int64, replace bool, actor str
 	if err := s.clearWay(ctx, m, replace, &res); err != nil {
 		return res, err
 	}
-	if _, err := s.d.Rules.Restore(ctx, id, cmpOr(actor, "user")); err != nil {
+	if _, err := s.d.Rules.Restore(ctx, id, cmp.Or(actor, "user")); err != nil {
 		return res, err
 	}
 	if f, ok, _ := s.d.Library.FileByPath(ctx, m.From); ok {
@@ -201,14 +203,16 @@ func (s *Service) Restore(ctx context.Context, id int64, replace bool, actor str
 	return res, nil
 }
 
-// recycleAction loads a recycle action and its move record.
+// recycleAction loads a recycle action and its move record. An unknown id,
+// an action of another rule or one without a move record is not found; a
+// failing read is its own error.
 func (s *Service) recycleAction(ctx context.Context, id int64) (store.RuleAction, moveRecord, error) {
-	a, ok, err := s.d.RuleStore.Action(ctx, id)
 	var m moveRecord
-	if err != nil || !ok || !slices.Contains(recycling, a.RuleID) || json.Unmarshal([]byte(a.Undo), &m) != nil {
-		return a, m, errors.Join(ErrRecycleNotFound, err)
+	a, _, err := s.d.RuleStore.Action(ctx, id)
+	if err == nil && (!slices.Contains(recycling, a.RuleID) || json.Unmarshal([]byte(a.Undo), &m) != nil) {
+		err = ErrRecycleNotFound
 	}
-	return a, m, nil
+	return a, m, err
 }
 
 // restorable refuses a restore that cannot work as things are.

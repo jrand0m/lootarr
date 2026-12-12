@@ -7,6 +7,7 @@ package rules
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -65,7 +66,7 @@ func TestRestoreRefusals(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if _, err := r.Restore(ctx, 999, "user"); !errors.Is(err, ErrUnknownRule) {
+	if _, err := r.Restore(ctx, 999, "user"); !errors.Is(err, ErrUnknownRule) || !strings.Contains(err.Error(), "no action 999") {
 		t.Errorf("unknown id: %v", err)
 	}
 }

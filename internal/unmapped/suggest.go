@@ -5,6 +5,7 @@
 package unmapped
 
 import (
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -16,6 +17,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/movies"
 	"github.com/jrand0m/lootarr/internal/music"
 	"github.com/jrand0m/lootarr/internal/parse"
+	"github.com/jrand0m/lootarr/internal/tv"
 )
 
 // MaxSuggestions is how many guesses an entry keeps.
@@ -46,10 +48,7 @@ func (ix *Index) Suggest(f File) []domain.Suggestion {
 		out = ix.suggestTracks(f)
 	}
 	slices.SortStableFunc(out, better)
-	if len(out) > MaxSuggestions {
-		out = out[:MaxSuggestions]
-	}
-	return out
+	return out[:min(len(out), MaxSuggestions)]
 }
 
 func better(a, b domain.Suggestion) int {
@@ -244,8 +243,7 @@ func (ix *Index) seriesNamed(titles []string, year parse.Field[int]) []int {
 	var out []int
 	for _, t := range titles {
 		for _, i := range ix.seriesKeys[movies.Normalize(t)] {
-			s := ix.series[i].series
-			if year.Known && s.Year > 0 && (year.Value-s.Year > 1 || s.Year-year.Value > 1) {
+			if !tv.Matches(ix.series[i].series, parse.ParsedRelease{Titles: []string{t}, Year: year}) {
 				continue
 			}
 			if !slices.Contains(out, i) {
@@ -269,7 +267,7 @@ func episodeSuggestion(s seriesEntry, season int, numbers []int, c domain.Confid
 		out.HasFile = out.HasFile || ep.FileID != 0
 	}
 	out.Label = s.series.Title + " · " + episodeCodes(season, numbers)
-	return out, len(out.Items) > 0
+	return out, true
 }
 
 // episodeCodes writes S01E02 or S01E02–E03.
@@ -339,14 +337,11 @@ func (ix *Index) albumsNamed(artist, folder string) []int {
 	m := parse.ParseMusic(folder)
 	if artist != "" {
 		m = parse.ParseMusic(artist + " - " + folder)
-		if m.Artist == "" {
-			m.Artist = artist
-		}
+		m.Artist = artist
 	}
 	var out []int
 	for _, i := range ix.albumKeys[movies.Normalize(m.Album)] {
-		a := ix.albums[i]
-		if (m.Artist == "" || music.IsVarious(a.Artist) || music.SameName(m.Artist, a.Artist.Name)) && music.Matches(a.Artist, a.Album, withArtist(m, a)) {
+		if a := ix.albums[i]; music.Matches(a.Artist, a.Album, withArtist(m, a)) {
 			out = append(out, i)
 		}
 	}
@@ -373,26 +368,17 @@ func (ix *Index) trackSuggestion(a AlbumItem, f File, disc int) (domain.Suggesti
 		return domain.Suggestion{}, false
 	}
 	for _, t := range a.Tracks {
-		if t.Number == n && (cmpDisc(d, disc) == 0 || t.Medium == cmpDisc(d, disc)) {
+		if t.Number == n && (cmp.Or(d, disc) == 0 || t.Medium == cmp.Or(d, disc)) {
 			return trackOf(a, t, title), true
 		}
 	}
 	return domain.Suggestion{}, false
 }
 
-func cmpDisc(fromName, fromFolder int) int {
-	if fromName != 0 {
-		return fromName
-	}
-	return fromFolder
-}
-
 // wholeAlbum reports whether a file's name is its album's ("Album" or
 // "Artist - Album").
 func wholeAlbum(name string, a AlbumItem) bool {
-	n := movies.Normalize(name)
-	return n == movies.Normalize(a.Album.Title) || n == movies.Normalize(a.Artist.Name+a.Album.Title) ||
-		movies.Normalize(parse.ParseMusic(name).Album) == movies.Normalize(a.Album.Title)
+	return movies.Normalize(parse.ParseMusic(name).Album) == movies.Normalize(a.Album.Title)
 }
 
 func albumSuggestion(a AlbumItem) domain.Suggestion {

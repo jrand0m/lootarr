@@ -80,4 +80,14 @@ describe('recycle helpers', () => {
       .toEqual({ message: 'Purged 1 file', detail: '2 stayed: busy; root folder unavailable.', tone: 'warn' });
     expect(purgeSummary([{ id: 2, outcome: 'kind-inactive', size: 0 }])).toEqual({ message: 'Purged 0 files', detail: '1 stayed: its media kind is not active.', tone: 'error' });
   });
+  it('reads edges: blank labels and names fall back, boundaries round the right way', () => {
+    expect(fileName('/a/b/')).toBe('/a/b/');
+    expect(expiryText(row({ kept: true, expiresAt: '2026-11-25T14:05:00Z' }), summary({ purgeMode: 'live' }), now)).toBe('Kept (purge is off)');
+    expect(expiryText(row(), undefined, now)).toBe('Kept (purge is off)');
+    const live = (at: string) => expiryText(row({ kept: false, expiresAt: at }), summary({ purgeMode: 'live' }), now);
+    expect(live('2026-11-22T15:05:00Z')).toBe('in 1 hour');
+    expect(live('2026-11-23T14:05:00Z')).toBe('tomorrow');
+    expect(restoreToast({ id: 41, path: '/m/a.mkv', items: null, relinked: true }).detail).toBe('It is the current file of its item again.');
+    expect(purgeConfirm([row({ size: 0 })])).toBe('Purge 1 file (0 B)? This cannot be undone.');
+  });
 });

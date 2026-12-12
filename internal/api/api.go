@@ -83,6 +83,13 @@ type Mounter interface {
 	Handle(pattern string, h http.HandlerFunc)
 }
 
+// MountAll registers each route pattern's handler.
+func MountAll(m Mounter, routes map[string]http.HandlerFunc) {
+	for pattern, h := range routes {
+		m.Handle(pattern, h)
+	}
+}
+
 // KeyMounter is implemented by the mounter modules receive: routes outside
 // /api/v1 that authenticate by API key only (Torznab clients); deny answers
 // unauthenticated requests in the route's own protocol.

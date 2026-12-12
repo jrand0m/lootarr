@@ -44,23 +44,18 @@ func Diff(stored []domain.UnmappedEntry, seen []Seen, reachable bool, now time.T
 	if !reachable {
 		return c
 	}
-	byPath := make(map[string]domain.UnmappedEntry, len(stored))
-	for _, e := range stored {
-		byPath[e.Path] = e
+	byPath := make(map[string]int, len(stored)) // index into stored
+	for i, e := range stored {
+		byPath[e.Path] = i
 	}
 	for _, s := range seen {
-		e, ok := byPath[s.Path]
+		i, ok := byPath[s.Path]
 		delete(byPath, s.Path)
-		switch {
-		case !ok:
-			c.Add = append(c.Add, s)
-		case e.Size != s.Size || !e.ModifiedAt.Equal(s.ModifiedAt):
-			c.Update = append(c.Update, Update{Entry: e, Seen: s})
-		case now.Sub(e.LastSeen) >= TouchAfter:
-			c.Touch = append(c.Touch, e)
-		default:
-			c.Unchanged = append(c.Unchanged, e)
+		var e domain.UnmappedEntry
+		if ok {
+			e = stored[i]
 		}
+		c.place(e, ok, s, now)
 	}
 	for _, e := range stored {
 		if _, gone := byPath[e.Path]; gone {
@@ -68,6 +63,21 @@ func Diff(stored []domain.UnmappedEntry, seen []Seen, reachable bool, now time.T
 		}
 	}
 	return c
+}
+
+// place files one seen file under what the scan does with it; stored tells
+// whether e is its stored entry.
+func (c *Changes) place(e domain.UnmappedEntry, stored bool, s Seen, now time.Time) {
+	switch {
+	case !stored:
+		c.Add = append(c.Add, s)
+	case e.Size != s.Size || !e.ModifiedAt.Equal(s.ModifiedAt):
+		c.Update = append(c.Update, Update{Entry: e, Seen: s})
+	case now.Sub(e.LastSeen) >= TouchAfter:
+		c.Touch = append(c.Touch, e)
+	default:
+		c.Unchanged = append(c.Unchanged, e)
+	}
 }
 
 // Refresh recomputes the suggestions of kept entries after the library

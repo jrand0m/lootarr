@@ -365,3 +365,21 @@ func TestRunNowWhileRunningCoalescesForAPausedJob(t *testing.T) {
 		t.Fatalf("the running run answers the request: %d runs", n.Load())
 	}
 }
+
+func TestAJobStartsExactlyWhenDue(t *testing.T) {
+	s := start(t, Options{})
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	_ = s.Register(context.Background(), Job{Name: "j", Interval: 24 * time.Hour, Run: func(context.Context) error { <-release; return nil }})
+	due := time.Now().Add(time.Hour)
+	running := func() bool { s.mu.Lock(); defer s.mu.Unlock(); return s.jobs["j"].running }
+	s.mu.Lock()
+	s.jobs["j"].due = due
+	s.mu.Unlock()
+	if s.startDue(due.Add(-time.Nanosecond)); running() {
+		t.Fatal("started a nanosecond early")
+	}
+	if s.startDue(due); !running() {
+		t.Fatal("not started when due")
+	}
+}

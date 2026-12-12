@@ -5,6 +5,7 @@
 package importer
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -82,7 +83,7 @@ func (s *Service) Adopt(ctx context.Context, req AdoptRequest) AdoptResult {
 	if !ok {
 		return AdoptResult{Outcome: AdoptStateChanged, Message: "the items must be of one media kind"}
 	}
-	size, msg := s.adoptable(ctx, req.Path, req.Cause != CauseRestore)
+	fi, msg := s.adoptable(ctx, req.Path, req.Cause != CauseRestore)
 	if msg != "" {
 		return AdoptResult{Outcome: AdoptStateChanged, Message: msg}
 	}
@@ -100,7 +101,7 @@ func (s *Service) Adopt(ctx context.Context, req AdoptRequest) AdoptResult {
 	if len(uses) > 0 && !req.Replace {
 		return AdoptResult{Outcome: AdoptOccupied, Items: s.titles(ctx, req.Items), Current: pathsOf(uses)}
 	}
-	return s.link(ctx, req, link, uses, size)
+	return s.link(ctx, req, link, uses, fi.Size())
 }
 
 // link recycles the files in the way, records the adopted file and links it.
@@ -110,7 +111,7 @@ func (s *Service) link(ctx context.Context, req AdoptRequest, link linker, uses 
 		if u.shared {
 			continue // other items keep it
 		}
-		id, err := s.recycleFile(ctx, RuleUpgradeReplace, cmpOr(req.Cause, CauseAdopt), u.file)
+		id, err := s.recycleFile(ctx, RuleUpgradeReplace, cmp.Or(req.Cause, CauseAdopt), u.file)
 		if err != nil {
 			return AdoptResult{Outcome: AdoptFailed, Message: err.Error()}
 		}
@@ -142,20 +143,20 @@ func (s *Service) announceAdopted(req AdoptRequest, f domain.LibraryFile, res Ad
 }
 
 // adoptable checks the file is a regular file (in a root folder when inRoot)
-// that no library record holds, and returns its size or why not. A restored
-// file goes back where it was, root folder or not.
-func (s *Service) adoptable(ctx context.Context, path string, inRoot bool) (int64, string) {
+// that no library record holds, and returns its details or why not. A
+// restored file goes back where it was, root folder or not.
+func (s *Service) adoptable(ctx context.Context, path string, inRoot bool) (os.FileInfo, string) {
 	fi, err := os.Lstat(path)
 	if err != nil || !fi.Mode().IsRegular() {
-		return 0, "the file is gone"
+		return nil, "the file is gone"
 	}
 	if _, ok := s.rootFolderOf(path); inRoot && !ok {
-		return 0, "the file is outside every root folder"
+		return nil, "the file is outside every root folder"
 	}
 	if _, tracked, err := s.d.Library.FileByPath(ctx, path); err != nil || tracked {
-		return 0, "the file already belongs to an item"
+		return nil, "the file already belongs to an item"
 	}
-	return fi.Size(), ""
+	return fi, ""
 }
 
 // modeOutcome stops an adoption for a kind that is not active.
@@ -174,7 +175,7 @@ func oneKind(refs []domain.ItemRef) (domain.MediaKind, bool) {
 	if len(refs) == 0 {
 		return "", false
 	}
-	for _, r := range refs[1:] {
+	for _, r := range refs {
 		if r.Kind != refs[0].Kind {
 			return "", false
 		}
@@ -188,13 +189,6 @@ func pathsOf(uses []fileUse) []string {
 		out[i] = u.file.Path
 	}
 	return out
-}
-
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 // adoptedFile is the library record of an adopted file: the given quality,
@@ -220,12 +214,7 @@ func adoptedFile(req AdoptRequest, size int64, now time.Time) domain.LibraryFile
 }
 
 // qualityName is the display name of a quality id.
-func qualityName(id string) string {
-	if q, ok := decide.LookupQuality(decide.QualityID(id)); ok {
-		return q.Name
-	}
-	return id
-}
+var qualityName = decide.QualityName
 
 // titles names the refs for events and answers.
 func (s *Service) titles(ctx context.Context, refs []domain.ItemRef) []domain.EventItem {

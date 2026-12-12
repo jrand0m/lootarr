@@ -17,8 +17,9 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 )
 
-// Budget results (arm64 runner, 5 000 tracked + 10 000 untracked files):
-// first scan peak live heap ≈ 6 MiB, unchanged rescan ≈ 3 MiB in ≈ 0.2 s.
+// Budget results (arm64 laptop, 5 000 tracked + 10 000 untracked files):
+// live heap ≈ 3.6 MiB before the scan; first scan peak ≈ 11 MiB, unchanged
+// rescan peak ≈ 11 MiB in ≈ 0.35 s.
 
 // heapPeak runs fn while sampling the live heap (as marked by the last
 // collection) and returns the peak.
@@ -47,8 +48,14 @@ func heapPeak(fn func()) uint64 {
 	return peak.Load()
 }
 
+func liveHeap() uint64 {
+	sample := []metrics.Sample{{Name: "/gc/heap/live:bytes"}}
+	metrics.Read(sample)
+	return sample[0].Value.Uint64()
+}
+
 func TestScanBudget(t *testing.T) {
-	if testing.Short() {
+	if testing.Short() || raceOn {
 		t.Skip("budget")
 	}
 	f := newFixture(t)
@@ -72,6 +79,7 @@ func TestScanBudget(t *testing.T) {
 			Path: filepath.Join(f.movies, fmt.Sprintf("Movie %04d (2001)", i))})
 	}
 	runtime.GC()
+	base := liveHeap()
 	first := heapPeak(f.scan)
 	if n := f.bus.Of(domain.EvLibraryScanned)[0].Data.(domain.ScanReport).Unmapped; n != 10_000 {
 		t.Fatalf("listed %d", n)
@@ -81,7 +89,7 @@ func TestScanBudget(t *testing.T) {
 	start := time.Now()
 	again := heapPeak(f.scan)
 	took := time.Since(start)
-	t.Logf("first scan peak heap %.1f MiB, rescan %.1f MiB in %v", float64(first)/(1<<20), float64(again)/(1<<20), took)
+	t.Logf("before %.1f MiB, first scan peak heap %.1f MiB, rescan %.1f MiB in %v", float64(base)/(1<<20), float64(first)/(1<<20), float64(again)/(1<<20), took)
 	const limit = 12 << 20
 	if first > limit || again > limit {
 		t.Errorf("heap over 12 MiB: %d / %d", first, again)

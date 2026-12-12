@@ -33,6 +33,12 @@ var reasonWhere = map[string]string{
 
 // Recycled pages the files still in the recycle area, newest first.
 func (r Rules) Recycled(ctx context.Context, q RecycleQuery) ([]RuleAction, int64, error) {
+	where, args := recycledFilter(q)
+	return r.actionPage(ctx, strings.Join(where, " AND "), args, q.Limit)
+}
+
+// recycledFilter is the condition and arguments of a recycle list query.
+func recycledFilter(q RecycleQuery) ([]string, []any) {
 	where, args := []string{recycledWhere}, []any{}
 	if c, ok := reasonWhere[q.Reason]; ok {
 		where = append(where, c)
@@ -48,25 +54,7 @@ func (r Rules) Recycled(ctx context.Context, q RecycleQuery) ([]RuleAction, int6
 	if q.Cursor > 0 {
 		where, args = append(where, "id < ?"), append(args, q.Cursor)
 	}
-	rows, err := r.s.R().QueryContext(ctx, "SELECT "+actionCols+" FROM rule_actions WHERE "+strings.Join(where, " AND ")+
-		" ORDER BY id DESC LIMIT ?", append(args, q.Limit)...)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer rows.Close()
-	out := []RuleAction{}
-	for rows.Next() {
-		a, err := scanAction(rows)
-		if err != nil {
-			return nil, 0, err
-		}
-		out = append(out, a)
-	}
-	var next int64
-	if q.Limit > 0 && len(out) == q.Limit {
-		next = out[len(out)-1].ID
-	}
-	return out, next, rows.Err()
+	return where, args
 }
 
 // RecycledTotals counts the files in the recycle area and their recorded size.

@@ -32,6 +32,7 @@ describe('unmapped helpers', () => {
   it('reads the top confidence, none without a suggestion', () => {
     expect(confidenceOf(entry(1, '/m', 'A'))).toBe('high');
     expect(confidenceOf(entry(1, '/m', 'A', { suggestions: null }))).toBe('none');
+    expect(confidenceOf(entry(1, '/m', 'A', { suggestions: [] }))).toBe('none');
     expect(confidenceOf(entry(1, '/m', 'A', { suggestions: [sug({ confidence: '' })] }))).toBe('none');
   });
 
@@ -109,5 +110,14 @@ describe('unmapped helpers', () => {
     expect(parseRefs('tv:7,tv:8')).toEqual([{ kind: 'tv', id: 7 }, { kind: 'tv', id: 8 }]);
     expect(parseRefs('movie:12')).toEqual([{ kind: 'movie', id: 12 }]);
     expect(parseRefs('')).toEqual([]);
+  });
+  it('reads edges: scan ages at each boundary, other music variants, targets without items or a known confidence', () => {
+    expect(scanAge('2026-11-22T14:04:00Z', now)).toBe('1 min ago');
+    expect(scanAge('2026-11-22T13:05:00Z', now)).toBe('1 h ago');
+    expect(scanAge('2026-11-21T14:05:00Z', now)).toBe('1 d ago');
+    expect(itemHref({ kind: 'music', id: 4, variant: 'track' })).toBeUndefined();
+    expect(itemHref({ kind: 'tv', id: 4, variant: 'artist' })).toBeUndefined();
+    expect(pickerOptions([sug({ items: [], confidence: 'odd' as never })])).toEqual([{ value: '', label: 'Dockside (2026)', kind: undefined, description: 'odd' }]);
+    expect(candidate(sug({ reasons: ['x'] }), 'movie').reasons).toEqual(['x']);
   });
 });

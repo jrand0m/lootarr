@@ -5,6 +5,7 @@
 package importer
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"os"
@@ -148,9 +149,9 @@ func recycledRefs(a store.RuleAction, m moveRecord) []domain.ItemRef {
 		return m.Relink.Items
 	}
 	s, _ := a.Evidence["item"].(string)
-	kind, id, ok := strings.Cut(s, ":")
+	kind, id, _ := strings.Cut(s, ":")
 	n, err := strconv.ParseInt(id, 10, 64)
-	if !ok || err != nil || n == 0 {
+	if err != nil || n == 0 {
 		return nil
 	}
 	return []domain.ItemRef{{Kind: domain.MediaKind(kind), ID: n}}
@@ -161,7 +162,7 @@ var kindNames = map[domain.MediaKind]string{domain.KindMovie: "Movie", domain.Ki
 
 // fallbackTitle names an item lootarr no longer knows: "Movie #12".
 func fallbackTitle(r domain.ItemRef) string {
-	return cmpOr(kindNames[r.Kind], "Item") + " #" + strconv.FormatInt(r.ID, 10)
+	return cmp.Or(kindNames[r.Kind], "Item") + " #" + strconv.FormatInt(r.ID, 10)
 }
 
 // facts are the live facts of the recycle list.

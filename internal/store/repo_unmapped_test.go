@@ -13,11 +13,11 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 )
 
-var t0 = time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
+var ut0 = time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
 
 func entry(root, rel string, conf domain.Confidence) domain.UnmappedEntry {
 	e := domain.UnmappedEntry{Root: root, Kind: domain.KindMovie, Path: filepath.Join(root, rel), Size: 100,
-		ModifiedAt: t0, FirstSeen: t0, LastSeen: t0}
+		ModifiedAt: ut0, FirstSeen: ut0, LastSeen: ut0}
 	if conf != domain.ConfidenceNone {
 		e.Suggestions = []domain.Suggestion{{Items: []domain.EventItem{{Ref: domain.ItemRef{Kind: domain.KindMovie, ID: 7}, Title: "Dockside"}},
 			Label: "Dockside (2026)", Confidence: conf, Reasons: []string{"title matches"}}}
@@ -64,7 +64,7 @@ func TestUnmappedUpsertKeepsFirstSeenAndIgnored(t *testing.T) {
 		t.Fatal("no id")
 	}
 	must(t, u.SetIgnored(ctx, e.ID, true))
-	later := t0.Add(48 * time.Hour)
+	later := ut0.Add(48 * time.Hour)
 	upd := entry("/m", "Dockside (2026)/d.mkv", domain.ConfidenceLow)
 	upd.Size, upd.ModifiedAt, upd.FirstSeen, upd.LastSeen = 200, later, later, later
 	again, err := u.Upsert(ctx, upd)
@@ -74,7 +74,7 @@ func TestUnmappedUpsertKeepsFirstSeenAndIgnored(t *testing.T) {
 	}
 	got, ok, err := u.Get(ctx, e.ID)
 	must(t, err)
-	if !ok || got.Size != 200 || !got.ModifiedAt.Equal(later) || !got.LastSeen.Equal(later) || !got.FirstSeen.Equal(t0) ||
+	if !ok || got.Size != 200 || !got.ModifiedAt.Equal(later) || !got.LastSeen.Equal(later) || !got.FirstSeen.Equal(ut0) ||
 		!got.Ignored || got.Confidence() != domain.ConfidenceLow || got.Folder != "Dockside (2026)" || got.Suggestions[0].Label != "Dockside (2026)" {
 		t.Errorf("after update: %+v", got)
 	}
@@ -180,6 +180,12 @@ func TestUnmappedPageFiltersAndOrder(t *testing.T) {
 	if got := paths(last); !slices.Equal(got, want[4:]) || next3 != 0 {
 		t.Errorf("last page: %v (next %d)", got, next3)
 	}
+	if one, next1, _ := u.Page(ctx, UnmappedQuery{Limit: 1}); len(one) != 1 || next1 != one[0].ID {
+		t.Errorf("a page of one: %v (next %d)", paths(one), next1)
+	}
+	if none, next0, err := u.Page(ctx, UnmappedQuery{}); err != nil || len(none) != 0 || next0 != 0 {
+		t.Errorf("a page of none: %v (next %d) %v", paths(none), next0, err)
+	}
 }
 
 func TestUnmappedSummary(t *testing.T) {
@@ -262,19 +268,19 @@ func TestUnmappedMarksAndSeen(t *testing.T) {
 	}
 	slices.SortFunc(marks, func(a, b domain.UnmappedEntry) int { return int(a.ID - b.ID) })
 	m := marks[0]
-	if m.ID != stored[0].ID || m.Root != "/m" || m.Path != stored[0].Path || m.Size != 100 || !m.ModifiedAt.Equal(t0) || !m.FirstSeen.Equal(t0) ||
-		!m.LastSeen.Equal(t0) || m.Suggestions != nil || m.Ignored || !marks[1].Ignored {
+	if m.ID != stored[0].ID || m.Root != "/m" || m.Path != stored[0].Path || m.Size != 100 || !m.ModifiedAt.Equal(ut0) || !m.FirstSeen.Equal(ut0) ||
+		!m.LastSeen.Equal(ut0) || m.Suggestions != nil || m.Ignored || !marks[1].Ignored {
 		t.Errorf("marks %+v", marks)
 	}
 	if err := r.Seen(ctx, nil); err != nil {
 		t.Fatal(err)
 	}
-	m.Size, m.ModifiedAt, m.LastSeen = 200, t0.Add(time.Hour), t0.Add(2*time.Hour)
+	m.Size, m.ModifiedAt, m.LastSeen = 200, ut0.Add(time.Hour), ut0.Add(2*time.Hour)
 	if err := r.Seen(ctx, []domain.UnmappedEntry{m}); err != nil {
 		t.Fatal(err)
 	}
 	got, _, _ := r.Get(ctx, m.ID)
-	if got.Size != 200 || !got.ModifiedAt.Equal(t0.Add(time.Hour)) || !got.LastSeen.Equal(t0.Add(2*time.Hour)) || !got.FirstSeen.Equal(t0) ||
+	if got.Size != 200 || !got.ModifiedAt.Equal(ut0.Add(time.Hour)) || !got.LastSeen.Equal(ut0.Add(2*time.Hour)) || !got.FirstSeen.Equal(ut0) ||
 		len(got.Suggestions) != 1 || got.Confidence() != domain.ConfidenceHigh {
 		t.Errorf("seen keeps the suggestions: %+v", got)
 	}

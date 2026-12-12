@@ -123,8 +123,7 @@ func (r Unmapped) one(ctx context.Context, where string, arg any) (domain.Unmapp
 
 // ByRoot lists every entry of one root folder, ignored ones included.
 func (r Unmapped) ByRoot(ctx context.Context, root string) ([]domain.UnmappedEntry, error) {
-	list, _, err := r.list(ctx, "SELECT "+unmappedCols+" FROM unmapped_files WHERE root = ? ORDER BY path", 0, root)
-	return list, err
+	return r.rows(ctx, "SELECT "+unmappedCols+" FROM unmapped_files WHERE root = ? ORDER BY path", root)
 }
 
 // Marks lists a root folder's entries without their suggestions: what a
@@ -236,24 +235,30 @@ func folderPrefix(folder string) string {
 func folderLen(folder string) int { return utf8.RuneCountInString(folderPrefix(folder)) }
 
 func (r Unmapped) list(ctx context.Context, q string, limit int, args ...any) ([]domain.UnmappedEntry, int64, error) {
+	out, err := r.rows(ctx, q, args...)
+	var next int64
+	if limit > 0 && len(out) == limit {
+		next = out[len(out)-1].ID
+	}
+	return out, next, err
+}
+
+// rows reads the entries a query selects.
+func (r Unmapped) rows(ctx context.Context, q string, args ...any) ([]domain.UnmappedEntry, error) {
 	rows, err := r.s.R().QueryContext(ctx, q, args...)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	defer rows.Close()
 	out := []domain.UnmappedEntry{}
 	for rows.Next() {
 		e, err := scanUnmapped(rows)
 		if err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		out = append(out, e)
 	}
-	var next int64
-	if limit > 0 && len(out) == limit {
-		next = out[len(out)-1].ID
-	}
-	return out, next, rows.Err()
+	return out, rows.Err()
 }
 
 // Summary counts the entries by confidence and root folder.

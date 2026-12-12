@@ -5,7 +5,6 @@
 package domain
 
 import (
-	"encoding/json"
 	"testing"
 )
 
@@ -17,15 +16,6 @@ func TestLibraryEventsAreInHistoryAndStreamed(t *testing.T) {
 			t.Errorf("%s: name=%s known=%v history=%v stream=%v", name, ev, ev.Known(), ev.Persisted(), ev.Streamed())
 		}
 	}
-}
-
-func jsonOf(t *testing.T, v any) string {
-	t.Helper()
-	b, err := json.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
 }
 
 func TestScanReportJSON(t *testing.T) {

@@ -209,15 +209,13 @@ func (s *Service) recycleFile(ctx context.Context, rule, cause string, f domain.
 	}
 	s.reportRecycle(f.Path, err)
 	if err != nil {
-		return 0, err
+		return a.ID, err
 	}
+	var items []domain.EventItem
 	if f.ID != 0 {
 		if err := s.d.Library.DeleteFile(ctx, f.ID); err != nil {
 			return a.ID, err
 		}
-	}
-	var items []domain.EventItem
-	if f.ID != 0 {
 		items = []domain.EventItem{{Ref: f.Item}}
 	}
 	s.publish(domain.EvFileDeleted, items, domain.FileEventData{Path: f.Path, Reason: "recycled"})
