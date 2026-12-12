@@ -6,6 +6,11 @@ package conformance
 
 import (
 	"context"
+	"crypto/sha1"
+	"encoding/base32"
+	"encoding/hex"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -120,5 +125,82 @@ func TestProblemListers(t *testing.T) {
 	}
 	if got := schemeProblems([]string{"ntfy"}); len(got) != 0 {
 		t.Errorf("good scheme flagged: %v", got)
+	}
+}
+
+// archiveInfo is a canonical info dictionary with every bencode type.
+const archiveInfo = "d5:filesld6:lengthi5e4:pathl1:x1:yeee4:name1:x12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaae"
+
+var archiveTorrent = []byte("d8:announce3:foo4:info" + archiveInfo + "e")
+
+func archiveHash() string {
+	sum := sha1.Sum([]byte(archiveInfo))
+	return hex.EncodeToString(sum[:])
+}
+
+// memArchiver reports every held torrent with the same lifecycle fields and
+// export answer.
+type memArchiver struct {
+	memDownloader
+	state  domain.DownloadState
+	phase  plugin.SeedPhase
+	magnet string
+	bytes  []byte
+	err    error
+}
+
+func (a memArchiver) List(context.Context, []string) ([]plugin.Snapshot, error) {
+	var out []plugin.Snapshot
+	for id := range a.held {
+		out = append(out, plugin.Snapshot{DownloadID: id, State: a.state, SeedPhase: a.phase, Magnet: a.magnet})
+	}
+	return out, nil
+}
+
+func (a memArchiver) ExportTorrent(context.Context, string) ([]byte, error) { return a.bytes, a.err }
+
+func TestDownloaderCheckReadsTheArchiveFields(t *testing.T) {
+	hash := archiveHash()
+	raw, _ := hex.DecodeString(hash)
+	magnet := "magnet:?xt=urn:btih:" + hash + "&dn=x"
+	done := func(magnet string, b []byte, err error) memArchiver {
+		return memArchiver{state: domain.StateCompleted, phase: plugin.SeedStopped, magnet: magnet, bytes: b, err: err}
+	}
+	cases := []struct {
+		name string
+		id   string
+		a    memArchiver
+		want string // a problem containing this; "" = passes
+	}{
+		{"finished, exported", hash, done(magnet, archiveTorrent, nil), ""},
+		{"finished, upper-case id", strings.ToUpper(hash), done(magnet, archiveTorrent, nil), ""},
+		{"finished, upper-case magnet", hash, done("magnet:?xt=URN:BTIH:"+strings.ToUpper(hash), archiveTorrent, nil), ""},
+		{"finished, base32 magnet", hash, done("magnet:?dn=x&xt=urn:btih:"+base32.StdEncoding.EncodeToString(raw), archiveTorrent, nil), ""},
+		{"finished, no metadata yet", hash, done(magnet, nil, nil), ""},
+		{"finished, client cannot export", hash, done(magnet, nil, fmt.Errorf("old client: %w", plugin.ErrUnsupported)), ""},
+		{"finished, export fails", hash, done(magnet, nil, errors.New("boom")), "ExportTorrent " + hash + ": boom"},
+		{"finished, bytes of another torrent", hash, done(magnet, []byte("d4:info"+archiveInfo[:len(archiveInfo)-1]+"1:zi1ee"+"e"), nil), "returned the torrent"},
+		{"finished, bytes no torrent", hash, done(magnet, []byte("<html>"), nil), "returned the torrent \"\""},
+		{"finished, bytes without info", hash, done(magnet, []byte("d4:name1:xe"), nil), "returned the torrent \"\""},
+		{"finished, no magnet", hash, done("", archiveTorrent, nil), "magnet"},
+		{"finished, magnet of another torrent", hash, done("magnet:?xt=urn:btih:"+strings.Repeat("0", 40), archiveTorrent, nil), "magnet"},
+		{"finished, not a magnet", hash, done("http://x/?xt=urn:btih:"+hash, archiveTorrent, nil), "magnet"},
+		{"finished, unparsable magnet", hash, done("%zz", archiveTorrent, nil), "magnet"},
+		{"finished, no btih", hash, done("magnet:?xt=urn:sha1:"+hash, archiveTorrent, nil), "magnet"},
+		{"finished, bad hex", hash, done("magnet:?xt=urn:btih:"+strings.Repeat("g", 40), archiveTorrent, nil), "magnet"},
+		{"finished, bad base32", hash, done("magnet:?xt=urn:btih:"+strings.Repeat("1", 32), archiveTorrent, nil), "magnet"},
+		{"finished, short hash", hash, done("magnet:?xt=urn:btih:"+hash[:39], archiveTorrent, nil), "magnet"},
+		{"unfinished, no phase", hash, memArchiver{state: domain.StateDownloading, err: errors.New("not asked")}, ""},
+		{"unfinished, seeding", hash, memArchiver{state: domain.StateDownloading, phase: plugin.SeedActive}, "seed phase"},
+	}
+	for _, tc := range cases {
+		tc.a.memDownloader = memDownloader{held: map[string]bool{}}
+		got := Run(tc.name, func(t T) {
+			Downloader(t, tc.a, plugin.AddRequest{Payload: plugin.Payload{Name: tc.id}, Category: "c"})
+		})
+		p := strings.Join(got.Problems, "|")
+		if tc.want == "" && !got.Passed || tc.want != "" && !strings.Contains(p, tc.want) {
+			t.Errorf("%s: problems %q, want %q", tc.name, p, tc.want)
+		}
 	}
 }

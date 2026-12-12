@@ -13,6 +13,7 @@
   import Timestamp from '../../../lib/components/atoms/Timestamp/Timestamp.svelte';
   import EmptyState from '../../../lib/components/molecules/EmptyState/EmptyState.svelte';
   import PropertyList from '../../../lib/components/molecules/PropertyList/PropertyList.svelte';
+  import RemovalNote from '../../../lib/components/molecules/RemovalNote/RemovalNote.svelte';
   import type { Column } from '../../../lib/components/organisms/DataTable/DataTable.svelte';
   import { emptyFilter, type FilterFacet, type FilterState } from '../../../lib/filters/url';
   import { formatAbsolute } from '../../../lib/format/time';
@@ -22,6 +23,7 @@
   import type { HistoryEntry } from '../../api/types';
   import { actorLabel, eventDetail, eventSubject, eventView } from '../../model';
   import { applyList } from '../../list';
+  import { removalNoteOf } from '../../torrents';
 
   const { api, live, toasts } = app();
 
@@ -67,14 +69,14 @@
     ];
     return () => { clearTimeout(t); offs.forEach((off) => off()); };
   });
-  const persisted = new Set(['item.added', 'item.deleted', 'grab.sent', 'grab.failed', 'decision.shadowed', 'downloader.shadowed', 'download.failed', 'download.removed', 'import.completed', 'import.blocked',
+  const persisted = new Set(['item.added', 'item.deleted', 'grab.sent', 'grab.failed', 'decision.shadowed', 'downloader.shadowed', 'download.failed', 'download.removed', 'torrent.removed', 'torrent.redownload_offered', 'import.completed', 'import.blocked',
     'import.failed', 'payload.rejected', 'file.renamed', 'file.deleted', 'blocklist.added', 'blocklist.removed', 'rule.acted', 'rule.undone', 'health.changed',
     'config.applied', 'config.apply_failed', 'config.drifted', 'mediakind.mode_changed', 'queue.downplayed', 'search.bundled']);
 
   let filter = $state<FilterState>(emptyFilter());
   const typeGroups: Record<string, string[]> = {
     grabs: ['grab.sent', 'grab.failed', 'decision.shadowed'], searches: ['search.bundled'], imports: ['import.completed', 'import.blocked', 'import.failed', 'file.renamed', 'file.deleted'],
-    downloads: ['download.failed', 'download.removed', 'payload.rejected', 'downloader.shadowed', 'queue.downplayed'], library: ['item.added', 'item.deleted'],
+    downloads: ['download.failed', 'download.removed', 'torrent.removed', 'torrent.redownload_offered', 'payload.rejected', 'downloader.shadowed', 'queue.downplayed'], library: ['item.added', 'item.deleted'],
     blocklist: ['blocklist.added', 'blocklist.removed'], rules: ['rule.acted', 'rule.undone'], health: ['health.changed'],
     config: ['config.applied', 'config.apply_failed', 'config.drifted', 'mediakind.mode_changed'],
   };
@@ -109,6 +111,8 @@
 
 {#snippet detail(r: HistoryEntry)}
   {@const item = r.event.items?.[0]}
+  {@const removal = removalNoteOf(r.event)}
+  {#if removal}<div class="note"><RemovalNote {...removal} /></div>{/if}
   <PropertyList density="compact" label="Details for {eventSubject(r.event)}" items={[
     { key: 'what', label: 'What happened', value: eventDetail(r.event) ?? eventView(r.event).label },
     { key: 'when', label: 'When', value: formatAbsolute(new Date(r.event.occurredAt)) },
@@ -132,5 +136,6 @@
 
 <style>
   .title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+  .note { padding-block-end: var(--space-2); }
   .title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

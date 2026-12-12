@@ -75,11 +75,12 @@ func TestFixedMessages(t *testing.T) {
 		"/resume HANDLE resume a paused download",
 		"/prioritise HANDLE put a download first and rescue it when it starves (also /priority, /prio; text works too)",
 		"/remove TEXT remove something from lootarr",
+		"/cleanup clear finished and given-up torrents out of the download client, group by group",
 		"/health what needs a look",
 		"/pair CODE pair this account with a code from lootarr",
 		"/unpair stop using the bot from this account",
 		"/help this list",
-		"Marks: 🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed",
+		"Marks: 🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed · 🧹 removed · 🧲 magnet link",
 	}
 	if h := texts(helpMessage(marks.Emoji)); strings.Join(h, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("got\n%s", strings.Join(h, "\n"))
@@ -109,7 +110,8 @@ func TestAReleaseAgeIsInDays(t *testing.T) {
 }
 
 func TestUnitBoundaries(t *testing.T) {
-	for in, want := range map[int64]string{999: "999 B/s", 1000: "1 kB/s", 1_000_000: "1.0 MB/s", 1_000_000_000: "1.0 GB/s"} {
+	for in, want := range map[int64]string{999: "999 B/s", 1000: "1 kB/s", 1_000_000: "1.0 MB/s", 1_000_000_000: "1.0 GB/s",
+		1_000_000_000_000: "1.0 TB/s", 999_999_999_999: "1000.0 GB/s"} {
 		if got := rate(in); got != want {
 			t.Errorf("rate(%d) = %s", in, got)
 		}

@@ -3,15 +3,21 @@
 // Copying this code or making clean-room copies of this product is forbidden.
 
 // Command budgetfixture fills a data directory with a library of movies
-// for the footprint budget run.
+// for the footprint budget run, and optionally with archived torrents.
 //
-//	go run ./scripts/budgetfixture <data-dir> [count]   (default 5000 movies)
+//	go run ./scripts/budgetfixture [-torrents n] [-metadata=false] <data-dir> [count]
+//
+// count defaults to 5000 movies; -torrents adds n torrent records, each with
+// a 50 KiB .torrent file unless -metadata=false.
 package main
 
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -21,24 +27,63 @@ import (
 
 const defaultCount = 5000
 
+// options are the fixture's arguments.
+type options struct {
+	dir      string
+	count    int
+	torrents int
+	metadata bool
+}
+
+const usage = "usage: budgetfixture [-torrents n] [-metadata=false] <data-dir> [count]"
+
 func main() {
-	if len(os.Args) < 2 || len(os.Args) > 3 {
-		fmt.Fprintln(os.Stderr, "usage: budgetfixture <data-dir> [count]")
-		os.Exit(2)
+	os.Exit(exitCode(os.Args[1:], os.Stderr))
+}
+
+// exitCode fills the data dir the arguments name: 0 on success, 1 when the
+// fill failed, 2 for wrong arguments.
+func exitCode(args []string, stderr io.Writer) int {
+	o, err := parseArgs(args)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
 	}
-	count := defaultCount
-	if len(os.Args) == 3 {
-		n, err := strconv.Atoi(os.Args[2])
+	if err := run(o); err != nil {
+		fmt.Fprintln(stderr, "budgetfixture:", err)
+		return 1
+	}
+	return 0
+}
+
+// parseArgs reads the flags, the data dir and the optional movie count.
+func parseArgs(args []string) (options, error) {
+	o := options{count: defaultCount}
+	fs := flag.NewFlagSet("budgetfixture", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.IntVar(&o.torrents, "torrents", 0, "torrent records to add")
+	fs.BoolVar(&o.metadata, "metadata", true, "store a .torrent file with each torrent record")
+	if err := fs.Parse(args); err != nil || fs.NArg() < 1 || fs.NArg() > 2 || o.torrents < 0 {
+		return o, errors.New(usage)
+	}
+	o.dir = fs.Arg(0)
+	if fs.NArg() == 2 {
+		n, err := strconv.Atoi(fs.Arg(1))
 		if err != nil || n < 1 {
-			fmt.Fprintln(os.Stderr, "count must be a positive number")
-			os.Exit(2)
+			return o, errors.New("count must be a positive number")
 		}
-		count = n
+		o.count = n
 	}
-	if err := fill(os.Args[1], count); err != nil {
-		fmt.Fprintln(os.Stderr, "budgetfixture:", err)
-		os.Exit(1)
+	return o, nil
+}
+
+// run fills the data dir with the movies, then the torrents.
+func run(o options) error {
+	err := fill(o.dir, o.count)
+	if err == nil && o.torrents > 0 {
+		err = addTorrents(o.dir, o.torrents, o.metadata)
 	}
+	return err
 }
 
 // fill migrates a database in dir and adds count movies to it.

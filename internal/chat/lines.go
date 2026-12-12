@@ -53,6 +53,8 @@ func statusOf(state string, paused bool, upSpeed int64) string {
 	switch {
 	case state == "failed":
 		return marks.StatusFailed
+	case state == "removed":
+		return marks.StatusRemoved
 	case slices.Contains(finished, state) && upSpeed > 0:
 		return marks.StatusSeeding
 	case slices.Contains(finished, state):
@@ -140,6 +142,7 @@ func legendLine(f marks.Family) []abi.ChatSpan {
 	for _, s := range marks.Statuses {
 		parts = append(parts, marks.Of(f, s)+" "+marks.Word(s))
 	}
+	parts = append(parts, marks.Of(f, marks.ActionMagnet)+" magnet link")
 	return line(plain("Marks: " + strings.Join(parts, " "+marks.Of(f, marks.Separator)+" ")))
 }
 

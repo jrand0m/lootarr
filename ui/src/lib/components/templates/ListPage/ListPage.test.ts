@@ -62,4 +62,15 @@ describe('ListPage', () => {
     expect(q.get('sort')).toBe('year:desc');
     expect(q.get('view')).toBe('posters');
   });
+
+  it('renders the page\'s own body in place of the filters and the table', () => {
+    const body = createRawSnippet(() => ({ render: () => '<div role="tablist" aria-label="Views"></div>' }));
+    const banner = createRawSnippet(() => ({ render: () => '<p>Heads up</p>' }));
+    const { getByRole, queryByRole, getByText } = render(ListPage<LibraryRow>, { title: 'Torrents', description: '688 archived', body, banner });
+    expect(getByRole('heading', { level: 1, name: 'Torrents' })).toBeTruthy();
+    expect(getByText('Heads up')).toBeTruthy();
+    expect(getByRole('tablist', { name: 'Views' })).toBeTruthy();
+    expect(queryByRole('table')).toBeNull();
+    expect(queryByRole('search')).toBeNull();
+  });
 });

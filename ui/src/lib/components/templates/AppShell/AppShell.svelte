@@ -41,6 +41,7 @@
       { path: '/activity', label: 'Activity', icon: 'activity', children: [
         { path: '/activity/queue', label: 'Queue' }, { path: '/activity/history', label: 'History' },
         { path: '/activity/blocklist', label: 'Blocklist' }, { path: '/activity/automation', label: 'Automation' },
+        { path: '/activity/torrents', label: 'Torrents' },
       ] },
       { path: '/search', label: 'Search', icon: 'search', children: [
         { path: '/search', label: 'Releases' }, { path: '/search/parse', label: 'Parse tester' },

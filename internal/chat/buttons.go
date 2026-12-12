@@ -45,6 +45,13 @@ const (
 	actPrioOthers  = "prioOthers"  // a page of the other releases (and a search)
 	actPrioGrab    = "prioGrab"    // grab a release of the list
 	actPrioConfirm = "prioConfirm" // grab a release set aside (one-shot, expires fast)
+
+	actMagnet       = "magnet"       // send a download's magnet as a message of its own
+	actOffer        = "offer"        // answer a re-download offer
+	actCleanup      = "cleanup"      // the cleanup's summary of a client
+	actCleanupGroup = "cleanupGroup" // a page of a cleanup group's members
+	actCleanupAsk   = "cleanupAsk"   // ask to remove a cleanup group
+	actCleanupDo    = "cleanupDo"    // remove it (one-shot, expires fast)
 )
 
 // action is what a button does, stored behind its token, never sent to
@@ -82,6 +89,14 @@ type action struct {
 	EpPage int          `json:"epp,omitempty"`
 	Get    *download    `json:"g,omitempty"`
 	Shown  string       `json:"ph,omitempty"`
+
+	// Torrents: the cleanup's client, group and the count the owner saw;
+	// a re-download offer and its answer.
+	Client string `json:"cl,omitempty"`
+	Group  string `json:"gr,omitempty"`
+	Expect int    `json:"ex,omitempty"`
+	Offer  int64  `json:"of,omitempty"`
+	Accept bool   `json:"ac,omitempty"`
 }
 
 // parents say where Back goes from each browse view.
@@ -224,6 +239,8 @@ func (c *conv) actions() map[string]viewFunc {
 			return c.removeDownload(ctx, a)
 		},
 		actPrioritise: c.prioritise,
+		actMagnet:     c.magnetView, actOffer: c.answerOffer, actCleanup: c.cleanupView, actCleanupGroup: c.cleanupGroupView,
+		actCleanupAsk: c.cleanupAsk, actCleanupDo: c.cleanupDo,
 	}
 }
 
@@ -234,7 +251,11 @@ func (c *conv) act(ctx context.Context, u abi.ChatUpdate, a action) (outcome, er
 		run = c.otherAct
 	}
 	m, err := run(ctx, u, a)
-	return outcome{replies: []reply{{chat: u.ChatID, msg: m, editID: u.MessageID}}}, err
+	r := reply{chat: u.ChatID, msg: m, editID: u.MessageID}
+	if a.Kind == actMagnet { // the magnet is a message of its own; the card stays
+		r.editID = 0
+	}
+	return outcome{replies: []reply{r}}, err
 }
 
 // otherAct runs a priority button, or says the button is gone.

@@ -139,6 +139,8 @@ default, ready to copy and edit.
 
 Several instances can share what they want: [`docs/federation.md`](docs/federation.md) covers peers,
 tokens, membership modes, download hints and fetching files from a peer.
+How lootarr keeps every torrent's magnet, lets imported torrents leave the client and clears the
+backlog is in [`docs/torrents.md`](docs/torrents.md).
 
 ```bash
 lootarr config defaults          # every setting, its default and what it does
@@ -236,6 +238,8 @@ from `search_releases`). A client without a capability answers `unsupported`; in
 a downloader write is recorded and not sent.
 Prioritised downloads: `list_priorities`, `prioritize_download`, `stop_priority`,
 `answer_priority`, `list_priority_releases` and `grab_priority_release` (see below).
+Torrents: `list_torrent_archive`, `get_torrent`, `torrent_cleanup`, `confirm_torrent_cleanup`,
+`redownload_release`, `list_redownload_offers` and `answer_redownload_offer`.
 Resources: `lootarr://queue`, `lootarr://health` and `lootarr://item/{kind}/{id}`, with
 change notifications for subscribers.
 

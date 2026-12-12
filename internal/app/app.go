@@ -31,6 +31,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/importer"
 	"github.com/jrand0m/lootarr/internal/indexers"
 	"github.com/jrand0m/lootarr/internal/instances"
+	"github.com/jrand0m/lootarr/internal/keeper"
 	"github.com/jrand0m/lootarr/internal/legacy"
 	"github.com/jrand0m/lootarr/internal/mcp"
 	"github.com/jrand0m/lootarr/internal/migrate"
@@ -96,6 +97,8 @@ type App struct {
 	Movies    *movies.Service
 	Queue     *queue.Service
 	Rotator   *rotator.Service
+	// Keeper archives the clients' torrents and removes the finished ones.
+	Keeper *keeper.Service
 	// Rescuer looks after prioritised downloads.
 	Rescuer    *rescuer.Service
 	Importer   *importer.Service
@@ -176,7 +179,9 @@ func (a *App) build() {
 	a.Queue = queue.New(queue.Deps{Repo: st.Queue(), Plugins: plugins{a}, Pub: d.Bus, Jobs: d.Jobs, UIClients: d.UIClients,
 		ItemTitles: a.itemTitles, Payload: decide.PayloadPolicy{}, Modes: modes, Clients: a.downloadClients, TestClient: a.testDownloader,
 		FastPoll: d.Options.FastPoll, SlowPoll: d.Options.SlowPoll, AfterPoll: a.fed.afterPoll, Moved: a.unmark,
-		Held: a.itemHeld, Labels: labeler{lib: appShelf{a}}, Log: d.Log})
+		Held: a.itemHeld, Labels: labeler{lib: appShelf{a}}, Disposer: disposer{a}, TorrentOf: a.torrentOf,
+		Lifecycle: a.lifecycleOf, Log: d.Log})
+	a.Keeper = a.newKeeper()
 	a.Rotator = a.newRotator()
 	a.warn("register dead release rule", a.Rules.Register(a.Rotator.DeadReleaseRule()))
 	a.TV = a.newTV()
@@ -254,7 +259,7 @@ func (a *App) registerJobs(ctx context.Context) error {
 			return err
 		}},
 	}
-	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs(), a.rescueJobs()) {
+	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs(), a.rescueJobs(), a.keeperJobs()) {
 		if err := a.d.Jobs.Register(ctx, j); err != nil {
 			return err
 		}
@@ -294,6 +299,8 @@ func (a *App) Start(ctx context.Context) error {
 	a.Chat.Start(ctx)
 	a.applyFederation(ctx, a.d.Config())
 	a.warn("give downloads their handles", a.Queue.Start(ctx))
+	// the archive is filled at start
+	a.warn("run the torrent sync", a.d.Jobs.RunNow(keeper.SyncJob))
 	return a.d.Jobs.RunNow(queue.SweepJob) // reconciliation at start
 }
 
@@ -345,6 +352,7 @@ func (a *App) OnConfig(cfg *config.Config) {
 	a.Profiles.OnConfig()
 	a.providersOnConfig()
 	a.recheckRoots("")
+	a.keeperOnConfig(cfg)
 	a.publishModeChanges(cfg, "config")
 	a.modesMu.Lock()
 	ctx := a.ctx
@@ -390,7 +398,7 @@ func (a *App) Mounts() []func(api.Mounter) {
 	return []func(api.Mounter){a.Movies.Mount, a.Queue.Mount, a.Automation.Mount, a.Rules.Mount,
 		a.Roots.Mount, a.Notify.Mount, a.TV.Mount, a.TVAuto.Mount, a.IndexerAdmin.Mount, a.Migrate.Mount,
 		a.Music.Mount, a.MusicAuto.Mount, a.Legacy.Mount, a.MCP.Mount, a.Images.Mount, a.Profiles.Mount, a.Plugins.Mount, a.Providers.Mount, a.mountFederation,
-		a.Rotator.Mount}
+		a.Rotator.Mount, a.Keeper.Mount}
 }
 
 func typeIn(types ...domain.EventType) func(domain.EventType) bool {
@@ -412,6 +420,7 @@ func (a *App) subscribe(ctx context.Context) {
 	a.listen(ctx, typeIn(domain.EvPluginChanged), a.providerEvent)
 	a.listen(ctx, chat.NotifyTypes, a.Chat.OnEvent)
 	a.listen(ctx, rescuer.Events, a.Rescuer.OnEvent)
+	a.listen(ctx, keeper.Events, a.Keeper.OnEvent)
 }
 
 func (a *App) importerEvent(ctx context.Context, ev domain.Event) {

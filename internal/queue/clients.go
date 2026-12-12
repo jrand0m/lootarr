@@ -32,6 +32,7 @@ type ClientView struct {
 	Capabilities []string                  `json:"capabilities"`
 	Stats        *plugin.ClientStatus      `json:"stats,omitempty"`
 	StatsError   string                    `json:"statsError,omitempty"`
+	Lifecycle    any                       `json:"lifecycle,omitempty"` // torrent lifecycle support and settings
 }
 
 // capabilityChecks name the optional capabilities a client may have.
@@ -96,6 +97,9 @@ func (s *Service) Client(ctx context.Context, key domain.ObjectKey) (ClientView,
 
 func (s *Service) view(ctx context.Context, c ClientInfo) ClientView {
 	v := ClientView{Key: c.Key, Name: c.Name, Type: c.Type, Health: c.Health, Protocols: c.Impl.Protocols(), Capabilities: Capabilities(c.Impl)}
+	if s.d.Lifecycle != nil {
+		v.Lifecycle = s.d.Lifecycle(ctx, c.Key)
+	}
 	if st, ok := plugin.As[plugin.ClientStats](c.Impl); ok {
 		stats, err := st.Stats(ctx)
 		if err != nil {
@@ -111,6 +115,19 @@ func (s *Service) view(ctx context.Context, c ClientInfo) ClientView {
 // so while any kind is in shadow mode the write is recorded as
 // downloader.shadowed instead of sent.
 func (s *Service) clientWrite(key domain.ObjectKey, action string, args map[string]any, run func() error) error {
+	if err := s.shadowed(key, action, args); err != nil {
+		return err
+	}
+	if err := run(); err != nil {
+		return err
+	}
+	s.Wake()
+	return nil
+}
+
+// shadowed records a client-wide write as downloader.shadowed and refuses it
+// while any media kind is in shadow mode.
+func (s *Service) shadowed(key domain.ObjectKey, action string, args map[string]any) error {
 	for _, k := range mediaKinds {
 		if s.d.Modes.Of(k) == domain.ModeShadow {
 			_, _ = s.d.Pub.Publish(domain.Event{Type: domain.EvClientShadowed, Actor: "user", Kind: k,
@@ -118,10 +135,6 @@ func (s *Service) clientWrite(key domain.ObjectKey, action string, args map[stri
 			return ErrShadowed
 		}
 	}
-	if err := run(); err != nil {
-		return err
-	}
-	s.Wake()
 	return nil
 }
 
@@ -220,6 +233,7 @@ type Detail struct {
 	TrackersError string             `json:"trackersError,omitempty"`
 	Capabilities  []string           `json:"capabilities"`
 	History       []store.Transition `json:"history"`
+	Torrent       *TorrentRef        `json:"torrent,omitempty"`
 }
 
 // Detail returns a download with its files and trackers (where the client
@@ -233,6 +247,7 @@ func (s *Service) Detail(ctx context.Context, id int64) (Detail, error) {
 	if out.History, err = s.d.Repo.Transitions(ctx, id); err != nil {
 		return Detail{}, err
 	}
+	out.Torrent = s.torrentOf(ctx, id)
 	dl, ok := s.downloader(d.Downloader)
 	if !ok {
 		return out, nil
@@ -254,4 +269,15 @@ func errText(err error) string {
 		return ""
 	}
 	return err.Error()
+}
+
+// torrentOf is a download's torrent record, nil when none is known.
+func (s *Service) torrentOf(ctx context.Context, id int64) *TorrentRef {
+	if s.d.TorrentOf == nil {
+		return nil
+	}
+	if t, ok := s.d.TorrentOf(ctx, id); ok {
+		return &t
+	}
+	return nil
 }

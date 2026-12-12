@@ -2,7 +2,9 @@
 // Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
 // Copying this code or making clean-room copies of this product is forbidden.
 
-package scrape
+// Package bencode reads BitTorrent's bencoding (tracker replies, .torrent
+// files).
+package bencode
 
 import (
 	"bytes"
@@ -22,8 +24,8 @@ type decoder struct {
 	pos  int
 }
 
-// decode returns the first bencoded value in data; anything after it is ignored.
-func decode(data []byte) (any, error) {
+// Decode returns the first bencoded value in data; anything after it is ignored.
+func Decode(data []byte) (any, error) {
 	d := &decoder{data: data}
 	return d.value(0)
 }

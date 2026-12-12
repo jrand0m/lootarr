@@ -1,0 +1,81 @@
+{
+  "type": "cleanup",
+  "sample": "changed",
+  "family": "text",
+  "title": "Cleanup · the list changed",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "△ The list changed: 537 can go now."
+        }
+      ],
+      [
+        {
+          "text": "Cleanup · qbittorrent",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "Imported and stopped · 540 · 1.7 TB · 537 can go · 3 kept"
+        }
+      ],
+      [
+        {
+          "text": "Given up · 12 · 40.0 GB · 9 can go · 3 checking"
+        }
+      ],
+      [
+        {
+          "text": "Stuck, not grabbed · none"
+        }
+      ],
+      [
+        {
+          "text": "Finished, not grabbed · 62 · 310.0 GB · 41 can go · 21 kept"
+        }
+      ],
+      [
+        {
+          "text": "Left alone: 4 kept seeding · 1 on hold"
+        }
+      ],
+      [
+        {
+          "text": "◷ 3 being checked: send /cleanup again in a while."
+        }
+      ],
+      [
+        {
+          "text": "Remove 537 torrents of 'Imported and stopped' from qbittorrent?"
+        }
+      ],
+      [
+        {
+          "text": "Library files stay; duplicates are deleted; magnets are kept."
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "⊖ Remove 537",
+          "data": "t:NYUNPVL4I4LS34M6"
+        },
+        {
+          "label": "Cancel",
+          "data": "t:YFKKWZ3FW2WZMY7N"
+        }
+      ]
+    ]
+  }
+}

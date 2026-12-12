@@ -5,6 +5,8 @@
 import Queue from '../screens/activity/Queue.svelte';
 import History from '../screens/activity/History.svelte';
 import Blocklist from '../screens/activity/Blocklist.svelte';
+// Torrents loads as its own chunk on first visit, so the queue and history stay light.
+import Torrents from '../screens/activity/TorrentsLazy.svelte';
 import type { AreaModule } from '../areas';
 
-export const screens = { queue: Queue, history: History, blocklist: Blocklist } as unknown as AreaModule['screens'];
+export const screens = { queue: Queue, history: History, blocklist: Blocklist, torrents: Torrents } as unknown as AreaModule['screens'];

@@ -7,6 +7,7 @@ package qbittorrent
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -101,6 +102,28 @@ func TestTrackerlessMagnetIsRefusedWhileDHTIsOff(t *testing.T) {
 		}
 		if tc.refused && (plugin.ClassOf(err) != plugin.ClassConfig || !strings.Contains(err.Error(), "DHT")) {
 			t.Errorf("%s: %v, want a config error naming DHT", tc.name, err)
+		}
+	}
+}
+
+func TestSetupReadsTheSeedingTimeLimit(t *testing.T) {
+	cases := []struct {
+		name  string
+		prefs map[string]any
+		want  time.Duration
+	}{
+		{"on", map[string]any{"max_seeding_time_enabled": true, "max_seeding_time": 1440}, 24 * time.Hour},
+		{"on, one minute", map[string]any{"max_seeding_time_enabled": true, "max_seeding_time": 1}, time.Minute},
+		{"on, no limit value", map[string]any{"max_seeding_time_enabled": true, "max_seeding_time": -1}, 0},
+		{"off", map[string]any{"max_seeding_time_enabled": false, "max_seeding_time": 1440}, 0},
+		{"absent", map[string]any{}, 0},
+	}
+	for _, tc := range cases {
+		f := newFake(t, "v5.0.1")
+		f.prefs = tc.prefs
+		cs, err := newClient(t, f, nil).Setup(t.Context())
+		if err != nil || cs.SeedingTimeLimit != tc.want {
+			t.Errorf("%s: %v %v, want %v", tc.name, cs.SeedingTimeLimit, err, tc.want)
 		}
 	}
 }

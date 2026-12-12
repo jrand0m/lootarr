@@ -54,8 +54,7 @@ type TorrentList struct {
 // categories. It only reads. A client that cannot be listed is named in
 // Unreachable and shows lootarr's last known state of its downloads.
 func (s *Service) ClientTorrents(ctx context.Context) (TorrentList, error) {
-	known, err := s.d.Repo.Downloads(ctx, domain.StateQueued, domain.StateDownloading, domain.StateStalled, domain.StateCompleted,
-		domain.StateImportPending, domain.StateImporting, domain.StateImportBlocked, domain.StateImported, domain.StateFailed)
+	known, err := s.d.Repo.Downloads(ctx, liveStates...)
 	if err != nil {
 		return TorrentList{}, err
 	}
@@ -78,6 +77,10 @@ func (s *Service) ClientTorrents(ctx context.Context) (TorrentList, error) {
 	SortTorrents(out.Torrents)
 	return out, nil
 }
+
+// liveStates are every download state but removed.
+var liveStates = []domain.DownloadState{domain.StateQueued, domain.StateDownloading, domain.StateStalled, domain.StateCompleted,
+	domain.StateImportPending, domain.StateImporting, domain.StateImportBlocked, domain.StateImported, domain.StateFailed}
 
 // clientDownload names a download in a client; ids are compared without
 // case, as the poll does (clients and indexers write hashes differently).

@@ -10,9 +10,10 @@
   ConfirmDialog, ending in a toast. Rows follow the download client's queue (position column, the
   default sort); the State column sorts A to Z, Z to A, or grouped by activity. "Downplay the stalled" sends downloads that hold a slot without delivering to the
   bottom of the client queue and moves the next in line up. Table on desktop, queue cards on phones.
+  A row opens to its torrent: the stored magnet to copy and, once it left the client, how it left.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import ListPage from '../../../lib/components/templates/ListPage/ListPage.svelte';
   import Button from '../../../lib/components/atoms/Button/Button.svelte';
   import Checkbox from '../../../lib/components/atoms/Checkbox/Checkbox.svelte';
@@ -24,6 +25,9 @@
   import EmptyState from '../../../lib/components/molecules/EmptyState/EmptyState.svelte';
   import ErrorState from '../../../lib/components/molecules/ErrorState/ErrorState.svelte';
   import QueueCard, { type QueueAction, type QueueCardData } from '../../../lib/components/molecules/QueueCard/QueueCard.svelte';
+  import CopyableValue from '../../../lib/components/atoms/CopyableValue/CopyableValue.svelte';
+  import PropertyList from '../../../lib/components/molecules/PropertyList/PropertyList.svelte';
+  import RemovalNote from '../../../lib/components/molecules/RemovalNote/RemovalNote.svelte';
   import ConfirmDialog, { type ConfirmChoice } from '../../../lib/components/organisms/ConfirmDialog/ConfirmDialog.svelte';
   import type { Column, SortState } from '../../../lib/components/organisms/DataTable/DataTable.svelte';
   import type { ActionItem } from '../../../lib/components/molecules/ActionMenu/ActionMenu.svelte';
@@ -37,6 +41,7 @@
   import { actionDone, pausedIds, queueAction, removeDownload } from '../../queue.svelte';
   import { downplay, downplayBlocked, downplayNotice, loadOrder } from '../../downplay';
   import { queueRows } from '../../queuesort';
+  import { loadQueueTorrent, removalNote, type QueueTorrentView } from '../../torrents';
 
   const { api, live, movies, toasts } = app();
 
@@ -165,6 +170,18 @@
     r.held ? { id: 'release', label: 'Release hold', icon: 'unlock', group: 'hold' } : { id: 'hold', label: 'Hold (automation leaves it alone)', icon: 'lock', group: 'hold' },
     { id: 'kill', label: 'Remove download…', icon: 'trash', danger: true, group: 'kill', hint: 'Del' },
   ];
+  // Row detail: the torrent of an opened row, fetched once when it opens.
+  let expanded = $state<string[]>([]);
+  let details = $state<Record<string, { view?: QueueTorrentView; failed?: string }>>({});
+  $effect(() => {
+    for (const id of expanded) {
+      if (untrack(() => details[id])) continue;
+      details[id] = {};
+      loadQueueTorrent(api, id).then((view) => (details[id] = { view }), (e) => (details[id] = { failed: toApiError(e).message }));
+    }
+  });
+  const noteOf = (r: QueueCardData, v: QueueTorrentView) => (v.torrent?.removal ? removalNote(v.torrent.removal, clientOf.get(r.id) ?? '') : undefined);
+
   const tone = (r: QueueCardData) => (r.paused ? 'neutral' : r.state === 'stalled' ? 'warn' : r.state === 'import-blocked' || r.state === 'failed' ? 'error' : 'info');
 </script>
 
@@ -178,6 +195,28 @@
     {#if r.progress !== undefined}<Progress label="Progress of {r.title}" value={r.progress} size="sm" showValue tone={tone(r)} />{:else}<Progress label="Progress of {r.title}" size="sm" />{/if}
   {:else if c.id === 'size'}{#if r.size}<Quantity kind="bytes" value={r.size} />{:else}—{/if}
   {:else if c.id === 'speed'}{#if r.speed && !r.paused}<Quantity kind="speed" value={r.speed} />{#if r.eta !== undefined && r.state === 'downloading'}<span class="eta">{` · ${formatDuration(r.eta)}`}</span>{/if}{:else}—{/if}
+  {/if}
+{/snippet}
+
+{#snippet detail(r: QueueCardData)}
+  {@const d = details[r.id]}
+  {#if !d || (!d.view && !d.failed)}
+    <p class="muted" aria-busy="true">Loading the torrent…</p>
+  {:else if d.failed}
+    <p class="muted">Couldn't load the torrent: {d.failed}</p>
+  {:else if !d.view?.torrent}
+    <p class="muted">lootarr keeps no torrent record for this download.</p>
+  {:else}
+    {@const t = d.view.torrent}
+    {@const note = noteOf(r, d.view)}
+    <div class="detail">
+      <PropertyList density="compact" label="Torrent of {r.title}" items={[{ key: 'magnet', label: 'Magnet', custom: true }]}>
+        {#snippet value()}
+          {#if d.view?.magnet}<CopyableValue value={d.view.magnet} label="Magnet of {r.title}" secret={t.private} />{:else}<span class="muted">No magnet stored for this torrent.</span>{/if}
+        {/snippet}
+      </PropertyList>
+      {#if note}<RemovalNote {...note} />{/if}
+    </div>
   {/if}
 {/snippet}
 
@@ -209,7 +248,7 @@
     {/if}
   </div>
 {:else}
-  <ListPage title="Queue" {description} {rows} {columns} rowKey={(r) => r.id} {cell} {rowActions} onaction={(a, r) => act(a, r.id)} noun="download" selectable
+  <ListPage title="Queue" {description} {rows} {columns} rowKey={(r) => r.id} {cell} expand={detail} bind:expanded {rowActions} onaction={(a, r) => act(a, r.id)} noun="download" selectable
     bind:sort loading={queue.loading && !queue.data} error={queue.error?.message} errorCode={queue.error?.label} onretry={queue.retry} empty={emptyQueue}>
     {#snippet actions()}{#if rows.length}{@render downplayButton()}{/if}{/snippet}
     {#snippet bulkActions(keys)}
@@ -243,5 +282,7 @@
   .desc { color: var(--ink-muted); font-size: var(--text-md); }
   .cards { display: grid; gap: var(--space-3); }
   .downplay { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+  .detail { display: grid; gap: var(--space-2); min-width: 0; }
+  .muted { color: var(--ink-muted); font-size: var(--text-sm); }
   .why { max-width: 24rem; font-size: var(--text-sm); color: var(--ink-muted); }
 </style>

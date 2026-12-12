@@ -116,6 +116,9 @@ func (r *runner) notify(ctx context.Context, ev domain.Event) error {
 	if isPriority(ev.Type) {
 		return r.priorityNotify(ctx, ev)
 	}
+	if ev.Type == domain.EvRedownloadOffered {
+		return r.offerNotify(ctx, ev)
+	}
 	m, key, ok := notification(ev, r.conv.setup.Notify, r.conv.family)
 	if !ok {
 		return nil

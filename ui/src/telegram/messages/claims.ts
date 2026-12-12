@@ -8,13 +8,14 @@ import { fixturesOf, missingTypes } from '../fixtures';
 
 export const claims = {
   Status: ['status'],
-  DownloadCard: ['card'],
+  DownloadCard: ['card', 'magnet'],
   Pickers: ['pick', 'confirm'],
   Priority: ['priority', 'rung'],
-  Notifications: ['notify'],
+  Notifications: ['notify', 'offer'],
   Health: ['health'],
   Browse: ['results', 'item', 'season', 'episodes', 'artist', 'album', 'profile', 'added'],
   Other: ['remove', 'pairing', 'help', 'error'],
+  Cleanup: ['cleanup'],
 } as const satisfies Record<string, readonly string[]>;
 
 /** The golden messages of the types, and the types the bot has not written yet. */

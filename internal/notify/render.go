@@ -29,6 +29,7 @@ var groupsByType = map[domain.EventType][]string{
 	domain.EvImportBlocked: {"manualAction"}, domain.EvHealthChanged: {"health"}, domain.EvRefreshAbandoned: {"health"},
 	domain.EvRuleRunCompleted: {"automation"}, domain.EvConfigApplied: {"config"},
 	domain.EvConfigApplyFailed: {"config"}, domain.EvConfigDrifted: {"config"},
+	domain.EvRedownloadOffered: {"manualAction"},
 }
 
 // Groups maps an event onto notification groups.
@@ -75,6 +76,8 @@ var templates = map[domain.EventType][2]string{
 	domain.EvDownloadFailed:  {"Download failed: {{.Items}}", "{{.Download.Title}}: {{.Download.Reason}}"},
 	domain.EvGrabFailed:      {"Grab failed: {{.Items}}", "{{.Grab.Release.Title}}: {{.Grab.Reason}}"},
 	domain.EvPayloadRejected: {"Unsafe download removed: {{.Items}}", "Dangerous files: {{join .Payload.Files}}"},
+	domain.EvRedownloadOffered: {"Re-download offered: {{or .Items .Offer.Name}}",
+		"{{.Offer.Path}} is missing. Re-download {{.Offer.Name}} from its stored magnet in lootarr."},
 }
 
 var parsed = func() map[domain.EventType][2]*template.Template {
@@ -102,6 +105,7 @@ type view struct {
 	Import   domain.ImportEventData
 	Download domain.DownloadEventData
 	Payload  domain.PayloadEventData
+	Offer    domain.RedownloadOfferData
 }
 
 func viewOf(ev domain.Event) view {
@@ -115,6 +119,8 @@ func viewOf(ev domain.Event) view {
 		v.Download = d
 	case domain.PayloadEventData:
 		v.Payload = d
+	case domain.RedownloadOfferData:
+		v.Offer = d
 	}
 	return v
 }

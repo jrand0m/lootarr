@@ -154,6 +154,7 @@ func NewSchema(reg *plugin.Registry) *Schema {
 			Field{Name: "window", Node: &Node{Kind: KindDuration, Default: "24h", Check: positiveDuration,
 				Doc: "The time span in which those failures are counted."}},
 		)},
+		Field{Name: "torrentLifecycle", Node: torrentLifecycleNode()},
 		Field{Name: "priority", Node: obj("Priority from the chat bot: a prioritised torrent goes to the top of its client queue and stays there; when it gets no seeders lootarr looks for a release with more, then asks before taking a lower quality, then lists the other releases it found.",
 			Field{Name: "max", Node: &Node{Kind: KindInt, Default: "3", Check: checkPriorityMax,
 				Doc: "How many downloads may be prioritised at once."}},

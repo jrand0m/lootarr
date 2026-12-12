@@ -116,6 +116,15 @@
       ],
       [
         {
+          "text": "/cleanup",
+          "style": "code"
+        },
+        {
+          "text": " clear finished and given-up torrents out of the download client, group by group"
+        }
+      ],
+      [
+        {
           "text": "/health",
           "style": "code"
         },
@@ -152,7 +161,7 @@
       ],
       [
         {
-          "text": "Marks: 🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed"
+          "text": "Marks: 🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed · 🧹 removed · 🧲 magnet link"
         }
       ]
     ]

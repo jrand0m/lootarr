@@ -49,6 +49,7 @@ var commandHelp = [][2]string{
 	{"/resume HANDLE", "resume a paused download"},
 	{"/prioritise HANDLE", "put a download first and rescue it when it starves (also /priority, /prio; text works too)"},
 	{"/remove TEXT", "remove something from lootarr"},
+	{"/cleanup", "clear finished and given-up torrents out of the download client, group by group"},
 	{"/health", "what needs a look"},
 	{"/pair CODE", "pair this account with a code from lootarr"},
 	{"/unpair", "stop using the bot from this account"},
@@ -141,6 +142,8 @@ func statusMessage(st torrentStatus, f marks.Family, limit int) (m abi.ChatMessa
 // rate is a speed in decimal units.
 func rate(bps int64) string {
 	switch {
+	case bps >= 1e12:
+		return fmt.Sprintf("%.1f TB/s", float64(bps)/1e12)
 	case bps >= 1e9:
 		return fmt.Sprintf("%.1f GB/s", float64(bps)/1e9)
 	case bps >= 1e6:

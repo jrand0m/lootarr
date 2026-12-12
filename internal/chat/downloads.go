@@ -71,7 +71,7 @@ var purposes = map[string]purpose{
 
 // finishedLine reports a download whose line is finished or failed.
 func finishedLine(t torrent) bool {
-	return slices.Contains([]string{marks.StatusCompleted, marks.StatusSeeding, marks.StatusFailed}, lineOf(t).Status)
+	return slices.Contains([]string{marks.StatusCompleted, marks.StatusSeeding, marks.StatusFailed, marks.StatusRemoved}, lineOf(t).Status)
 }
 
 // reaches reports whether the purpose can act on t: lootarr's downloads

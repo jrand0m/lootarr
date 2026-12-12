@@ -184,11 +184,11 @@ func TestTheSmallestAmountsStillShow(t *testing.T) {
 }
 
 func TestTheLegendNamesEveryStatusMark(t *testing.T) {
-	want := "Marks: 🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed"
+	want := "Marks: 🟢 downloading · 🌱 seeding · 🟠 stalled · ⚪ queued · ⏸️ paused · 🏁 completed · ❌ failed · 🧹 removed · 🧲 magnet link"
 	if got := spansText(legendLine(marks.Emoji)); got != want {
 		t.Fatal(got)
 	}
-	if got := spansText(legendLine(marks.Text)); got != "Marks: ▼ downloading · ▲ seeding · ∅ stalled · ○ queued · ‖ paused · ● completed · ✗ failed" {
+	if got := spansText(legendLine(marks.Text)); got != "Marks: ▼ downloading · ▲ seeding · ∅ stalled · ○ queued · ‖ paused · ● completed · ✗ failed · ⊟ removed · ∩ magnet link" {
 		t.Fatal(got)
 	}
 }

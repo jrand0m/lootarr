@@ -112,11 +112,20 @@ type Deps struct {
 	Held func(ctx context.Context, item domain.ItemRef) bool
 	// Labels names lootarr's downloads by the library's items for display;
 	// nil = by their release names.
-	Labels   Labeler
-	FastPoll time.Duration
-	SlowPoll time.Duration
-	Now      func() time.Time
-	Log      *slog.Logger
+	Labels Labeler
+	// Disposer decides what a removal with files may delete; nil = the
+	// client deletes every file of the download.
+	Disposer Disposer
+	// TorrentOf names a download's torrent record for its detail; nil or
+	// false = none shown.
+	TorrentOf func(ctx context.Context, downloadID int64) (TorrentRef, bool)
+	// Lifecycle describes a client's torrent lifecycle for its view; nil (or
+	// a nil answer) = none shown.
+	Lifecycle func(ctx context.Context, client domain.ObjectKey) any
+	FastPoll  time.Duration
+	SlowPoll  time.Duration
+	Now       func() time.Time
+	Log       *slog.Logger
 }
 
 // Service is the queue module.

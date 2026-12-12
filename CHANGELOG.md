@@ -2,6 +2,22 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## v0.17.0
+
+### What's new
+
+- Your download client stays tidy: lootarr keeps every torrent's magnet, lets imported torrents go once seeding is done, clears the old backlog group by group after you confirm, and offers to bring back a release whose files went missing.
+
+### Details
+
+- **Torrent archive.** lootarr keeps a record of every torrent it sees in a supported download client (qBittorrent today): its magnet, trackers, name, size, files and category, and its `.torrent` file so a re-added torrent starts at once. The first sync stores the whole client; records outlive the torrent and are removed only by Forget. Private torrents' magnets and `.torrent` files are encrypted. Activity › Torrents › Archive lists them, copies a magnet and re-adds a release; the queue detail and the bot's download card (🧲 Magnet) copy a download's magnet.
+- **Removal after import.** An imported download leaves its client within one sync of the client stopping it, or once it has waited in the client's seeding queue longer than the client's seeding-time limit; failed downloads leave with their unfinished files. Downloads still seeding, on hold, not fully imported, in a keep-seeding category (`lan` and `lootarr-share` by default) or of a shadow or disabled media kind stay. Each removal is in the download's history, on the bot's card and in the log. Settings: `automation.torrentLifecycle`, per client `autoRemove`, `keepSeeding` and `seedQueueLimit`.
+- **Library files are safe.** Before deleting anything lootarr compares each torrent file with the library: a file the library uses (hardlinked import or the same path) stays and only the torrent goes; a separate copy is deleted; a torrent whose content is not in the library stays. Extras (`.nfo`, samples, artwork) go with the torrent. Nothing under a root folder is ever deleted. A Remove with "delete files" on an imported download follows the same rule. The removal plan is saved first, so a restart finishes it.
+- **Cleanup.** Activity › Torrents › Cleanup and `/cleanup` in the bot group the client's backlog (imported and stopped, given up, stuck and not grabbed, finished and not grabbed) with counts and sizes; confirming a group removes exactly the number you saw, after storing missing magnets, and lists the result per torrent. Torrents lootarr did not grab leave only this way.
+- **Re-download offers.** When the file check finds an imported library file missing, lootarr offers to download its release again from the stored magnet (Activity › Torrents › Offers, a notification, a bot message with Re-download and Dismiss) and starts only when you accept.
+- **Assistant tools.** `list_torrent_archive`, `get_torrent`, `torrent_cleanup`, `confirm_torrent_cleanup`, `redownload_release`, `list_redownload_offers` and `answer_redownload_offer`; `get_download` names the download's torrent and its removal.
+- **API.** `/api/v1/torrents` (archive, `.torrent` download, forget, cleanup, offers, re-download); queue detail and download client views carry the torrent and the lifecycle settings. qBittorrent reports magnets, seeding phase and completion time and exports `.torrent` files.
+
 ## v0.16.1
 
 ### What's new

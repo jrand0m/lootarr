@@ -63,7 +63,7 @@ func (s *Service) downloaderTools() []Tool {
 				"states": array("Only these states, e.g. downloading, stalled, completed, failed.", str("A download state."))})),
 			Run: bind(s.getQueue)},
 		s.clientTorrentsTool(),
-		{Name: "get_download", Title: "Get a download", Description: "One download in detail: files, trackers and its history of state changes.",
+		{Name: "get_download", Title: "Get a download", Description: "One download in detail: files, trackers, its history of state changes and its archived torrent (whether a magnet is stored, private, how it left its client).",
 			Input: object(map[string]schema{"id": integer("Download id from get_queue.")}, "id"), Run: bind(s.getDownload)},
 		{Name: "set_download_priority", Title: "Set download priority", Write: true, Idempotent: true,
 			Description: "Move a download in its client's queue.",

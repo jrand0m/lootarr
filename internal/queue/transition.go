@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
 )
 
@@ -139,36 +140,85 @@ func (o RemoveOptions) args() map[string]any {
 // Remove deletes the download from its client and marks it removed; the
 // blocklist and re-search choices travel on download.removed to automation.
 func (s *Service) Remove(ctx context.Context, id int64, o RemoveOptions) error {
-	return s.removeAs(ctx, id, domain.ActorUser, "removed by user", "user", o)
+	_, err := s.removeByUser(ctx, id, o)
+	return err
 }
 
-// RemoveAs removes a download on behalf of an automation actor (a rule or a
-// fallback); cause travels on download.removed.
+func (s *Service) removeByUser(ctx context.Context, id int64, o RemoveOptions) (removal, error) {
+	return s.remove(ctx, id, domain.ActorUser, "removed by user", "user", o)
+}
+
+// RemoveAs removes a download on behalf of an automation actor (a rule, a
+// fallback or the torrent lifecycle); cause travels on download.removed.
 func (s *Service) RemoveAs(ctx context.Context, id int64, actor domain.Actor, reason, cause string, o RemoveOptions) error {
 	return s.removeAs(ctx, id, actor, reason, cause, o)
 }
 
 func (s *Service) removeAs(ctx context.Context, id int64, actor domain.Actor, reason, cause string, o RemoveOptions) error {
+	_, err := s.remove(ctx, id, actor, reason, cause, o)
+	return err
+}
+
+// removal is what a removal did to a download's files.
+type removal struct {
+	deleted       bool // any file went with the download
+	removed, kept int  // files deleted and kept, as the Disposer counted them
+}
+
+func (s *Service) remove(ctx context.Context, id int64, actor domain.Actor, reason, cause string, o RemoveOptions) (removal, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	d, err := s.load(ctx, id)
 	if err != nil || d.State == domain.StateRemoved {
-		return err
+		return removal{}, err
 	}
 	// shadow/disabled kinds and held downloads get no automatic client writes;
 	// the safety action is the one exception (an executable payload is removed
 	// whatever the mode or hold); a user's remove in a shadow kind is recorded
 	if err := s.writable(ctx, d, actor, o); err != nil {
-		return err
+		return removal{}, err
 	}
-	if dl, ok := s.downloader(d.Downloader); ok {
-		if err := dl.Remove(ctx, d.DownloadID, o.DeleteFiles); err != nil {
-			return err
-		}
+	r, err := s.letGo(ctx, d, actor, o.DeleteFiles)
+	if err != nil {
+		return r, err
 	}
-	return s.transition(ctx, &d, change{to: domain.StateRemoved, actor: actor, reason: reason, extra: func(e *domain.DownloadEventData) {
-		e.FilesDeleted, e.Cause, e.Blocklist, e.Research = o.DeleteFiles, cause, o.Blocklist, o.Research || o.SearchAgain
+	return r, s.transition(ctx, &d, change{to: domain.StateRemoved, actor: actor, reason: reason, extra: func(e *domain.DownloadEventData) {
+		e.FilesDeleted, e.FilesRemoved, e.FilesKept = r.deleted, r.removed, r.kept
+		e.Cause, e.Blocklist, e.Research = cause, o.Blocklist, o.Research || o.SearchAgain
 	}})
+}
+
+// letGo tells the download's client to remove it, when the client is
+// usable; files go with it only when asked, and then as the Disposer allows.
+func (s *Service) letGo(ctx context.Context, d store.StoredDownload, actor domain.Actor, withFiles bool) (removal, error) {
+	dl, ok := s.downloader(d.Downloader)
+	switch {
+	case !ok:
+		return removal{deleted: withFiles}, nil
+	case !withFiles || s.d.Disposer == nil:
+		return removal{deleted: withFiles}, dl.Remove(ctx, d.DownloadID, withFiles)
+	}
+	return s.dispose(ctx, dl, d, actor)
+}
+
+// dispose removes a download with its files as the Disposer decides: a
+// download it does not handle loses every file in its client; a handled one
+// loses them in the client only when the Disposer says so, and Finish
+// deletes what may go once the client let go of it.
+func (s *Service) dispose(ctx context.Context, dl plugin.Downloader, d store.StoredDownload, actor domain.Actor) (removal, error) {
+	handled, clientDeletes, err := s.d.Disposer.Prepare(ctx, d, actor)
+	if err != nil {
+		return removal{}, err
+	}
+	if !handled {
+		return removal{deleted: true}, dl.Remove(ctx, d.DownloadID, true)
+	}
+	if err := dl.Remove(ctx, d.DownloadID, clientDeletes); err != nil {
+		return removal{}, err
+	}
+	removed, kept, err := s.d.Disposer.Finish(ctx, d)
+	s.warn("delete the files of a removed download", err, "download", d.ID)
+	return removal{deleted: removed > 0 || clientDeletes, removed: removed, kept: kept}, nil
 }
 
 // writable refuses client writes for inactive kinds and, for automation, held

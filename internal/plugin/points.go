@@ -86,7 +86,31 @@ type Snapshot struct {
 	InfoHashV1     string // the torrent's v1 info hash when it has one
 	Private        bool   // a private torrent (its trackers are never asked by lootarr)
 	NoMetadata     bool   // a magnet whose metadata has not arrived
+	// Magnet is the torrent's magnet link; it may carry a passkey when Private.
+	Magnet      string
+	SeedPhase   SeedPhase  // where a finished torrent stands in its client's seeding
+	CompletedOn *time.Time // when the client finished the download; nil when unknown
+	Fault       Fault      // the client's own fault state for the torrent
 }
+
+// Fault is a fault the client itself reports for a download.
+type Fault string
+
+const (
+	FaultNone         Fault = ""
+	FaultError        Fault = "error"         // the client stopped on an error (disk full, permissions)
+	FaultMissingFiles Fault = "missing-files" // the client cannot find the download's files
+)
+
+// SeedPhase is where a finished torrent stands in its client's seeding.
+type SeedPhase string
+
+const (
+	SeedNone    SeedPhase = ""        // not finished, or being checked
+	SeedActive  SeedPhase = "seeding" // uploading or ready to
+	SeedQueued  SeedPhase = "queued"  // finished, waiting for a seeding slot
+	SeedStopped SeedPhase = "stopped" // finished and stopped (share limit or by hand)
+)
 
 // AddRequest asks a downloader to start a payload.
 type AddRequest struct {
@@ -197,6 +221,14 @@ type Categoriser interface {
 	SetCategory(ctx context.Context, downloadID, category string) error
 }
 
+// Archiver is an optional downloader capability: snapshots carry Magnet,
+// SeedPhase and CompletedOn, and a torrent's metadata (its .torrent file)
+// can be exported. ExportTorrent answers nil bytes while the client has no
+// metadata yet and ErrUnsupported when the client cannot export.
+type Archiver interface {
+	ExportTorrent(ctx context.Context, downloadID string) ([]byte, error)
+}
+
 // ClientStatus is the client-wide state at one moment.
 type ClientStatus struct {
 	DownSpeed int64       `json:"downSpeed"` // bytes/s
@@ -222,6 +254,9 @@ type ClientSetup struct {
 	// SavePaths are the folders the client saves lootarr's downloads into,
 	// in lootarr's view of them.
 	SavePaths []string
+	// SeedingTimeLimit is how long the client seeds a finished download
+	// before it stops it; 0 when the client has no such limit.
+	SeedingTimeLimit time.Duration
 }
 
 // SetupReader is an optional downloader capability: read the client

@@ -41,7 +41,8 @@
   import { refetchOn } from '../../live.svelte';
   import { ApiError, toApiError } from '../../api/client';
   import type { Decided, Download, Episode, HistoryEntry, LiveEvent, ReleaseLine, SearchSummary, Season, Series, SeriesDetail } from '../../api/types';
-  import { actorLabel, eventDetail, eventView, indexerTrouble, isActiveDownload, noGrabAction, parseEnvExport, toQueueCard } from '../../model';
+  import { actorLabel, eventView, indexerTrouble, isActiveDownload, noGrabAction, parseEnvExport, toQueueCard } from '../../model';
+  import { historyDetail } from '../../torrents';
   import { actionDone, pausedIds, queueAction } from '../../queue.svelte';
   import {
     count, episodeCode, episodeRange, episodeState, inQueueNote, itemStatusOf, monitorModes, queueDetail, queuedEpisodes, seasonName, seasonOrder, seriesItemStatus, seriesStatusLabel,
@@ -378,7 +379,7 @@
 
   const timeline = $derived<TimelineEntry[]>((history.data ?? []).map((h) => {
     const v = eventView(h.event);
-    return { id: String(h.id), at: h.event.occurredAt, kind: 'observation', title: v.label, status: { family: v.family, value: v.value }, actor: actorLabel(h.event.actor), detail: eventDetail(h.event) };
+    return { id: String(h.id), at: h.event.occurredAt, kind: 'observation', title: v.label, status: { family: v.family, value: v.value }, actor: actorLabel(h.event.actor), detail: historyDetail(h.event) };
   }));
 
   function onkeydown(e: KeyboardEvent) {

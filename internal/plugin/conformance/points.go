@@ -5,12 +5,21 @@
 package conformance
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha1" //nolint:gosec // BitTorrent v1 info hashes are SHA-1 by definition.
+	"encoding/base32"
+	"encoding/hex"
 	"errors"
+	"fmt"
+	"maps"
+	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/bencode"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
 )
@@ -129,6 +138,7 @@ func Downloader(t T, d plugin.Downloader, add plugin.AddRequest) {
 	}
 	downloaderControl(t, d, id)
 	DownloaderOptional(t, d, id, add.Category)
+	downloaderArchive(t, d, add.Category)
 	keeps := false
 	if k, ok := plugin.As[plugin.DataKeeper](d); ok {
 		keeps = k.KeepsDataOnRemove()
@@ -226,6 +236,114 @@ var optionalChecks = []optionalCheck{
 		}
 		return c.ResumeAll(ctx)
 	}),
+}
+
+// downloaderArchive checks, for a downloader with the archive capability,
+// every torrent it lists in the category: a finished one carries a magnet
+// naming its hash, and its export is the torrent of that hash, nothing yet
+// (no metadata) or ErrUnsupported; an unfinished one has no seed phase.
+func downloaderArchive(t T, d plugin.Downloader, category string) {
+	t.Helper()
+	a, ok := plugin.As[plugin.Archiver](d)
+	if !ok {
+		return
+	}
+	snaps, err := d.List(ctx(t), []string{category})
+	must(t, "List", err)
+	for _, s := range snaps {
+		for _, p := range archiveProblems(ctx(t), a, s) {
+			t.Error(p)
+		}
+	}
+}
+
+func archiveProblems(ctx context.Context, a plugin.Archiver, s plugin.Snapshot) []string {
+	if s.State != domain.StateCompleted {
+		if s.SeedPhase != plugin.SeedNone {
+			return []string{fmt.Sprintf("unfinished torrent %s reports seed phase %q", s.DownloadID, s.SeedPhase)}
+		}
+		return nil
+	}
+	id := strings.ToLower(s.DownloadID)
+	var out []string
+	if magnetHash(s.Magnet) != id {
+		out = append(out, fmt.Sprintf("finished torrent %s: magnet %q does not carry its hash", s.DownloadID, s.Magnet))
+	}
+	b, err := a.ExportTorrent(ctx, s.DownloadID)
+	switch {
+	case errors.Is(err, plugin.ErrUnsupported), err == nil && b == nil:
+	case err != nil:
+		out = append(out, fmt.Sprintf("ExportTorrent %s: %v", s.DownloadID, err))
+	case infoHash(b) != id:
+		out = append(out, fmt.Sprintf("ExportTorrent %s returned the torrent %q", s.DownloadID, infoHash(b)))
+	}
+	return out
+}
+
+// magnetHash is the lower-case hex info hash a magnet link names; "" when
+// it names none.
+func magnetHash(magnet string) string {
+	u, err := url.Parse(magnet)
+	if err != nil || u.Scheme != "magnet" {
+		return ""
+	}
+	for _, xt := range u.Query()["xt"] {
+		if h, ok := strings.CutPrefix(strings.ToLower(xt), "urn:btih:"); ok {
+			return hexHash(h)
+		}
+	}
+	return ""
+}
+
+// hexHash turns a v1 info hash written as 40 hex or 32 base32 characters
+// into lower-case hex; a malformed one never yields a full hash.
+func hexHash(h string) string {
+	var raw []byte
+	switch len(h) {
+	case 40:
+		raw, _ = hex.DecodeString(h)
+	case 32:
+		raw, _ = base32.StdEncoding.DecodeString(strings.ToUpper(h))
+	}
+	return hex.EncodeToString(raw)
+}
+
+// infoHash is the v1 info hash of a .torrent file (its info dictionary,
+// encoded canonically); "" when the bytes are no torrent.
+func infoHash(torrent []byte) string {
+	v, _ := bencode.Decode(torrent)
+	top, _ := v.(map[string]any)
+	info, ok := top["info"]
+	if !ok {
+		return ""
+	}
+	var buf bytes.Buffer
+	encode(&buf, info)
+	sum := sha1.Sum(buf.Bytes()) //nolint:gosec // BitTorrent v1 info hashes are SHA-1 by definition.
+	return hex.EncodeToString(sum[:])
+}
+
+// encode writes a decoded bencode value back, dictionary keys sorted.
+func encode(buf *bytes.Buffer, v any) {
+	switch x := v.(type) {
+	case int64:
+		fmt.Fprintf(buf, "i%de", x)
+	case string:
+		fmt.Fprintf(buf, "%d:%s", len(x), x)
+	case []any:
+		buf.WriteByte('l')
+		for _, e := range x {
+			encode(buf, e)
+		}
+		buf.WriteByte('e')
+	case map[string]any:
+		buf.WriteByte('d')
+		for _, k := range slices.Sorted(maps.Keys(x)) {
+			encode(buf, k)
+			encode(buf, x[k])
+		}
+		buf.WriteByte('e')
+	}
 }
 
 func listed(t T, d plugin.Downloader, category, id string) bool {

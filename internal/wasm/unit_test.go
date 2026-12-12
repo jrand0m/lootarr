@@ -299,3 +299,11 @@ func TestCheckHostPatternAndIdentity(t *testing.T) {
 }
 
 func same(s string) string { return s }
+
+// Downloader modules cannot export torrents or report the archive fields, so
+// the torrent lifecycle treats them as not supported.
+func TestModuleDownloaderIsNoArchiver(t *testing.T) {
+	if is[plugin.Archiver](&Downloader{}) {
+		t.Error("a downloader module must not offer the archive capability")
+	}
+}

@@ -363,3 +363,20 @@ type heldErr struct{}
 
 func (heldErr) Error() string        { return "rate limited" }
 func (heldErr) HeldUntil() time.Time { return time.Time{} }
+
+func TestAReDownloadOfferIsAManualActionWithItsOwnWords(t *testing.T) {
+	data := domain.RedownloadOfferData{Offer: 5, TorrentID: 7, Name: "Show.S01E02.1080p.WEB-GRP", Item: item.Ref, Path: "/tv/Show/S01E02.mkv"}
+	ev := domain.Event{Type: domain.EvRedownloadOffered, Items: []domain.EventItem{item}, Data: data}
+	if g := Groups(ev); len(g) != 1 || g[0] != "manualAction" || !Wants(nil, ev) {
+		t.Fatalf("offered by default: %v", g)
+	}
+	title, body := Render(ev)
+	if title != "Re-download offered: Example Movie" ||
+		body != "/tv/Show/S01E02.mkv is missing. Re-download Show.S01E02.1080p.WEB-GRP from its stored magnet in lootarr." {
+		t.Fatalf("%q / %q", title, body)
+	}
+	ev.Items = []domain.EventItem{{Ref: item.Ref}}
+	if title, _ := Render(ev); title != "Re-download offered: Show.S01E02.1080p.WEB-GRP" {
+		t.Fatalf("an item without a name is named by the release: %q", title)
+	}
+}

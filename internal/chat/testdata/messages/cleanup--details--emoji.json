@@ -1,0 +1,158 @@
+{
+  "type": "cleanup",
+  "sample": "details",
+  "family": "emoji",
+  "title": "Cleanup · a group's members",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "Imported and stopped · 540 · 1.7 TB · 538 can go · 2 only copy"
+        }
+      ],
+      [
+        {
+          "text": "1. "
+        },
+        {
+          "text": "Show.S01E01.1080p.WEB-GRP"
+        },
+        {
+          "text": " · 12.0 GB · can go"
+        }
+      ],
+      [
+        {
+          "text": "2. "
+        },
+        {
+          "text": "Show.S01E02.1080p.WEB-GRP"
+        },
+        {
+          "text": " · 11.0 GB · can go (waited for a seeding slot past the limit)"
+        }
+      ],
+      [
+        {
+          "text": "3. "
+        },
+        {
+          "text": "Show.S01E03.1080p.WEB-GRP"
+        },
+        {
+          "text": " · 10.0 GB · can go"
+        }
+      ],
+      [
+        {
+          "text": "4. "
+        },
+        {
+          "text": "Show.S01E04.1080p.WEB-GRP"
+        },
+        {
+          "text": " · 9.0 GB · kept: only copy: the library does not hold these files"
+        }
+      ],
+      [
+        {
+          "text": "5. "
+        },
+        {
+          "text": "Show.S01E05.1080p.WEB-GRP"
+        },
+        {
+          "text": " · 8.0 GB · can go"
+        }
+      ],
+      [
+        {
+          "text": "6. "
+        },
+        {
+          "text": "Show.S01E06.1080p.WEB-GRP"
+        },
+        {
+          "text": " · 7.0 GB · can go"
+        }
+      ],
+      [
+        {
+          "text": "7. "
+        },
+        {
+          "text": "Show.S01E07.1080p.WEB-GRP"
+        },
+        {
+          "text": " · 6.0 GB · can go"
+        }
+      ],
+      [
+        {
+          "text": "8. "
+        },
+        {
+          "text": "Show.S01E08.1080p.WEB-GRP"
+        },
+        {
+          "text": " · 5.0 GB · kept: only copy: the library does not hold these files"
+        }
+      ],
+      [
+        {
+          "text": "9. "
+        },
+        {
+          "text": "Show.S01E09.1080p.WEB-GRP"
+        },
+        {
+          "text": " · 4.0 GB · can go"
+        }
+      ],
+      [
+        {
+          "text": "10. "
+        },
+        {
+          "text": "Show.S01E10.1080p.WEB-GRP"
+        },
+        {
+          "text": " · 3.0 GB · can go"
+        }
+      ],
+      [
+        {
+          "text": "Page 1 of 54"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "Next »",
+          "data": "t:INHEE7N553ROZUFF"
+        }
+      ],
+      [
+        {
+          "label": "🗑️ Remove Imported and stopped",
+          "data": "t:AQ5CTU4PNYN4PJZH"
+        }
+      ],
+      [
+        {
+          "label": "‹ Back",
+          "data": "t:IMWG77IIQBQKHWIY"
+        }
+      ]
+    ]
+  }
+}

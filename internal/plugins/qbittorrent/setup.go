@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jrand0m/lootarr/internal/plugin"
 )
@@ -49,14 +50,14 @@ func (c *Client) preferences(ctx context.Context) (preferences, error) {
 	return prefs, nil
 }
 
-// Setup reads the share-limit action and the folders qBittorrent saves
+// Setup reads the share-limit action, the seeding-time limit and the folders qBittorrent saves
 // lootarr's downloads into.
 func (c *Client) Setup(ctx context.Context) (plugin.ClientSetup, error) {
 	prefs, err := c.preferences(ctx)
 	if err != nil {
 		return plugin.ClientSetup{}, err
 	}
-	cs := plugin.ClientSetup{RemovesAtLimit: removesAtLimit(prefs)}
+	cs := plugin.ClientSetup{RemovesAtLimit: removesAtLimit(prefs), SeedingTimeLimit: seedingTimeLimit(prefs)}
 	for _, p := range c.categoryPaths(ctx, prefs.SavePath) {
 		cs.SavePaths = append(cs.SavePaths, c.local(p))
 	}
@@ -81,6 +82,14 @@ func removesAtLimit(p preferences) string {
 		limits = append(limits, "an inactive seeding time of "+strconv.Itoa(p.MaxInactive)+" minutes")
 	}
 	return strings.Join(limits, " or ")
+}
+
+// seedingTimeLimit is the global seeding-time limit; 0 when it is off.
+func seedingTimeLimit(p preferences) time.Duration {
+	if !p.MaxSeedingTimeEnabled {
+		return 0
+	}
+	return time.Duration(max(p.MaxSeedingTime, 0)) * time.Minute
 }
 
 // refuseUnreachableMagnet refuses a magnet without trackers while DHT is

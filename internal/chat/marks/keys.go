@@ -20,6 +20,7 @@ const (
 	StatusPaused      = "status.paused"
 	StatusCompleted   = "status.completed"
 	StatusFailed      = "status.failed"
+	StatusRemoved     = "status.removed"
 
 	ProgressFull    = "progress.full"
 	ProgressPartial = "progress.partial"
@@ -39,6 +40,7 @@ const (
 	ActionRemove   = "action.remove"
 	ActionRefresh  = "action.refresh"
 	ActionResume   = "action.resume"
+	ActionMagnet   = "action.magnet"
 
 	FactRating  = "fact.rating"
 	FactLibrary = "fact.library"
@@ -61,7 +63,7 @@ const (
 )
 
 // Statuses are the download statuses in legend order.
-var Statuses = []string{StatusDownloading, StatusSeeding, StatusStalled, StatusQueued, StatusPaused, StatusCompleted, StatusFailed}
+var Statuses = []string{StatusDownloading, StatusSeeding, StatusStalled, StatusQueued, StatusPaused, StatusCompleted, StatusFailed, StatusRemoved}
 
 // required are the meanings every message relies on.
 var required = []string{
@@ -71,10 +73,12 @@ var required = []string{
 	HealthFailing, HealthWarning, HealthFine,
 	OutcomeDone, OutcomeRefused, OutcomeWaiting,
 	ActionPriority, ActionDownload, ActionSearch, ActionRemove, ActionRefresh, ActionResume,
+	StatusRemoved, ActionMagnet,
 	FactRating, FactLibrary, NoteWarning, NoteInfo,
 	SpeedDown, SpeedUp, NavPrevious, NavNext, NavBack, NavOpen, NavOutside, ChoiceOn, ChoiceOff, Separator, Cut,
 }
 
 // MessageTypes are the bot's message types a mark may be used in.
 var MessageTypes = []string{"status", "card", "pick", "confirm", "priority", "rung", "notify", "health", "results", "item",
-	"season", "episodes", "artist", "album", "profile", "added", "remove", "pairing", "help", "error"}
+	"season", "episodes", "artist", "album", "profile", "added", "remove", "pairing", "help", "error",
+	"cleanup", "offer", "magnet"}
