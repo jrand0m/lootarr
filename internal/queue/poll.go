@@ -121,14 +121,53 @@ func (s *Service) reconcile(ctx context.Context, states []domain.DownloadState) 
 		if !ok {
 			continue
 		}
-		snaps, err := dl.List(ctx, categories(group))
+		snaps, err := s.listFor(ctx, dl, group)
 		if err != nil {
 			s.warn("downloader list failed", err, "downloader", key)
 			continue
 		}
-		moved = s.applyAll(ctx, dl, group, index(snaps)) || moved
+		moved = s.applyAll(ctx, dl, group, snaps) || moved
 	}
 	return moved, nil
+}
+
+// listFor reads the client's snapshots of a group of downloads by their
+// categories. A download the category listing missed is looked up in an
+// unfiltered listing: one moved to another category in the client (by hand,
+// or filed under an earlier app's category) is still lootarr's and is
+// followed by its id. Only the group's downloads are kept, so the client's
+// other downloads stay out. Any failed listing fails the whole read, so
+// nothing is marked removed on a hiccup.
+func (s *Service) listFor(ctx context.Context, dl plugin.Downloader, group []store.StoredDownload) (map[string]plugin.Snapshot, error) {
+	snaps, err := dl.List(ctx, categories(group))
+	if err != nil {
+		return nil, err
+	}
+	byID := index(snaps)
+	if !anyMissing(group, byID) {
+		return byID, nil
+	}
+	all, err := dl.List(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	every := index(all)
+	for _, d := range group {
+		id := lower(d.DownloadID)
+		if sn, ok := every[id]; ok {
+			byID[id] = sn
+		}
+	}
+	return byID, nil
+}
+
+func anyMissing(group []store.StoredDownload, snaps map[string]plugin.Snapshot) bool {
+	for _, d := range group {
+		if _, ok := snaps[lower(d.DownloadID)]; !ok {
+			return true
+		}
+	}
+	return false
 }
 
 // waiting lists finished downloads the import should take: not held and of
