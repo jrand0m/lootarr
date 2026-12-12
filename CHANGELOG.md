@@ -6,28 +6,11 @@ Short notes per release. Each release opens with a short What's new summary, fol
 
 ### What's new
 
-- Your download client stays tidy: lootarr keeps every torrent's magnet, lets finished torrents go after import, clears the old backlog when you confirm and offers to fetch a lost file again.
-- Repeat downloads go too: a finished torrent of an episode, album or movie you already have at the quality its profile wants leaves the client with its files once its seeding is done.
-- Add and change download clients, notifications, media servers and metadata providers right in Settings; your config file keeps the last word.
-- See what every automatic clean-up did and why, undo it, and switch each rule between dry run and live from the web UI.
-- See what could still get better and what is coming: the Cutoff unmet list shows every item below its quality goal, and the calendar shows this week's episodes and releases, also in your phone's calendar.
-- Get replaced or deleted files back from the recycle area, and add files you copied into your library folders by hand in a few clicks.
-- The Telegram bot shows at once that it got your command or button press, and that it is working on it, so a slow answer never leaves you guessing.
-- Bot search results read as a numbered list with ratings, genres and directors, and you pick one by its number.
-- Search every indexer at once from the new Search screen, grab a result for any library item, and see exactly how lootarr reads a release title and scores it in each profile.
-- Read and follow lootarr's log in the web UI, back up with one click, keep weekly backups and restore one on the next start.
-- The design catalogue now shows the shipped Dashboard, Blocklist, Missing TV and music, Tasks, Migration and About screens in every state, at phone, narrow desktop and desktop widths.
-- The Telegram bot answers right away again, even after Telegram once asked it to slow down.
-- Searching from the chat shows movies and series without waiting for a slow music service.
-- When something needs a look, the Telegram bot's health message links straight to lootarr's health page and offers a button to check each fixable problem again, then shows whether it is fixed.
-- Keep an ebook and audiobook library: follow authors, add a book by ISBN, and get ebooks and audiobooks found, downloaded and filed on their own.
-- Linked lootarr instances now fill each other's gaps: items one already has come straight from it, a newly shared media type starts moving at once, and System › Federation shows how fast each type arrives and when it will finish.
-- Downloads keep going when their category changes in the download client: lootarr follows them to the end and imports them.
-- The queue tells you why a download is stuck, for example one an earlier app started that is not linked to anything in your library.
-- Assign a stuck download to movies, TV or music and to the right library item in a few clicks; lootarr suggests the match from the release name and imports it like its own downloads.
-- Select several stuck downloads and assign them together, with a preview of what happens to each before anything changes.
-- Downloads another app added to your download client, which lootarr never knew about, are listed too; assign one and lootarr takes it over and imports it.
-- Describe where you watch, from the TV and the box to the app and the speakers, and get quality profiles that grab files that play there, within the GB per movie and per episode you choose.
+- Books are here: keep an ebook and audiobook library, follow authors, add a book by its ISBN, and let lootarr find, download and file each one.
+- Your download client stays tidy: finished and repeat downloads leave once their seeding is done, every magnet is kept so a lost file can be fetched again, and stuck or unknown downloads say why and join your library in a few clicks.
+- Run more from the web UI: set up download clients, notifications, media servers and metadata providers in Settings, see and undo what each automatic clean-up did, bring back replaced files, follow the log and back up with one click.
+- Find and plan with ease: search every indexer at once, see which items can still get better and what arrives this week (also in your phone's calendar), get quality profiles made for the screens and speakers you watch on, and let linked lootarr instances fill each other's gaps.
+- The Telegram bot feels quicker and clearer: it shows at once that it is on it, answers without waiting for slow services, lists numbered results with ratings and genres, and links straight to fixes when something needs a look.
 
 ### Details
 
@@ -71,13 +54,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **System › Backups.** Archives newest first with kind, size and version; download (asks first, needs a signed-in session or the API key), delete and restore; the schedule with its config keys. `GET|POST /api/v1/system/backups`, `GET|DELETE /api/v1/system/backups/{name}`.
 - **Restore.** Restore on next start checks the archive, keeps the current data as a before-restore archive and starts on the restored data, upgrading an older schema; a damaged or newer archive leaves the data untouched and says why. The outcome is in History and System › About. `lootarr restore <archive>` restores at once while lootarr is stopped. `POST /api/v1/system/backups/{name}/restore`, `GET|DELETE /api/v1/system/backups/restore`.
 - **Docs.** `docs/backups-and-logs.md` covers where logs and archives live, what an archive holds and how to restore one.
-- **Screen stories.** A story harness mounts the shipped screens with an in-memory API, so each story picks data, empty, still loading or a server error through its fixtures. New page stories: Dashboard (also with one region failing or still loading), Activity › Blocklist, Wanted › Missing TV and music, System › Tasks, Migration and About, each light and dark at 1280, 1160 and 375 px.
-- **Narrow desktop width.** A 1160 px viewport joins the phone and desktop ones; every page story gains narrow light and dark variants.
-- **Chat preview.** The chat view widget has its own story: a picture message, a text-only one and one with long titles and button labels.
 - **Configuration file watching.** An edit saved in the first moments after start-up is now picked up; before, it could go unnoticed until the next edit.
-- **Tests.** Tests no longer depend on machine speed: waits allow for a busy machine, plugin modules compile once per machine, and a stalled end-to-end run names the events it saw.
-- **Development.** `just test flaky <package> [n]` runs a package's tests n times and lists every test that failed in any run. `just test go`, `full` and `flaky` take turns on one machine (one shared lock) and allow 900 s, as CI does; `just test go` runs at most a few packages at once and runs a package that only timed out again on its own before it counts as failed. The rootless Podman check and the deployment samples run nightly until they pass reliably; Dependabot pull requests skip the dependency review step their token cannot run.
-- **Binary size.** The size limit for the lootarr binary is now 32 MiB, up from 30 MiB, to make room for this release's features.
 - **Chat bots keep their own pace.** Rate-limit learning no longer applies to chat-bot instances. A single "too many requests" from the chat platform (a limit on one chat) used to be learned as a pace for every request of the bot, long polls included, and kept across restarts, so each reply and button press then waited 25 s or more. A chat bot now waits only for the delay the platform names; a pace learned for it before is set aside.
 - **Next command without a pause.** The poller asks for the next updates as soon as it has handled new ones; the one-second minimum between polls now applies only to an empty answer that came back early.
 - **Searches across kinds side by side.** `find_media` looks up movies, series and music at the same time, so a search takes as long as the slowest provider instead of all of them in turn.
@@ -113,6 +90,12 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Upgrade policy.** A place's profiles upgrade until good enough, keep improving or never.
 - **Files above a profile stay.** A file whose quality is above everything its profile allows (a 4K file in a 1080p profile) is no longer "upgraded" down; it stays until you choose to replace it. The new rule `overlimits`, which replaces files above your profile's limits (dry run by default, at most five a run, daily), lists such files and files over the profile's size limit; in live mode it marks each one and searches for a release that fits, and Undo clears the mark.
 - **Plugin settings.** A field can be shown only while an earlier choice has a given value (`visibleWhen`); a required field that is hidden is not required. A module may declare up to 80 settings.
+- **Screen stories.** A story harness mounts the shipped screens with an in-memory API, so each story picks data, empty, still loading or a server error through its fixtures. New page stories: Dashboard (also with one region failing or still loading), Activity › Blocklist, Wanted › Missing TV and music, System › Tasks, Migration and About, each light and dark at 1280, 1160 and 375 px.
+- **Narrow desktop width.** A 1160 px viewport joins the phone and desktop ones; every page story gains narrow light and dark variants.
+- **Chat preview.** The chat view widget has its own story: a picture message, a text-only one and one with long titles and button labels.
+- **Tests.** Tests no longer depend on machine speed: waits allow for a busy machine, plugin modules compile once per machine, and a stalled end-to-end run names the events it saw.
+- **Development.** `just test flaky <package> [n]` runs a package's tests n times and lists every test that failed in any run. `just test go`, `full` and `flaky` take turns on one machine (one shared lock) and allow 900 s, as CI does; `just test go` runs at most a few packages at once and runs a package that only timed out again on its own before it counts as failed. The rootless Podman check and the deployment samples run nightly until they pass reliably; Dependabot pull requests skip the dependency review step their token cannot run.
+- **Binary size.** The size limit for the lootarr binary is now 32 MiB, up from 30 MiB, to make room for this release's features.
 
 ## v0.16.1
 
