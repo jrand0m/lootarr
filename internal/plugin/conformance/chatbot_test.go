@@ -30,7 +30,7 @@ func (b stubBot) Poll(_ context.Context, r abi.ChatPollRequest) ([]abi.ChatUpdat
 }
 func (b stubBot) Send(context.Context, abi.ChatSendRequest) (int64, error) { return 1, nil }
 func (b stubBot) Answer(context.Context, abi.ChatAnswerRequest) error      { return nil }
-func (b stubBot) Feedback(context.Context, abi.ChatFeedbackRequest) error { return nil }
+func (b stubBot) Feedback(context.Context, abi.ChatFeedbackRequest) error  { return nil }
 
 func TestChatbotSuite(t *testing.T) {
 	good := stubBot{setup: abi.ChatSetup{PollSeconds: 25, MaxText: 4096, AllowedUsers: []int64{1}},

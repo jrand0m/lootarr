@@ -74,8 +74,9 @@ func TestASlowCommandAndASlowPressShowTheyAreBeingWorkedOn(t *testing.T) {
 	if n, ok := tools.seenAtStart("find_media"); !ok || n.actions < 1 {
 		t.Fatalf("the search started before the receipt: %+v %v", n, ok)
 	}
-	if a := w.fake.Actions(); len(a) < 2 || a[0].Action != "typing" || a[0].ChatID != 5 {
-		t.Fatalf("typing at once and again after the placeholder: %+v", a)
+	waitFor(t, "no typing again after the placeholder", func() bool { return len(w.fake.Actions()) >= 2 })
+	if a := w.fake.Actions(); a[0].Action != "typing" || a[0].ChatID != 5 {
+		t.Fatalf("%+v", a)
 	}
 	close(tools.release["find_media"])
 	waitFor(t, "the placeholder was not replaced", func() bool {
