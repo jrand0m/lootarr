@@ -13,14 +13,15 @@ import (
 
 // Events reports the event types OnEvent handles.
 func Events(t domain.EventType) bool {
-	return t == domain.EvDownloadCompleted || t == domain.EvDownloadRemoved || t == domain.EvFileDeleted
+	return t == domain.EvDownloadCompleted || t == domain.EvImportBlocked || t == domain.EvDownloadRemoved || t == domain.EvFileDeleted
 }
 
-// OnEvent runs the sync when a download completes, records the removal of
-// a grabbed torrent's download and looks at library files gone missing.
+// OnEvent runs the sync when a download completes or its import skipped it
+// (a repeat download), records the removal of a grabbed torrent's download
+// and looks at library files gone missing.
 func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
 	switch ev.Type {
-	case domain.EvDownloadCompleted:
+	case domain.EvDownloadCompleted, domain.EvImportBlocked:
 		s.warn("run the torrent sync", s.d.Jobs.RunNow(SyncJob))
 	case domain.EvDownloadRemoved:
 		s.recordRemoval(ctx, ev)

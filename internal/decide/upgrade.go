@@ -7,6 +7,8 @@ package decide
 import (
 	"fmt"
 	"strings"
+
+	"github.com/jrand0m/lootarr/internal/domain"
 )
 
 // Candidate is a release considered as a replacement for the current file.
@@ -63,4 +65,44 @@ func isQualifyingRevision(cur CurrentFile, cand Candidate) bool {
 		return false
 	}
 	return cand.Proper || strings.EqualFold(cand.Group, cur.Group)
+}
+
+// Covers reports whether the current file makes a release unneeded, by
+// the item's quality profile alone (never by raw resolution or bitrate): the
+// release's quality is not one the profile allows, it is larger than the
+// profile allows (oversized), or the profile would not take it as an
+// upgrade of the current file (cutoffs met, upgrades off, not better). A
+// current file outside the profile covers nothing: whether to replace it is
+// another rule's call. An upgrade is not covered either. The string says why.
+func Covers(p QualityProfile, cur CurrentFile, cand Candidate, oversized bool) (bool, string) {
+	if currentRank(p, cur) < 0 {
+		return false, fmt.Sprintf("the library's %s is outside the profile; replacing it is a separate decision", cur.Quality)
+	}
+	if _, ok := p.Rank(cand.Quality); !ok {
+		return true, fmt.Sprintf("%s is not allowed by the profile", cand.Quality)
+	}
+	if oversized {
+		return true, fmt.Sprintf("%s is larger than the profile allows", cand.Quality)
+	}
+	up, why := IsUpgrade(p, cur, cand)
+	if up {
+		return false, fmt.Sprintf("%s upgrades the library's %s", cand.Quality, cur.Quality)
+	}
+	return true, fmt.Sprintf("the profile keeps the library's %s over %s: %s", cur.Quality, cand.Quality, why)
+}
+
+// Bounds is the size range the profile allows for a quality at an item's
+// runtime (0 = the kind's default runtime): the one definition the release
+// decision and the repeat check share.
+func (p QualityProfile) Bounds(defs Definitions, id QualityID, kind domain.MediaKind, runtime int) SizeBounds {
+	return Bounds(p.Definition(defs, id), kind, runtime)
+}
+
+// TooLarge reports a size above the bounds' maximum.
+func (b SizeBounds) TooLarge(size int64) bool { return size > b.Max }
+
+// Oversized reports a release too large for the profile, as the release
+// decision judges it.
+func (p QualityProfile) Oversized(defs Definitions, id QualityID, kind domain.MediaKind, runtime int, size int64) bool {
+	return p.Bounds(defs, id, kind, runtime).TooLarge(size)
 }

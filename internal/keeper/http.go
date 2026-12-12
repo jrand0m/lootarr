@@ -27,12 +27,14 @@ import (
 //	DELETE /api/v1/torrents/{id}                 forget the record
 //	POST   /api/v1/torrents/{id}/redownload      add it to its client again
 //	GET    /api/v1/torrents/cleanup              ?client=&check=0|1
+//	GET    /api/v1/torrents/redundant            ?client=   what the repeat removal would do
 //	POST   /api/v1/torrents/cleanup/{group}      {client, expect, only?}
 //	GET    /api/v1/torrents/offers               ?state=open|accepted|dismissed|superseded|all
 //	POST   /api/v1/torrents/offers/{id}/{answer} accept|dismiss
 func (s *Service) Mount(m api.Mounter) {
 	m.Handle("GET /api/v1/torrents", s.httpList)
 	m.Handle("GET /api/v1/torrents/cleanup", s.httpCleanup)
+	m.Handle("GET /api/v1/torrents/redundant", s.httpRepeats)
 	m.Handle("GET /api/v1/torrents/offers", s.httpOffers)
 	m.Handle("GET /api/v1/torrents/{id}", s.httpDetail)
 	m.Handle("GET /api/v1/torrents/{id}/metadata", s.httpMetadata)
@@ -219,6 +221,15 @@ func (s *Service) httpCleanup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	api.WriteJSON(w, http.StatusOK, v)
+}
+
+func (s *Service) httpRepeats(w http.ResponseWriter, r *http.Request) {
+	rep, err := s.Repeats(r.Context(), r.URL.Query().Get("client"))
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	api.WriteJSON(w, http.StatusOK, rep)
 }
 
 type confirmBody struct {

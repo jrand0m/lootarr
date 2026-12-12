@@ -8,7 +8,7 @@ import type { CleanupGroup, DownloaderLifecycle, DownloaderView, LiveEvent, Torr
 import {
   answerOffer, archiveQuery, cleanupConsequences, cleanupGroupCopy, cleanupNotice, confirmCleanup, forgetBlocked, forgetTorrent, lifecycleFacts,
   lifecycleClients, loadArchive, loadCleanup, loadQueueTorrent, loadDownloader, loadDownloaders, loadMagnet, loadOffers, loadTorrent, metadataUrl, redownload, redownloadBlocked, redownloadNotice,
-  archiveRow, historyDetail, removalNote, removalNoteOf, seedLimitText, unsupportedBanner,
+  archiveRow, historyDetail, loadRepeats, removalNote, removalNoteOf, repeatGroupLabel, repeatSummary, seedLimitText, unsupportedBanner,
 } from './torrents';
 
 /** A Client over a fake fetch that answers each call from `answers` in order and records the requests. */
@@ -163,6 +163,34 @@ describe('cleanup', () => {
     expect(cleanupNotice({ results: [], removed: 1, kept: 0, failed: 0 })).toEqual({ message: 'Removed 1 torrent', detail: undefined, tone: 'ok' });
     expect(cleanupNotice({ results: [], removed: 3, kept: 1, failed: 2 })).toEqual({ message: 'Removed 3 torrents', detail: '1 kept · 2 failed: see the results.', tone: 'warn' });
     expect(cleanupNotice({ results: [], removed: 0, kept: 0, failed: 1 })).toEqual({ message: 'Removed 0 torrents', detail: '1 failed: see the results.', tone: 'warn' });
+  });
+});
+
+describe('repeat downloads', () => {
+  it('reads the report of one client', async () => {
+    const { api, calls } = fake([200, { clients: [], torrents: [], totals: {} }]);
+    await loadRepeats(api, 'qbittorrent');
+    expect(calls[0].url).toBe('/api/v1/torrents/redundant?client=qbittorrent');
+  });
+
+  it('names each group', () => {
+    expect(['remove', 'waiting', 'needs-assignment', 'kept'].map((g) => repeatGroupLabel(g as never)))
+      .toEqual(['Leaves at the next sync', 'Waits for its seeding', 'Needs a library item', 'Kept']);
+  });
+
+  it('says whether the removal runs on its own', () => {
+    const on = { clients: [{ client: 'qb', automatic: true }], torrents: [], totals: { remove: { count: 1, size: 9 } } };
+    expect(repeatSummary(on, 'qb')).toBe('Repeat downloads leave the client on their own. 1 torrent leaves at the next sync.');
+    const two = { ...on, totals: { remove: { count: 2, size: 9 } } };
+    expect(repeatSummary(two, 'qb')).toBe('Repeat downloads leave the client on their own. 2 torrents leave at the next sync.');
+    const off = { clients: [{ client: 'qb', automatic: false }], torrents: [], totals: {} };
+    expect(repeatSummary(off, 'qb')).toBe('Repeat removal is off for this client: this is what it would do. 0 torrents would leave at the next sync.');
+  });
+
+  it('words a repeat removal in history', () => {
+    const ev = { type: 'torrent.removed', occurredAt: '2026-12-12T10:00:00Z', actor: 'automation',
+      data: { client: 'qb', cause: 'redundant', by: 'automation', filesRemoved: 2, filesKept: 0 } } as unknown as LiveEvent;
+    expect(removalNoteOf(ev)?.reason).toBe('repeat download: the library already has it');
   });
 });
 

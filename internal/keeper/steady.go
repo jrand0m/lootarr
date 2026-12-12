@@ -15,31 +15,57 @@ import (
 // The regular rules: each sync judges every torrent a client lists with
 // lifecycle.Decide and removes the ones lootarr is done with.
 
+// clientRun is one client's pass of the rules: the comparison allowance,
+// the client's settings and the files its listed torrents use.
+type clientRun struct {
+	p        *pass
+	settings lifecycle.ClientSettings
+	inUse    map[string]int // absolute path → listed torrents with that file
+}
+
+// newClientRun reads a client's records and the files they use.
+func (s *Service) newClientRun(ctx context.Context, p *pass, r reached) ([]store.TorrentRecord, clientRun, error) {
+	recs, err := s.d.Torrents.ByClient(ctx, string(r.c.Key))
+	run := clientRun{p: p, settings: r.settings, inUse: map[string]int{}}
+	for _, rec := range recs {
+		if rec.InClient {
+			for _, f := range rec.Files {
+				run.inUse[filepath.Join(rec.SavePath, f.Path)]++
+			}
+		}
+	}
+	return recs, run, err
+}
+
 // steady applies the regular rules to one client's torrents.
 func (s *Service) steady(ctx context.Context, p *pass, r reached, idx downloadIndex) error {
-	recs, err := s.d.Torrents.ByClient(ctx, string(r.c.Key))
+	recs, run, err := s.newClientRun(ctx, p, r)
 	if err != nil {
 		return err
 	}
 	for _, rec := range recs {
 		if rec.Plan == nil {
-			s.warn("apply the torrent rules", s.steadyOne(ctx, p, r.settings, rec, idx.of(rec.Client, rec.InfoHash)), "torrent", rec.Name)
+			s.warn("apply the torrent rules", s.steadyOne(ctx, run, rec, idx.of(rec.Client, rec.InfoHash)), "torrent", rec.Name)
 		}
 	}
 	return nil
 }
 
-// steadyOne judges one torrent and removes it when the rules say so. The
-// identity check runs whenever the rules reach it (its cache makes a repeat
-// cheap), so a library change is seen at the next sync.
-func (s *Service) steadyOne(ctx context.Context, p *pass, cs lifecycle.ClientSettings, rec store.TorrentRecord, ds []store.StoredDownload) error {
+// steadyOne judges one torrent and removes it when the rules say so; one
+// the rules leave may still be a repeat download. The identity check runs
+// whenever the rules reach it (its cache makes a repeat cheap), so a
+// library change is seen at the next sync.
+func (s *Service) steadyOne(ctx context.Context, run clientRun, rec store.TorrentRecord, ds []store.StoredDownload) error {
 	t := s.torrentOf(rec, ds)
-	now := s.d.Now()
+	now, cs := s.d.Now(), run.settings
 	d := lifecycle.Decide(t, cs, now)
 	if d.Action == lifecycle.ActCheck {
-		t.Files = s.check(ctx, p, rec, ids(ds), d.Cause)
+		t.Files = s.check(ctx, run.p, rec, ids(ds), d.Cause)
 		t.Verdict = lifecycle.Judge(t.Files)
 		d = lifecycle.Decide(t, cs, now)
+	}
+	if d.Action == lifecycle.ActLeave {
+		return s.repeatOne(ctx, run, rec, t, ds)
 	}
 	givenUp := d.Action == lifecycle.ActRemoveGivenUp
 	if removing := givenUp || d.Action == lifecycle.ActRemoveImported; !removing || !filesKnown(rec) {
@@ -57,7 +83,8 @@ func (s *Service) steadyOne(ctx context.Context, p *pass, cs lifecycle.ClientSet
 // so the rules ask for the identity check whenever they reach it.
 func (s *Service) torrentOf(rec store.TorrentRecord, ds []store.StoredDownload) lifecycle.Torrent {
 	t := lifecycle.Torrent{Record: lifecycle.Record{ID: rec.ID, Client: rec.Client, InfoHash: rec.InfoHash, Name: rec.Name,
-		Category: rec.Category, SavePath: rec.SavePath, Size: rec.Size, Phase: rec.Phase, CompletedOn: rec.CompletedOn}}
+		Category: rec.Category, SavePath: rec.SavePath, Size: rec.Size, Phase: rec.Phase, CompletedOn: rec.CompletedOn,
+		Private: rec.Private, Trackers: rec.Trackers, Ratio: rec.Ratio, SeedingTime: rec.SeedingTime}}
 	if rec.DownloadID == 0 {
 		return t // not grabbed by lootarr (or re-added by hand)
 	}

@@ -410,6 +410,19 @@ automation:
     # Most torrent files copied from the clients into the archive in one check, from 0 to 1000;
     # the rest follow in later checks.
     exportsPerRun: 100
+    # Minimum seeding a tracker asks for (private trackers): a repeat download of that tracker
+    # leaves its client only once it has seeded for the time or reached the ratio. A private
+    # torrent of a tracker without a rule waits until its client stops it; a public one goes at
+    # once.
+    # seedRules:
+    #   -
+    #     # Host name of the tracker, for example tracker.example.org; its sub-domains match too.
+    #     tracker:
+    #     # Seeding time the tracker asks for, for example 72h; leave empty for none. A duration such as
+    #     # 90s, 15m or 2h.
+    #     time:
+    #     # Share ratio the tracker asks for, for example 1.0; leave empty for none.
+    #     ratio:
     # Settings per download client, keyed by the client's name in downloadClients; a client
     # without an entry uses the defaults.
     # clients:
@@ -417,6 +430,10 @@ automation:
     #     # Remove imported torrents once the client stops seeding them, and torrents lootarr gave up
     #     # on; false leaves removal to you. true or false.
     #     autoRemove: true
+    #     # Also remove finished downloads lootarr does not need because the library already has the
+    #     # episode, album or movie at the same or a better quality, with their files; only when
+    #     # autoRemove is on too. true or false.
+    #     removeRedundant: true
     #     # Client categories lootarr never removes on its own; leave empty for lan and lootarr-share.
     #     # lootarr-share, the category of torrents shared with federation peers, is always kept.
     #     # keepSeeding:

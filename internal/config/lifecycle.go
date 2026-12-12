@@ -37,13 +37,24 @@ type TorrentLifecycle struct {
 	CompareBudget int64 // bytes compared per run; 0 = no content comparison
 	ExportsPerRun int
 	Clients       map[domain.ObjectKey]ClientLifecycle
+	SeedRules     []SeedRule
 }
 
 // ClientLifecycle is the lifecycle of one download client's torrents.
 type ClientLifecycle struct {
-	AutoRemove     bool
-	KeepSeeding    []string
-	SeedQueueLimit SeedQueueLimit
+	AutoRemove      bool
+	RemoveRedundant bool // remove repeat downloads the library already holds as well or better
+	KeepSeeding     []string
+	SeedQueueLimit  SeedQueueLimit
+}
+
+// SeedRule is a tracker's minimum seeding: a torrent of the tracker (its
+// host or a sub-domain) leaves its client only once it has seeded for Time
+// or reached Ratio, whichever is set and comes first.
+type SeedRule struct {
+	Tracker string // host, lower case
+	Time    time.Duration
+	Ratio   float64
 }
 
 // SeedQueueLimit is how long a finished torrent may wait for a seeding slot
@@ -97,7 +108,7 @@ func (l SeedQueueLimit) Resolve(clientLimit time.Duration) time.Duration {
 func (t TorrentLifecycle) Effective(client domain.ObjectKey) ClientLifecycle {
 	out, ok := t.Clients[client]
 	if !ok {
-		out = ClientLifecycle{AutoRemove: true}
+		out = ClientLifecycle{AutoRemove: true, RemoveRedundant: true}
 	}
 	keep := out.KeepSeeding
 	if len(keep) == 0 {
@@ -120,9 +131,23 @@ func torrentLifecycleNode() *Node {
 			Doc: "Most bytes compared in one check, with a unit such as 32GiB; 0 compares no file contents, so files that only match in size wait as checking."}},
 		Field{Name: "exportsPerRun", Node: &Node{Kind: KindInt, Default: "100", Check: checkExportsPerRun,
 			Doc: "Most torrent files copied from the clients into the archive in one check, from 0 to 1000; the rest follow in later checks."}},
+		Field{Name: "seedRules", Node: &Node{Kind: KindList,
+			Doc:  "Minimum seeding a tracker asks for (private trackers): a repeat download of that tracker leaves its client only once it has seeded for the time or reached the ratio. A private torrent of a tracker without a rule waits until its client stops it; a public one goes at once.",
+			Elem: seedRuleNode()}},
 		Field{Name: "clients", Node: &Node{Kind: KindMap,
 			Doc:  "Settings per download client, keyed by the client's name in downloadClients; a client without an entry uses the defaults.",
 			Elem: clientLifecycleNode()}},
+	)
+}
+
+func seedRuleNode() *Node {
+	return obj("",
+		Field{Name: "tracker", Node: &Node{Kind: KindString, Required: true, Check: checkTrackerHost,
+			Doc: "Host name of the tracker, for example tracker.example.org; its sub-domains match too."}},
+		Field{Name: "time", Node: &Node{Kind: KindDuration,
+			Doc: "Seeding time the tracker asks for, for example 72h; leave empty for none."}},
+		Field{Name: "ratio", Node: &Node{Kind: KindNumber, Check: nonNegative,
+			Doc: "Share ratio the tracker asks for, for example 1.0; leave empty for none."}},
 	)
 }
 
@@ -130,6 +155,8 @@ func clientLifecycleNode() *Node {
 	return obj("",
 		Field{Name: "autoRemove", Node: &Node{Kind: KindBool, Default: "true",
 			Doc: "Remove imported torrents once the client stops seeding them, and torrents lootarr gave up on; false leaves removal to you."}},
+		Field{Name: "removeRedundant", Node: &Node{Kind: KindBool, Default: "true",
+			Doc: "Also remove finished downloads lootarr does not need because the library already has the episode, album or movie at the same or a better quality, with their files; only when autoRemove is on too."}},
 		Field{Name: "keepSeeding", Node: &Node{Kind: KindList,
 			Doc:  "Client categories lootarr never removes on its own; leave empty for lan and lootarr-share. lootarr-share, the category of torrents shared with federation peers, is always kept.",
 			Elem: &Node{Kind: KindString, Required: true, Check: checkCategory}}},
@@ -164,6 +191,13 @@ func checkSeedQueueLimit(s string) error {
 	return err
 }
 
+func checkTrackerHost(s string) error {
+	if s == "" || strings.ContainsAny(s, "/: ") {
+		return fmt.Errorf("must be a host name such as tracker.example.org, without scheme, port or path")
+	}
+	return nil
+}
+
 func checkCategory(s string) error {
 	if utf8.RuneCountInString(s) > maxCategoryLength || strings.Contains(s, "/") {
 		return fmt.Errorf("must be a category name of at most 64 characters without /")
@@ -182,7 +216,13 @@ func torrentLifecycleOf(t tree) TorrentLifecycle {
 		c := v.(tree)
 		limit, _ := ParseSeedQueueLimit(strOf(c["seedQueueLimit"])) // validated by the schema
 		out.Clients[domain.ObjectKey(key)] = ClientLifecycle{AutoRemove: boolOf(c["autoRemove"]),
-			KeepSeeding: stringList(c["keepSeeding"]), SeedQueueLimit: limit}
+			RemoveRedundant: boolOf(c["removeRedundant"]), KeepSeeding: stringList(c["keepSeeding"]), SeedQueueLimit: limit}
+	}
+	rules, _ := l["seedRules"].([]any)
+	for _, v := range rules {
+		r := v.(tree)
+		out.SeedRules = append(out.SeedRules, SeedRule{Tracker: strings.ToLower(strOf(r["tracker"])), Time: durOf(r["time"]),
+			Ratio: numOf(r["ratio"])})
 	}
 	return out
 }

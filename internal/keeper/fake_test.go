@@ -204,6 +204,7 @@ type env struct {
 	now     time.Time
 	logs    bytes.Buffer
 	svc     *Service
+	deps    Deps
 	dir     string // temp root
 	save    string // the client's save path
 	library string // the library root
@@ -222,11 +223,12 @@ func newEnv(t *testing.T) *env {
 	e.q = &fakeQueue{e: e}
 	must(t, os.MkdirAll(e.save, 0o755))
 	must(t, os.MkdirAll(e.library, 0o755))
-	e.svc = New(Deps{Torrents: e.st.Torrents(), Library: e.st.Library(), Downloads: e.st.Queue(), Queue: e.q,
+	e.deps = Deps{Torrents: e.st.Torrents(), Library: e.st.Library(), Downloads: e.st.Queue(), Queue: e.q,
 		Clients: e.clients, Config: func() config.TorrentLifecycle { return e.cfg }, Roots: func() []string { return []string{e.library} },
 		Modes: func(k domain.MediaKind) domain.KindMode { return e.modes.Of(k) }, Importable: importable, Limiter: e.lim,
 		BlockSize: 4 << 10, Blocks: 4, Jobs: e.jobs, Pub: e.rec, Now: func() time.Time { return e.now },
-		Log: slog.New(slog.NewTextHandler(&e.logs, nil))})
+		Log: slog.New(slog.NewTextHandler(&e.logs, nil))}
+	e.svc = New(e.deps)
 	return e
 }
 

@@ -24,10 +24,13 @@ type DownloadView struct {
 
 // ClientSettings are a download client's lifecycle settings.
 type ClientSettings struct {
-	Supported      bool // the client reports magnets, seed phases and metadata
-	AutoRemove     bool
-	KeepSeeding    []string      // categories never removed
-	SeedQueueLimit time.Duration // resolved; 0 = a queued torrent never counts as stopped
+	Supported       bool // the client reports magnets, seed phases and metadata
+	AutoRemove      bool
+	RemoveRedundant bool                        // repeat downloads the library does not need are removed too
+	KeepSeeding     []string                    // categories never removed
+	SeedQueueLimit  time.Duration               // resolved; 0 = a queued torrent never counts as stopped
+	KindCategories  map[string]domain.MediaKind // the client category lootarr files each media kind under
+	SeedRules       []SeedRule                  // trackers' minimum seeding
 }
 
 // Record is the archive's row of a torrent.
@@ -37,6 +40,10 @@ type Record struct {
 	Size                                       int64
 	Phase                                      Phase
 	CompletedOn                                *time.Time
+	Private                                    bool
+	Trackers                                   []string // origins
+	Ratio                                      float64
+	SeedingTime                                time.Duration
 }
 
 // Torrent is an archived torrent with what the rules need to judge it.
@@ -64,6 +71,7 @@ const (
 	CauseSeedQueueExpired = "seed_queue_expired"
 	CauseGivenUp          = "given_up"
 	CauseCleanup          = "cleanup"
+	CauseRedundant        = "redundant"
 )
 
 // Decision is the regular sync's verdict on one torrent; Reason is shown to
@@ -73,21 +81,42 @@ type Decision struct {
 	Cause, Reason string
 }
 
-// leaveRules guard the regular sync, in order: the first that applies
-// leaves the torrent where it is.
-var leaveRules = []struct {
+// leaveRule leaves a torrent where it is, with the reason, when it applies.
+type leaveRule struct {
 	applies func(Torrent, ClientSettings) bool
 	reason  string
-}{
-	{func(_ Torrent, s ClientSettings) bool { return !s.Supported }, "the client cannot report torrents"},
-	{func(_ Torrent, s ClientSettings) bool { return !s.AutoRemove }, "automatic removal is off"},
-	{keptSeeding, "kept seeding"},
+}
+
+// Rules shared by every automatic removal.
+var (
+	unsupported  = leaveRule{func(_ Torrent, s ClientSettings) bool { return !s.Supported }, "the client cannot report torrents"}
+	autoOff      = leaveRule{func(_ Torrent, s ClientSettings) bool { return !s.AutoRemove }, "automatic removal is off"}
+	keepSeeding  = leaveRule{keptSeeding, "kept seeding"}
+	onHold       = leaveRule{func(t Torrent, _ ClientSettings) bool { return held(t) }, "on hold"}
+	kindDisabled = leaveRule{func(t Torrent, _ ClientSettings) bool {
+		return slices.ContainsFunc(t.Downloads, kindInactive)
+	}, "media kind not active"}
+)
+
+// leaveRules guard the regular sync, in order: the first that applies
+// leaves the torrent where it is.
+var leaveRules = []leaveRule{
+	unsupported, autoOff, keepSeeding,
 	{func(t Torrent, _ ClientSettings) bool { return len(t.Downloads) == 0 }, "not grabbed by lootarr"},
-	{func(t Torrent, _ ClientSettings) bool { return held(t) }, "on hold"},
-	{func(t Torrent, _ ClientSettings) bool { return slices.ContainsFunc(t.Downloads, kindInactive) }, "media kind not active"},
+	onHold, kindDisabled,
 	{func(t Torrent, _ ClientSettings) bool {
 		return slices.ContainsFunc(t.Downloads, inState(domain.StateRemoved))
 	}, "removed by lootarr; only the cleanup removes it"},
+}
+
+// firstLeave is the reason of the first rule that applies, or "".
+func firstLeave(rules []leaveRule, t Torrent, s ClientSettings) string {
+	for _, r := range rules {
+		if r.applies(t, s) {
+			return r.reason
+		}
+	}
+	return ""
 }
 
 // waitReasons say why a finished, imported torrent still waits.
@@ -102,10 +131,8 @@ var waitReasons = map[Phase]string{
 // seeding queue for the seeding limit, and only when the library holds its
 // media. Until the identity check has a verdict the removal waits (check).
 func Decide(t Torrent, s ClientSettings, now time.Time) Decision {
-	for _, r := range leaveRules {
-		if r.applies(t, s) {
-			return leave(r.reason)
-		}
+	if reason := firstLeave(leaveRules, t, s); reason != "" {
+		return leave(reason)
 	}
 	if every(t.Downloads, domain.StateFailed) {
 		return checkFirst(t.Verdict, Decision{Action: ActRemoveGivenUp, Cause: CauseGivenUp, Reason: "lootarr gave up on this download"})

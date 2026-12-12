@@ -7,7 +7,7 @@
 // every torrents route plus the words the screens show; the words are pure.
 import { ApiError, type Client, type Page, type Query } from './api/client';
 import type {
-  CleanupGroupKey, Download, QueueTorrent, TorrentRemoval, CleanupResult, CleanupView, DownloaderLifecycle, DownloaderView, LiveEvent, Readd, TorrentDetail, TorrentOffer, TorrentRecord,
+  CleanupGroupKey, Download, RepeatGroup, RepeatReport, QueueTorrent, TorrentRemoval, CleanupResult, CleanupView, DownloaderLifecycle, DownloaderView, LiveEvent, Readd, TorrentDetail, TorrentOffer, TorrentRecord,
 } from './api/types';
 import type { Property } from '../lib/components/molecules/PropertyList/PropertyList.svelte';
 import { removalText } from '../lib/components/molecules/RemovalNote/RemovalNote.svelte';
@@ -73,6 +73,27 @@ export async function loadQueueTorrent(api: Client, downloadId: number | string,
 
 export const loadCleanup = (api: Client, client: string, check = false, signal?: AbortSignal) =>
   api.get<CleanupView>('torrents/cleanup', { client, check: check ? 1 : 0 }, signal);
+
+/** The repeat report of one client: what the removal of repeat downloads would do now. */
+export const loadRepeats = (api: Client, client: string, signal?: AbortSignal) => api.get<RepeatReport>('torrents/redundant', { client }, signal);
+
+const repeatWords: Record<RepeatGroup, string> = {
+  remove: 'Leaves at the next sync',
+  waiting: 'Waits for its seeding',
+  'needs-assignment': 'Needs a library item',
+  kept: 'Kept',
+};
+
+/** The words of a repeat report group. */
+export const repeatGroupLabel = (g: RepeatGroup) => repeatWords[g];
+
+/** The line above the repeat report: whether the removal runs on its own, and how many leave. */
+export function repeatSummary(r: RepeatReport, client: string): string {
+  const auto = r.clients.find((c) => c.client === client)?.automatic;
+  const leaving = r.totals.remove?.count ?? 0;
+  const head = auto ? 'Repeat downloads leave the client on their own.' : 'Repeat removal is off for this client: this is what it would do.';
+  return `${head} ${plural(leaving, 'torrent')} ${auto ? (leaving === 1 ? 'leaves' : 'leave') : 'would leave'} at the next sync.`;
+}
 
 export type CleanupAnswer = { changed: false; result: CleanupResult } | { changed: true; removable: number };
 
@@ -196,6 +217,7 @@ const causeWords: Record<string, string> = {
   seed_queue_expired: 'imported, waited for a seeding slot past the limit',
   given_up: 'lootarr gave up on this download',
   cleanup: 'cleanup',
+  redundant: 'repeat download: the library already has it',
 };
 const byWords: Record<string, string> = { user: 'you', automation: 'automation', system: 'lootarr' };
 

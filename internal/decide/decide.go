@@ -80,7 +80,7 @@ func derive(in Input) facts {
 	f.quality, f.confident = qualityFor(in)
 	f.rank, f.allowed = in.Item.Profile.Rank(f.quality.ID)
 	f.score, f.formats = in.Item.Profile.Score(SubjectOf(in.Release, in.Parsed))
-	f.bounds = Bounds(in.Item.Profile.Definition(in.Context.Definitions, f.quality.ID), in.Item.Ref.Kind, in.Item.RuntimeMinutes)
+	f.bounds = in.Item.Profile.Bounds(in.Context.Definitions, f.quality.ID, in.Item.Ref.Kind, in.Item.RuntimeMinutes)
 	files := in.Files
 	if files == nil {
 		files = FilesFromNames(in.Release.FileList)
@@ -223,7 +223,7 @@ func sizeValues(f facts, limit int64) map[string]any {
 }
 
 func ruleSizeMax(f facts) *domain.Reason {
-	if f.in.Release.Size <= f.bounds.Max {
+	if !f.bounds.TooLarge(f.in.Release.Size) {
 		return nil
 	}
 	return brief(reason("size.max", domain.ReasonPermanent, sizeValues(f, f.bounds.Max),

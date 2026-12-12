@@ -77,6 +77,7 @@ func (s *Service) Sync(ctx context.Context) error {
 		}
 	}
 	s.supersede(ctx, idx)
+	s.refreshShelf(ctx)
 	p := &pass{budget: cfg.CompareBudget}
 	errs = append(errs, s.resume(ctx, ok, idx))
 	for _, r := range ok {
@@ -134,7 +135,8 @@ func (s *Service) settings(ctx context.Context, c queue.Downloader, cfg config.T
 	}
 	s.health.update(c.Key, func(h *clientHealth) { h.clientWait = limit })
 	return lifecycle.ClientSettings{Supported: true, AutoRemove: eff.AutoRemove, KeepSeeding: eff.KeepSeeding,
-		SeedQueueLimit: eff.SeedQueueLimit.Resolve(limit)}
+		SeedQueueLimit: eff.SeedQueueLimit.Resolve(limit), RemoveRedundant: eff.RemoveRedundant,
+		KindCategories: kindCategories(c), SeedRules: seedRules(cfg.SeedRules)}
 }
 
 // archive records what a client lists, marks what it stopped listing as
@@ -161,7 +163,7 @@ func seenOf(sn plugin.Snapshot) store.TorrentSeen {
 	m, _ := lifecycle.ParseMagnet(sn.Magnet) // a magnet that does not parse is kept without trackers
 	return store.TorrentSeen{InfoHash: strings.ToLower(sn.DownloadID), Name: sn.Name, Category: sn.Category,
 		Magnet: sn.Magnet, SavePath: sn.SavePath, Size: sn.Size, Private: sn.Private, Trackers: lifecycle.Origins(m.Trackers),
-		Phase: lifecycle.PhaseOf(sn), CompletedOn: sn.CompletedOn}
+		Phase: lifecycle.PhaseOf(sn), CompletedOn: sn.CompletedOn, Ratio: sn.Ratio, SeedingTime: sn.SeedingTime}
 }
 
 // link links each listed record to the latest of lootarr's downloads of its

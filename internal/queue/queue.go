@@ -182,8 +182,8 @@ var (
 // DefaultCategories is the downloader category per kind.
 var DefaultCategories = map[domain.MediaKind]string{domain.KindMovie: "movies", domain.KindTV: "tv", domain.KindMusic: "music", domain.KindBook: "books"}
 
-// categoryFor asks the downloader for its configured category, else the default.
-func categoryFor(dl plugin.Downloader, kind domain.MediaKind) string {
+// CategoryFor asks the downloader for its configured category, else the default.
+func CategoryFor(dl plugin.Downloader, kind domain.MediaKind) string {
 	if c, ok := dl.(interface{ CategoryFor(domain.MediaKind) string }); ok && c.CategoryFor(kind) != "" {
 		return c.CategoryFor(kind)
 	}

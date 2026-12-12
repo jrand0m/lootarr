@@ -87,7 +87,30 @@ Each group shows its count, size and how many can go. Removing a group asks you 
 number you saw; when the client changed in between, lootarr shows the new number and asks again.
 Missing magnets are stored first, and the result lists each torrent.
 
-## Getting a release back
+## Repeat downloads
+
+A finished torrent can repeat an episode, album or movie the library already has: its import is
+skipped because the release is no upgrade, or an older app grabbed it into the same category. Such
+a repeat leaves the client with its files at the next sync when all of these hold:
+
+- it is finished, in a category of lootarr's media kinds (`movies`, `tv`, `music` by default), and
+  not in a keep-seeding category such as `lan`;
+- every download lootarr linked to it had its import skipped, or lootarr did not grab it and its
+  name names exactly one library item (a season pack: every episode it names);
+- for each item, the library file is inside the item's quality profile and the profile would not
+  take this release as an upgrade: its quality is not allowed (a 4K copy at a 1080p profile), it
+  is larger than the profile's size limit, the cutoff is met or it is simply not better;
+- its seeding is done: a tracker rule under `seedRules` is met (time or ratio), or, without a
+  rule, a private torrent's client has stopped it; public torrents need no wait.
+
+Files the library uses (hardlinked or the same path) and files another torrent in the client also
+uses stay; only the torrent leaves. A torrent whose name matches no item or several stays and is
+listed as needing a library item; one whose library file is outside its profile stays too, since
+replacing that file is a separate decision. Each removal is in the item's history and the log with
+the reason. Activity › Torrents › Repeats (and `GET /api/v1/torrents/redundant?client=`) lists what
+the rule would do now without removing anything, also when it is switched off.
+
+
 
 When the hourly file check finds an imported library file missing, lootarr offers to download its
 release again from the stored magnet: in Activity › Torrents › Offers, as a notification and as a
@@ -105,6 +128,8 @@ chat message with **Re-download** and **Dismiss**. Nothing is downloaded until y
 | `exportsPerRun` | `100` | `.torrent` exports per sync at most |
 | `clients.<key>.autoRemove` | `true` | remove imported, stopped torrents and given-up ones on their own |
 | `clients.<key>.keepSeeding` | `[lan, lootarr-share]` | categories lootarr never removes on its own; `lootarr-share` is always kept |
+| `clients.<key>.removeRedundant` | `true` | remove finished repeat downloads the library already holds as well as its profile wants |
+| `seedRules` | `[]` | per tracker host, the seeding time and/or ratio a repeat must reach before it leaves, for example `{tracker: tracker.example.org, time: 72h, ratio: 1}` |
 | `clients.<key>.seedQueueLimit` | `client` | when a torrent waiting for a seeding slot counts as stopped: `client` (the client's seeding-time limit), `off` (only a real stop), or a duration of at least `1h` |
 
 The full reference is in [`configuration.md`](configuration.md).

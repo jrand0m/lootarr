@@ -67,7 +67,7 @@ func (s *Service) Record(ctx context.Context, req GrabRequest, downloader domain
 	if !ok || downloader == "" {
 		return domain.Grab{}, noDownloader(downloader)
 	}
-	return s.record(ctx, req, dl.Key, lower(clientID), categoryFor(dl.Impl, req.Kind))
+	return s.record(ctx, req, dl.Key, lower(clientID), CategoryFor(dl.Impl, req.Kind))
 }
 
 func (s *Service) record(ctx context.Context, req GrabRequest, dl domain.ObjectKey, clientID, cat string) (domain.Grab, error) {
@@ -119,7 +119,7 @@ func (s *Service) send(ctx context.Context, req GrabRequest) (Downloader, string
 	if err != nil {
 		return dl, "", "", fmt.Errorf("payload: %w", err)
 	}
-	cat := categoryFor(dl.Impl, req.Kind)
+	cat := CategoryFor(dl.Impl, req.Kind)
 	s.ensureCategory(ctx, dl, cat)
 	id, err := dl.Impl.Add(ctx, plugin.AddRequest{Payload: payload, Category: cat})
 	if err != nil {
