@@ -4,18 +4,34 @@
   Copying this code or making clean-room copies of this product is forbidden.
 -->
 
-<!-- Wanted › Missing: links between the movie, TV and music lists (plain links, so focus and history behave). -->
+<!-- Wanted lists: links between the movie, TV and music screens of one list (plain links, so focus and history behave). -->
 <script lang="ts">
   import Button from '../../../lib/components/atoms/Button/Button.svelte';
+  import type { WantedKind } from '../../api/types';
+  import { wantedPath, type WantedReason } from '../../wanted';
 
-  let { current }: { current: 'movie' | 'tv' | 'music' } = $props();
+  interface Props {
+    current: WantedKind;
+    /** The list the links stay in. */
+    reason?: WantedReason;
+    /** The enabled kinds; the switch shows when there is more than one. */
+    kinds?: WantedKind[];
+  }
+  let { current, reason = 'missing', kinds = ['movie', 'tv', 'music'] }: Props = $props();
+  const all: { kind: WantedKind; label: string; icon: 'film' | 'tv' | 'music' }[] = [
+    { kind: 'movie', label: 'Movies', icon: 'film' }, { kind: 'tv', label: 'TV', icon: 'tv' }, { kind: 'music', label: 'Music', icon: 'music' },
+  ];
+  const shown = $derived(all.filter((k) => kinds.includes(k.kind)));
 </script>
 
-<nav class="kinds" aria-label="Media kind">
-  <Button size="sm" icon="film" variant={current === 'movie' ? 'secondary' : 'ghost'} href="#/wanted/missing" aria-current={current === 'movie' ? 'page' : undefined}>Movies</Button>
-  <Button size="sm" icon="tv" variant={current === 'tv' ? 'secondary' : 'ghost'} href="#/wanted/missing/tv" aria-current={current === 'tv' ? 'page' : undefined}>TV</Button>
-  <Button size="sm" icon="music" variant={current === 'music' ? 'secondary' : 'ghost'} href="#/wanted/missing/music" aria-current={current === 'music' ? 'page' : undefined}>Music</Button>
-</nav>
+{#if shown.length > 1}
+  <nav class="kinds" aria-label="Media kind">
+    {#each shown as k (k.kind)}
+      <Button size="sm" icon={k.icon} variant={current === k.kind ? 'secondary' : 'ghost'} href="#{wantedPath(reason, k.kind)}"
+        aria-current={current === k.kind ? 'page' : undefined}>{k.label}</Button>
+    {/each}
+  </nav>
+{/if}
 
 <style>
   .kinds { display: inline-flex; gap: var(--space-1); }

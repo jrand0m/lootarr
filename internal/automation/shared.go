@@ -27,7 +27,8 @@ func OverrideAllowed(d domain.Decision, confirm bool) error { return overrideAll
 // ActorOf names the actor of a search origin.
 func ActorOf(o domain.SearchOrigin) string { return actorOf(o) }
 
-// BelowCutoff reports whether a file is below the profile's cutoff.
+// BelowCutoff reports whether a file is below the cutoff of a profile that
+// upgrades.
 func BelowCutoff(p decide.QualityProfile, cur decide.CurrentFile) bool { return belowCutoff(p, cur) }
 
 // RankByName ranks a quality name on a profile.

@@ -145,6 +145,9 @@ backlog is in [`docs/torrents.md`](docs/torrents.md).
 What the automation rules do, their modes, Run now and the 30-day undo are in
 [`docs/automation.md`](docs/automation.md).
 
+Episodes and release dates can appear in your own calendar app: [`docs/calendar-feed.md`](docs/calendar-feed.md)
+covers subscribing, what the address grants and how to end it.
+
 ```bash
 lootarr config defaults          # every setting, its default and what it does
 lootarr config defaults --format=yaml > lootarr.yml   # the same as a commented config file

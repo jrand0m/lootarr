@@ -133,7 +133,7 @@
 
   <section class="block" aria-labelledby="sg-assistants">
     <h2 id="sg-assistants">Assistants (MCP)</h2>
-    <p class="help">AI assistants connect to <code>/mcp</code> with the API key, or with the read-only assistant key below, which can look things up but never change anything and opens nothing else.</p>
+    <p class="help">AI assistants connect to <code>/mcp</code> with the API key, or with the read-only assistant key below, which can look things up but never change anything; besides <code>/mcp</code> it opens only the calendar feed.</p>
     {#if cfg.data}
       <PropertyList label="Assistant endpoint" items={[
         { key: 'enabled', label: 'Endpoint', value: cfg.data.mcp.enabled ? 'On' : 'Off' },

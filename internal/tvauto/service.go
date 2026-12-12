@@ -117,8 +117,10 @@ func (s *Service) current(ctx context.Context, e domain.Episode) *decide.Current
 
 func (s *Service) entry(ctx context.Context, ser domain.Series, e domain.Episode) Entry {
 	cur, now := s.current(ctx, e), s.d.Now()
+	r := WantedReason(ser, e, cur, now)
+	p, _ := tv.ProfileByKey(ser.ProfileKey)
 	return Entry{Episode: tv.EpisodeView{Episode: e, Status: tv.Status(e, now)}, Series: tv.RefOf(ser),
-		Reason: WantedReason(ser, e, cur, now), Available: tv.IsAvailable(e, now), Current: cur}
+		Reason: r, Available: tv.IsAvailable(e, now), Current: cur, Upgrade: automation.GapOf(p, cur, r)}
 }
 
 // Rebuild fills the index from every series (start-up).

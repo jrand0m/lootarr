@@ -2,9 +2,10 @@
 // Licensed under the PolyForm Strict License 1.0.0 (see LICENSE).
 // Copying this code or making clean-room copies of this product is forbidden.
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { formatBytes, formatSpeed, formatGbPerHour, formatDuration, formatClock, formatCount, formatPercent } from './quantity';
 import { formatRelative, formatUntil } from './time';
+import { firstWeekday, stepPeriod } from './period';
 
 describe('quantity formatters', () => {
   it('formats bytes in SI units', () => {
@@ -52,5 +53,42 @@ describe('formatUntil', () => {
     expect(formatUntil(new Date(2026, 11, 2, 15, 6), now)).toBe('2 Dec 15:06');
     expect(formatUntil(new Date(2026, 10, 29, 9, 0), now)).toBe('29 Nov 09:00');
     expect(formatUntil(new Date(2027, 0, 1, 15, 6), now)).toBe('1 Jan 2027 15:06');
+  });
+});
+
+describe('calendar periods', () => {
+  const d = new Date(2026, 10, 22, 14, 5);
+  it('steps a week, a month or the agenda span in either direction', () => {
+    expect(stepPeriod('week', d, 1)).toEqual(new Date(2026, 10, 29));
+    expect(stepPeriod('week', d, -1)).toEqual(new Date(2026, 10, 15));
+    expect(stepPeriod('month', d, 1)).toEqual(new Date(2026, 11, 1));
+    expect(stepPeriod('month', d, -1)).toEqual(new Date(2026, 9, 1));
+    expect(stepPeriod('agenda', d, 1)).toEqual(new Date(2026, 11, 6));
+    expect(stepPeriod('agenda', d, -1, 7)).toEqual(new Date(2026, 10, 15));
+  });
+
+  it('takes the first weekday from the locale, Monday when it is unknown', () => {
+    expect(firstWeekday('en-GB')).toBe(1);
+    expect(firstWeekday('en-US')).toBe(0);
+    expect(firstWeekday('ar-EG')).toBe(6);
+    expect(firstWeekday('not a locale')).toBe(1);
+    expect(firstWeekday(undefined)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('reads the week from older and newer locale data, Monday when there is none', () => {
+    const withLocale = (Locale: unknown) => vi.stubGlobal('Intl', Object.assign(Object.create(Intl), { Locale }));
+    try {
+      withLocale(class { weekInfo = { firstDay: 7 }; });
+      expect(firstWeekday('x')).toBe(0);
+      withLocale(class { getWeekInfo = () => ({ firstDay: 6 }); weekInfo = { firstDay: 1 }; });
+      expect(firstWeekday('x')).toBe(6);
+      withLocale(class {});
+      expect(firstWeekday('x')).toBe(1);
+      withLocale(class { constructor(public tag: string) { if (tag !== 'en-GB') throw new RangeError(tag); } weekInfo = { firstDay: 5 }; });
+      vi.stubGlobal('navigator', {});
+      expect(firstWeekday()).toBe(5);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -21,7 +21,7 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("POST /api/v1/albums/{id}/search", s.searchAlbum)
 	m.Handle("GET /api/v1/albums/{id}/releases", s.releases)
 	m.Handle("POST /api/v1/albums/{id}/grabs", s.grabRelease)
-	m.Handle("GET /api/v1/wanted/missing/albums", s.missing)
+	s.wantedPage().Mount(m, "/albums")
 }
 
 func writeSummary(w http.ResponseWriter) func(Summary, error) {
@@ -101,11 +101,8 @@ func (s *Service) grabRelease(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Service) missing(w http.ResponseWriter, r *http.Request) {
-	cursor, limit, ok := api.Page(w, r)
-	if !ok {
-		return
-	}
-	items, next := s.index.Page(automation.ReasonMissing, cursor, limit)
-	api.WritePage(w, items, next)
+// wantedPage serves the album lists.
+func (s *Service) wantedPage() automation.WantedPage[Entry] {
+	return automation.WantedPage[Entry]{Kind: domain.KindMusic, States: s.d.Searches, Page: s.index.Page,
+		Fill: func(e *Entry, st map[int64]domain.SearchState) { e.Search = automation.StateOf(st, e.Album.ID) }}
 }

@@ -20,7 +20,7 @@ func (s *Service) Mount(m api.Mounter) {
 	m.Handle("POST /api/v1/movies/{id}/search", s.search)
 	m.Handle("GET /api/v1/movies/{id}/releases", s.releases)
 	m.Handle("POST /api/v1/grabs", s.grabRelease)
-	m.Handle("GET /api/v1/wanted/missing", s.missing)
+	s.wantedPage().Mount(m, "")
 	m.Handle("GET /api/v1/blocklist", s.blocklist)
 	m.Handle("POST /api/v1/blocklist", s.addBlock)
 	m.Handle("DELETE /api/v1/blocklist/{id}", s.removeBlock)
@@ -111,20 +111,6 @@ func (s *Service) grabRelease(w http.ResponseWriter, r *http.Request) {
 	default:
 		api.WriteJSON(w, http.StatusCreated, map[string]any{"grab": g, "decision": d.Decision})
 	}
-}
-
-func (s *Service) missing(w http.ResponseWriter, r *http.Request) {
-	cursor, limit, ok := api.Page(w, r)
-	if !ok {
-		return
-	}
-	items, next := s.index.Page(ReasonMissing, cursor, limit)
-	for i := range items {
-		if st, err := s.d.Searches.State(r.Context(), items[i].Movie.Ref()); err == nil && st.LastSearched != nil {
-			items[i].Search = &st
-		}
-	}
-	api.WritePage(w, items, next)
 }
 
 func (s *Service) blocklist(w http.ResponseWriter, r *http.Request) {

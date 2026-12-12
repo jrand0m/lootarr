@@ -23,6 +23,8 @@
     /** "S02E03", "Digital release", "Vol. 4". */
     detail?: string;
     status?: { family: StatusFamily; value: string };
+    /** A date without a time of day (a release date): no time shows. */
+    allDay?: boolean;
   }
 </script>
 
@@ -38,9 +40,10 @@
   import { lookupStatus } from '../../../status/vocabulary';
   import { toDate } from '../../../format/time';
   import {
-    addDays, addMonths, formatDayLong, formatMonthTitle, formatTimeOfDay, formatWeekRange, formatWeekday,
+    addDays, formatDayLong, formatMonthTitle, formatTimeOfDay, formatWeekRange, formatWeekday,
     isoDay, monthGrid, sameDay, startOfDay, startOfWeek,
   } from '../../../format/calendar';
+  import { stepPeriod } from '../../../format/period';
 
   interface Props {
     events: CalendarEvent[];
@@ -49,7 +52,8 @@
     date?: Date;
     /** Fixed "now" for stories and tests. */
     now?: Date;
-    weekStartsOn?: 0 | 1;
+    /** First day of the week as `Date.getDay()` (0 Sunday … 6 Saturday). */
+    weekStartsOn?: number;
     /** Days the agenda covers from `date`. */
     agendaDays?: number;
     loading?: boolean;
@@ -71,7 +75,7 @@
     onnavigate?.({ view, date });
   }
   function step(dir: 1 | -1) {
-    go({ date: view === 'month' ? addMonths(date, dir) : addDays(date, dir * (view === 'week' ? 7 : agendaDays)) });
+    go({ date: stepPeriod(view, date, dir, agendaDays) });
   }
 
   const byDay = $derived.by(() => {
@@ -97,16 +101,18 @@
   const periodHasEvents = $derived(
     view === 'agenda' ? agenda.length > 0 : (view === 'week' ? weekDays : grid.filter((d) => d.getMonth() === date.getMonth())).some((d) => on(d).length),
   );
+  const timeOf = (e: CalendarEvent & { d: Date }) => (e.allDay ? '' : formatTimeOfDay(e.d));
   const statusText = (e: CalendarEvent) => (e.status ? (lookupStatus(e.status.family, e.status.value)?.label ?? e.status.value) : undefined);
+  // The name starts with what the chip shows, so speech input can name it.
   const chipName = (e: CalendarEvent & { d: Date }) =>
-    [formatTimeOfDay(e.d), kindLabels[e.kind], e.title, e.detail, statusText(e)].filter(Boolean).join(', ');
+    [timeOf(e), e.title, e.detail, kindLabels[e.kind], statusText(e)].filter(Boolean).join(', ');
 </script>
 
 {#snippet chip(e: CalendarEvent & { d: Date }, dense: boolean)}
   {@const st = e.status ? lookupStatus(e.status.family, e.status.value) : undefined}
   <button type="button" class="chip tone-{st?.tone ?? 'neutral'}" class:dense aria-label={chipName(e)} title={dense ? chipName(e) : undefined} onclick={() => onopen?.(e)}>
     {#if st}<span class="st"><Icon name={st.icon} size="sm" /></span>{/if}
-    <span class="time num">{formatTimeOfDay(e.d)}</span>
+    {#if !e.allDay}<span class="time num">{formatTimeOfDay(e.d)}</span>{/if}
     <span class="ct">{e.title}</span>
     {#if e.detail && !dense}<span class="cd">{e.detail}</span>{/if}
   </button>
@@ -144,7 +150,7 @@
                 <div class="chips">
                   {#each list.slice(0, MONTH_CHIPS) as e (e.id)}{@render chip(e, true)}{/each}
                   {#if list.length > MONTH_CHIPS}
-                    <button type="button" class="more" onclick={() => go({ view: 'week', date: d })}>{list.length - MONTH_CHIPS} more</button>
+                    <button type="button" class="more" aria-label="{list.length - MONTH_CHIPS} more on {formatDayLong(d)}" onclick={() => go({ view: 'agenda', date: d })}>{list.length - MONTH_CHIPS} more</button>
                   {/if}
                 </div>
               </td>
@@ -178,7 +184,7 @@
               {#each on(d) as e (e.id)}
                 <li>
                   <button type="button" class="arow" onclick={() => onopen?.(e)}>
-                    <span class="time num">{formatTimeOfDay(e.d)}</span>
+                    <span class="time num">{timeOf(e)}</span>
                     <MediaKindIcon kind={e.kind} />
                     <span class="at">{e.title}</span>
                     {#if e.detail}<span class="cd">{e.detail}</span>{/if}

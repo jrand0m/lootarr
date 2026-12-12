@@ -34,6 +34,7 @@ type Entry struct {
 	Current   *decide.CurrentFile `json:"current,omitempty"`
 	Available bool                `json:"available"`
 	Search    *domain.SearchState `json:"search,omitempty"` // last searched, next eligible, last result
+	Upgrade   *UpgradeGap         `json:"upgrade,omitempty"`
 }
 
 // WantedReason is the pure rule: monitored, available, and missing or
@@ -52,8 +53,14 @@ func WantedReason(m domain.Movie, cur *decide.CurrentFile, now time.Time) Reason
 	return ReasonNotWanted
 }
 
+// belowCutoff reports whether a file still has an upgrade to wait for: the
+// profile upgrades, and the file's quality is outside the profile, ranks
+// below the cutoff or scores below the cutoff score.
 func belowCutoff(p decide.QualityProfile, cur decide.CurrentFile) bool {
 	spec := p.Spec()
+	if !spec.Upgrades {
+		return false
+	}
 	cutRank, _ := p.Rank(spec.Cutoff)
 	rank, ok := p.Rank(cur.Quality)
 	return !ok || rank < cutRank || cur.FormatScore < spec.CutoffFormatScore
@@ -190,7 +197,8 @@ func (s *Service) entry(ctx context.Context, m domain.Movie) Entry {
 		}
 	}
 	now := s.d.Now()
-	return Entry{Movie: m, Current: cur, Available: movies.IsAvailable(m, now), Reason: WantedReason(m, cur, now)}
+	r := WantedReason(m, cur, now)
+	return Entry{Movie: m, Current: cur, Available: movies.IsAvailable(m, now), Reason: r, Upgrade: gapOf(m, cur, r)}
 }
 
 // Rebuild fills the index from every movie (start-up).

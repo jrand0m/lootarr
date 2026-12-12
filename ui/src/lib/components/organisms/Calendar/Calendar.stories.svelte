@@ -27,6 +27,16 @@
     { id: 'e12', title: 'Low Water', detail: 'S01E08', kind: 'tv', at: at(4, 20), status: { family: 'item', value: 'cutoff-met' } },
   ];
 
+  const releases: CalendarEvent[] = [
+    { id: 'r1', title: 'Quay Lights', detail: 'Digital release', kind: 'movie', at: new Date(2026, 10, 17), allDay: true, status: { family: 'item', value: 'missing' } },
+    { id: 'r2', title: 'Grey Manifest', detail: 'In cinemas', kind: 'movie', at: new Date(2026, 10, 19), allDay: true, status: { family: 'item', value: 'not-available' } },
+    { id: 'r3', title: 'Grey Manifest', detail: 'Physical release', kind: 'movie', at: new Date(2026, 10, 21), allDay: true, status: { family: 'item', value: 'not-available' } },
+    { id: 'r4', title: 'Night Shift', detail: 'S05E10', kind: 'tv', at: at(19, 22), status: { family: 'item', value: 'queued' } },
+  ];
+  const drop: CalendarEvent[] = Array.from({ length: 8 }, (_, i) => ({
+    id: `d${i}`, title: 'Harbour Watch', detail: `S02E0${i + 1}`, kind: 'tv' as const, at: at(20, 8), status: { family: 'item', value: 'not-available' },
+  }));
+
   const { Story } = defineMeta({
     title: 'Organisms/Calendar',
     component: Calendar,
@@ -50,5 +60,19 @@
     <Row label="Loading"><div style="width: 100%"><Calendar events={[]} view="week" date={now} {now} loading /></div></Row>
     <Row label="Empty week"><div style="width: 100%"><Calendar events={[]} view="week" date={now} {now} /></div></Row>
     <Row label="Empty agenda"><div style="width: 100%"><Calendar events={[]} view="agenda" date={now} {now} /></div></Row>
+  </ThemePair>
+</Story>
+
+<Story name="All-day releases" asChild>
+  <ThemePair>
+    <Row label="Week: release dates show no time"><div style="width: 100%"><Calendar events={releases} view="week" date={now} {now} /></div></Row>
+    <Row label="Agenda"><div style="width: 100%"><Calendar events={releases} view="agenda" date={at(16, 0)} {now} agendaDays={7} /></div></Row>
+  </ThemePair>
+</Story>
+
+<Story name="Season drop" asChild>
+  <ThemePair>
+    <Row label="Month: eight episodes on one day, the rest behind “5 more”"><div style="width: 100%"><Calendar events={drop} view="month" date={now} {now} /></div></Row>
+    <Row label="Agenda on that day"><div style="width: 100%"><Calendar events={drop} view="agenda" date={at(20, 0)} {now} agendaDays={1} /></div></Row>
   </ThemePair>
 </Story>

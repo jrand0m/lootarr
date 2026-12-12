@@ -43,7 +43,8 @@ func (m meta) Series(context.Context, map[string]string) (plugin.SeriesRecord, e
 // show: season 1 fully aired (4 episodes, the third titled "Homecoming"),
 // season 2 with one aired and one future episode.
 func show() plugin.SeriesRecord {
-	r := plugin.SeriesRecord{IDs: map[string]string{"tmdb": "77", "tvdb": "321"}, Title: "Example Show", Year: 2023, RuntimeMin: 30}
+	r := plugin.SeriesRecord{IDs: map[string]string{"tmdb": "77", "tvdb": "321"}, Title: "Example Show", Year: 2023, RuntimeMin: 30,
+		PosterURL: "https://img.example/p.jpg"}
 	for n := 1; n <= 4; n++ {
 		r.Episodes = append(r.Episodes, plugin.EpisodeRecord{Season: 1, Number: n, AirAt: at(-300 + 7*n)})
 	}

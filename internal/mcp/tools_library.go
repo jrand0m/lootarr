@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/automation"
+	"github.com/jrand0m/lootarr/internal/calendar"
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/store"
@@ -279,10 +280,8 @@ func parseDate(v, field string, into *time.Time) error {
 func (s *Service) movieDates(ctx context.Context, from, to time.Time) ([]MovieDate, error) {
 	out := []MovieDate{}
 	err := s.d.Movies.Each(ctx, func(m domain.Movie) error {
-		for name, d := range map[string]*time.Time{"inCinemas": m.InCinemas, "digital": m.Digital, "physical": m.Physical} {
-			if d != nil && !d.Before(from) && d.Before(to) {
-				out = append(out, MovieDate{Movie: m, Release: name, Date: *d})
-			}
+		for _, r := range calendar.MovieReleases(m, from, to) {
+			out = append(out, MovieDate{Movie: m, Release: r.DateType, Date: r.At})
 		}
 		return nil
 	})

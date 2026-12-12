@@ -97,6 +97,23 @@ type KeyMounter interface {
 	HandleAPIKey(pattern string, h, deny http.HandlerFunc)
 }
 
+// FeedMounter is implemented by the mounter modules receive: read-only feeds
+// outside /api/v1 (calendar apps) that admit the API key or the read-only
+// key, from a header or the apikey query parameter; deny answers the rest.
+type FeedMounter interface {
+	HandleFeed(pattern string, h, deny http.HandlerFunc)
+}
+
+func (m authedMounter) HandleFeed(pattern string, h, deny http.HandlerFunc) {
+	m.s.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+		if m.s.feedScope(r) != ScopeNone {
+			h(w, r)
+			return
+		}
+		deny(w, r)
+	})
+}
+
 // KeyScope is what an API key presented by a client may do.
 type KeyScope int
 
