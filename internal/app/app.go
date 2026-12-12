@@ -203,6 +203,7 @@ func (a *App) build() {
 	a.Keeper = a.newKeeper()
 	a.Rotator = a.newRotator()
 	a.warn("register dead release rule", a.Rules.Register(a.Rotator.DeadReleaseRule()))
+	a.warn("register the over-limits rule", a.Rules.Register(a.overLimitsRule()))
 	a.RuleAdmin = a.newRuleAdmin()
 	a.TV = a.newTV()
 	a.Music = a.newMusic()
@@ -282,7 +283,7 @@ func (a *App) registerJobs(ctx context.Context) error {
 			return err
 		}},
 	}
-	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs(), a.rescueJobs(), a.keeperJobs(), a.libraryJobs()) {
+	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs(), a.rescueJobs(), a.keeperJobs(), a.libraryJobs(), a.overLimitsJobs()) {
 		if err := a.d.Jobs.Register(ctx, j); err != nil {
 			return err
 		}

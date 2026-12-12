@@ -132,3 +132,26 @@ func TestLibraryReleaseReportsAStoreError(t *testing.T) {
 		t.Fatalf("closed store: %v %v %v", items, ok, err)
 	}
 }
+
+func TestLibraryMarkReplace(t *testing.T) {
+	f := newLibraryFixture(t)
+	lib := f.st.Library()
+	must(t, lib.MarkReplace(ctx, f.mf.ID, true))
+	got, ok, err := lib.File(ctx, f.mf.ID)
+	must(t, err)
+	if !ok || !got.Replace {
+		t.Fatalf("marked: %+v", got)
+	}
+	if other, _, _ := lib.File(ctx, f.ef.ID); other.Replace {
+		t.Fatal("only the marked file")
+	}
+	must(t, lib.MarkReplace(ctx, f.mf.ID, false))
+	if got, _, _ = lib.File(ctx, f.mf.ID); got.Replace {
+		t.Fatal("cleared")
+	}
+	saved, err := lib.SaveFile(ctx, domain.LibraryFile{Item: f.movie.Ref(), Path: "/m/M/new.mkv", Replace: true})
+	must(t, err)
+	if got, _, _ = lib.File(ctx, saved.ID); got.Replace {
+		t.Fatal("a new file starts clear")
+	}
+}

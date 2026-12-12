@@ -32,10 +32,10 @@ func TestManifestIsUpToDate(t *testing.T) {
 	if m.ID != gen.ID || m.Kind != abi.KindProfiles || len(m.Permissions.HTTP.Hosts) != 0 || len(m.Permissions.Secrets) != 0 {
 		t.Fatalf("%+v", m)
 	}
-	if len(m.Settings.Fields) != 16 || len(m.Settings.Groups) != 4 {
+	if len(m.Settings.Fields) != 60 || len(m.Settings.Groups) != 4 {
 		t.Fatalf("%d fields, %d groups", len(m.Settings.Fields), len(m.Settings.Groups))
 	}
-	devs := m.Settings.Fields[1]
+	devs := m.Settings.Fields[4]
 	if devs.Type != abi.TypeListEnum || !devs.Options[0].Exclusive || devs.Options[0].Value != "any" || len(devs.Options) != len(d.cat.Devices) {
 		t.Fatalf("devices field %+v", devs.Options[:2])
 	}
@@ -48,7 +48,7 @@ func TestManifestIsUpToDate(t *testing.T) {
 	if !slices.Equal(groups, []string{"Any device", "Apple", "Amazon", "Google", "Roku", "Nvidia", "Other boxes", "Consoles", "TVs", "Phones and tablets", "Browsers"}) {
 		t.Fatalf("family order %v", groups)
 	}
-	if sz := m.Settings.Fields[2]; sz.MinItems != 1 || len(sz.Options) != 4 {
+	if sz := m.Settings.Fields[10]; sz.MinItems != 1 || len(sz.Options) != 4 {
 		t.Fatalf("sizes %+v", sz)
 	}
 }
@@ -70,7 +70,7 @@ func TestModuleServesDescribeAndGenerate(t *testing.T) {
 	h := plugintest.New(plugintest.Host{})
 	plugin.ServeProfiles(provider{})
 	desc, err := h.Describe()
-	if err != nil || desc.DataVersion == "" || len(desc.Onboarding.Steps) != 2 || desc.Onboarding.Steps[0].Fields[0] != "g1Devices" {
+	if err != nil || desc.DataVersion == "" || len(desc.Onboarding.Steps) != 5 || desc.Onboarding.Steps[1].Fields[0] != "g1Devices" {
 		t.Fatalf("%+v %v", desc, err)
 	}
 	var host abi.HostModel
@@ -104,6 +104,18 @@ func TestOnboardingTextsDoNotRepeat(t *testing.T) {
 			if f.Label == st.Title || (f.Description != "" && f.Description == st.Description) {
 				t.Errorf("step %q repeats field %s (%q)", st.Title, k, f.Label)
 			}
+		}
+	}
+}
+
+// The host takes at most five steps of at most four fields.
+func TestOnboardingFitsTheHostLimits(t *testing.T) {
+	if len(onboarding.Steps) > 5 {
+		t.Fatalf("%d steps", len(onboarding.Steps))
+	}
+	for _, st := range onboarding.Steps {
+		if len(st.Fields) > 4 {
+			t.Errorf("step %q has %d fields", st.Title, len(st.Fields))
 		}
 	}
 }

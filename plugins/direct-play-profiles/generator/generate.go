@@ -24,6 +24,7 @@ type Group struct {
 	Devices  []string
 	Sizes    []string
 	Receiver bool
+	Chain    ChainSettings
 }
 
 // FieldError is a settings problem the module reports back.
@@ -72,6 +73,10 @@ func Groups(settings map[string]any) ([]Group, error) {
 		if len(g.Devices) == 0 {
 			continue
 		}
+		var err error
+		if g.Chain, err = readChain(settings, n); err != nil {
+			return nil, err
+		}
 		if len(g.Sizes) == 0 {
 			return nil, FieldError{Field: SizesKey(n), Msg: "choose at least one size for " + g.Name}
 		}
@@ -92,7 +97,10 @@ func Generate(cat catalogue.Catalogue, tiers []catalogue.Tier, groups []Group, h
 			return abi.Declaration{}, err
 		}
 		d.Warnings = append(d.Warnings, warns...)
-		p := Intersect(devices, g.Receiver)
+		p, boxMax, err := playable(cat, g, devices)
+		if err != nil {
+			return abi.Declaration{}, err
+		}
 		d.Warnings = append(d.Warnings, p.Warnings...)
 		d.Explain = append(d.Explain, explainGroup(g, p)...)
 		if p.Empty {
@@ -100,6 +108,7 @@ func Generate(cat catalogue.Catalogue, tiers []catalogue.Tier, groups []Group, h
 		}
 		gf := Formats(g.Index, g.Name, p, host)
 		profs, tw := TierProfiles(g.Index, g.Name, p, gf, tiers, g.Sizes, host)
+		profs = shape(profs, g.Chain, gf)
 		d.Warnings = append(d.Warnings, tw...)
 		d.Formats = append(d.Formats, gf.Formats...)
 		d.Profiles = append(d.Profiles, profs...)
@@ -107,13 +116,18 @@ func Generate(cat catalogue.Catalogue, tiers []catalogue.Tier, groups []Group, h
 			profileNames = append(profileNames, pr.Name)
 		}
 		d.Summary = append(d.Summary, fmt.Sprintf("%d rules that keep files playable on %s", len(gf.Formats), p.labels(ids(devices))))
+		if p.Chain != nil {
+			d.Summary = append(d.Summary, chainLines(g, p, boxMax)...)
+			d.Explain = append(d.Explain, chainExplain(g, p))
+			d.Warnings = append(d.Warnings, chainWarnings(p)...)
+		}
 	}
 	if len(profileNames) > 0 {
 		d.Summary = append([]string{fmt.Sprintf("%s for series and movies: %s", plural(len(profileNames), "profile"), strings.Join(profileNames, ", "))}, d.Summary...)
 	}
 	d.Explain = append(d.Explain, explainTiers(tiers, groups), explainData(cat, groups, idx))
 	d.Warnings = capList(d.Warnings, 20)
-	d.Summary = capList(d.Summary, 10)
+	d.Summary = capList(d.Summary, 20)
 	return d, nil
 }
 
@@ -253,4 +267,27 @@ func explainData(cat catalogue.Catalogue, groups []Group, idx map[string]catalog
 		s.Lines = append(s.Lines, fmt.Sprintf("Sources checked between %s and %s; anything no source confirms counts as not playable.", dates[0], dates[len(dates)-1]))
 	}
 	return s
+}
+
+// playable is what a place plays: through its chain when a screen, app or
+// sound system takes part, else on its devices alone. boxMax is the boxes'
+// own maximum resolution.
+func playable(cat catalogue.Catalogue, g Group, devices []catalogue.Device) (Playable, int, error) {
+	if !g.Chain.chained() {
+		p := Intersect(devices, g.Receiver)
+		return p, p.MaxRes, nil
+	}
+	l, err := layers(cat, g)
+	if err != nil {
+		return Playable{}, 0, err
+	}
+	return Chain(devices, l), Intersect(devices, false).MaxRes, nil
+}
+
+// chainWarnings: MKV files need a player app that opens or repackages them.
+func chainWarnings(p Playable) []abi.Warning {
+	if p.Plays("container/mkv") {
+		return nil
+	}
+	return []abi.Warning{{Code: abi.WarnNotice, Text: "MKV files are skipped: pick the app you play with (Plex, Jellyfin) so MKV releases are kept."}}
 }

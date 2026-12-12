@@ -32,13 +32,13 @@ func (r Library) SaveFile(ctx context.Context, f domain.LibraryFile) (domain.Lib
 	return f, err
 }
 
-const fileCols = "id, item_kind, item_id, path, size, quality, format_score, release_group, revision, edition, added_at"
+const fileCols = "id, item_kind, item_id, path, size, quality, format_score, release_group, revision, edition, added_at, replace_selected"
 
 func scanFile(sc scanner) (domain.LibraryFile, error) {
 	var f domain.LibraryFile
 	var kind string
 	var added int64
-	err := sc.Scan(&f.ID, &kind, &f.Item.ID, &f.Path, &f.Size, &f.Quality, &f.FormatScore, &f.Group, &f.Revision, &f.Edition, &added)
+	err := sc.Scan(&f.ID, &kind, &f.Item.ID, &f.Path, &f.Size, &f.Quality, &f.FormatScore, &f.Group, &f.Revision, &f.Edition, &added, &f.Replace)
 	f.Item.Kind, f.AddedAt = domain.MediaKind(kind), fromMS(added)
 	return f, err
 }
@@ -90,6 +90,11 @@ func (r Library) files(ctx context.Context, q string, args ...any) ([]domain.Lib
 // SetPath records that a library file moved; setting it twice is fine.
 func (r Library) SetPath(ctx context.Context, id int64, path string) error {
 	return r.s.exec(ctx, "UPDATE library_files SET path = ? WHERE id = ?", path, id)
+}
+
+// MarkReplace sets or clears a file's "replace although above its profile" mark.
+func (r Library) MarkReplace(ctx context.Context, id int64, on bool) error {
+	return r.s.exec(ctx, "UPDATE library_files SET replace_selected = ? WHERE id = ?", on, id)
 }
 
 // DeleteFile removes a library file record; deleting twice is fine.

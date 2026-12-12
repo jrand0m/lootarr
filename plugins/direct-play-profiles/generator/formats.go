@@ -49,15 +49,18 @@ func values(kind string, vals []string) abi.ConditionDecl {
 
 // Group format local keys, prefixed with the group ("g1playson").
 const (
-	KeyPlaysOn = "playson"
-	KeyVideo   = "novideo"
-	KeyTenBit  = "notenbit"
-	KeySound   = "nosound"
-	KeyHDR     = "nohdr"
-	KeyDV      = "nodv"
-	KeyFile    = "nofile"
-	KeyDisc    = "nodisc"
-	KeyHDRPlus = "hdr"
+	KeyPlaysOn  = "playson"
+	KeyVideo    = "novideo"
+	KeyTenBit   = "notenbit"
+	KeySound    = "nosound"
+	KeyHDR      = "nohdr"
+	KeyDV       = "nodv"
+	KeyFile     = "nofile"
+	KeyDisc     = "nodisc"
+	KeyHDRPlus  = "hdr"
+	KeyConvert  = "convsound"
+	KeySurround = "surround"
+	KeyAtmos    = "atmos"
 )
 
 // GroupFormats are a group's formats: the positive "Plays on" format, one
@@ -69,6 +72,9 @@ type GroupFormats struct {
 	Reject  []string // local keys of the reject formats
 	PlaysOn string
 	HDR     string // "" when the group plays no HDR format
+	// Chain places only: sound the server converts (a penalty), surround
+	// and Dolby Atmos the sound system plays (bonuses); "" when absent.
+	Convert, Surround, Atmos string
 }
 
 // builder collects one group's formats.
@@ -105,7 +111,43 @@ func Formats(g int, name string, p Playable, host abi.HostModel) GroupFormats {
 	b.rejectIf(KeyFile, wont+"file type", "container", noFile)
 	b.rejectIf(KeyDisc, wont+"discs and remuxes", "source", hostSubset(host, "source", "remux", "disc"))
 	b.hdrBonus(name, hdr)
+	if p.Chain != nil {
+		b.chain(name)
+	}
 	return b.out
+}
+
+// chain adds the penalty for converted sound and the surround and Dolby
+// Atmos bonuses of a chain place.
+func (b *builder) chain(name string) {
+	var convert, prefer []string
+	for _, v := range b.host.Conditions["audio"] {
+		key, mapped := hostMap["audio"][v]
+		switch {
+		case mapped && b.p.Chain.Penalty[key]:
+			convert = append(convert, v)
+		case mapped && slices.Contains(b.p.Chain.Prefer, key):
+			prefer = append(prefer, v)
+		}
+	}
+	if len(convert) > 0 {
+		b.add(KeyConvert, "Sound converted for "+name, false, values("audio", convert))
+		b.out.Convert = b.key(KeyConvert)
+	}
+	if len(prefer) > 0 {
+		sound := values("audio", prefer)
+		sound.Required = true
+		ch := values("channels", hostSubset(b.host, "channels", "5.1", "6.1", "7.1"))
+		ch.Required = true
+		b.add(KeySurround, "Surround on "+name, false, sound, ch)
+		b.out.Surround = b.key(KeySurround)
+	}
+	if b.p.Chain.Atmos && slices.Contains(b.host.Conditions["audio"], "eac3") {
+		dd := values("audio", []string{"eac3"})
+		dd.Required = true
+		b.add(KeyAtmos, "Dolby Atmos on "+name, false, abi.ConditionDecl{Kind: "title", Pattern: `\batmos\b`, Required: true}, dd)
+		b.out.Atmos = b.key(KeyAtmos)
+	}
 }
 
 // playsOn is the positive format: video and sound both playable.

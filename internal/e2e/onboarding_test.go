@@ -88,7 +88,7 @@ func TestOnboardingCreatesManagedProfilesAndTheDefault(t *testing.T) {
 		t.Fatalf("offer %d %v", code, offer)
 	}
 	ob := installed[0].(map[string]any)["onboarding"].(map[string]any)
-	if steps := ob["steps"].([]any); len(steps) != 2 {
+	if steps := ob["steps"].([]any); len(steps) != 5 {
 		t.Fatalf("steps %v", steps)
 	}
 	settings := `{"g1Devices":["ps5","appleTv4kGen1"],"g1Sizes":["medium","high"],"g1Receiver":false}`

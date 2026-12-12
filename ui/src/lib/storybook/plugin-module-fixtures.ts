@@ -138,3 +138,39 @@ export const hostileSchema: ModuleSchema = {
 
 /** A schema with a type outside the closed set. */
 export const unsupportedSchema = { fields: [{ key: 'body', type: 'html', label: '<b>Body</b>' }] } as ModuleSchema;
+
+/** A place's screen step: the manual fields show only after "Enter it myself". */
+export const screenStepSchema: ModuleSchema = {
+  fields: [
+    { key: 'g1Screen', type: 'enum', label: 'Which screen do you watch on?', default: 'tv1080',
+      options: [{ value: 'tv1080', label: '1080p TV, no HDR' }, { value: 'tv4kHdr10', label: '4K TV with HDR10' }, { value: 'manual', label: 'Enter it myself' }] },
+    { key: 'g1ScreenRes', type: 'enum', label: 'Highest resolution', default: '1080', visibleWhen: { field: 'g1Screen', equals: 'manual' },
+      options: [{ value: '720', label: '720p' }, { value: '1080', label: '1080p' }, { value: '2160', label: '4K' }] },
+    { key: 'g1ScreenHdr', type: 'list<enum>', label: 'HDR it shows', visibleWhen: { field: 'g1Screen', equals: 'manual' },
+      options: [{ value: 'hdr10', label: 'HDR10' }, { value: 'dv', label: 'Dolby Vision' }, { value: 'hlg', label: 'HLG' }] },
+  ],
+};
+
+// The sound step of a place: a preset, or channels and formats entered by hand.
+export const soundStepSchema: ModuleSchema = {
+  fields: [
+    { key: 'g1Sound', type: 'enum', label: 'Sound', default: 'homePodPair',
+      options: [{ value: 'unset', label: 'Not set' }, { value: 'tvSpeakers', label: 'TV speakers' }, { value: 'homePodPair', label: '2× HomePod, stereo pair' },
+        { value: 'manual', label: 'Enter your sound system yourself' }] },
+    { key: 'g1SoundChannels', type: 'enum', label: 'Channels', default: 'stereo', visibleWhen: { field: 'g1Sound', equals: 'manual' },
+      options: [{ value: 'stereo', label: 'Stereo' }, { value: 'surround51', label: '5.1 surround' }, { value: 'surround71', label: '7.1 surround' }] },
+    { key: 'g1SoundDecode', type: 'list<enum>', label: 'Formats it plays', visibleWhen: { field: 'g1Sound', equals: 'manual' },
+      options: [{ value: 'ac3', label: 'Dolby Digital' }, { value: 'eac3', label: 'Dolby Digital Plus' }, { value: 'atmos', label: 'Dolby Atmos' }, { value: 'dts', label: 'DTS' }] },
+    { key: 'g1Receiver', type: 'bool', label: 'Do you play sound through a soundbar or AV receiver?', default: false, visibleWhen: { field: 'g1Sound', equals: 'unset' } },
+  ],
+};
+
+// The last step of a place: sizes, per-item limits and when to upgrade.
+export const sizeStepSchema: ModuleSchema = {
+  fields: [
+    { key: 'g1MovieGB', type: 'number', label: 'Most GB per movie', description: '0 means no limit.', default: 0, min: 0, max: 50, step: 0.5, decimals: 1 },
+    { key: 'g1EpisodeGB', type: 'number', label: 'Most GB per episode', description: 'A season pack counts per episode.', default: 0, min: 0, max: 15, step: 0.5, decimals: 1 },
+    { key: 'g1Upgrades', type: 'enum', label: 'Upgrades', default: 'goodEnough',
+      options: [{ value: 'goodEnough', label: 'Until good enough' }, { value: 'keepImproving', label: 'Keep improving' }, { value: 'never', label: 'Never' }] },
+  ],
+};

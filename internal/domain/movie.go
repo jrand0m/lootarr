@@ -72,6 +72,9 @@ type LibraryFile struct {
 	Revision    int       `json:"revision"`
 	Edition     string    `json:"edition,omitempty"`
 	AddedAt     time.Time `json:"addedAt"`
+	// Replace: the owner chose to replace this file although it lies above
+	// its profile (set by the "replace files over my limits" rule).
+	Replace bool `json:"replace,omitempty"`
 }
 
 // ReleaseIdentity names a release for blocklist and history lookups.

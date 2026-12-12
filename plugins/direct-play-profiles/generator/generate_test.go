@@ -36,6 +36,7 @@ var goldens = map[string]map[string]any{
 	"one-group-one-tier": {"g1Devices": []any{"ps5"}, "g1Sizes": []any{"medium"}},
 	"ps5-appletv4k1": {"g1Name": "My devices", "g1Devices": []any{"ps5", "appleTv4kGen1"}, "g1Sizes": []any{"medium", "high"},
 		"g1Receiver": false},
+	"living-room": livingRoom(),
 	"owner-shape": {
 		"g1Name": "PS5", "g1Devices": []any{"ps5"}, "g1Sizes": []any{"low", "medium", "high", "ultra"},
 		"g2Name": "Apple TV 4K 1st", "g2Devices": []any{"appleTv4kGen1"}, "g2Sizes": []any{"low", "medium", "high", "ultra"},

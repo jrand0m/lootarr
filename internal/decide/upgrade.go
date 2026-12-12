@@ -21,9 +21,11 @@ type Candidate struct {
 }
 
 // IsUpgrade decides whether a release upgrades the current file: true only when upgrades are on
-// and the candidate is a qualifying proper/repack of the same quality, or the
-// current file has not met both cutoffs and the candidate is better by
-// quality rank or by at least the minimum score increment. The string says why not.
+// and the owner chose to replace the current file, or the candidate is a
+// qualifying proper/repack of the same quality, or the current file has not
+// met both cutoffs and the candidate is better by quality rank or by at least
+// the minimum score increment. A current file above the profile (a 4K file
+// under a 1080p profile) is never replaced unless chosen. The string says why not.
 func IsUpgrade(p QualityProfile, cur CurrentFile, cand Candidate) (bool, string) {
 	s := p.Spec()
 	candRank, ok := p.Rank(cand.Quality)
@@ -32,6 +34,12 @@ func IsUpgrade(p QualityProfile, cur CurrentFile, cand Candidate) (bool, string)
 	}
 	if !s.Upgrades {
 		return false, "upgrades are off in this profile"
+	}
+	if cur.Replace {
+		return true, ""
+	}
+	if p.Beyond(cur.Quality) {
+		return false, fmt.Sprintf("current %s is above this profile; it is replaced only when you choose to replace files over your limits", cur.Quality)
 	}
 	curRank := currentRank(p, cur)
 	if candRank == curRank && isQualifyingRevision(cur, cand) {
@@ -47,7 +55,7 @@ func IsUpgrade(p QualityProfile, cur CurrentFile, cand Candidate) (bool, string)
 		cand.Quality, cand.FormatScore, cur.Quality, cur.FormatScore)
 }
 
-// currentRank is -1 for a file outside the profile: any allowed quality beats it.
+// currentRank is -1 for a file below the profile: any allowed quality beats it.
 func currentRank(p QualityProfile, cur CurrentFile) int {
 	if r, ok := p.Rank(cur.Quality); ok {
 		return r
@@ -92,10 +100,11 @@ func Covers(p QualityProfile, cur CurrentFile, cand Candidate, oversized bool) (
 }
 
 // Bounds is the size range the profile allows for a quality at an item's
-// runtime (0 = the kind's default runtime): the one definition the release
-// decision and the repeat check share.
+// runtime (0 = the kind's default runtime), its own ceiling included: the
+// one limit the release decision and the repeat check share.
 func (p QualityProfile) Bounds(defs Definitions, id QualityID, kind domain.MediaKind, runtime int) SizeBounds {
-	return Bounds(p.Definition(defs, id), kind, runtime)
+	ceiling, _ := p.Ceiling(kind)
+	return BoundsWithin(p.Definition(defs, id), kind, runtime, ceiling)
 }
 
 // TooLarge reports a size above the bounds' maximum.

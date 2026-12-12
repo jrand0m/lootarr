@@ -31,7 +31,7 @@ type (
 
 // Limits on a schema's size.
 const (
-	MaxFields  = 50
+	MaxFields  = 80
 	MaxGroups  = 10
 	MaxActions = 3
 	MaxOptions = 100
@@ -107,6 +107,7 @@ func Check(s Schema) Problems {
 		return c.ps
 	}
 	keys := map[string]bool{}
+	earlier := map[string]Field{}
 	for i, f := range s.Fields {
 		path := fmt.Sprintf("fields[%d]", i)
 		if keys[f.Key] {
@@ -114,6 +115,8 @@ func Check(s Schema) Problems {
 		}
 		keys[f.Key] = true
 		checkField(c, path, f)
+		checkVisibleWhen(c, path+".visibleWhen", f.VisibleWhen, earlier)
+		earlier[f.Key] = f
 	}
 	checkGroups(c, s.Groups, keys)
 	checkActions(c, s.Actions)

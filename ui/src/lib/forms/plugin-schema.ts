@@ -26,7 +26,7 @@ export interface PluginForm {
   hints: Record<string, string>;
 }
 
-const MAX_FIELDS = 50;
+const MAX_FIELDS = 80;
 const MAX_GROUPS = 10;
 const MAX_ACTIONS = 3;
 const IDENT = '^[a-z][a-zA-Z0-9]{0,47}$';
@@ -106,6 +106,7 @@ function toField(f: ModuleField): SchemaField {
   checkField(f);
   const base: SchemaField = { key: f.key, type: 'text', label: String(f.label || f.key), help: f.description, required: f.required || undefined };
   if (f.default !== undefined) base.default = f.default;
+  if (f.visibleWhen) base.visibleWhen = { field: String(f.visibleWhen.field), equals: String(f.visibleWhen.equals) };
   return builders[f.type](f, base);
 }
 

@@ -89,7 +89,7 @@ func TestSizeLimits(t *testing.T) {
 	for i := range 10000 {
 		many.Fields = append(many.Fields, Field{Key: fmt.Sprintf("f%d", i), Type: abi.TypeBool, Label: "f"})
 	}
-	if ps := Check(many); len(ps) != 1 || !strings.Contains(ps[0].Msg, "limit is 50") {
+	if ps := Check(many); len(ps) != 1 || !strings.Contains(ps[0].Msg, "limit is 80") {
 		t.Fatalf("%v", ps)
 	}
 	groups := Schema{Groups: make([]Group, 11)}
@@ -271,5 +271,64 @@ func TestIntegerListsReachModulesAsNumbers(t *testing.T) {
 	}
 	if notList := ModuleValues(s, map[string]any{"ids": "7"})["ids"]; notList != "7" {
 		t.Fatalf("%#v", notList)
+	}
+}
+
+func conditional() Schema {
+	return Schema{Fields: []Field{
+		{Key: "screen", Type: abi.TypeEnum, Label: "Screen", Default: "tv1080",
+			Options: []Option{{Value: "tv1080", Label: "1080p TV"}, {Value: "manual", Label: "Enter it myself"}}},
+		{Key: "custom", Type: abi.TypeBool, Label: "Custom"},
+		{Key: "res", Type: abi.TypeString, Label: "Resolution", Required: true, VisibleWhen: &abi.Condition{Field: "screen", Equals: "manual"}},
+		{Key: "note", Type: abi.TypeString, Label: "Note", Required: true, VisibleWhen: &abi.Condition{Field: "custom", Equals: "true"}},
+	}}
+}
+
+func TestVisibleWhenSchema(t *testing.T) {
+	if ps := Check(conditional()); len(ps) != 0 {
+		t.Fatalf("%v", ps)
+	}
+	cases := map[string]struct {
+		cond abi.Condition
+		want string
+	}{
+		"unknown field": {abi.Condition{Field: "ghost", Equals: "x"}, "names no earlier field"},
+		"later field":   {abi.Condition{Field: "later", Equals: "x"}, "names no earlier field"},
+		"itself":        {abi.Condition{Field: "res", Equals: "x"}, "names no earlier field"},
+		"not an option": {abi.Condition{Field: "screen", Equals: "projector"}, "must be one of the options of screen"},
+		"bool not true": {abi.Condition{Field: "custom", Equals: "yes"}, "must be true or false"},
+		"string field":  {abi.Condition{Field: "free", Equals: "x"}, "must name an enum or bool field"},
+	}
+	for name, c := range cases {
+		s := conditional()
+		s.Fields = append(s.Fields, Field{Key: "free", Type: abi.TypeString, Label: "Free"})
+		s.Fields[2].VisibleWhen = &c.cond
+		s.Fields = append(s.Fields, Field{Key: "later", Type: abi.TypeBool, Label: "Later"})
+		if name == "string field" { // the condition must come after the field it reads
+			s.Fields[2], s.Fields[4] = s.Fields[4], s.Fields[2]
+		}
+		got := Check(s).Error()
+		if !strings.Contains(got, ".visibleWhen") || !strings.Contains(got, c.want) {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+}
+
+func TestVisibleWhenSkipsRequiredWhileHidden(t *testing.T) {
+	s := conditional()
+	if ps := Validate(s, map[string]any{}); len(ps) != 0 {
+		t.Fatalf("hidden by the default: %v", ps)
+	}
+	if ps := Validate(s, map[string]any{"screen": "manual"}); len(ps) != 1 || ps[0].Path != "res" {
+		t.Fatalf("shown: %v", ps)
+	}
+	if ps := Validate(s, map[string]any{"custom": true}); len(ps) != 1 || ps[0].Path != "note" {
+		t.Fatalf("bool shown: %v", ps)
+	}
+	if ps := Validate(s, map[string]any{"custom": false, "screen": "tv1080"}); len(ps) != 0 {
+		t.Fatalf("bool hidden: %v", ps)
+	}
+	if ps := Validate(s, map[string]any{"screen": "tv1080", "res": 5}); len(ps) != 1 || ps[0].Path != "res" {
+		t.Fatalf("a hidden field's value is still checked: %v", ps)
 	}
 }

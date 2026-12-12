@@ -21,6 +21,10 @@ type CurrentFile struct {
 	FormatScore int
 	Group       string
 	Revision    int // 1 = original; see parse.ParsedRelease.Revision
+	Size        int64
+	// Replace: the owner chose to replace this file although it lies above
+	// the profile (the "replace files over my limits" rule selected it).
+	Replace bool
 }
 
 // Item is the target's state as the media-kind adapter reports it.
@@ -219,7 +223,7 @@ func runtimeNote(b SizeBounds) string {
 
 func sizeValues(f facts, limit int64) map[string]any {
 	return map[string]any{"size": f.in.Release.Size, "limit": limit, "quality": f.quality.Name,
-		"runtime": f.bounds.Runtime, "defaultRuntime": f.bounds.DefaultRuntime, "ceiling": f.bounds.Ceiling}
+		"runtime": f.bounds.Runtime, "defaultRuntime": f.bounds.DefaultRuntime, "ceiling": f.bounds.Ceiling, "profileCeiling": f.bounds.Limit}
 }
 
 func ruleSizeMax(f facts) *domain.Reason {
@@ -227,7 +231,7 @@ func ruleSizeMax(f facts) *domain.Reason {
 		return nil
 	}
 	return brief(reason("size.max", domain.ReasonPermanent, sizeValues(f, f.bounds.Max),
-		"size %s exceeds max %s for %s at %s", gbStr(f.in.Release.Size), gbStr(f.bounds.Max), f.quality.Name, runtimeNote(f.bounds)), "Too large: %s, max %s", gbStr(f.in.Release.Size), gbStr(f.bounds.Max))
+		"size %s exceeds max %s for %s at %s", gbStr(f.in.Release.Size), gbStr(f.bounds.Max), f.quality.Name, runtimeNote(f.bounds)), "Too large: %s, max %s%s", gbStr(f.in.Release.Size), gbStr(f.bounds.Max), limitNote(f.bounds))
 }
 
 func ruleSizeMin(f facts) *domain.Reason {

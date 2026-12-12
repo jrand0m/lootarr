@@ -1,6 +1,6 @@
 {
-  "schema": 1,
-  "version": "2026.12.0",
+  "schema": 2,
+  "version": "2026.12.1",
   "families": [
     {
       "id": "any",
@@ -84,6 +84,18 @@
       "checked": "2026-11-28"
     },
     {
+      "id": "appleHomePodMini",
+      "title": "Apple Support: Use HomePod mini with Apple TV",
+      "url": "https://support.apple.com/en-ie/102357",
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "appleHomePodTv",
+      "title": "HomePod User Guide: Use HomePod with Apple TV 4K",
+      "url": "https://support.apple.com/guide/homepod/apdd878f126c/homepod",
+      "checked": "2026-12-12"
+    },
+    {
       "id": "appleTv4k1Specs",
       "title": "Apple TV 4K (1st generation) - Technical Specifications",
       "url": "https://support.apple.com/en-mz/111929",
@@ -102,6 +114,12 @@
       "checked": "2026-11-28"
     },
     {
+      "id": "appleTvAudioOutput",
+      "title": "Apple TV User Guide: Play audio through HomePod",
+      "url": "https://support.apple.com/guide/tv/atvb66f63f15/tvos",
+      "checked": "2026-12-12"
+    },
+    {
       "id": "appleTvHdSpecs",
       "title": "Apple TV HD - Technical Specifications",
       "url": "https://support.apple.com/en-al/111928",
@@ -118,6 +136,12 @@
       "title": "iPhone 16 - Tech Specs - Apple Support",
       "url": "https://support.apple.com/en-us/121029",
       "checked": "2026-11-28"
+    },
+    {
+      "id": "jellyfinCodecs",
+      "title": "Jellyfin documentation: Codec Support",
+      "url": "https://jellyfin.org/docs/general/clients/codec-support/",
+      "checked": "2026-12-12"
     },
     {
       "id": "lgWebos230",
@@ -172,6 +196,12 @@
       "title": "PlayStation Support: Play video and music from discs and USB drives",
       "url": "https://www.playstation.com/en-au/support/hardware/play-video-music-discs-usb-drives/",
       "checked": "2026-11-28"
+    },
+    {
+      "id": "plexDirectStream",
+      "title": "Plex Support: Streaming Media: Direct Play and Direct Stream",
+      "url": "https://support.plex.tv/articles/200250387-streaming-media-direct-play-and-direct-stream/",
+      "checked": "2026-12-12"
     },
     {
       "id": "rokuHardwareSpecs",
@@ -6311,6 +6341,757 @@
           "state": "unsupported",
           "source": "mdnVideoCodecs",
           "notes": "MPEG-4 Part 2 not supported"
+        }
+      }
+    }
+  ],
+  "screens": [
+    {
+      "id": "tv720",
+      "label": "720p TV",
+      "status": "active",
+      "rows": {
+        "display/resolution": {
+          "value": 720,
+          "source": "generic"
+        },
+        "display/hdr/hdr10": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hdr10plus": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/dv": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hlg": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "tv1080",
+      "label": "1080p TV, no HDR",
+      "status": "active",
+      "rows": {
+        "display/resolution": {
+          "value": 1080,
+          "source": "generic"
+        },
+        "display/hdr/hdr10": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hdr10plus": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/dv": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hlg": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      },
+      "text": "Most Full HD TVs."
+    },
+    {
+      "id": "tv4kSdr",
+      "label": "4K TV, no HDR",
+      "status": "active",
+      "rows": {
+        "display/resolution": {
+          "value": 2160,
+          "source": "generic"
+        },
+        "display/hdr/hdr10": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hdr10plus": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/dv": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hlg": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "tv4kHdr10",
+      "label": "4K TV with HDR10",
+      "status": "active",
+      "rows": {
+        "display/resolution": {
+          "value": 2160,
+          "source": "generic"
+        },
+        "display/hdr/hdr10": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "display/hdr/hdr10plus": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/dv": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hlg": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "tv4kHdr10Hlg",
+      "label": "4K TV with HDR10 and HLG",
+      "status": "active",
+      "rows": {
+        "display/resolution": {
+          "value": 2160,
+          "source": "generic"
+        },
+        "display/hdr/hdr10": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "display/hdr/hdr10plus": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/dv": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hlg": {
+          "state": "supported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "tv4kDv",
+      "label": "4K TV with Dolby Vision and HDR10",
+      "status": "active",
+      "rows": {
+        "display/resolution": {
+          "value": 2160,
+          "source": "generic"
+        },
+        "display/hdr/hdr10": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "display/hdr/hdr10plus": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/dv": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "display/hdr/hlg": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "tv4kHdr10Plus",
+      "label": "4K TV with HDR10+ and HDR10",
+      "status": "active",
+      "rows": {
+        "display/resolution": {
+          "value": 2160,
+          "source": "generic"
+        },
+        "display/hdr/hdr10": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "display/hdr/hdr10plus": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "display/hdr/dv": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hlg": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "projector1080",
+      "label": "1080p projector",
+      "status": "active",
+      "rows": {
+        "display/resolution": {
+          "value": 1080,
+          "source": "generic"
+        },
+        "display/hdr/hdr10": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hdr10plus": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/dv": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "display/hdr/hlg": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    }
+  ],
+  "apps": [
+    {
+      "id": "plex",
+      "label": "Plex",
+      "text": "Plex repackages files and converts sound on your server when the box cannot play them.",
+      "status": "active",
+      "rows": {
+        "container/mkv": {
+          "state": "serverRemux",
+          "source": "plexDirectStream"
+        },
+        "container/avi": {
+          "state": "serverRemux",
+          "source": "plexDirectStream"
+        },
+        "container/ts": {
+          "state": "serverRemux",
+          "source": "plexDirectStream"
+        },
+        "audio/aac": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/ac3": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/eac3": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/eac3-atmos": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/dts": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/dts-hd": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/dts-x": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/truehd": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/truehd-atmos": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/flac": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/opus": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/mp3": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "audio/lpcm": {
+          "state": "serverAudioConvert",
+          "source": "plexDirectStream"
+        },
+        "subtitle/ass": {
+          "state": "burnIn",
+          "source": "plexDirectStream"
+        },
+        "subtitle/pgs": {
+          "state": "burnIn",
+          "source": "plexDirectStream"
+        },
+        "subtitle/vobsub": {
+          "state": "burnIn",
+          "source": "plexDirectStream"
+        }
+      }
+    },
+    {
+      "id": "jellyfin",
+      "label": "Jellyfin",
+      "text": "Jellyfin repackages files and converts sound on your server when the box cannot play them.",
+      "status": "active",
+      "rows": {
+        "container/mkv": {
+          "state": "serverRemux",
+          "source": "jellyfinCodecs"
+        },
+        "container/avi": {
+          "state": "serverRemux",
+          "source": "jellyfinCodecs"
+        },
+        "container/ts": {
+          "state": "serverRemux",
+          "source": "jellyfinCodecs"
+        },
+        "audio/aac": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/ac3": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/eac3": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/eac3-atmos": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/dts": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/dts-hd": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/dts-x": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/truehd": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/truehd-atmos": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/flac": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/opus": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/mp3": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "audio/lpcm": {
+          "state": "serverAudioConvert",
+          "source": "jellyfinCodecs"
+        },
+        "subtitle/ass": {
+          "state": "burnIn",
+          "source": "jellyfinCodecs"
+        },
+        "subtitle/pgs": {
+          "state": "burnIn",
+          "source": "jellyfinCodecs"
+        },
+        "subtitle/vobsub": {
+          "state": "burnIn",
+          "source": "jellyfinCodecs"
+        }
+      }
+    },
+    {
+      "id": "boxPlayer",
+      "label": "The box's own player",
+      "text": "Plays only what the box itself plays.",
+      "status": "active",
+      "rows": {}
+    }
+  ],
+  "sounds": [
+    {
+      "id": "tvSpeakers",
+      "label": "TV speakers",
+      "status": "active",
+      "rows": {
+        "sink/pcm-channels": {
+          "value": 2,
+          "source": "generic"
+        },
+        "sink/atmos": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/ac3": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/eac3": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/truehd": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/dts": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/dts-hd": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "headphones",
+      "label": "Headphones",
+      "status": "active",
+      "rows": {
+        "sink/pcm-channels": {
+          "value": 2,
+          "source": "generic"
+        },
+        "sink/atmos": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/ac3": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/eac3": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/truehd": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/dts": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/dts-hd": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "homePod",
+      "label": "HomePod",
+      "status": "active",
+      "rows": {
+        "sink/pcm-channels": {
+          "value": 2,
+          "source": "appleTvAudioOutput"
+        },
+        "sink/atmos": {
+          "state": "unsupported",
+          "source": "appleTvAudioOutput"
+        },
+        "sink/decode/ac3": {
+          "state": "unsupported",
+          "source": "appleTvAudioOutput"
+        },
+        "sink/decode/eac3": {
+          "state": "unsupported",
+          "source": "appleTvAudioOutput"
+        },
+        "sink/decode/truehd": {
+          "state": "unsupported",
+          "source": "appleTvAudioOutput"
+        },
+        "sink/decode/dts": {
+          "state": "unsupported",
+          "source": "appleTvAudioOutput"
+        },
+        "sink/decode/dts-hd": {
+          "state": "unsupported",
+          "source": "appleTvAudioOutput"
+        }
+      },
+      "text": "One HomePod plays stereo."
+    },
+    {
+      "id": "homePodPair",
+      "label": "2× HomePod, stereo pair",
+      "status": "active",
+      "rows": {
+        "sink/pcm-channels": {
+          "value": 8,
+          "source": "appleHomePodTv"
+        },
+        "sink/atmos": {
+          "state": "supported",
+          "source": "appleHomePodTv"
+        },
+        "sink/decode/ac3": {
+          "state": "unsupported",
+          "source": "appleHomePodTv"
+        },
+        "sink/decode/eac3": {
+          "state": "unsupported",
+          "source": "appleHomePodTv"
+        },
+        "sink/decode/truehd": {
+          "state": "unsupported",
+          "source": "appleHomePodTv"
+        },
+        "sink/decode/dts": {
+          "state": "unsupported",
+          "source": "appleHomePodTv"
+        },
+        "sink/decode/dts-hd": {
+          "state": "unsupported",
+          "source": "appleHomePodTv"
+        }
+      },
+      "text": "A HomePod pair as the Apple TV 4K's speakers plays 5.1, 7.1 and Dolby Atmos."
+    },
+    {
+      "id": "homePodMiniPair",
+      "label": "2× HomePod mini",
+      "status": "active",
+      "rows": {
+        "sink/pcm-channels": {
+          "value": 2,
+          "source": "appleHomePodMini"
+        },
+        "sink/atmos": {
+          "state": "unsupported",
+          "source": "appleHomePodMini"
+        },
+        "sink/decode/ac3": {
+          "state": "unsupported",
+          "source": "appleHomePodMini"
+        },
+        "sink/decode/eac3": {
+          "state": "unsupported",
+          "source": "appleHomePodMini"
+        },
+        "sink/decode/truehd": {
+          "state": "unsupported",
+          "source": "appleHomePodMini"
+        },
+        "sink/decode/dts": {
+          "state": "unsupported",
+          "source": "appleHomePodMini"
+        },
+        "sink/decode/dts-hd": {
+          "state": "unsupported",
+          "source": "appleHomePodMini"
+        }
+      },
+      "text": "HomePod mini plays stereo, no surround."
+    },
+    {
+      "id": "soundbarDd",
+      "label": "Soundbar (Dolby Digital)",
+      "status": "active",
+      "rows": {
+        "sink/pcm-channels": {
+          "value": 2,
+          "source": "generic"
+        },
+        "sink/atmos": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/ac3": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/eac3": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/truehd": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/dts": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/dts-hd": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "soundbarAtmos",
+      "label": "Soundbar with Dolby Atmos",
+      "status": "active",
+      "rows": {
+        "sink/pcm-channels": {
+          "value": 2,
+          "source": "generic"
+        },
+        "sink/atmos": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/ac3": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/eac3": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/truehd": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/dts": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/dts-hd": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "soundbarDts",
+      "label": "Soundbar with DTS",
+      "status": "active",
+      "rows": {
+        "sink/pcm-channels": {
+          "value": 2,
+          "source": "generic"
+        },
+        "sink/atmos": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/ac3": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/eac3": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/truehd": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/dts": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/dts-hd": {
+          "state": "unsupported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "avrAll",
+      "label": "AV receiver (every format)",
+      "status": "active",
+      "rows": {
+        "sink/pcm-channels": {
+          "value": 8,
+          "source": "generic"
+        },
+        "sink/atmos": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/ac3": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/eac3": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/truehd": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/dts": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/dts-hd": {
+          "state": "supported",
+          "source": "generic"
+        }
+      }
+    },
+    {
+      "id": "avrBasic",
+      "label": "AV receiver (Dolby Digital and DTS)",
+      "status": "active",
+      "rows": {
+        "sink/pcm-channels": {
+          "value": 2,
+          "source": "generic"
+        },
+        "sink/atmos": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/ac3": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/eac3": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/truehd": {
+          "state": "unsupported",
+          "source": "generic"
+        },
+        "sink/decode/dts": {
+          "state": "supported",
+          "source": "generic"
+        },
+        "sink/decode/dts-hd": {
+          "state": "unsupported",
+          "source": "generic"
         }
       }
     }

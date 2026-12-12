@@ -87,7 +87,7 @@ describe('toFormSchema', () => {
     expect(() => toFormSchema({ fields: [{ key: 'X-y', type: 'string', label: 'X' }] })).toThrow(/key/);
     expect(() => toFormSchema({ fields: [{ key: 'a', type: 'bool', label: 'A' }], groups: [{ title: 'G', fields: ['b'] }] })).toThrow(/group/);
     expect(() => toFormSchema({ fields: [{ key: 'a', type: 'bool', label: 'A' }], actions: [1, 2, 3, 4].map((i) => ({ id: `a${i}`, label: 'Go' })) })).toThrow(/actions/);
-    const many: ModuleField[] = Array.from({ length: 51 }, (_, i) => ({ key: `f${i}`, type: 'bool', label: 'F' }));
+    const many: ModuleField[] = Array.from({ length: 81 }, (_, i) => ({ key: `f${i}`, type: 'bool', label: 'F' }));
     expect(() => toFormSchema({ fields: many })).toThrow(/fields/);
     expect(() => toFormSchema(null as unknown as ModuleSchema)).toThrow(UnsupportedSchema);
   });
@@ -244,13 +244,22 @@ describe('toFormSchema edge cases', () => {
   });
 
   it('accepts exactly the most fields, groups and actions it allows', () => {
-    const fields: ModuleField[] = Array.from({ length: 50 }, (_, i) => ({ key: `f${i}`, type: 'bool', label: `F${i}` }));
+    const fields: ModuleField[] = Array.from({ length: 80 }, (_, i) => ({ key: `f${i}`, type: 'bool', label: `F${i}` }));
     const groups = Array.from({ length: 10 }, (_, i) => ({ title: `G${i}`, fields: [`f${i}`] }));
     const actions = Array.from({ length: 3 }, (_, i) => ({ id: `a${i}`, label: `A${i}` }));
     const r = toFormSchema({ fields, groups, actions });
-    expect([r.schema.fields.length, r.schema.groups?.length, r.actions.length]).toEqual([50, 10, 3]);
-    expect(() => toFormSchema({ fields: [...fields, { key: 'extra', type: 'bool', label: 'X' }] })).toThrow(/more than 50 fields/);
+    expect([r.schema.fields.length, r.schema.groups?.length, r.actions.length]).toEqual([80, 10, 3]);
+    expect(() => toFormSchema({ fields: [...fields, { key: 'extra', type: 'bool', label: 'X' }] })).toThrow(/more than 80 fields/);
     expect(() => toFormSchema({ fields, actions: [...actions, { id: 'more', label: 'M' }] })).toThrow(/more than 3 actions/);
+  });
+
+  it('carries a field condition', () => {
+    const r = toFormSchema({ fields: [
+      { key: 'screen', type: 'enum', label: 'Screen', options: [{ value: 'manual', label: 'Enter it myself' }] },
+      { key: 'res', type: 'string', label: 'Resolution', visibleWhen: { field: 'screen', equals: 'manual' } },
+    ] });
+    expect(r.schema.fields[0].visibleWhen).toBeUndefined();
+    expect(r.schema.fields[1].visibleWhen).toEqual({ field: 'screen', equals: 'manual' });
   });
 
   it('keeps a zero duration default', () => {

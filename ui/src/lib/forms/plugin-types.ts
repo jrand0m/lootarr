@@ -43,6 +43,8 @@ export interface ModuleField {
   maxEntries?: number;
   keyRule?: ModuleTextRule;
   valueRule?: ModuleTextRule;
+  /** Shown only while an earlier enum or bool field has this value ("true"/"false" for a bool). */
+  visibleWhen?: { field: string; equals: string };
 }
 
 export interface ModuleGroup { title: string; description?: string; fields: string[] }

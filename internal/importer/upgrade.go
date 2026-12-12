@@ -80,7 +80,7 @@ func (s *Service) current(ctx context.Context, m domain.Movie) (domain.LibraryFi
 }
 
 func currentFile(f domain.LibraryFile) decide.CurrentFile {
-	return decide.CurrentFile{Quality: decide.QualityID(f.Quality), FormatScore: f.FormatScore, Group: f.Group, Revision: f.Revision}
+	return decide.CurrentOf(f)
 }
 
 // place runs the upgrade check, puts the file into the library and records it.

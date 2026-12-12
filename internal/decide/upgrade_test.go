@@ -5,6 +5,7 @@
 package decide
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -79,4 +80,35 @@ func mustRank(t *testing.T, p QualityProfile, id QualityID) int {
 		t.Fatalf("%s does not allow %s", p.Spec().Name, id)
 	}
 	return r
+}
+
+func TestIsUpgrade_FileAboveTheProfileIsReplacedOnlyWhenChosen(t *testing.T) {
+	p := capped(t)
+	off := p
+	off.spec.Upgrades = false
+	cases := []struct {
+		name string
+		p    QualityProfile
+		cur  CurrentFile
+		cand Candidate
+		want bool
+	}{
+		{"4K file kept", p, CurrentFile{Quality: "webdl-2160p"}, Candidate{Quality: "bluray-1080p", FormatScore: 500}, false},
+		{"remux file kept", p, CurrentFile{Quality: "remux-1080p"}, Candidate{Quality: "webdl-1080p"}, false},
+		{"4K file chosen for replacing", p, CurrentFile{Quality: "webdl-2160p", Replace: true}, Candidate{Quality: "webdl-720p"}, true},
+		{"chosen, candidate not allowed", p, CurrentFile{Quality: "webdl-2160p", Replace: true}, Candidate{Quality: "remux-1080p"}, false},
+		{"chosen, upgrades off", off, CurrentFile{Quality: "webdl-2160p", Replace: true}, Candidate{Quality: "webdl-1080p"}, false},
+		{"oversized file chosen for replacing", p, CurrentFile{Quality: "bluray-1080p", FormatScore: 0, Size: 20 * gb, Replace: true},
+			Candidate{Quality: "webdl-720p"}, true},
+		{"below the profile still upgrades", p, CurrentFile{Quality: "sdtv"}, Candidate{Quality: "webdl-720p"}, true},
+	}
+	for _, c := range cases {
+		got, why := IsUpgrade(c.p, c.cur, c.cand)
+		if got != c.want {
+			t.Errorf("%s: got %v (%s)", c.name, got, why)
+		}
+	}
+	if _, why := IsUpgrade(p, CurrentFile{Quality: "webdl-2160p"}, Candidate{Quality: "webdl-1080p"}); !strings.Contains(why, "above this profile") {
+		t.Fatalf("why: %q", why)
+	}
 }

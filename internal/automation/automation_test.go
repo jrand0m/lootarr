@@ -152,6 +152,8 @@ func TestWantedReason(t *testing.T) {
 		"unmonitored":   {off, nil, ReasonNotWanted},
 		"not available": {future, nil, ReasonNotWanted},
 		"outside":       {film, &decide.CurrentFile{Quality: "sdtv"}, ReasonCutoffUnmet},
+		"above":         {film, &decide.CurrentFile{Quality: "webdl-2160p"}, ReasonNotWanted},
+		"above, chosen": {film, &decide.CurrentFile{Quality: "webdl-2160p", Replace: true}, ReasonCutoffUnmet},
 	}
 	for name, c := range cases {
 		if got := WantedReason(c.m, c.cur, now); got != c.want {

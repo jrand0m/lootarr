@@ -53,11 +53,19 @@ func WantedReason(m domain.Movie, cur *decide.CurrentFile, now time.Time) Reason
 }
 
 // belowCutoff reports whether a file still has an upgrade to wait for: the
-// profile upgrades, and the file's quality is outside the profile, ranks
-// below the cutoff or scores below the cutoff score.
+// profile upgrades, and the owner chose to replace the file, or the file's
+// quality is below the profile, ranks below the cutoff or scores below the
+// cutoff score. A file above the profile (4K under a 1080p profile) waits
+// for nothing unless chosen.
 func belowCutoff(p decide.QualityProfile, cur decide.CurrentFile) bool {
 	spec := p.Spec()
 	if !spec.Upgrades {
+		return false
+	}
+	if cur.Replace {
+		return true
+	}
+	if p.Beyond(cur.Quality) {
 		return false
 	}
 	cutRank, _ := p.Rank(spec.Cutoff)
@@ -179,7 +187,8 @@ func (s *Service) entry(ctx context.Context, m domain.Movie) Entry {
 	var cur *decide.CurrentFile
 	if m.FileID != 0 {
 		if f, ok, err := s.d.Files.File(ctx, m.FileID); err == nil && ok {
-			cur = &decide.CurrentFile{Quality: decide.QualityID(f.Quality), FormatScore: f.FormatScore, Group: f.Group, Revision: f.Revision}
+			c := decide.CurrentOf(f)
+			cur = &c
 		}
 	}
 	now := s.d.Now()

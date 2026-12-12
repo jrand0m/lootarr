@@ -266,6 +266,7 @@ type SizeBounds struct {
 	Runtime             int  // minutes used
 	DefaultRuntime      bool // true when the item's runtime was unknown
 	Ceiling             bool // true when the kind ceiling, not the definition, set Max
+	Limit               bool // true when the profile's own ceiling set Max
 }
 
 // Bounds applies a definition to a runtime (0 = unknown) for a kind.

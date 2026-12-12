@@ -9,7 +9,7 @@
   import PluginSettingsForm, { type ActionReply } from './PluginSettingsForm.svelte';
   import ThemePair from '../../../storybook/ThemePair.svelte';
   import Row from '../../../storybook/Row.svelte';
-  import { harbourSchema, hostileSchema, unsupportedSchema } from '../../../storybook/plugin-module-fixtures';
+  import { harbourSchema, hostileSchema, screenStepSchema, soundStepSchema, sizeStepSchema, unsupportedSchema } from '../../../storybook/plugin-module-fixtures';
   import { instanceMeta } from '../../../forms/plugin-schema';
 
   const saved = { url: 'http://10.0.0.20:8080', username: 'media', slots: '6', timeout: '1m', trackers: ['udp://tracker.example:1337'], paths: { '/downloads': '/data/downloads' } };
@@ -34,6 +34,27 @@
 
 <Story name="Draft with actions" asChild>
   <PluginSettingsForm schema={harbourSchema} label="New Harbour instance" {onaction} {onsubmit} submitLabel="Check and show YAML" />
+</Story>
+
+<Story name="Conditional fields" asChild>
+  <ThemePair>
+    <Row label="Preset chosen: the manual fields are hidden"><PluginSettingsForm schema={screenStepSchema} label="Screen" cards /></Row>
+    <Row label="Enter it myself: resolution and HDR appear"><PluginSettingsForm schema={screenStepSchema} values={{ g1Screen: 'manual', g1ScreenRes: '1080' }} label="Screen, entered by hand" cards /></Row>
+  </ThemePair>
+</Story>
+
+<Story name="Place: sound" asChild>
+  <ThemePair>
+    <Row label="A preset: a HomePod pair"><PluginSettingsForm schema={soundStepSchema} label="Sound" cards /></Row>
+    <Row label="Not set: the soundbar question appears"><PluginSettingsForm schema={soundStepSchema} values={{ g1Sound: 'unset' }} label="Sound, not set" cards /></Row>
+    <Row label="Entered by hand"><PluginSettingsForm schema={soundStepSchema} values={{ g1Sound: 'manual', g1SoundChannels: 'surround71', g1SoundDecode: ['atmos'] }} label="Sound, entered by hand" cards /></Row>
+  </ThemePair>
+</Story>
+
+<Story name="Place: sizes and upgrades" asChild>
+  <ThemePair>
+    <Row label="10 GB per movie, 3 GB per episode, until good enough"><PluginSettingsForm schema={sizeStepSchema} values={{ g1MovieGB: 10, g1EpisodeGB: 3 }} label="Sizes" cards /></Row>
+  </ThemePair>
 </Story>
 
 <Story name="All states" asChild>

@@ -239,6 +239,9 @@ func (p *parser) profileDocs(decls []abi.ProfileDecl, local map[string]string) [
 			MinFormatScore: d.MinScore, CutoffFormatScore: d.CutoffScore, MinUpgradeFormatScore: d.Step,
 			Kinds: p.kinds(path+".kinds", d.Kinds), Groups: p.groups(path+".groups", d.Groups)}
 		doc.Cutoff = p.cutoff(path+".cutoff", d.Cutoff, doc.Groups)
+		if d.Ceilings != nil {
+			doc.Ceilings = &decide.CeilingsDoc{Movie: d.Ceilings.Movie, Episode: d.Ceilings.Episode}
+		}
 		for j, s := range d.Scores {
 			if !p.formats[s.Format] {
 				p.add(fmt.Sprintf("%s.scores.%d.format", path, j), "names no format of this declaration (%q)", s.Format)

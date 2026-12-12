@@ -32,6 +32,8 @@ type Playable struct {
 	Warnings []abi.Warning
 	// Empty means the devices share no video format or no resolution.
 	Empty bool
+	// Chain is set when a screen, app or sound system takes part.
+	Chain *Chained
 }
 
 // Plays reports whether a vocabulary value is playable ("audio/eac3").
