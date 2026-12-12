@@ -33,7 +33,7 @@ func (s *Service) findArtists(ctx context.Context, query string) ([]Candidate, e
 	items, err := s.d.Music.Lookup(ctx, query)
 	out := make([]Candidate, 0, len(items))
 	for _, it := range items {
-		out = append(out, Candidate{Kind: domain.KindMusic, Level: "artist", Title: it.Name, Type: it.Type,
+		out = append(out, Candidate{Kind: domain.KindMusic, Level: "artist", Title: it.Name, Type: it.Type, Genres: it.Genres,
 			Overview: it.Disambiguation, IDs: map[string]string{"mbid": it.MBID}, InLibrary: it.LibraryID > 0, LibraryID: it.LibraryID})
 	}
 	return out, err

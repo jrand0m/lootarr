@@ -1,0 +1,140 @@
+{
+  "type": "results",
+  "sample": "paged",
+  "family": "emoji",
+  "title": "Search · more than one page",
+  "breach": false,
+  "limits": {
+    "text": 4096,
+    "caption": 1024,
+    "rowButtons": 8,
+    "buttons": 100,
+    "dataBytes": 64
+  },
+  "message": {
+    "lines": [
+      [
+        {
+          "text": "🔍 dune · 9 found · page 1 of 2",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "1. 🎬 "
+        },
+        {
+          "text": "Dune 1 (2021)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "2. 🎬 "
+        },
+        {
+          "text": "Dune 2 (2022)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "3. 🎬 "
+        },
+        {
+          "text": "Dune 3 (2023)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "4. 🎬 "
+        },
+        {
+          "text": "Dune 4 (2024)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "5. 🎬 "
+        },
+        {
+          "text": "Dune 5 (2025)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "6. 🎬 "
+        },
+        {
+          "text": "Dune 6 (2026)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "7. 🎬 "
+        },
+        {
+          "text": "Dune 7 (2027)",
+          "style": "bold"
+        }
+      ],
+      [
+        {
+          "text": "8. 🎬 "
+        },
+        {
+          "text": "Dune 8 (2028)",
+          "style": "bold"
+        }
+      ]
+    ],
+    "buttons": [
+      [
+        {
+          "label": "1",
+          "data": "t:F3GSTHN6OGNDQFKR"
+        },
+        {
+          "label": "2",
+          "data": "t:H3MAKKH7ZEECO56W"
+        },
+        {
+          "label": "3",
+          "data": "t:P453HZN5IPCJEU5A"
+        },
+        {
+          "label": "4",
+          "data": "t:QUXCXS2XKT3QG6RG"
+        }
+      ],
+      [
+        {
+          "label": "5",
+          "data": "t:G6JNOXQBJHU7Q7IV"
+        },
+        {
+          "label": "6",
+          "data": "t:WDIMRRTTFNSWDQAG"
+        },
+        {
+          "label": "7",
+          "data": "t:D2JXRQ6GSKKSHUST"
+        },
+        {
+          "label": "8",
+          "data": "t:ECJ75WL23CVT4MLK"
+        }
+      ],
+      [
+        {
+          "label": "Next »",
+          "data": "t:B4LD2ZJ4XIEI55DQ"
+        }
+      ]
+    ]
+  }
+}

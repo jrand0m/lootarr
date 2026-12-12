@@ -83,6 +83,8 @@ type MediaDetails struct {
 	Overview   string            `json:"overview,omitempty"`
 	RuntimeMin int               `json:"runtimeMin,omitempty"`
 	Genres     []string          `json:"genres,omitempty"`
+	Directors  []string          `json:"directors,omitempty"` // movies
+	Creators   []string          `json:"creators,omitempty"`  // series
 	Status     string            `json:"status,omitempty"`
 	Network    string            `json:"network,omitempty"`
 	IDs        map[string]string `json:"ids,omitempty"`
@@ -169,7 +171,7 @@ func (s *Service) movieDetails(ctx context.Context, in detailArgs) (MediaDetails
 	r := recs[0]
 	id, err := s.movieLibraryID(ctx, r.IDs["tmdb"])
 	return MediaDetails{Kind: domain.KindMovie, Title: r.Title, Year: r.Year, Overview: short(r.Overview), RuntimeMin: r.RuntimeMin,
-		Genres: r.Genres, Status: r.Status, IDs: r.IDs, PosterURL: r.PosterURL, Link: verifyLink(domain.KindMovie, "", r.IDs),
+		Genres: r.Genres, Directors: r.Directors, Status: r.Status, IDs: r.IDs, PosterURL: r.PosterURL, Link: verifyLink(domain.KindMovie, "", r.IDs),
 		Ratings: tmdbRating(r.Rating, r.Votes), InLibrary: id > 0, LibraryID: id}, err
 }
 
@@ -222,7 +224,7 @@ func (s *Service) seriesDetails(ctx context.Context, in detailArgs) (MediaDetail
 		return MediaDetails{}, err
 	}
 	d := MediaDetails{Kind: domain.KindTV, Title: it.Title, Year: it.Year, Overview: short(it.Overview), RuntimeMin: it.RuntimeMin,
-		Genres: it.Genres, Status: it.Status, Network: it.Network, IDs: it.IDs, PosterURL: it.PosterURL,
+		Genres: it.Genres, Creators: it.Creators, Status: it.Status, Network: it.Network, IDs: it.IDs, PosterURL: it.PosterURL,
 		Link: verifyLink(domain.KindTV, "", it.IDs), Ratings: tmdbRating(it.Rating, it.Votes), InLibrary: it.LibraryID > 0, LibraryID: it.LibraryID}
 	for _, r := range it.Seasons {
 		d.Seasons = append(d.Seasons, seasonInfo(r))

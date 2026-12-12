@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/chat/marks"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
@@ -61,14 +62,17 @@ func only(t *testing.T) func(outcome, error) reply {
 
 func TestSearchPagesResultsAsButtonsAndEditsInPlace(t *testing.T) {
 	ctx := context.Background()
-	tools := &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": movies(7), "notes": []string{"music: provider down"}}}}
+	tools := &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": movies(10), "notes": []string{"music: provider down"}}}}
 	c, _, _ := newConv(t, tools, 1)
 	first := only(t)(c.handle(ctx, msgFrom(1, "/movie dune")))
-	if got := texts(first.msg); got[0] != "🔍 dune · 7 found · page 1 of 2" || got[1] != "⚠️ music: provider down" {
+	if got := texts(first.msg); got[0] != "🔍 dune · 10 found · page 1 of 2" || got[1] != "⚠️ music: provider down" || len(got) != 10 {
 		t.Fatal(got)
 	}
-	if l := labels(first.msg); len(l) != 6 || l[0] != "Dune 1 (2021)" || l[5] != "Next »" {
+	if l := labels(first.msg); strings.Join(l, " ") != "1 2 3 4 5 6 7 8 Next »" {
 		t.Fatal(l)
+	}
+	if rows := len(first.msg.Buttons); rows != 3 || len(first.msg.Buttons[0]) != 4 || len(first.msg.Buttons[1]) != 4 {
+		t.Fatalf("index buttons four a row: %v", first.msg.Buttons)
 	}
 	if got := texts(first.msg)[2]; got != "1. 🎬 Dune 1 (2021)" {
 		t.Fatal(got)
@@ -81,15 +85,58 @@ func TestSearchPagesResultsAsButtonsAndEditsInPlace(t *testing.T) {
 	if second.editID != 77 || o.ack != nil {
 		t.Fatalf("paging edits the message (the runner sends its receipt): %+v %+v", second, o.ack)
 	}
-	if l := labels(second.msg); len(l) != 3 || l[0] != "Dune 6 (2026)" || l[2] != "« Previous" || texts(second.msg)[2] != "6. 🎬 Dune 6 (2026)" {
-		t.Fatal(l)
+	if l := labels(second.msg); strings.Join(l, " ") != "9 10 « Previous" || texts(second.msg)[2] != "9. 🎬 Dune 9 (2029)" {
+		t.Fatal(l, texts(second.msg))
 	}
 	if len(tools.args["find_media"]) != 1 {
 		t.Fatal("paging searched again")
 	}
 	back := only(t)(c.handle(ctx, press(t, second.msg, "« Previous", 1)))
-	if texts(back.msg)[0] != "🔍 dune · 7 found · page 1 of 2" {
+	if texts(back.msg)[0] != "🔍 dune · 10 found · page 1 of 2" {
 		t.Fatal(texts(back.msg))
+	}
+	item := only(t)(c.handle(ctx, press(t, second.msg, "10", 1)))
+	if a := tools.args["get_media_details"]; len(a) != 1 || a[0]["tmdbId"] != 110.0 {
+		t.Fatalf("an index opens its own result: %v %v", a, texts(item.msg))
+	}
+}
+
+func TestResultLinesCarryTheFactsAndTheLibraryMark(t *testing.T) {
+	r := candidate{Kind: "movie", Title: "Dune", Year: 2021, Rating: 7.84, Genres: []string{"Science Fiction", "Adventure", "Drama"},
+		Directors: []string{"Denis Villeneuve"}, InLibrary: true, Link: "https://www.themoviedb.org/movie/1"}
+	for f, want := range map[marks.Family]string{
+		marks.Emoji: "3. 🎬 🏠 Dune (2021) · ⭐ 7.8 · Science Fiction, Adventure · Villeneuve · TMDB",
+		marks.Text:  "3. ◉ ⌂ Dune (2021) · ★ 7.8 · Science Fiction, Adventure · Villeneuve · TMDB",
+	} {
+		spans := resultLine(3, r, f)
+		if got := spansText(spans); got != want {
+			t.Errorf("%s: %q", f, got)
+		}
+		if spans[1].Style != abi.StyleBold || spans[1].Text != "Dune (2021)" || spans[len(spans)-1].Style != abi.StyleLink {
+			t.Errorf("name bold, site a link: %+v", spans)
+		}
+	}
+	tv := candidate{Kind: "tv", Title: "Show", Rating: 8, Creators: []string{"Ann Lee", "Bo Lee", "Cy Fox", "Di Day"}}
+	if got := spansText(resultLine(1, tv, marks.Emoji)); got != "1. 📺 Show · ⭐ 8.0 · Lee, Fox" {
+		t.Errorf("at most two surnames, once each: %q", got)
+	}
+	bare := candidate{Kind: "music", Title: "Band", Genres: []string{"rock"}}
+	if got := spansText(resultLine(2, bare, marks.Emoji)); got != "2. 🎵 Band · rock" {
+		t.Errorf("unknown facts left out: %q", got)
+	}
+	if got := spansText(resultLine(4, candidate{Kind: "movie", Title: "X"}, marks.Emoji)); got != "4. 🎬 X" {
+		t.Errorf("no facts, no separator: %q", got)
+	}
+}
+
+func TestSurnames(t *testing.T) {
+	for in, want := range map[string]string{"": "", "Denis Villeneuve": "Villeneuve", "Cher": "Cher", "  Bong  Joon Ho ": "Ho"} {
+		if got := surname(in); got != want {
+			t.Errorf("%q → %q", in, got)
+		}
+	}
+	if got := surnames([]string{"", "A B"}); len(got) != 1 || got[0] != "B" {
+		t.Errorf("empty names left out: %v", got)
 	}
 }
 
@@ -138,7 +185,7 @@ func TestDownloadAsksForAProfileThenAdds(t *testing.T) {
 		"get_health":        map[string]any{"integrations": []map[string]any{{"ref": map[string]string{"type": "indexer", "key": "a"}, "status": "ok"}}},
 	}}
 	c, _, _ := newConv(t, tools, 1)
-	_, item := openFirst(t, c, "/movie dune", "Dune 1 (2021)")
+	_, item := openFirst(t, c, "/movie dune", "1")
 	picker := only(t)(c.handle(ctx, press(t, item.msg, "⬇️ Download", 1)))
 	if texts(picker.msg)[0] != "Which quality profile for Dune 1 (2021)?" || strings.Join(labels(picker.msg), "|") != "HD|4K <best>|‹ Back" {
 		t.Fatal(texts(picker.msg), labels(picker.msg))
@@ -154,7 +201,7 @@ func TestDownloadAsksForAProfileThenAdds(t *testing.T) {
 		t.Fatal(a)
 	}
 	back := only(t)(c.handle(ctx, press(t, picker.msg, "‹ Back", 1)))
-	if texts(back.msg)[0] != "🎬 Dune 1 (2021)" {
+	if texts(back.msg)[0] != "🎬 Dune 1" {
 		t.Fatal(texts(back.msg))
 	}
 }
@@ -171,7 +218,7 @@ func TestDownloadWithOneProfileQueuedSearchAndFailures(t *testing.T) {
 			{"ref": map[string]string{"type": "indexer", "key": "b"}, "status": "backed_off"}}},
 	}}
 	c, _, _ := newConv(t, tools, 1)
-	_, item := openFirst(t, c, "/movie dune", "Dune 1 (2021)")
+	_, item := openFirst(t, c, "/movie dune", "1")
 	added := only(t)(c.handle(ctx, press(t, item.msg, "⬇️ Download", 1)))
 	want := "Dune 1 (2021) is already in lootarr\n⏳ The indexers cannot be reached right now, so the search is queued and runs when they are back."
 	if got := strings.Join(texts(added.msg), "\n"); got != want {
@@ -196,7 +243,7 @@ func TestDownloadOfALibraryItemAsksNoProfile(t *testing.T) {
 		"request_show":      map[string]any{"title": "Show", "created": false},
 	}}
 	c, _, _ := newConv(t, tools, 1)
-	_, item := openFirst(t, c, "/tv show", "Show 🏠")
+	_, item := openFirst(t, c, "/tv show", "1")
 	if !strings.Contains(strings.Join(texts(item.msg), "\n"), "🏠 In lootarr") {
 		t.Fatal(texts(item.msg))
 	}
@@ -254,22 +301,22 @@ func TestResultPagesAtTheirEdges(t *testing.T) {
 	ctx := context.Background()
 	c, _, _ := newConv(t, &fakeTools{}, 1)
 	u := msgFrom(1, "")
-	five := action{Kind: actPage, Query: "q", Results: candidatesOf(5)}
-	m, err := c.resultsView(ctx, u, five)
-	if err != nil || texts(m)[0] != "🔍 q · 5 found" || len(m.Buttons) != 5 {
-		t.Fatalf("one page has no page count and no navigation: %v %d %v", texts(m), len(m.Buttons), err)
+	eight := action{Kind: actPage, Query: "q", Results: candidatesOf(8)}
+	m, err := c.resultsView(ctx, u, eight)
+	if err != nil || texts(m)[0] != "🔍 q · 8 found" || len(m.Buttons) != 2 || len(labels(m)) != 8 {
+		t.Fatalf("one page has no page count and no navigation: %v %v %v", texts(m), labels(m), err)
 	}
-	six := action{Kind: actPage, Query: "q", Results: candidatesOf(6)}
-	six.Page = 9 // past the end: the last page
-	if m, _ := c.resultsView(ctx, u, six); texts(m)[0] != "🔍 q · 6 found · page 2 of 2" || len(m.Buttons) != 2 {
+	nine := action{Kind: actPage, Query: "q", Results: candidatesOf(9)}
+	nine.Page = 9 // past the end: the last page
+	if m, _ := c.resultsView(ctx, u, nine); texts(m)[0] != "🔍 q · 9 found · page 2 of 2" || len(m.Buttons) != 2 {
 		t.Fatalf("%v %v", texts(m), labels(m))
 	}
-	six.Page = -3
-	if m, _ := c.resultsView(ctx, u, six); texts(m)[0] != "🔍 q · 6 found · page 1 of 2" || labels(m)[5] != "Next »" {
+	nine.Page = -3
+	if m, _ := c.resultsView(ctx, u, nine); texts(m)[0] != "🔍 q · 9 found · page 1 of 2" || labels(m)[8] != "Next »" {
 		t.Fatalf("%v %v", texts(m), labels(m))
 	}
-	ten := action{Kind: actPage, Query: "q", Results: candidatesOf(10)}
-	if m, _ := c.resultsView(ctx, u, ten); texts(m)[0] != "🔍 q · 10 found · page 1 of 2" {
+	sixteen := action{Kind: actPage, Query: "q", Results: candidatesOf(16)}
+	if m, _ := c.resultsView(ctx, u, sixteen); texts(m)[0] != "🔍 q · 16 found · page 1 of 2" {
 		t.Fatalf("%v", texts(m))
 	}
 }
@@ -338,7 +385,7 @@ func TestProviderLookupsAreTimeBoxed(t *testing.T) {
 		"get_media_details": map[string]any{"title": "Dune 1"}, "list_client_torrents": map[string]any{}}}
 	c, _, _ := newConv(t, tools, 1)
 	first := only(t)(c.handle(ctx, msgFrom(1, "/movie dune")))
-	only(t)(c.handle(ctx, press(t, first.msg, "Dune 1 (2021)", 1)))
+	only(t)(c.handle(ctx, press(t, first.msg, "1", 1)))
 	for _, tool := range []string{"find_media", "get_media_details"} {
 		if b := tools.budget[tool]; b <= lookupBudget-time.Second || b > lookupBudget {
 			t.Fatalf("%s ran with %s; want about %s", tool, b, lookupBudget)

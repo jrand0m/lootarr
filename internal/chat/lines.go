@@ -16,7 +16,7 @@ import (
 )
 
 // The one download line every message that names a download uses (pure):
-// kind mark, status mark, progress bar, handle · name · time left · speed.
+// status mark, kind mark, progress bar, handle · name · time left · speed.
 
 // dlLine is one download as a line shows it.
 type dlLine struct {
@@ -83,8 +83,8 @@ func kindMark(kind string, f marks.Family) string {
 const noHandle = "····"
 
 // renderLine is a download's line, fixed-width parts first so a list reads
-// as a table: kind, status (by its mark alone), bar and handle in code
-// style, then the name, then the time left and speed only while it
+// as a table: status (by its mark alone, so the marks of a list stand in one
+// column under the summary's), kind, bar and handle in code style, then the name, then the time left and speed only while it
 // downloads.
 func renderLine(l dlLine, f marks.Family) []abi.ChatSpan {
 	sep := " " + marks.Of(f, marks.Separator) + " "
@@ -92,7 +92,7 @@ func renderLine(l dlLine, f marks.Family) []abi.ChatSpan {
 	if h == "" {
 		h = noHandle
 	}
-	spans := line(plain(kindMark(l.Kind, f)+" "+marks.Of(f, l.Status)+" "+marks.Bar(l.Progress, f)+" "), code(h), plain(sep), bold(l.Name))
+	spans := line(plain(marks.Of(f, l.Status)+" "+kindMark(l.Kind, f)+" "+marks.Bar(l.Progress, f)+" "), code(h), plain(sep), bold(l.Name))
 	var tail []string
 	if l.Status == marks.StatusDownloading && l.ETA > 0 {
 		tail = append(tail, eta(l.ETA))
@@ -143,7 +143,7 @@ func legendLine(f marks.Family) []abi.ChatSpan {
 		parts = append(parts, marks.Of(f, s)+" "+marks.Word(s))
 	}
 	parts = append(parts, marks.Of(f, marks.ActionMagnet)+" magnet link")
-	return line(plain("Marks: " + strings.Join(parts, " "+marks.Of(f, marks.Separator)+" ")))
+	return line(plain(strings.Join(parts, " "+marks.Of(f, marks.Separator)+" ")))
 }
 
 // fitLines is head, as many of lines as fit within limit (UTF-16 units),

@@ -31,6 +31,9 @@ func message(lines ...[]abi.ChatSpan) abi.ChatMessage { return abi.ChatMessage{L
 
 func line(spans ...abi.ChatSpan) []abi.ChatSpan { return spans }
 
+// blank is an empty line: a paragraph break.
+func blank() []abi.ChatSpan { return []abi.ChatSpan{} }
+
 func say(text string) abi.ChatMessage { return message(line(plain(text))) }
 
 // broken answers a button whose stored action cannot be used.
@@ -58,24 +61,30 @@ var commandHelp = [][2]string{
 
 // helpMessage lists the commands, then the legend of the status marks.
 func helpMessage(f marks.Family) abi.ChatMessage {
-	m := message(line(bold("lootarr")), line(plain("Commands:")))
+	m := commandsMessage("lootarr")
+	m.Lines = append(m.Lines, line(plain("Marks:")), legendLine(f))
+	return m
+}
+
+// commandsMessage is head, then each command as a paragraph: the command
+// in code on its own line, what it does on the next, an empty line after.
+func commandsMessage(head string) abi.ChatMessage {
+	m := message(line(bold(head)), blank())
 	for _, c := range commandHelp {
-		m.Lines = append(m.Lines, line(code(c[0]), plain(" "+c[1])))
+		m.Lines = append(m.Lines, line(code(c[0])), line(plain(c[1])), blank())
 	}
-	m.Lines = append(m.Lines, legendLine(f))
 	return m
 }
 
-// greeting is the help with another head and, in place of the legend, a
-// pointer to /help for what the marks mean.
-func greeting(head string, f marks.Family) abi.ChatMessage {
-	m := helpMessage(f)
-	m.Lines[0] = line(bold(head))
-	m.Lines[len(m.Lines)-1] = line(plain("Send /help to see what the marks mean."))
+// greeting is the command list with another head and, in place of the
+// legend, a pointer to /help for what the marks mean.
+func greeting(head string) abi.ChatMessage {
+	m := commandsMessage(head)
+	m.Lines = append(m.Lines, line(plain("Send /help to see what the marks mean.")))
 	return m
 }
 
-func helloMessage(f marks.Family) abi.ChatMessage { return greeting("Hello from lootarr", f) }
+func helloMessage() abi.ChatMessage { return greeting("Hello from lootarr") }
 
 func privateMessage() abi.ChatMessage {
 	return message(line(plain("This bot is private. To use it, open its page in lootarr, press Pair a phone and send the code here as")),

@@ -154,6 +154,9 @@ func TestMovieFullRecordUSRegion(t *testing.T) {
 		r.FanartURL != "https://image.tmdb.org/t/p/w1280/backdrop.jpg" || r.Rating != 8.214 || r.Votes != 25000 {
 		t.Errorf("%+v", r)
 	}
+	if len(r.Directors) != 2 || r.Directors[0] != "Lana Wachowski" || r.Directors[1] != "Lilly Wachowski" {
+		t.Errorf("directors once each, in credit order: %v", r.Directors)
+	}
 	if len(r.AltTitles) != 1 || r.AltTitles[0] != "Matrix" {
 		t.Errorf("alt titles deduped %v", r.AltTitles)
 	}
@@ -163,7 +166,7 @@ func TestMovieFullRecordUSRegion(t *testing.T) {
 		t.Errorf("dates %v %v %v", r.InCinemas, r.Digital, r.Physical)
 	}
 	q := f.reqs[len(f.reqs)-2].URL.Query() // movie request precedes the configuration lookup
-	if q.Get("append_to_response") != "release_dates,external_ids,alternative_titles" {
+	if q.Get("append_to_response") != "release_dates,external_ids,alternative_titles,credits" {
 		t.Errorf("append_to_response %q", q.Get("append_to_response"))
 	}
 }

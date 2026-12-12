@@ -225,8 +225,8 @@ func TestPairThenStatusThroughFaultsAndARestart(t *testing.T) {
 	waitFor(t, "status not answered", func() bool { return len(w.fake.Sent()) >= 3 })
 	status := sentTexts(w.fake)[2]
 	if status != "<b>🌱 1 · 🟢 1 · ↓ 2.0 MB/s · ↑ 30 kB/s</b>\n"+
-		"🎬 🟢 🟩🟩🟨⬜⬜ <code>k7m2</code> · <b>Dune &lt;&amp;&gt; (2021)</b> · 01m · 2.0 MB/s\n"+
-		"📦 🌱 🟩🟩🟩🟩🟩 <code>····</code> · <b>debian</b>" {
+		"🟢 🎬 🟩🟩🟨⬜⬜ <code>k7m2</code> · <b>Dune &lt;&amp;&gt; (2021)</b> · 01m · 2.0 MB/s\n"+
+		"🌱 📦 🟩🟩🟩🟩🟩 <code>····</code> · <b>debian</b>" {
 		t.Fatalf("%q", status)
 	}
 	cancel()
@@ -417,7 +417,7 @@ func TestSearchAddAndRemoveWithButtons(t *testing.T) {
 
 	w.fake.Message(5, "/movie dune")
 	waitFor(t, "no results", count(1))
-	list, data := buttonOf(t, w.fake, "Dune (2021)")
+	list, data := buttonOf(t, w.fake, "1")
 	if len(data) > 64 || !strings.Contains(w.fake.Sent()[0].Text, `<a href="https://www.imdb.com/title/tt1160419/">IMDb</a>`) {
 		t.Fatalf("%d bytes of data; %q", len(data), w.fake.Sent()[0].Text)
 	}
@@ -428,7 +428,7 @@ func TestSearchAddAndRemoveWithButtons(t *testing.T) {
 	w.fake.Button(5, list, data)
 	waitFor(t, "no movie view", count(2))
 	view := w.fake.Sent()[1]
-	if !view.HasPhoto || string(view.Photo) != "\xff\xd8poster" || !strings.HasPrefix(view.Text, "<b>🎬 Dune (2021)</b>") {
+	if !view.HasPhoto || string(view.Photo) != "\xff\xd8poster" || !strings.HasPrefix(view.Text, "<b>🎬 Dune</b>\n2021 · Movie") {
 		t.Fatalf("%+v", view)
 	}
 	if _, ok := w.fake.Live(5, list); ok || len(w.fake.Deleted()) != 1 {
@@ -520,9 +520,9 @@ func TestMusicShowsTheArtistAndTheAlbumBeforeTheQualityQuestion(t *testing.T) {
 
 	w.fake.Message(5, "/music band")
 	waitFor(t, "no results", showing("1 found"))
-	msg, data := buttonOf(t, w.fake, "Band")
+	msg, data := buttonOf(t, w.fake, "1")
 	w.fake.Button(5, msg, data)
-	waitFor(t, "no artist page", showing("Group · GB · since 1990"))
+	waitFor(t, "no artist page", showing("1990 · Group · 1 album · GB"))
 	if artist := last(); !artist.HasPhoto || !strings.Contains(artist.Text, "🎵 Band") {
 		t.Fatalf("the artist page shows its picture: %+v", artist)
 	}

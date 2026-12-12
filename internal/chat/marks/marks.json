@@ -34,7 +34,7 @@
     {"key": "action.refresh", "group": "action", "emoji": "🔄", "text": "↻", "description": "Read again and update the message in place.", "usedIn": ["status"]},
     {"key": "action.resume", "group": "action", "emoji": "▶️", "text": "►", "description": "Resume a paused download.", "usedIn": ["card", "confirm"]},
     {"key": "action.magnet", "group": "action", "emoji": "🧲", "text": "∩", "description": "The torrent's magnet link, kept after the torrent leaves its client.", "usedIn": ["card", "help"]},
-    {"key": "fact.rating", "group": "fact", "emoji": "⭐", "text": "★", "description": "A community rating.", "usedIn": ["item", "season", "album"]},
+    {"key": "fact.rating", "group": "fact", "emoji": "⭐", "text": "★", "description": "A community rating.", "usedIn": ["results", "item", "season", "album"]},
     {"key": "fact.library", "group": "fact", "emoji": "🏠", "text": "⌂", "description": "Already in lootarr's library.", "usedIn": ["results", "item"]},
     {"key": "note.warning", "group": "note", "emoji": "⚠️", "text": "△", "description": "Something to know: a client cannot be reached, a handle is unknown, a provider note.", "usedIn": ["status", "card", "error", "results", "pairing", "added", "remove", "priority", "health", "item", "cleanup", "magnet"]},
     {"key": "note.info", "group": "note", "emoji": "ℹ️", "text": "ⓘ", "description": "More information: the info button, a note on hold.", "usedIn": ["status", "card", "health", "cleanup"]}

@@ -35,6 +35,9 @@ type tvDoc struct {
 	Genres []struct {
 		Name string `json:"name"`
 	} `json:"genres"`
+	CreatedBy []struct {
+		Name string `json:"name"`
+	} `json:"created_by"`
 	ExternalIDs struct {
 		TVDBID int    `json:"tvdb_id"`
 		IMDBID string `json:"imdb_id"`
@@ -224,6 +227,9 @@ func (d tvDoc) record(images string) plugin.SeriesRecord {
 	}
 	for _, g := range d.Genres {
 		r.Genres = append(r.Genres, g.Name)
+	}
+	for _, c := range d.CreatedBy {
+		r.Creators = append(r.Creators, c.Name)
 	}
 	return r
 }

@@ -149,7 +149,7 @@ func (c *conv) commands() map[string]func(context.Context, abi.ChatUpdate, strin
 	}
 	return map[string]func(context.Context, abi.ChatUpdate, string) (outcome, error){
 		"start": func(_ context.Context, u abi.ChatUpdate, _ string) (outcome, error) {
-			return answer(u.ChatID, helloMessage(c.family)), nil
+			return answer(u.ChatID, helloMessage()), nil
 		},
 		"priority": c.priorityCommand, "prio": c.priorityCommand, "prioritise": c.priorityCommand,
 		"pause": c.downloadHandler("pause"), "resume": c.downloadHandler("resume"), "info": c.downloadHandler("info"),
@@ -219,7 +219,7 @@ func (c *conv) pair(ctx context.Context, u abi.ChatUpdate, code string) (outcome
 	if err := c.repo.DeletePairing(ctx, c.inst); err != nil {
 		return outcome{}, err
 	}
-	return answer(u.ChatID, greeting(marks.Of(c.family, marks.OutcomeDone)+" Paired", c.family)), nil
+	return answer(u.ChatID, greeting(marks.Of(c.family, marks.OutcomeDone)+" Paired")), nil
 }
 
 func (c *conv) wrongCode(ctx context.Context, u abi.ChatUpdate, p store.ChatPairing) (outcome, error) {

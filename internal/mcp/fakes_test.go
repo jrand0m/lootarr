@@ -52,13 +52,18 @@ type fakeMovies struct {
 	movies []domain.Movie
 	recs   []plugin.MovieRecord
 	err    error
-	hold   func() // runs inside Lookup when set
+	hold   func() // runs inside a search Lookup (not an id lookup) when set
+	block  bool   // id lookups wait for their context to end
 }
 
-func (f *fakeMovies) Lookup(_ context.Context, term string) ([]plugin.MovieRecord, error) {
+func (f *fakeMovies) Lookup(ctx context.Context, term string) ([]plugin.MovieRecord, error) {
 	f.c.add("movies.lookup " + term)
-	if f.hold != nil {
+	if f.hold != nil && !strings.HasPrefix(term, "tmdb:") {
 		f.hold()
+	}
+	if f.block && strings.HasPrefix(term, "tmdb:") {
+		<-ctx.Done()
+		return nil, ctx.Err()
 	}
 	if strings.HasPrefix(term, "imdb:none") {
 		return nil, nil
@@ -135,10 +140,15 @@ type fakeTV struct {
 	summary  tv.LookupItem
 	season   plugin.SeasonRecord
 	err      error
+	// summaryErr fails Summary alone
+	summaryErr error
 }
 
 func (f *fakeTV) Summary(_ context.Context, ids map[string]string) (tv.LookupItem, error) {
 	f.c.add("tv.summary " + ids["tmdb"] + ids["tvdb"] + ids["imdb"])
+	if f.summaryErr != nil {
+		return tv.LookupItem{}, f.summaryErr
+	}
 	return f.summary, f.err
 }
 

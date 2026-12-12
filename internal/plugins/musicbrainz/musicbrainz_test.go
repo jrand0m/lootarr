@@ -56,7 +56,8 @@ func (f *fake) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{`))
 	case r.URL.Path == "/artist":
 		_, _ = w.Write([]byte(`{"artists":[{"id":"` + artistMBID + `","name":"Example Artist","sort-name":"Artist, Example",
-			"disambiguation":"the band","type":"Group","country":"GB","life-span":{"begin":"1999-04"}}]}`))
+			"disambiguation":"the band","type":"Group","country":"GB","life-span":{"begin":"1999-04"},
+			"tags":[{"count":5,"name":"rock"},{"count":1,"name":"seen live"},{"count":9,"name":"indie"},{"count":5,"name":"pop"}]}]}`))
 	case r.URL.Path == "/artist/"+artistMBID:
 		_, _ = w.Write([]byte(`{"id":"` + artistMBID + `","name":"Example Artist","life-span":{}}`))
 	case r.URL.Path == "/release-group/"+groupMBID && r.URL.Query().Get("inc") == "ratings genres":
@@ -128,6 +129,9 @@ func TestSearchArtistsMapsTheRecord(t *testing.T) {
 	r := recs[0]
 	if r.MBID != artistMBID || r.SortName != "Artist, Example" || r.Disambiguation != "the band" || r.BeginYear != 1999 || r.Country != "GB" {
 		t.Fatalf("%+v", r)
+	}
+	if len(r.Genres) != 2 || r.Genres[0] != "indie" || r.Genres[1] != "rock" {
+		t.Errorf("the two most voted tags, ties in their order: %v", r.Genres)
 	}
 	req := f.reqs[0]
 	if req.URL.Query().Get("fmt") != "json" || req.Header.Get("User-Agent") != "( ops@example.invalid )" {

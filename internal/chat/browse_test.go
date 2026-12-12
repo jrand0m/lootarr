@@ -67,8 +67,8 @@ func TestASeriesShowsItsPosterFactsAndPagedSeasons(t *testing.T) {
 	ctx := context.Background()
 	tools := series()
 	c, _, _ := newConv(t, tools, 1)
-	_, item := openFirst(t, c, "/tv show", "Show <b> (2010)")
-	want := "📺 Show <b> (2010)\n⭐ 8.1/10 TMDB (12,345 votes)\n8 seasons · ended · Net\nDrama\nAbout a show."
+	_, item := openFirst(t, c, "/tv show", "1")
+	want := "📺 Show <b>\n2010 · Series · 8 seasons · 80 episodes\n⭐ 8.1/10 TMDB (12,345 votes)\nDrama\nended · Net\nAbout a show."
 	if got := joined(item.msg); got != want || item.editID != 77 {
 		t.Fatal(got)
 	}
@@ -133,14 +133,14 @@ func openSeason(t *testing.T) (*conv, *fakeTools, reply) {
 	tools.args = map[string][]map[string]any{}
 	c, _, _ := newConv(t, tools, 1)
 	c.tools = seasonFake{tools}
-	_, item := openFirst(t, c, "/tv show", "Show <b> (2010)")
+	_, item := openFirst(t, c, "/tv show", "1")
 	season := only(t)(c.handle(context.Background(), press(t, item.msg, "Season 2 · 10 episodes · 2012", 1)))
 	return c, tools, season
 }
 
 func TestASeasonShowsWhenItAiredAndDownloadsAlone(t *testing.T) {
 	c, tools, season := openSeason(t)
-	want := "Show <b> (2010) — Season 2\nAired 5 Jan 2012 – 1 Jun 2012\n22 episodes · ⭐ 7.4/10 TMDB\nSecond."
+	want := "Show <b> (2010) — Season 2\n2012 · Season · 22 episodes\n⭐ 7.4/10 TMDB\nAired 5 Jan 2012 – 1 Jun 2012\nSecond."
 	if got := joined(season.msg); got != want {
 		t.Fatal(got)
 	}
@@ -158,7 +158,7 @@ func TestASeasonShowsWhenItAiredAndDownloadsAlone(t *testing.T) {
 		t.Fatal(a)
 	}
 	back := only(t)(c.handle(context.Background(), press(t, season.msg, "‹ Back", 1)))
-	if texts(back.msg)[0] != "📺 Show <b> (2010)" {
+	if texts(back.msg)[0] != "📺 Show <b>" {
 		t.Fatal(texts(back.msg))
 	}
 }
@@ -225,15 +225,15 @@ func TestAnArtistListsAlbumsAndAnAlbumDownloadsAlone(t *testing.T) {
 	ctx := context.Background()
 	tools := artistTools()
 	c, _, _ := newConv(t, tools, 1)
-	_, item := openFirst(t, c, "/music band", "Band")
-	if got := joined(item.msg); !strings.HasPrefix(got, "🎵 Band\nGroup · GB · since 1990\n2 albums") {
+	_, item := openFirst(t, c, "/music band", "1")
+	if got := joined(item.msg); !strings.HasPrefix(got, "🎵 Band\n1990 · Group · 2 albums · GB") {
 		t.Fatal(got)
 	}
 	if l := strings.Join(labels(item.msg), "|"); l != "Record (2010)|EP · Small (2001)|⬇️ Download all|↗|‹ Back" {
 		t.Fatal(l)
 	}
 	album := only(t)(c.handle(ctx, press(t, item.msg, "Record (2010)", 1)))
-	want := "🎵 Band – Record\n2010 · Album\nrock · art rock\n⭐ 4.3/5 MusicBrainz (12 votes)\n11 tracks"
+	want := "🎵 Band – Record\n2010 · Album · 11 tracks\n⭐ 4.3/5 MusicBrainz (12 votes)\nrock · art rock"
 	if got := joined(album.msg); got != want {
 		t.Fatal(got)
 	}
@@ -268,9 +268,10 @@ func TestAMovieViewAndDetailsThatCannotBeRead(t *testing.T) {
 			"ratings": []map[string]any{{"source": "TMDB", "value": 7.8, "scale": 10, "votes": 900}}, "overview": strings.Repeat("o", 400)},
 	}}
 	c, _, _ := newConv(t, tools, 1)
-	_, item := openFirst(t, c, "/movie dune", "Dune (2021)")
+	_, item := openFirst(t, c, "/movie dune", "1")
 	lines := texts(item.msg)
-	if lines[0] != "🎬 Dune (2021)" || lines[1] != "⭐ 7.8/10 TMDB (900 votes) · 2h 35m" || lines[2] != "Sci-Fi" || len([]rune(lines[3])) != maxOverview+1 {
+	if lines[0] != "🎬 Dune" || lines[1] != "2021 · Movie · 2h 35m" || lines[2] != "⭐ 7.8/10 TMDB (900 votes)" || lines[3] != "Sci-Fi" ||
+		len([]rune(lines[4])) != maxOverview+1 {
 		t.Fatal(lines)
 	}
 	if p := item.msg.Photo; p == nil || p.Source != "https://img.example/dune.jpg" {
@@ -284,7 +285,7 @@ func TestAMovieViewAndDetailsThatCannotBeRead(t *testing.T) {
 	}
 	tools.errs = map[string]error{"get_media_details": errors.New("metadata provider unreachable")}
 	down := only(t)(c.handle(ctx, press(t, item.msg, "‹ Back", 1)))
-	again := only(t)(c.handle(ctx, press(t, down.msg, "Dune (2021)", 1)))
+	again := only(t)(c.handle(ctx, press(t, down.msg, "1", 1)))
 	if joined(again.msg) != "⚠️ Details are unavailable right now: metadata provider unreachable. Try again later." ||
 		strings.Join(labels(again.msg), "|") != "‹ Back" || again.msg.Photo != nil {
 		t.Fatal(joined(again.msg), labels(again.msg))
@@ -324,8 +325,17 @@ func TestBrowseHelpers(t *testing.T) {
 	if count(0, "x") != "" || count(1, "album") != "1 album" || count(3, "album") != "3 albums" {
 		t.Error("count")
 	}
-	if since(0) != "" || since(1) != "since 1" || yearOf(0) != "" || yearOf(1) != "1" || durationOf(1) != "1m" {
+	if yearOf(0) != "" || yearOf(1) != "1" || durationOf(1) != "1m" {
 		t.Error("years")
+	}
+	jan := time.Date(2012, 1, 5, 0, 0, 0, 0, time.UTC)
+	dec := time.Date(2011, 12, 1, 0, 0, 0, 0, time.UTC)
+	if seasonYear(&seasonDetails{}) != 0 || seasonYear(&seasonDetails{seasonInfo: seasonInfo{AirDate: &jan}}) != 2012 ||
+		seasonYear(&seasonDetails{seasonInfo: seasonInfo{AirDate: &jan}, AirFrom: &dec}) != 2011 {
+		t.Error("a season's year is when it started airing")
+	}
+	if episodeTotal(nil) != 0 || episodeTotal([]seasonInfo{{EpisodeCount: 2}, {EpisodeCount: 3}}) != 5 {
+		t.Error("episodes")
 	}
 	if seasonRating(0, marks.Emoji) != "" || seasonRating(7.25, marks.Emoji) != "⭐ 7.25/10 TMDB" || seasonRating(1, marks.Emoji) != "⭐ 1/10 TMDB" {
 		t.Error(seasonRating(7.25, marks.Emoji))
@@ -467,11 +477,12 @@ func TestPagesPastTheEndShowTheLastAndOddPagesFit(t *testing.T) {
 
 func TestTheLastPageOfResultsKeepsItsNumbers(t *testing.T) {
 	ctx := context.Background()
-	tools := &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": movies(7)}}}
+	tools := &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": movies(17)}}}
 	c, _, _ := newConv(t, tools, 1)
 	first := only(t)(c.handle(ctx, msgFrom(1, "/movie dune")))
 	second := only(t)(c.handle(ctx, press(t, first.msg, "Next »", 1)))
-	if got := texts(second.msg); got[1] != "6. 🎬 Dune 6 (2026)" || got[2] != "7. 🎬 Dune 7 (2027)" {
+	third := only(t)(c.handle(ctx, press(t, second.msg, "Next »", 1)))
+	if got := texts(third.msg); got[1] != "17. 🎬 Dune 17 (2037)" || strings.Join(labels(third.msg), " ") != "17 « Previous" {
 		t.Fatal(got)
 	}
 }
@@ -513,14 +524,14 @@ func withSeason(f *fakeTools) Tools { return seasonFake{f} }
 
 func pageFlows() []pageFlow {
 	return []pageFlow{
-		{"movie", opened(movieTools(), nil, "/movie dune", "Dune (2021)"), "⬇️ Download", "🎬 Dune (2021)"},
-		{"series", opened(series(), nil, "/tv show", "Show <b> (2010)"), "⬇️ Download all", "📺 Show <b> (2010)"},
-		{"season", opened(seasonTools(), withSeason, "/tv show", "Show <b> (2010)", "Season 2 · 10 episodes · 2012"),
-			"⬇️ Download season", "📺 Show <b> (2010)"},
-		{"episodes", opened(seasonTools(), withSeason, "/tv show", "Show <b> (2010)", "Season 2 · 10 episodes · 2012", "Episodes ›", "☐ 1. Ep 1"),
-			"⬇️ Download 1", "📺 Show <b> (2010)"},
-		{"artist", opened(artistTools(), nil, "/music band", "Band"), "⬇️ Download all", "🎵 Band"},
-		{"album", opened(artistTools(), nil, "/music band", "Band", "Record (2010)"), "⬇️ Download album", "🎵 Band"},
+		{"movie", opened(movieTools(), nil, "/movie dune", "1"), "⬇️ Download", "🎬 Dune"},
+		{"series", opened(series(), nil, "/tv show", "1"), "⬇️ Download all", "📺 Show <b>"},
+		{"season", opened(seasonTools(), withSeason, "/tv show", "1", "Season 2 · 10 episodes · 2012"),
+			"⬇️ Download season", "📺 Show <b>"},
+		{"episodes", opened(seasonTools(), withSeason, "/tv show", "1", "Season 2 · 10 episodes · 2012", "Episodes ›", "☐ 1. Ep 1"),
+			"⬇️ Download 1", "📺 Show <b>"},
+		{"artist", opened(artistTools(), nil, "/music band", "1"), "⬇️ Download all", "🎵 Band"},
+		{"album", opened(artistTools(), nil, "/music band", "1", "Record (2010)"), "⬇️ Download album", "🎵 Band"},
 	}
 }
 

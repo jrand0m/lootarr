@@ -25,7 +25,7 @@ func tvFake(t *testing.T) *httptest.Server {
 			"episode_run_time":[42],"number_of_seasons":2,"vote_average":7.84,"vote_count":120,
 			"seasons":[{"season_number":0,"name":"Specials","episode_count":1},
 			{"season_number":1,"name":"Season 1","air_date":"2019-04-02","episode_count":2,"poster_path":"/s1.jpg","vote_average":8.1}],
-			"networks":[{"name":"Net"}],"genres":[{"name":"Drama"}],"external_ids":{"tvdb_id":321,"imdb_id":"tt0077"},
+			"networks":[{"name":"Net"}],"created_by":[{"name":"Ann Writer"},{"name":"Bo Maker"}],"genres":[{"name":"Drama"}],"external_ids":{"tvdb_id":321,"imdb_id":"tt0077"},
 			"alternative_titles":{"results":[{"title":"Example Show"},{"title":"Example"}]}}`,
 		"/tv/77/season/0": `{"episodes":[{"season_number":0,"episode_number":1,"name":"Special","air_date":""}]}`,
 		"/tv/77/season/1": `{"name":"Season 1","overview":"First","air_date":"2019-04-02","poster_path":"/s1.jpg","vote_average":8.1,"episodes":[{"season_number":1,"episode_number":1,"name":"Pilot","air_date":"2019-04-02","runtime":55},
@@ -112,7 +112,8 @@ func TestSeriesSummaryHasSeasonsAndRatingWithoutEpisodes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Rating != 7.84 || r.Votes != 120 || len(r.Episodes) != 0 || len(r.Seasons) != 2 {
+	if r.Rating != 7.84 || r.Votes != 120 || len(r.Episodes) != 0 || len(r.Seasons) != 2 ||
+		len(r.Creators) != 2 || r.Creators[0] != "Ann Writer" || r.Creators[1] != "Bo Maker" {
 		t.Fatalf("%+v", r)
 	}
 	s0, s1 := r.Seasons[0], r.Seasons[1]

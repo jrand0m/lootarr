@@ -64,28 +64,61 @@ func browseSamples() []sample {
 	}
 	inLibrary := func() *fakeTools {
 		return &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": []map[string]any{
-			{"kind": "tv", "title": "Show", "year": 2010, "inLibrary": true, "libraryId": 4, "ids": map[string]string{"tmdb": "9"}},
-			{"kind": "tv", "title": "Show Again", "year": 2019, "ids": map[string]string{"tmdb": "10"}}}}}}
+			{"kind": "tv", "title": "Show", "year": 2010, "inLibrary": true, "libraryId": 4, "ids": map[string]string{"tmdb": "9"},
+				"rating": 8.4, "genres": []string{"Drama", "Crime", "Mystery"}, "creators": []string{"Ann Writer", "Bo Maker", "Cy Third"}},
+			{"kind": "tv", "title": "Show Again", "year": 2019, "ids": map[string]string{"tmdb": "10"}, "rating": 6.9, "genres": []string{"Comedy"}},
+			{"kind": "tv", "title": "Show", "year": 2010, "ids": map[string]string{"tmdb": "11"}}}}}}
 	}
 	none := func() *fakeTools {
 		return &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": []map[string]any{}}}}
 	}
 	several := func() *fakeTools {
-		return &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": movies(3)}}}
+		return &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": []map[string]any{
+			{"kind": "movie", "title": "Dune", "year": 2021, "ids": map[string]string{"tmdb": "1"}, "rating": 7.8,
+				"genres": []string{"Science Fiction", "Adventure"}, "directors": []string{"Denis Villeneuve"}},
+			{"kind": "movie", "title": "Dune", "year": 1984, "ids": map[string]string{"tmdb": "2"}, "rating": 6.5,
+				"genres": []string{"Science Fiction"}, "directors": []string{"David Lynch"}, "inLibrary": true, "libraryId": 3},
+			{"kind": "movie", "title": "Dune: Part Two", "year": 2024, "ids": map[string]string{"tmdb": "3"}, "rating": 8.2,
+				"genres": []string{"Science Fiction", "Adventure", "Drama"}, "directors": []string{"Denis Villeneuve"}},
+			{"kind": "movie", "title": "Dune", "year": 2021, "ids": map[string]string{"tmdb": "4"}}}}}}
 	}
-	season := []func(marks.Family) string{word("Show <b> (2010)"), word("Season 2 · 10 episodes · 2012")}
+	music := func() *fakeTools {
+		return &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": []map[string]any{
+			{"kind": "music", "level": "artist", "title": "Band", "ids": map[string]string{"mbid": "a1"}, "genres": []string{"rock", "art rock"},
+				"inLibrary": true, "libraryId": 2},
+			{"kind": "music", "level": "artist", "title": "Band", "ids": map[string]string{"mbid": "a2"}, "genres": []string{"jazz"}},
+			{"kind": "music", "level": "artist", "title": "The Band", "ids": map[string]string{"mbid": "a3"}}}}}}
+	}
+	many := func() *fakeTools {
+		return &fakeTools{results: map[string]any{"find_media": map[string]any{"candidates": movies(9)}}}
+	}
+	itemMovie := func() *fakeTools {
+		tools := movieTools()
+		d := tools.results["get_media_details"].(map[string]any)
+		d["directors"] = []string{"Denis Villeneuve"}
+		d["ratings"] = []map[string]any{{"source": "TMDB", "value": 7.8, "scale": 10, "votes": 13000}}
+		return tools
+	}
+	itemSeries := func() *fakeTools {
+		tools := series()
+		tools.results["get_media_details"].(map[string]any)["creators"] = []string{"Ann Writer", "Bo Maker"}
+		return tools
+	}
+	season := []func(marks.Family) string{word("1"), word("Season 2 · 10 episodes · 2012")}
 	return []sample{
 		{typ: "results", name: "typical", title: "Search · results", render: walk(several, nil, "/movie dune")},
 		{typ: "results", name: "in-library", title: "Search · one already in lootarr", render: walk(inLibrary, nil, "/tv show")},
+		{typ: "results", name: "music", title: "Search · artists", render: walk(music, nil, "/music band")},
+		{typ: "results", name: "paged", title: "Search · more than one page", render: walk(many, nil, "/movie dune")},
 		{typ: "results", name: "none", title: "Search · nothing found", render: walk(none, nil, "/movie zzz")},
-		{typ: "item", name: "movie", title: "A movie", render: walk(movieTools, nil, "/movie dune", word("Dune (2021)"))},
-		{typ: "item", name: "series", title: "A series with paged seasons", render: walk(series, nil, "/tv show", word("Show <b> (2010)"))},
-		{typ: "item", name: "no-picture", title: "A movie without a poster", render: walk(noPoster, nil, "/movie dune", word("Dune (2021)"))},
+		{typ: "item", name: "movie", title: "A movie", render: walk(itemMovie, nil, "/movie dune", word("1"))},
+		{typ: "item", name: "series", title: "A series with paged seasons", render: walk(itemSeries, nil, "/tv show", word("1"))},
+		{typ: "item", name: "no-picture", title: "A movie without a poster", render: walk(noPoster, nil, "/movie dune", word("1"))},
 		{typ: "season", name: "typical", title: "A season", render: walk(seasonTools, withSeason, "/tv show", season...)},
 		{typ: "episodes", name: "typical", title: "Choose episodes", render: walk(seasonTools, withSeason, "/tv show",
 			append(season, word("Episodes ›"), word(marks.Of(marks.Emoji, marks.ChoiceOff)+" 3. Ep 3"))...)},
-		{typ: "artist", name: "typical", title: "An artist and their albums", render: walk(artistTools, nil, "/music band", word("Band"))},
-		{typ: "album", name: "typical", title: "An album", render: walk(artistTools, nil, "/music band", word("Band"), word("Record (2010)"))},
+		{typ: "artist", name: "typical", title: "An artist and their albums", render: walk(artistTools, nil, "/music band", word("1"))},
+		{typ: "album", name: "typical", title: "An album", render: walk(artistTools, nil, "/music band", word("1"), word("Record (2010)"))},
 	}
 }
 
@@ -106,7 +139,7 @@ func addTools(created bool, profiles []map[string]string, indexer string) func()
 
 func addSamples() []sample {
 	two := []map[string]string{{"key": "hd", "name": "HD"}, {"key": "uhd", "name": "4K"}}
-	open := []func(marks.Family) string{word("Dune 1 (2021)"), marked(marks.ActionDownload, "Download")}
+	open := []func(marks.Family) string{word("1"), marked(marks.ActionDownload, "Download")}
 	return []sample{
 		{typ: "profile", name: "typical", title: "Download · which quality profile",
 			render: walk(addTools(true, two, "ok"), nil, "/movie dune", open...)},

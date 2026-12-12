@@ -7,6 +7,7 @@ package musicbrainz
 import (
 	"context"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -24,6 +25,27 @@ type artistDoc struct {
 	LifeSpan       struct {
 		Begin string `json:"begin"`
 	} `json:"life-span"`
+	Tags []tagDoc `json:"tags"`
+}
+
+// tagDoc is one tag with how many people gave it.
+type tagDoc struct {
+	Count int    `json:"count"`
+	Name  string `json:"name"`
+}
+
+// artistGenres is how many of an artist's tags read as its genres.
+const artistGenres = 2
+
+// genres are the artist's most voted tags, ties in the order given.
+func (d artistDoc) genres() []string {
+	tags := slices.Clone(d.Tags)
+	slices.SortStableFunc(tags, func(a, b tagDoc) int { return b.Count - a.Count })
+	var out []string
+	for _, t := range tags[:min(len(tags), artistGenres)] {
+		out = append(out, t.Name)
+	}
+	return out
 }
 
 type artistSearchDoc struct {
@@ -91,7 +113,7 @@ func (d artistDoc) record() plugin.ArtistRecord {
 		sort = d.Name
 	}
 	return plugin.ArtistRecord{MBID: d.ID, Name: d.Name, SortName: sort, Disambiguation: d.Disambiguation, Type: d.Type,
-		Country: d.Country, BeginYear: year}
+		Country: d.Country, BeginYear: year, Genres: d.genres()}
 }
 
 func first4(s string) string {

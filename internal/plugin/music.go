@@ -21,6 +21,7 @@ type ArtistRecord struct {
 	Type           string        `json:"type,omitempty"`
 	Country        string        `json:"country,omitempty"`
 	BeginYear      int           `json:"beginYear,omitempty"`
+	Genres         []string      `json:"genres,omitempty"` // most voted first
 	Albums         []AlbumRecord `json:"albums,omitempty"`
 }
 

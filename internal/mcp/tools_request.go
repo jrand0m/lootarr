@@ -112,6 +112,10 @@ type Candidate struct {
 	PosterURL string            `json:"posterUrl,omitempty"`
 	Link      string            `json:"link,omitempty"` // a public page that shows what the ids stand for
 	Overview  string            `json:"overview,omitempty"`
+	Genres    []string          `json:"genres,omitempty"`
+	Rating    float64           `json:"rating,omitempty"`    // 0–10, only when anyone voted
+	Directors []string          `json:"directors,omitempty"` // movies
+	Creators  []string          `json:"creators,omitempty"`  // series
 	InLibrary bool              `json:"inLibrary"`
 	LibraryID int64             `json:"libraryId,omitempty"`
 }
@@ -193,6 +197,7 @@ func (s *Service) findKind(ctx context.Context, k domain.MediaKind, in findArgs)
 	for i := range list {
 		list[i].Link = verifyLink(list[i].Kind, list[i].Level, list[i].IDs)
 	}
+	s.withFacts(ctx, list)
 	return list, err
 }
 
@@ -210,7 +215,7 @@ func (s *Service) findMovies(ctx context.Context, in findArgs) ([]Candidate, err
 	for _, r := range recs {
 		id := have[r.IDs["tmdb"]]
 		out = append(out, Candidate{Kind: domain.KindMovie, Title: r.Title, Year: r.Year, IDs: r.IDs, PosterURL: r.PosterURL,
-			Overview: short(r.Overview), InLibrary: id > 0, LibraryID: id})
+			Overview: short(r.Overview), Rating: ratingOf(r.Rating, r.Votes), InLibrary: id > 0, LibraryID: id})
 	}
 	return out, err
 }
@@ -220,7 +225,7 @@ func (s *Service) findShows(ctx context.Context, in findArgs) ([]Candidate, erro
 	out := make([]Candidate, 0, len(items))
 	for _, it := range items {
 		out = append(out, Candidate{Kind: domain.KindTV, Title: it.Title, Year: it.Year, IDs: it.IDs, PosterURL: it.PosterURL,
-			Overview: short(it.Overview), InLibrary: it.LibraryID > 0, LibraryID: it.LibraryID})
+			Overview: short(it.Overview), Rating: ratingOf(it.Rating, it.Votes), InLibrary: it.LibraryID > 0, LibraryID: it.LibraryID})
 	}
 	return out, err
 }

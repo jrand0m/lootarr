@@ -97,7 +97,7 @@ func TestStatusInfoCardBackAndPauseByHandle(t *testing.T) {
 
 	w.fake.Message(5, "/pause k7m2")
 	waitFor(t, "not paused", count(4))
-	if got := w.fake.Sent()[3].Text; !strings.HasPrefix(got, "⏸️ Paused\n🎬 ⏸️ 🟩🟩🟨⬜⬜ <code>k7m2</code>") {
+	if got := w.fake.Sent()[3].Text; !strings.HasPrefix(got, "⏸️ Paused\n⏸️ 🎬 🟩🟩🟨⬜⬜ <code>k7m2</code>") {
 		t.Fatalf("%q", got)
 	}
 	tools.mu.Lock()
