@@ -15,7 +15,7 @@
 #      within 1 MiB everywhere, RSS within 1 MiB on Linux (macOS reports its physical footprint)
 set -euo pipefail
 bin="${1:-$(ls -t bin/lootarr-* 2>/dev/null | head -1)}"
-max_bin_mib=30
+max_bin_mib=32
 max_idle_mib=40
 fed_extra_kb=$((4 * 1024))
 torrents=1000

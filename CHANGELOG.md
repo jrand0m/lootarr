@@ -60,6 +60,7 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Configuration file watching.** An edit saved in the first moments after start-up is now picked up; before, it could go unnoticed until the next edit.
 - **Tests.** Tests no longer depend on machine speed: waits allow for a busy machine, plugin modules compile once per machine, and a stalled end-to-end run names the events it saw.
 - **Development.** `just test flaky <package> [n]` runs a package's tests n times and lists every test that failed in any run. `just test go`, `full` and `flaky` take turns on one machine (one shared lock) and allow 900 s, as CI does; `just test go` runs at most a few packages at once and runs a package that only timed out again on its own before it counts as failed. The rootless Podman check and the deployment samples run nightly until they pass reliably; Dependabot pull requests skip the dependency review step their token cannot run.
+- **Binary size.** The size limit for the lootarr binary is now 32 MiB, up from 30 MiB, to make room for this release's features.
 
 ## v0.16.1
 
