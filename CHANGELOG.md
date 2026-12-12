@@ -2,12 +2,12 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
-## v0.17.0
+## v0.17.0 (unreleased)
 
 ### What's new
 
-- Your download client stays tidy: lootarr keeps every torrent's magnet, lets imported torrents go once seeding is done, clears the old backlog group by group after you confirm, and offers to bring back a release whose files went missing.
-- See, explain and undo every automatic clean-up, and switch each rule between dry run and live from the web UI.
+- Your download client stays tidy: lootarr keeps every torrent's magnet, lets finished torrents go after import, clears the old backlog when you confirm and offers to fetch a lost file again.
+- See what every automatic clean-up did and why, undo it, and switch each rule between dry run and live from the web UI.
 - Get replaced or deleted files back from the recycle area, and add files you copied into your library folders by hand in a few clicks.
 
 ### Details
