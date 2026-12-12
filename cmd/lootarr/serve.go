@@ -105,7 +105,7 @@ func (c cli) serve(ctx context.Context, ready func(addr string)) int {
 		k.log.Error("cannot start HTTP server", "err", err)
 		return 1
 	}
-	go config.WatchFile(ctx, cfg, c.in, plugin.Default, config.WatchInterval, k.onConfigChange)
+	config.WatchFile(ctx, cfg, c.in, plugin.Default, config.WatchInterval, k.onConfigChange)
 	if ready != nil {
 		ready(ln.Addr().String())
 	}

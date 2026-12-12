@@ -57,7 +57,8 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Screen stories.** A story harness mounts the shipped screens with an in-memory API, so each story picks data, empty, still loading or a server error through its fixtures. New page stories: Dashboard (also with one region failing or still loading), Activity › Blocklist, Wanted › Missing TV and music, System › Tasks, Migration and About, each light and dark at 1280, 1160 and 375 px.
 - **Narrow desktop width.** A 1160 px viewport joins the phone and desktop ones; every page story gains narrow light and dark variants.
 - **Chat preview.** The chat view widget has its own story: a picture message, a text-only one and one with long titles and button labels.
-
+- **Configuration file watching.** An edit saved in the first moments after start-up is now picked up; before, it could go unnoticed until the next edit.
+- **Tests.** Tests no longer depend on machine speed: waits allow for a busy machine, plugin modules compile once per machine, and a stalled end-to-end run names the events it saw.
 
 ## v0.16.1
 

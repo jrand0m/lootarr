@@ -126,8 +126,7 @@ func TestWatchFileAppliesLiveChangesAndFlagsBootstrap(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	changes := make(chan Change, 4)
-	go WatchFile(ctx, cur, in, testRegistry(t), 10*time.Millisecond, func(c Change) { changes <- c })
-	time.Sleep(50 * time.Millisecond) // let the watcher take its first signature
+	WatchFile(ctx, cur, in, testRegistry(t), 10*time.Millisecond, func(c Change) { changes <- c })
 
 	write("log:\n  level: debug\nmediaKinds:\n  book:\n    mode: active\n")
 	ch := next(t, changes)
@@ -149,7 +148,7 @@ func next(t *testing.T, ch chan Change) Change {
 	select {
 	case c := <-ch:
 		return c
-	case <-time.After(3 * time.Second):
+	case <-time.After(30 * time.Second): // only a bound for a broken watcher: a busy machine polls late
 		t.Fatal("no change observed")
 	}
 	return Change{}
@@ -157,15 +156,19 @@ func next(t *testing.T, ch chan Change) Change {
 
 func TestWatchFileIgnoresNonFileSources(t *testing.T) {
 	c := mustLoad(t, inputs(nil, nil, nil))
-	done := make(chan struct{})
-	go func() {
-		WatchFile(context.Background(), c, Inputs{}, testRegistry(t), time.Millisecond, nil)
-		close(done)
-	}()
+	// a path that changes: only the source kind keeps it from being watched
+	c.Source.Path = filepath.Join(t.TempDir(), "lootarr.yml")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	called := make(chan Change, 1)
+	WatchFile(ctx, c, Inputs{}, testRegistry(t), time.Millisecond, func(ch Change) { called <- ch })
+	if err := os.WriteFile(c.Source.Path, []byte("log: {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	select {
-	case <-done:
-	case <-time.After(time.Second):
-		t.Fatal("WatchFile should return at once for non-file sources")
+	case ch := <-called:
+		t.Fatalf("a non-file source was watched: %+v", ch)
+	case <-time.After(100 * time.Millisecond):
 	}
 }
 
