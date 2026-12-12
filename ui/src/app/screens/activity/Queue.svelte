@@ -11,6 +11,9 @@
   default sort); the State column sorts A to Z, Z to A, or grouped by activity. "Downplay the stalled" sends downloads that hold a slot without delivering to the
   bottom of the client queue and moves the next in line up. Table on desktop, queue cards on phones.
   A row opens to its torrent: the stored magnet to copy and, once it left the client, how it left.
+  A download lootarr will not process on its own says why under its title; "Assign…" (row action,
+  card button, or "Assign N…" for a selection) files it under a kind and links it to library items.
+  Below the queue, downloads the client holds that lootarr has no record of; "Assign…" adopts one.
 -->
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
@@ -29,6 +32,10 @@
   import PropertyList from '../../../lib/components/molecules/PropertyList/PropertyList.svelte';
   import RemovalNote from '../../../lib/components/molecules/RemovalNote/RemovalNote.svelte';
   import ConfirmDialog, { type ConfirmChoice } from '../../../lib/components/organisms/ConfirmDialog/ConfirmDialog.svelte';
+  import AssignDialog, { type AssignSubmit } from '../../../lib/components/organisms/AssignDialog/AssignDialog.svelte';
+  import BulkAssignDialog from '../../../lib/components/organisms/BulkAssignDialog/BulkAssignDialog.svelte';
+  import AttentionLine from '../../../lib/components/molecules/AttentionLine/AttentionLine.svelte';
+  import UntrackedDownloads from '../../../lib/components/organisms/UntrackedDownloads/UntrackedDownloads.svelte';
   import type { Column, SortState } from '../../../lib/components/organisms/DataTable/DataTable.svelte';
   import type { ActionItem } from '../../../lib/components/molecules/ActionMenu/ActionMenu.svelte';
   import { formatDuration, formatSpeed } from '../../../lib/format/quantity';
@@ -44,17 +51,21 @@
   import { loadQueueTorrent, removalNote, type QueueTorrentView } from '../../torrents';
   import { linkedDownload } from '../../automation';
   import { currentRoute } from '../../../lib/route/hash';
+  import { adopt, adoptOptions, assign, assignOptions, attentionCount, resultSummary, untracked, type AssignOptions, type AssignResult, type KindChoice, type Untracked } from '../../assign';
+  import type { MediaKind } from '../../../lib/tokens';
 
   const { api, live, movies, toasts } = app();
 
   const queue = new Resource((s) => api.list<Download>('queue', { limit: 200 }, s));
   const jobs = new Resource((s) => api.list<JobState>('jobs', undefined, s));
   const order = new Resource((s) => loadOrder(api, s));
+  const strays = new Resource((s) => untracked(api, s));
   const reload = () => { void queue.load(true); void order.load(true); };
   onMount(() => {
     void queue.load();
     void order.load();
     void jobs.load();
+    void strays.load();
     movies.ensure();
     const offs = [
       live.on('download.progress', (ev) => {
@@ -65,7 +76,8 @@
         row.speed = d.speed ?? 0;
         row.eta = d.eta ?? 0;
       }),
-      refetchOn(live, ['download.state_changed', 'download.completed', 'download.failed', 'download.removed', 'grab.sent', 'import.*', 'payload.rejected', 'queue.downplayed'], reload, 400),
+      refetchOn(live, ['download.state_changed', 'download.completed', 'download.failed', 'download.removed', 'grab.sent', 'import.*', 'payload.rejected', 'queue.downplayed', 'download.assigned'], reload, 400),
+      refetchOn(live, ['download.assigned'], () => void strays.load(true), 400),
     ];
     return () => offs.forEach((off) => off());
   });
@@ -100,7 +112,8 @@
     }
   }
   const speed = $derived(downloads.reduce((n, d) => n + (d.speed || 0), 0));
-  const description = $derived(downloads.length ? `${downloads.length} ${downloads.length === 1 ? 'download' : 'downloads'}${speed ? ` · ${formatSpeed(speed)}` : ''}` : undefined);
+  const stuck = $derived(attentionCount(downloads));
+  const description = $derived(downloads.length ? `${downloads.length} ${downloads.length === 1 ? 'download' : 'downloads'}${speed ? ` · ${formatSpeed(speed)}` : ''}${stuck ? ` · ${stuck} ${stuck === 1 ? 'needs' : 'need'} you` : ''}` : undefined);
   const sweep = $derived(jobs.data?.find((j) => j.name === 'automation.rss'));
 
   let target = $state<QueueCardData | undefined>();
@@ -114,10 +127,79 @@
     { value: 'remove', label: 'Just remove', description: 'The item goes back to Wanted; nothing is blocklisted.' },
   ];
 
+  // Assign one download: options load per kind and search; the dialog shows answers inline.
+  let assignOpen = $state(false);
+  let assigning = $state<AssignOptions | undefined>();
+  let assignError = $state<string | undefined>();
+  let assignSearching = $state(false);
+  /** The download the dialog is for: lootarr's (id) or one it does not track (client + id). */
+  let assignFor = $state.raw<number | Untracked>(0);
+  let assignCtrl: AbortController | undefined;
+  async function loadAssign(on: number | Untracked, kind?: MediaKind, q?: string) {
+    assignCtrl?.abort();
+    const ctrl = (assignCtrl = new AbortController());
+    assignSearching = true;
+    try {
+      assigning = typeof on === 'number' ? await assignOptions(api, on, kind, q, ctrl.signal) : await adoptOptions(api, on.client, on.id, kind, q, ctrl.signal);
+      assignError = undefined;
+    } catch (e) {
+      if (!ctrl.signal.aborted) assignError = toApiError(e).message;
+    } finally {
+      if (assignCtrl === ctrl) assignSearching = false;
+    }
+  }
+  function openAssign(id: string | Untracked) {
+    assignFor = typeof id === 'string' ? Number(id) : id;
+    assigning = undefined;
+    assignError = undefined;
+    bulkOpen = false;
+    assignOpen = true;
+    void loadAssign(assignFor);
+  }
+  async function submitAssign(s: AssignSubmit): Promise<AssignResult> {
+    const on = assignFor;
+    const r = typeof on === 'number'
+      ? (await assign(api, { kind: s.kind, targets: [s.target], confirm: s.confirm }))[0]
+      : await adopt(api, on.client, on.id, { kind: s.kind, items: s.target.items });
+    if (r.status === 'assigned') {
+      assignOpen = false;
+      toasts.push({ message: `Assigned ${assigning?.title ?? 'the download'}`, detail: r.message, tone: 'ok' });
+      reload();
+      if (typeof on !== 'number') void strays.load(true);
+    }
+    return r;
+  }
+
+  // Assign a selection: one kind, a dry run first, then the real run.
+  let bulkOpen = $state(false);
+  let bulkIds = $state<number[]>([]);
+  let bulkKinds = $state<KindChoice[]>([]);
+  let bulkKind = $state<MediaKind>('movie');
+  const bulkDownloads = $derived(bulkIds.map((id) => ({ id, title: downloads.find((d) => d.id === id)?.title ?? `#${id}` })));
+  async function openBulk(keys: string[]) {
+    try {
+      const o = await assignOptions(api, keys[0]);
+      bulkIds = keys.map(Number);
+      bulkKinds = o.kinds;
+      bulkKind = o.kind;
+      bulkOpen = true;
+    } catch (e) {
+      toasts.push({ message: 'Assigning is not available right now', detail: toApiError(e).message, tone: 'error' });
+    }
+  }
+  const bulkRun = (kind: MediaKind, dryRun: boolean) => assign(api, { kind, targets: bulkIds.map((id) => ({ id })), dryRun });
+  async function applyBulk(kind: MediaKind) {
+    const res = await bulkRun(kind, false);
+    toasts.push(resultSummary(res));
+    reload();
+    return res;
+  }
+
   async function act(action: QueueAction | string, id: string) {
     const d = rows.find((r) => r.id === id);
     if (!d) return;
     if (action === 'kill') { target = d; deleteFiles = false; confirmOpen = true; return; }
+    if (action === 'assign') { openAssign(id); return; }
     if (!(action in actionDone)) {
       toasts.push({ message: 'Replacing a release comes in a later version', detail: 'Remove it with "Blocklist and search again" to get another release now.', tone: 'info' });
       return;
@@ -166,6 +248,7 @@
     { id: 'speed', label: 'Speed · left', width: '8.5rem', align: 'end', value: (r) => r.speed, phone: 'hidden' },
   ];
   const rowActions = (r: QueueCardData): ActionItem[] => [
+    ...(r.attention?.assignable ? [{ id: 'assign', label: 'Assign…', icon: 'link', group: 'assign' } satisfies ActionItem] : []),
     r.paused ? { id: 'resume', label: 'Resume', icon: 'play' } : { id: 'pause', label: 'Pause', icon: 'pause', hint: 'P' },
     { id: 'top', label: 'Move to top', icon: 'chevron-up', group: 'order', hint: 'Shift+Home' },
     { id: 'up', label: 'Move up', icon: 'arrow-up', group: 'order', hint: 'Shift+↑' },
@@ -192,7 +275,7 @@
 {#snippet cell(r: QueueCardData, c: Column<QueueCardData>)}
   {#if c.id === 'position'}<span class="num">{r.position ? `#${r.position}` : '—'}</span>
   {:else if c.id === 'title'}
-    <span class="title"><MediaKindIcon kind={r.kind} /><span class="t">{#if r.href}<a href={r.href}>{r.title}</a>{:else}<span class="name">{r.title}</span>{/if}{#if r.subtitle}<span class="sub">{r.subtitle}</span>{/if}</span></span>
+    <span class="title"><MediaKindIcon kind={r.kind} /><span class="t">{#if r.href}<a href={r.href}>{r.title}</a>{:else}<span class="name">{r.title}</span>{/if}{#if r.subtitle}<span class="sub">{r.subtitle}</span>{/if}{#if r.attention}<AttentionLine attention={r.attention} title={r.title} compact onassign={() => openAssign(r.id)} />{/if}</span></span>
   {:else if c.id === 'state'}
     <span class="state"><StatusBadge family="download" value={r.state} detail={r.reason} size="sm" />{#if r.paused}<StatusBadge family="downloadModifier" value="paused" size="sm" />{/if}{#if r.held}<StatusBadge family="downloadModifier" value="held" size="sm" />{/if}{#if r.downplayed}<StatusBadge family="downloadModifier" value="downplayed" size="sm" />{/if}</span>
   {:else if c.id === 'progress'}
@@ -250,6 +333,7 @@
     {:else}
       {@render emptyQueue()}
     {/if}
+    {@render untrackedList()}
   </div>
 {:else}
   <ListPage title="Queue" {description} {rows} {columns} rowKey={(r) => r.id} {cell} expand={detail} bind:expanded {rowActions} onaction={(a, r) => act(a, r.id)} noun="download" selectable
@@ -258,8 +342,21 @@
     {#snippet bulkActions(keys)}
       <Button size="sm" icon="pause" onclick={() => bulk('pause', keys)}>Pause {keys.length}</Button>
       <Button size="sm" icon="play" onclick={() => bulk('resume', keys)}>Resume {keys.length}</Button>
+      <Button size="sm" icon="link" onclick={() => openBulk(keys)}>Assign {keys.length}…</Button>
     {/snippet}
   </ListPage>
+  <div class="untracked">{@render untrackedList()}</div>
+{/if}
+
+{#snippet untrackedList()}
+  {#if strays.data}<UntrackedDownloads items={strays.data.items} unreachable={strays.data.unreachable} onassign={openAssign} />{/if}
+{/snippet}
+
+<AssignDialog bind:open={assignOpen} options={assigning} allowUnlinked={typeof assignFor === 'number'} searching={assignSearching} loadError={assignError}
+  onkind={(k) => loadAssign(assignFor, k)} onsearch={(q) => loadAssign(assignFor, assigning?.kind, q)} onsubmit={submitAssign} />
+{#if bulkOpen}
+  <BulkAssignDialog bind:open={bulkOpen} bind:kind={bulkKind} downloads={bulkDownloads} kinds={bulkKinds}
+    onpreview={(k) => bulkRun(k, true)} onapply={applyBulk} onreview={(id) => openAssign(String(id))} />
 {/if}
 
 {#if target}
@@ -281,6 +378,7 @@
   .eta { color: var(--ink-muted); }
   .state { display: flex; gap: var(--space-1); min-width: 0; overflow: hidden; }
   .phone { display: grid; gap: var(--space-4); }
+  .untracked { margin-block-start: var(--space-4); }
   .head { display: grid; gap: var(--space-1); }
   h1 { font-size: var(--text-xl); line-height: var(--leading-tight); }
   .desc { color: var(--ink-muted); font-size: var(--text-md); }

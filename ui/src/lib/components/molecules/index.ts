@@ -62,6 +62,8 @@ export { default as GlobalStatus } from './GlobalStatus/GlobalStatus.svelte';
 export { default as ActionMenu } from './ActionMenu/ActionMenu.svelte';
 export { default as QueueCard } from './QueueCard/QueueCard.svelte';
 export { default as MatchSuggestion } from './MatchSuggestion/MatchSuggestion.svelte';
+export { default as AttentionLine } from './AttentionLine/AttentionLine.svelte';
+export { default as MatchCandidates } from './MatchCandidates/MatchCandidates.svelte';
 export type { PickerOption, PickerSearch } from './AsyncPicker/AsyncPicker.svelte';
 export type { TemplateToken, TemplateSample } from './TemplateInput/TemplateInput.svelte';
 export type { MonitorState } from './MonitorToggle/MonitorToggle.svelte';

@@ -70,4 +70,17 @@ describe('QueueCard', () => {
     expect(container.querySelector('.rule')!.textContent).toContain('Dry run:');
     expect(container.querySelector('.rule .visually-hidden')!.textContent).toBe('Removes in 5m');
   });
+
+  it('says why it is stuck and offers Assign when that helps', async () => {
+    const onaction = vi.fn();
+    const attention = { reason: 'unlinked' as const, message: 'Not linked to a library item', assignable: true };
+    const { getByText, getByRole, rerender, queryByRole } = render(QueueCard, { download: { ...d, attention }, now, onaction });
+    expect(getByText('Not linked to a library item')).toBeTruthy();
+    await fireEvent.click(getByRole('button', { name: 'Assign Dockside' }));
+    expect(onaction).toHaveBeenLastCalledWith('assign', 'd1');
+    await rerender({ download: { ...d, attention }, now, onaction, actions: ['pause'] });
+    expect(queryByRole('button', { name: 'Assign Dockside' })).toBeNull();
+    await rerender({ download: { ...d, attention }, now });
+    expect(queryByRole('button', { name: 'Assign Dockside' })).toBeNull();
+  });
 });

@@ -6,7 +6,8 @@
 
 <!-- Page composition (story only): Activity › Queue. Table on desktop, queue cards on phones;
      kill → confirm → toast with undo; rows in client queue order, "Downplay the stalled" → result
-     toast, downplayed badge and the new order; the State column sorts A to Z, Z to A, or grouped. -->
+     toast, downplayed badge and the new order; the State column sorts A to Z, Z to A, or grouped.
+     Stuck downloads say why and offer Assign (single dialog, or bulk for a selection). -->
 <script lang="ts">
   import Shell from './Shell.svelte';
   import ListPage from '../lib/components/templates/ListPage/ListPage.svelte';
@@ -20,6 +21,11 @@
   import EmptyState from '../lib/components/molecules/EmptyState/EmptyState.svelte';
   import QueueCard, { type QueueAction, type QueueCardData } from '../lib/components/molecules/QueueCard/QueueCard.svelte';
   import ConfirmDialog, { type ConfirmChoice } from '../lib/components/organisms/ConfirmDialog/ConfirmDialog.svelte';
+  import AssignDialog from '../lib/components/organisms/AssignDialog/AssignDialog.svelte';
+  import BulkAssignDialog from '../lib/components/organisms/BulkAssignDialog/BulkAssignDialog.svelte';
+  import AttentionLine from '../lib/components/molecules/AttentionLine/AttentionLine.svelte';
+  import UntrackedDownloads from '../lib/components/organisms/UntrackedDownloads/UntrackedDownloads.svelte';
+  import { attentions, bulkApplied, bulkPreview, kinds, movieOptions, tvOptions, untrackedItems } from '../lib/storybook/assign-fixtures';
   import type { Column, SortState } from '../lib/components/organisms/DataTable/DataTable.svelte';
   import type { ActionItem } from '../lib/components/molecules/ActionMenu/ActionMenu.svelte';
   import { ToastQueue } from '../lib/toast/toasts.svelte';
@@ -39,8 +45,18 @@
     noQueue?: boolean;
     /** Open sorted by State in this mode, with a few more downloads (failed, waiting, completed). */
     stateSort?: SortState['direction'];
+    /** Add downloads lootarr will not process on its own (migrated from another app). */
+    stuck?: boolean;
+    /** Open the assign dialog on the first stuck download. */
+    assignOpen?: boolean;
+    /** Open the bulk assign dialog on the stuck downloads. */
+    bulkOpen?: boolean;
+    /** Show the downloads lootarr does not track, expanded. */
+    untrackedOpen?: boolean;
+    /** Open the assign dialog to adopt an untracked download. */
+    adoptOpen?: boolean;
   }
-  let { empty = false, killOpen = false, toastShown = false, downplayed = false, noQueue = false, stateSort }: Props = $props();
+  let { empty = false, killOpen = false, toastShown = false, downplayed = false, noQueue = false, stateSort, stuck = false, assignOpen = false, bulkOpen = false, untrackedOpen = false, adoptOpen = false }: Props = $props();
 
   const toasts = new ToastQueue();
   const waiting: QueueCardData = { id: 'q6', title: 'Low Tide', kind: 'tv', subtitle: 'S01E04 · Slack Water', state: 'queued', progress: 0, size: 1.4e9, downloaded: 0, href: '#/activity/queue/harbourbox/q6' };
@@ -58,8 +74,24 @@
     { id: 'q9', title: 'Tidewater', kind: 'music', subtitle: 'Album · 9 tracks · FLAC', state: 'completed', progress: 1, size: 4.1e8 },
     { id: 'q10', title: 'Breakwater', kind: 'movie', subtitle: '2025 · WEB-DL 1080p', state: 'downloading', progress: 0.64, size: 5.6e9, speed: 3.4e6, eta: 520 },
   ];
+  const stuckRows: QueueCardData[] = [
+    { id: 's1', title: 'Harbour.Lights.S02.1080p.WEB-DL.DDP5.1.H.264-GRP', kind: 'tv', state: 'import-blocked', reason: 'download has no linked series', progress: 1, size: 21e9, attention: attentions.unlinked },
+    { id: 's2', title: 'Dockside.2026.2160p.WEB-DL.DV.HDR10.H.265-GRP', kind: 'movie', state: 'completed', progress: 1, size: 18.2e9, attention: attentions.foreign },
+    { id: 's3', title: 'Tidewater - Low Water Mark (2024) [FLAC]', kind: 'music', state: 'queued', progress: 0.4, size: 4.1e8, attention: attentions.shadow },
+  ];
   // svelte-ignore state_referenced_locally
-  let rows = $state<QueueCardData[]>(empty ? [] : [...fixture, waiting, ...(stateSort ? more : [])].map((d) => ({ ...d })));
+  const withStuck = stuck || assignOpen || bulkOpen || untrackedOpen || adoptOpen;
+  // svelte-ignore state_referenced_locally
+  let adopting = $state(adoptOpen);
+  const adoptOptions = { ...movieOptions, download: 0, title: untrackedItems[0].name, category: 'movies', attention: untrackedItems[0].attention };
+  // svelte-ignore state_referenced_locally
+  let rows = $state<QueueCardData[]>(empty ? [] : [...(withStuck ? stuckRows : []), ...fixture, waiting, ...(stateSort ? more : [])].map((d) => ({ ...d })));
+  // svelte-ignore state_referenced_locally
+  let assigning = $state(assignOpen);
+  // svelte-ignore state_referenced_locally
+  let bulking = $state(bulkOpen);
+  const needYou = $derived(rows.filter((r) => r.attention).length);
+  const description = $derived(`${rows.length} downloads · 12.4 MB/s${needYou ? ` · ${needYou} need you` : ''}`);
   // svelte-ignore state_referenced_locally
   let order = $state<QueueOrder>(noQueue ? { items: [], clients: [{ downloader: 'harbourbox', queue: false, reason: 'no queue' }] } : positionsBefore);
   // svelte-ignore state_referenced_locally
@@ -115,6 +147,7 @@
     const d = rows.find((r) => r.id === id);
     if (!d) return;
     if (action === 'kill') { target = d; deleteFiles = false; confirmOpen = true; }
+    else if (action === 'assign') assigning = true;
     else if (action === 'pause' || action === 'resume') d.paused = action === 'pause';
   }
 
@@ -128,6 +161,7 @@
     { id: 'rule', label: 'Rule', width: '9.5rem', value: (r) => r.rule?.action },
   ];
   const rowActions = (r: QueueCardData): ActionItem[] => [
+    ...(r.attention?.assignable ? [{ id: 'assign', label: 'Assign…', icon: 'link', group: 'assign' } satisfies ActionItem] : []),
     r.paused ? { id: 'resume', label: 'Resume', icon: 'play' } : { id: 'pause', label: 'Pause', icon: 'pause', hint: 'P' },
     { id: 'top', label: 'Move to top', icon: 'chevron-up', group: 'order', hint: 'Shift+Home' },
     { id: 'replace', label: 'Replace with another release…', icon: 'swap', group: 'replace', hint: 'R' },
@@ -140,7 +174,7 @@
 {#snippet cell(r: QueueCardData, c: Column<QueueCardData>)}
   {#if c.id === 'position'}<span class="num">{r.position ? `#${r.position}` : '—'}</span>
   {:else if c.id === 'title'}
-    <span class="title"><MediaKindIcon kind={r.kind} /><span class="t"><a href={r.href}>{r.title}</a>{#if r.subtitle}<span class="sub">{r.subtitle}</span>{/if}</span></span>
+    <span class="title"><MediaKindIcon kind={r.kind} /><span class="t"><a href={r.href}>{r.title}</a>{#if r.subtitle}<span class="sub">{r.subtitle}</span>{/if}{#if r.attention}<AttentionLine attention={r.attention} title={r.title} compact onassign={() => (assigning = true)} />{/if}</span></span>
   {:else if c.id === 'state'}
     <span class="state"><StatusBadge family="download" value={r.state} detail={r.reason} size="sm" />{#if r.paused}<StatusBadge family="downloadModifier" value="paused" size="sm" />{/if}{#if r.downplayed}<StatusBadge family="downloadModifier" value="downplayed" size="sm" />{/if}</span>
   {:else if c.id === 'progress'}
@@ -169,22 +203,35 @@
 <Shell path="/activity/queue" {toasts}>
   {#if narrow}
     <div class="phone">
-      <header class="head"><h1>Queue</h1><p class="desc">{rows.length} downloads · 12.4 MB/s</p>{#if rows.length}{@render downplayButton()}{/if}</header>
+      <header class="head"><h1>Queue</h1><p class="desc">{description}</p>{#if rows.length}{@render downplayButton()}{/if}</header>
       {#if rows.length}
         <div class="cards">{#each shown as d (d.id)}<QueueCard download={d} onaction={act} now={NOW} />{/each}</div>
       {:else}
         {@render emptyQueue()}
       {/if}
+      {@render untrackedList()}
     </div>
   {:else}
-    <ListPage title="Queue" description="{rows.length} downloads · 12.4 MB/s" rows={shown} {columns} rowKey={(r) => r.id} {cell} {rowActions}
+    <ListPage title="Queue" {description} rows={shown} {columns} rowKey={(r) => r.id} {cell} {rowActions}
       onaction={(a, r) => act(a, r.id)} noun="download" selectable bind:sort empty={emptyQueue}>
       {#snippet actions()}{#if rows.length}{@render downplayButton()}{/if}<Button icon="pause">Pause all</Button>{/snippet}
       {#snippet bulkActions(keys)}
         <Button size="sm" icon="pause">Pause {keys.length}</Button>
         <Button size="sm" icon="trash">Kill {keys.length}…</Button>
+        <Button size="sm" icon="link" onclick={() => (bulking = true)}>Assign {keys.length}…</Button>
       {/snippet}
     </ListPage>
+    <div class="untracked">{@render untrackedList()}</div>
+  {/if}
+
+  <AssignDialog bind:open={adopting} options={adoptOptions} allowUnlinked={false}
+    onsubmit={async () => { adopting = false; toasts.push({ message: `Assigned ${adoptOptions.title}`, detail: 'Filed under “movies” and linked to 1 item; lootarr tracks it now and imports it once it is complete', tone: 'ok' }); return { id: 77, status: 'assigned', links: [], message: '' }; }} />
+
+  <AssignDialog bind:open={assigning} options={tvOptions}
+    onsubmit={async (x) => { assigning = false; toasts.push({ message: `Assigned ${tvOptions.title}`, detail: 'Filed under “tv” and linked to 10 items; import started', tone: 'ok' }); return { id: x.target.id, status: 'assigned', links: [], message: '' }; }} />
+  {#if bulking}
+    <BulkAssignDialog bind:open={bulking} kinds={kinds} kind="movie" downloads={stuckRows.map((r, i) => ({ id: 41 + i, title: r.title }))}
+      onpreview={() => Promise.resolve(bulkPreview.slice(0, 3))} onapply={() => Promise.resolve(bulkApplied.slice(0, 3))} onreview={() => { bulking = false; assigning = true; }} />
   {/if}
 
   {#if target}
@@ -197,6 +244,10 @@
   {/if}
 </Shell>
 
+{#snippet untrackedList()}
+  {#if withStuck}<UntrackedDownloads items={untrackedItems} open={untrackedOpen} onassign={() => (adopting = true)} />{/if}
+{/snippet}
+
 <style>
   .title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
   .t { display: grid; min-width: 0; }
@@ -207,6 +258,7 @@
   .eta { color: var(--ink-muted); }
   .state { display: flex; gap: var(--space-1); min-width: 0; overflow: hidden; }
   .phone { display: grid; gap: var(--space-4); }
+  .untracked { margin-block-start: var(--space-4); }
   .head { display: grid; gap: var(--space-1); }
   h1 { font-size: var(--text-xl); line-height: var(--leading-tight); }
   .desc { color: var(--ink-muted); font-size: var(--text-md); }

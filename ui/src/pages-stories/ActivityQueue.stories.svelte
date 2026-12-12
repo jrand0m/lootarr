@@ -32,6 +32,16 @@
 <Story name="State sorted Z to A dark" args={{ stateSort: 'desc' }} globals={desktopDark} />
 <Story name="State grouped phone" args={{ stateSort: 'natural' }} globals={phoneLight} />
 <Story name="State sorted A to Z phone" args={{ stateSort: 'asc' }} globals={phoneDark} />
+<Story name="Stuck downloads" args={{ stuck: true }} globals={desktopLight} />
+<Story name="Stuck downloads dark" args={{ stuck: true }} globals={desktopDark} />
+<Story name="Stuck downloads phone" args={{ stuck: true }} globals={phoneLight} />
+<Story name="Assign dialog open" args={{ assignOpen: true }} globals={desktopLight} />
+<Story name="Assign dialog open phone" args={{ assignOpen: true }} globals={phoneDark} />
+<Story name="Bulk assign open" args={{ bulkOpen: true }} globals={desktopLight} />
+<Story name="Bulk assign open phone" args={{ bulkOpen: true }} globals={phoneLight} />
+<Story name="Untracked downloads" args={{ untrackedOpen: true }} globals={desktopLight} />
+<Story name="Untracked downloads phone" args={{ untrackedOpen: true }} globals={phoneLight} />
+<Story name="Adopt dialog open" args={{ adoptOpen: true }} globals={desktopLight} />
 <Story name="Empty" args={{ empty: true }} globals={desktopLight} />
 <Story name="Empty phone" args={{ empty: true }} globals={phoneDark} />
 <Story name="Narrow desktop light" globals={narrowLight} />

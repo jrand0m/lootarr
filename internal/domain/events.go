@@ -25,6 +25,7 @@ const (
 	EvDownloadCompleted EventType = "download.completed"
 	EvDownloadFailed    EventType = "download.failed"
 	EvDownloadRemoved   EventType = "download.removed"
+	EvDownloadAssigned  EventType = "download.assigned" // the user re-filed a download under a media kind and linked it to library items
 	EvImportCompleted   EventType = "import.completed"
 	EvImportBlocked     EventType = "import.blocked"
 	EvImportFailed      EventType = "import.failed"
@@ -90,7 +91,7 @@ var eventFlags = map[EventType]struct{ History, Stream bool }{
 	EvItemAvailable: {false, true}, EvSearchCompleted: {false, true},
 	EvGrabSent: {true, true}, EvGrabFailed: {true, true}, EvDecisionShadowed: {true, true}, EvClientShadowed: {true, true},
 	EvDownloadProgress: {false, true}, EvDownloadState: {false, true},
-	EvDownloadCompleted: {false, true}, EvDownloadFailed: {true, true}, EvDownloadRemoved: {true, true},
+	EvDownloadCompleted: {false, true}, EvDownloadFailed: {true, true}, EvDownloadRemoved: {true, true}, EvDownloadAssigned: {true, true},
 	EvImportCompleted: {true, true}, EvImportBlocked: {true, true}, EvImportFailed: {true, true},
 	EvPayloadRejected: {true, true}, EvFileRenamed: {true, true}, EvFileDeleted: {true, true},
 	EvBlocklistAdded: {true, true}, EvBlocklistRemoved: {true, true},

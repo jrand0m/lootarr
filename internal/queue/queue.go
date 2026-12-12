@@ -55,6 +55,7 @@ type Repo interface {
 	Grab(ctx context.Context, id int64) (domain.Grab, bool, error)
 	QueuedQualities(ctx context.Context, item domain.ItemRef) ([]string, error)
 	GrabbedBefore(ctx context.Context, item domain.ItemRef, id domain.ReleaseIdentity) (bool, error)
+	Reassign(ctx context.Context, id int64, kind domain.MediaKind, category string, links []domain.DownloadLink) error
 }
 
 // Downloader is one running downloader instance.
@@ -122,10 +123,13 @@ type Deps struct {
 	// Lifecycle describes a client's torrent lifecycle for its view; nil (or
 	// a nil answer) = none shown.
 	Lifecycle func(ctx context.Context, client domain.ObjectKey) any
-	FastPoll  time.Duration
-	SlowPoll  time.Duration
-	Now       func() time.Time
-	Log       *slog.Logger
+	// Shelf finds the library items a download can be assigned to; nil =
+	// none are suggested and picked items are not checked.
+	Shelf    Shelf
+	FastPoll time.Duration
+	SlowPoll time.Duration
+	Now      func() time.Time
+	Log      *slog.Logger
 }
 
 // Service is the queue module.

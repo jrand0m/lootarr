@@ -222,6 +222,30 @@ func (r Queue) Save(ctx context.Context, d StoredDownload) error {
 	})
 }
 
+// Reassign makes a download, and the grab that sent it, for another kind
+// and other items in one transaction: its category, kind and links are
+// replaced and its stale status reason is cleared.
+func (r Queue) Reassign(ctx context.Context, id int64, kind domain.MediaKind, category string, links []domain.DownloadLink) error {
+	refs := make([]domain.ItemRef, len(links))
+	for i, l := range links {
+		refs[i] = l.Item
+	}
+	return r.s.Write(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE downloads SET kind = ?, category = ?, status_reason = '' WHERE id = ?`,
+			string(kind), category, id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE grabs SET kind = ?, item_refs = ? WHERE id = (SELECT grab_id FROM downloads WHERE id = ?)`,
+			string(kind), jsonText(refs), id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM download_links WHERE download_id = ?`, id); err != nil {
+			return err
+		}
+		return writeLinks(ctx, tx, id, links)
+	})
+}
+
 // PayloadChecked reports whether the pre-download payload verdict was taken.
 func (r Queue) PayloadChecked(ctx context.Context, id int64) (bool, error) {
 	var v bool

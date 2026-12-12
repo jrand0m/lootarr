@@ -6,6 +6,7 @@
 // internal/{movies,queue,automation,importer,plugin}). Only the fields the screens use are typed.
 import type { ManagedSource } from '../../lib/components/atoms/ManagedValue/ManagedValue.svelte';
 import type { MediaKind } from '../../lib/tokens';
+import type { Attention } from '../../lib/assign/model';
 
 export interface ItemRef { kind: MediaKind; id: number }
 
@@ -184,6 +185,8 @@ export interface Download {
   category: string;
   held: boolean;
   statusReason?: string;
+  /** Why lootarr will not process it on its own; absent when it will. */
+  attention?: Attention;
   addedAt: string;
   /** Detail only (GET queue/{id}): the torrent record of a torrent download. */
   torrent?: QueueTorrent | null;

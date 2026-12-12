@@ -38,6 +38,10 @@
   };
   const nextUp: QueueCardData = { ...downloading, id: 'd8', position: 1 };
   const done: QueueCardData = { id: 'd6', title: '港の灯り', kind: 'music', subtitle: 'Album · 9 tracks', state: 'imported', size: 98e6 };
+  const stuck: QueueCardData = {
+    id: 'd9', title: 'Harbour.Lights.S02.1080p.WEB-DL.DDP5.1.H.264-GRP', kind: 'tv', state: 'import-blocked', reason: 'download has no linked series',
+    size: 21e9, attention: { reason: 'unlinked', message: 'Not linked to a library item: lootarr cannot import it', assignable: true },
+  };
   const { Story } = defineMeta({ title: 'Molecules/QueueCard', component: QueueCard, tags: ['autodocs'], args: { download: downloading, now } });
 </script>
 
@@ -54,6 +58,7 @@
     <Row label="Shadow, metadata pending, long title"><div class="w"><QueueCard download={metadata} {now} onaction={() => {}} /></div></Row>
     <Row label="Downplayed, at the bottom of the client queue"><div class="w"><QueueCard download={downplayed} {now} onaction={() => {}} /></div></Row>
     <Row label="First in the client queue"><div class="w"><QueueCard download={nextUp} {now} onaction={() => {}} /></div></Row>
+    <Row label="Stuck: not linked, Assign offered"><div class="w"><QueueCard download={stuck} {now} onaction={() => {}} /></div></Row>
     <Row label="Imported (no actions), CJK title"><div class="w"><QueueCard download={done} {now} onaction={() => {}} /></div></Row>
     <Row label="Read-only (no handler, as in a Telegram widget)"><div class="w"><QueueCard download={stalled} {now} /></div></Row>
     <Row label="Limited actions"><div class="w"><QueueCard download={downloading} {now} actions={['pause', 'kill']} onaction={() => {}} /></div></Row>

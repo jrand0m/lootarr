@@ -15,9 +15,10 @@ import (
 	"github.com/jrand0m/lootarr/internal/store"
 )
 
-// ErrTracked refuses to remove a torrent one of lootarr's live downloads
-// holds: it leaves the client through the queue's removal.
-var ErrTracked = errors.New("a live download holds this torrent: remove the download instead")
+// ErrTracked refuses a client download one of lootarr's live downloads
+// holds: removing it goes through the queue's removal, and adopting it is an
+// assign from the queue.
+var ErrTracked = errors.New("lootarr already tracks this download: remove or assign it from the queue")
 
 // Disposer decides what a removal with files may delete.
 type Disposer interface {
