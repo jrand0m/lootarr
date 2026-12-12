@@ -6,6 +6,7 @@ package httpx
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"math"
@@ -559,4 +560,40 @@ func TestAdvertisedReplacesObservedAndKeepsLongestGuess(t *testing.T) {
 	if l.count(42*time.Second, now) != 0 {
 		t.Fatal("unknown window counts nothing")
 	}
+}
+
+// A chat bot answers a person: a throttle it meets (one chat's limit) is not
+// learned as a pace for all its requests, and what was learned for it
+// before, restored from the store, no longer delays it.
+func TestUnpacedRefIsNeverDelayedByLearning(t *testing.T) {
+	clk := newFakeClock()
+	ref := domain.IntegrationRef{Type: "chatbot", Key: "phone"}
+	slow, _ := json.Marshal(doc{Ceilings: []Ceiling{{Window: time.Minute, Limit: 2, Source: SourceThrottle, At: clk.now()}}})
+	store := &memLimits{docs: map[string][]byte{RefKey(ref): slow}}
+	srv := &scripted{clk: clk, codes: []int{http.StatusOK, http.StatusTooManyRequests}, hdrs: []map[string]string{nil, {"Retry-After": "5"}}}
+	c := learningClient(clk, srv, store)
+	if err := c.RestoreLimits(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	c.Unpaced(ref)
+	c.Unpaced(ref) // repeated on every config apply
+	send(t, c.For(ref), 12)
+	c.Throttled(ref, time.Minute)
+	if took := clk.now().Sub(srv.at[0]); took != 0 {
+		t.Fatalf("requests were paced: %s", took)
+	}
+	if len(srv.at) != 12 {
+		t.Fatalf("sent %d of 12", len(srv.at))
+	}
+	for _, s := range c.RateLimits() {
+		if s.Service == RefKey(ref) {
+			t.Fatalf("a pace is still shown for an unpaced service: %+v", s)
+		}
+	}
+	other := domain.IntegrationRef{Type: "metadata", Key: "doc"}
+	send(t, c.For(other), 1)
+	if c.learnerFor(&other, "svc.example.org") == nil {
+		t.Fatal("other services stopped learning")
+	}
+	New(Options{}).Unpaced(ref) // learning off: nothing to do
 }

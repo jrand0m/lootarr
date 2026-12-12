@@ -53,6 +53,7 @@ type learning struct {
 	store LimitStore
 	mu    sync.Mutex
 	all   map[string]*learner
+	free  map[string]bool // services never paced by learning
 }
 
 func newLearning(o Learning) *learning {
@@ -66,7 +67,7 @@ func newLearning(o Learning) *learning {
 	if cfg.probeEvery == 0 {
 		cfg.probeEvery = 7 * 24 * time.Hour
 	}
-	return &learning{cfg: cfg, store: o.Store, all: map[string]*learner{}}
+	return &learning{cfg: cfg, store: o.Store, all: map[string]*learner{}, free: map[string]bool{}}
 }
 
 // RefKey names a plugin instance's own limit, kept apart from its host's.
@@ -77,6 +78,33 @@ func learnKey(ref *domain.IntegrationRef, host string) string {
 		return RefKey(*ref)
 	}
 	return host
+}
+
+// Unpaced keeps learning away from ref: its requests are paced only by the
+// host limits and wait out only a Retry-After they are given. It suits a chat
+// bot, which answers a person and long-polls, and whose platform's throttles
+// apply to one chat, never to all its requests. What was learned for ref
+// before is forgotten.
+func (c *Client) Unpaced(ref domain.IntegrationRef) {
+	g := c.learn
+	if g == nil {
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.free[RefKey(ref)] = true
+	delete(g.all, RefKey(ref))
+}
+
+// paced is the learner for key, or nil for a service kept unpaced.
+func (g *learning) paced(key string) *learner {
+	g.mu.Lock()
+	free := g.free[key]
+	g.mu.Unlock()
+	if free {
+		return nil
+	}
+	return g.get(key)
 }
 
 func (g *learning) get(key string) *learner {
@@ -174,7 +202,10 @@ func (c *Client) Throttled(ref domain.IntegrationRef, retryAfter time.Duration) 
 	if c.learn == nil {
 		return
 	}
-	l := c.learn.get(RefKey(ref))
+	l := c.learn.paced(RefKey(ref))
+	if l == nil {
+		return
+	}
 	l.mu.Lock()
 	l.throttled(c.o.Now(), retryAfter, retryAfter > 0, c.learn.cfg)
 	l.mu.Unlock()

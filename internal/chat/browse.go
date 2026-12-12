@@ -223,7 +223,7 @@ func (c *conv) details(ctx context.Context, r candidate, extra map[string]any) (
 		args[k] = v
 	}
 	var d details
-	return d, c.call(ctx, "get_media_details", args, &d)
+	return d, c.lookup(ctx, "get_media_details", args, &d)
 }
 
 // unavailable answers a view whose details could not be read, with Back.

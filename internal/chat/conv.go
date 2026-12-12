@@ -243,6 +243,18 @@ func (c *conv) call(ctx context.Context, tool string, args, out any) error {
 	return c.tools.Call(ctx, c.client(), tool, args, out)
 }
 
+// lookupBudget bounds one lookup at the metadata providers made for a chat:
+// an overloaded provider answers in time or its kind is reported as not
+// answering, while the others' results are shown.
+const lookupBudget = 12 * time.Second
+
+// lookup is call for a read-only lookup at the providers, within lookupBudget.
+func (c *conv) lookup(ctx context.Context, tool string, args, out any) error {
+	ctx, cancel := context.WithTimeout(ctx, lookupBudget)
+	defer cancel()
+	return c.call(ctx, tool, args, out)
+}
+
 // statusLimit is how many torrents /status lists.
 const statusLimit = 10
 

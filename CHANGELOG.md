@@ -15,6 +15,8 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - Search every indexer at once from the new Search screen, grab a result for any library item, and see exactly how lootarr reads a release title and scores it in each profile.
 - Read and follow lootarr's log in the web UI, back up with one click, keep weekly backups and restore one on the next start.
 - The design catalogue now shows the shipped Dashboard, Blocklist, Missing TV and music, Tasks, Migration and About screens in every state, at phone, narrow desktop and desktop widths.
+- The Telegram bot answers right away again, even after Telegram once asked it to slow down.
+- Searching from the chat shows movies and series without waiting for a slow music service.
 
 ### Details
 
@@ -61,6 +63,11 @@ Short notes per release. Each release opens with a short What's new summary, fol
 - **Tests.** Tests no longer depend on machine speed: waits allow for a busy machine, plugin modules compile once per machine, and a stalled end-to-end run names the events it saw.
 - **Development.** `just test flaky <package> [n]` runs a package's tests n times and lists every test that failed in any run. `just test go`, `full` and `flaky` take turns on one machine (one shared lock) and allow 900 s, as CI does; `just test go` runs at most a few packages at once and runs a package that only timed out again on its own before it counts as failed. The rootless Podman check and the deployment samples run nightly until they pass reliably; Dependabot pull requests skip the dependency review step their token cannot run.
 - **Binary size.** The size limit for the lootarr binary is now 32 MiB, up from 30 MiB, to make room for this release's features.
+- **Chat bots keep their own pace.** Rate-limit learning no longer applies to chat-bot instances. A single "too many requests" from the chat platform (a limit on one chat) used to be learned as a pace for every request of the bot, long polls included, and kept across restarts, so each reply and button press then waited 25 s or more. A chat bot now waits only for the delay the platform names; a pace learned for it before is set aside.
+- **Next command without a pause.** The poller asks for the next updates as soon as it has handled new ones; the one-second minimum between polls now applies only to an empty answer that came back early.
+- **Searches across kinds side by side.** `find_media` looks up movies, series and music at the same time, so a search takes as long as the slowest provider instead of all of them in turn.
+- **Bounded lookups in the chat.** The bot gives a search or a details page 12 s at the metadata providers; a kind whose provider has not answered by then is listed as not answering in time and the other results are shown.
+
 
 ## v0.16.1
 

@@ -6,9 +6,11 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/movies"
@@ -129,19 +131,40 @@ func (s *Service) findMedia(ctx context.Context, in findArgs) (Result, error) {
 		return Result{}, invalidArg("query", "is required")
 	}
 	out, notes := []Candidate{}, []string{}
-	for _, k := range s.findKinds(in.Kind) {
-		found, err := s.findKind(ctx, k, in)
-		if err != nil {
-			notes = append(notes, fmt.Sprintf("%s: %s", k, errText(err)))
+	kinds := s.findKinds(in.Kind)
+	found := make([]kindFound, len(kinds))
+	var wg sync.WaitGroup
+	for i, k := range kinds { // side by side: a slow provider for one kind does not hold up the others
+		wg.Go(func() { found[i].list, found[i].err = s.findKind(ctx, k, in) })
+	}
+	wg.Wait()
+	for i, f := range found {
+		if f.err != nil {
+			notes = append(notes, kindNote(ctx, kinds[i], f.err))
 			continue
 		}
-		out = append(out, found...)
+		out = append(out, f.list...)
 	}
 	data := FindOut{Candidates: out}
 	if len(notes) > 0 {
 		data.Notes = notes
 	}
 	return Result{Text: candidatesText(out, notes), Data: data}, nil
+}
+
+// kindNote says why a kind found nothing: its provider ran out of the
+// caller's time, or the error it gave.
+func kindNote(ctx context.Context, k domain.MediaKind, err error) string {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return fmt.Sprintf("%s: the provider did not answer in time", k)
+	}
+	return fmt.Sprintf("%s: %s", k, errText(err))
+}
+
+// kindFound is what one kind's lookup found.
+type kindFound struct {
+	list []Candidate
+	err  error
 }
 
 // findKinds is the asked kind, else every kind that is not disabled.
