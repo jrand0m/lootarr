@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SignIn from './SignIn.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Sign in', component: SignIn, parameters: fullscreen });
 </script>
@@ -19,3 +19,5 @@
 <Story name="Wrong password" args={{ state: 'wrong' }} globals={desktopLight} />
 <Story name="Wait after repeated failures, phone" args={{ state: 'wait' }} globals={phoneDark} />
 <Story name="Session expired, reverse proxy notice" args={{ expired: true, proxy: true }} globals={desktopDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

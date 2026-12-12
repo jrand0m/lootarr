@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SystemTasks from './SystemTasks.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/System Tasks', component: SystemTasks, parameters: fullscreen });
 </script>
@@ -16,3 +16,5 @@
 <Story name="Desktop dark" globals={desktopDark} />
 <Story name="Phone light" globals={phoneLight} />
 <Story name="Phone dark" globals={phoneDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

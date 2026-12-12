@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SystemFederation from './SystemFederation.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/System Federation', component: SystemFederation, parameters: fullscreen });
 </script>
@@ -23,3 +23,5 @@
 <Story name="Empty" args={{ scenario: 'empty' }} globals={desktopLight} />
 <Story name="Off" args={{ scenario: 'off' }} globals={desktopLight} />
 <Story name="Off phone dark" args={{ scenario: 'off' }} globals={phoneDark} />
+<Story name="Narrow desktop light" args={{ scenario: 'healthy' }} globals={narrowLight} />
+<Story name="Narrow desktop dark" args={{ scenario: 'healthy' }} globals={narrowDark} />

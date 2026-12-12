@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SystemLogs from './SystemLogs.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/System Logs', component: SystemLogs, parameters: fullscreen });
 </script>
@@ -25,3 +25,5 @@
 <Story name="Error loading" args={{ failed: true }} globals={desktopLight} />
 <Story name="Empty" args={{ empty: true }} globals={phoneDark} />
 <Story name="Dropped lines" args={{ dropped: 37 }} globals={desktopLight} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

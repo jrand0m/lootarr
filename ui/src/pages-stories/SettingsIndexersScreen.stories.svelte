@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SettingsIndexersScreen from './SettingsIndexersScreen.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Settings Indexers Screen', component: SettingsIndexersScreen, parameters: fullscreen });
 </script>
@@ -25,3 +25,5 @@
 <Story name="Shared over Torznab" args={{ view: 'shared' }} globals={desktopLight} />
 <Story name="Shared over Torznab phone" args={{ view: 'shared' }} globals={phoneLight} />
 <Story name="Empty" args={{ view: 'empty' }} globals={desktopLight} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

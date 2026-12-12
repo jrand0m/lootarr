@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SystemHealth from './SystemHealth.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/System Health', component: SystemHealth, parameters: fullscreen });
 </script>
@@ -18,3 +18,5 @@
 <Story name="Phone dark" globals={phoneDark} />
 <Story name="All OK" args={{ allOk: true }} globals={desktopLight} />
 <Story name="All OK phone" args={{ allOk: true }} globals={phoneDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

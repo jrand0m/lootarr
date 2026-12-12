@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import ActivityHistory from './ActivityHistory.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Activity History', component: ActivityHistory, parameters: fullscreen, args: { expanded: ['e2'] } });
 </script>
@@ -18,3 +18,5 @@
 <Story name="Phone dark" globals={phoneDark} />
 <Story name="Collapsed" args={{ expanded: [] }} globals={desktopLight} />
 <Story name="Deliveries stream empty" args={{ stream: 'deliveries', expanded: [] }} globals={desktopDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

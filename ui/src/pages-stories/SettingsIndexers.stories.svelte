@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import SettingsIndexers from './SettingsIndexers.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Settings Indexers', component: SettingsIndexers, parameters: fullscreen });
 </script>
@@ -22,3 +22,5 @@
 <Story name="Managed phone dark" args={{ view: 'managed' }} globals={phoneDark} />
 <Story name="List desktop light" args={{ view: 'list' }} globals={desktopLight} />
 <Story name="List phone dark" args={{ view: 'list' }} globals={phoneDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />

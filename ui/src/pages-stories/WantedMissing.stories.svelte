@@ -7,7 +7,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite';
   import WantedMissing from './WantedMissing.svelte';
-  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark } from './story-params';
+  import { fullscreen, desktopLight, desktopDark, phoneLight, phoneDark, narrowLight, narrowDark } from './story-params';
 
   const { Story } = defineMeta({ title: 'Pages/Wanted Missing', component: WantedMissing, parameters: fullscreen });
 </script>
@@ -20,3 +20,5 @@
 <Story name="Search all with budget" args={{ searchAllOpen: true }} globals={desktopDark} />
 <Story name="Empty" args={{ empty: true }} globals={desktopLight} />
 <Story name="Empty phone" args={{ empty: true }} globals={phoneDark} />
+<Story name="Narrow desktop light" globals={narrowLight} />
+<Story name="Narrow desktop dark" globals={narrowDark} />
