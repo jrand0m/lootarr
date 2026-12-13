@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jrand0m/lootarr/plugins/direct-play-profiles/catalogue"
 	"github.com/jrand0m/lootarr/sdk/go/abi"
 )
 
@@ -211,6 +212,10 @@ func TestChainSettingsErrors(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
+	groups, _ := Groups(with(livingRoom(), "g1Screen", "tv8k"))
+	if p, boxMax, err := playable(shipped(t), groups[0], nil); err == nil || boxMax != 0 || p.Values != nil {
+		t.Fatalf("a bad layer plays nothing: %d %v", boxMax, err)
+	}
 }
 
 func TestOverridesInTheExplanationAndNoMKVWarning(t *testing.T) {
@@ -242,5 +247,108 @@ func TestPerMinuteCapAndCapSizes(t *testing.T) {
 	want := []abi.SizeDecl{{Min: 25, Preferred: 50, Max: 60}, {Min: 30, Preferred: 60, Max: 60}, {Min: 1, Preferred: 2, Max: 3}}
 	if !reflect.DeepEqual(sizes, want) {
 		t.Fatalf("%+v", sizes)
+	}
+}
+
+func TestSoundLineEdges(t *testing.T) {
+	none := &Chained{Penalty: map[string]bool{"audio/dts": true}}
+	if surroundLine(none) != "" || convertLine(none) != "" || len(soundLines(Playable{Chain: none})) != 0 {
+		t.Fatal("no sound system and no app: no lines")
+	}
+	app := &catalogue.Part{Label: "Plex"}
+	c := &Chained{Penalty: map[string]bool{"audio/eac3-atmos": true}, Layers: Layers{App: app}}
+	if convertLine(c) != "" {
+		t.Fatal("Atmos variants are named by their base format")
+	}
+	c.Penalty["audio/dts"] = true
+	if got := convertLine(c); got != "DTS play after Plex converts the sound" {
+		t.Fatalf("%q", got)
+	}
+	if plural(1, "rule") != "1 rule" || plural(2, "rule") != "2 rules" || plural(0, "rule") != "0 rules" {
+		t.Fatal("plural")
+	}
+}
+
+func TestDecodeRowsDropsUnknown(t *testing.T) {
+	if got := decodeRows([]string{"dtsHd", "nope", "ac3"}); !reflect.DeepEqual(got, []string{"dts-hd", "ac3"}) {
+		t.Fatalf("%v", got)
+	}
+}
+
+// Half a gigabyte is a ceiling too.
+func TestSmallCeilings(t *testing.T) {
+	for _, c := range []struct {
+		set  ChainSettings
+		cap  float64
+		line string
+	}{
+		{ChainSettings{MovieGB: 0.5}, 4.1, "At most 0.5 GB per movie (about 0.3 GB per hour)"},
+		{ChainSettings{EpisodeGB: 0.5}, 11.1, "At most 0.5 GB per episode"},
+		{ChainSettings{EpisodeGB: 3}, 66.6, "At most 3 GB per episode"},
+	} {
+		if got := perMinuteCap(c.set); got != c.cap {
+			t.Errorf("%+v cap %v", c.set, got)
+		}
+		if got := sizeLine(c.set); !reflect.DeepEqual(got, []string{c.line}) {
+			t.Errorf("%+v line %q", c.set, got)
+		}
+		profs := shape([]abi.ProfileDecl{{Sizes: []abi.SizeDecl{{Min: 1, Preferred: 50, Max: 100}}}}, c.set, GroupFormats{})
+		if profs[0].Ceilings == nil || profs[0].Sizes[0].Max != c.cap {
+			t.Errorf("%+v shaped %+v", c.set, profs[0])
+		}
+	}
+	if sizeLine(ChainSettings{}) != nil {
+		t.Fatal("no ceiling, no line")
+	}
+	if profs := shape([]abi.ProfileDecl{{}}, ChainSettings{}, GroupFormats{}); profs[0].Ceilings != nil {
+		t.Fatal("no ceiling set")
+	}
+}
+
+// A size exactly at the cap stays as it is; a minimum exactly at the cap
+// is lowered under the new maximum.
+func TestCapSizesAtTheCap(t *testing.T) {
+	sizes := []abi.SizeDecl{{Min: 60, Preferred: 60, Max: 60}, {Min: 60, Preferred: 70, Max: 80}}
+	capSizes(sizes, 60)
+	want := []abi.SizeDecl{{Min: 60, Preferred: 60, Max: 60}, {Min: 30, Preferred: 60, Max: 60}}
+	if !reflect.DeepEqual(sizes, want) {
+		t.Fatalf("%+v", sizes)
+	}
+}
+
+func TestChainLineEdges(t *testing.T) {
+	app := &catalogue.Part{Label: "Plex"}
+	lines := func(c *Chained, boxMax int) string {
+		return strings.Join(chainLines(Group{}, Playable{Chain: c, Values: map[string]bool{"hdr/hdr10": true}}, boxMax), "|")
+	}
+	if got := lines(&Chained{ScreenRes: 1080}, 1080); strings.Contains(got, "skipped") {
+		t.Errorf("a screen as sharp as the boxes skips nothing: %q", got)
+	}
+	if got := lines(&Chained{ScreenRes: 1}, 2); !strings.Contains(got, "2p releases are skipped: your screen shows up to 1p") {
+		t.Errorf("any lower screen resolution: %q", got)
+	}
+	if got := lines(&Chained{}, 2160); strings.Contains(got, "skipped") {
+		t.Errorf("no screen limit, no veto: %q", got)
+	}
+	if got := lines(&Chained{ScreenVeto: []string{"hdr/dv"}}, 0); !strings.Contains(got, "releases are skipped: your screen does not show them") {
+		t.Errorf("one veto: %q", got)
+	}
+	remux := "files play after Plex repackages them"
+	if got := lines(&Chained{Remuxed: []string{"container/mkv"}, Layers: Layers{App: app}}, 0); !strings.Contains(got, remux) {
+		t.Errorf("one remux: %q", got)
+	}
+	if got := lines(&Chained{Remuxed: []string{"container/mkv"}}, 0); strings.Contains(got, "repackages") {
+		t.Errorf("no app, no remux line: %q", got)
+	}
+	if got := lines(&Chained{Layers: Layers{App: app}}, 0); strings.Contains(got, "repackages") {
+		t.Errorf("nothing remuxed: %q", got)
+	}
+	sound := &catalogue.Part{Label: "HomePod"}
+	if got := surroundLine(&Chained{Atmos: true, Layers: Layers{Sound: sound}}); got != "Sound plays in stereo through HomePod; surround releases still play" {
+		t.Errorf("Atmos without surround: %q", got)
+	}
+	c := &Chained{Penalty: map[string]bool{"audio/dts": true}, Prefer: []string{"audio/eac3"}, Layers: Layers{App: app}}
+	if got := convertLine(c); got != "DTS play after Plex converts the sound; releases with "+label("audio/eac3")+" are preferred" {
+		t.Errorf("one preferred: %q", got)
 	}
 }

@@ -118,7 +118,7 @@ func TestPlaceFields(t *testing.T) {
 		}
 	}
 	for key, max := range map[string]float64{"g1MovieGB": 50, "g1EpisodeGB": 15} {
-		if f := field(m, key); f.Type != abi.TypeNumber || *f.Min != 0 || *f.Max != max || f.Default != 0.0 {
+		if f := field(m, key); f.Type != abi.TypeNumber || *f.Min != 0 || *f.Max != max || f.Default != 0.0 || *f.Decimals != 1 || *f.Step != 0.5 {
 			t.Errorf("%s %+v", key, f)
 		}
 	}

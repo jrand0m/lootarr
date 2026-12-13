@@ -75,15 +75,14 @@ func (p QualityProfile) Allows(id QualityID) bool {
 // file under a 1080p profile). Qualities below the profile are not beyond:
 // an allowed release still upgrades them.
 func (p QualityProfile) Beyond(id QualityID) bool {
-	q, known := byID[id]
-	if !known || p.Allows(id) || p.spec.Kind == domain.KindMusic {
+	if p.spec.Kind == domain.KindMusic {
 		return false
 	}
 	best := 0
 	for allowed := range p.rank {
 		best = max(best, byID[allowed].Rank)
 	}
-	return q.Rank > best
+	return byID[id].Rank > best // an unknown id ranks 0, below every profile
 }
 
 // Why a library file is over a profile's limits.

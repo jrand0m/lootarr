@@ -332,3 +332,36 @@ func TestVisibleWhenSkipsRequiredWhileHidden(t *testing.T) {
 		t.Fatalf("a hidden field's value is still checked: %v", ps)
 	}
 }
+
+// An unset condition field falls back to its own default, wherever it sits.
+func TestVisibleWhenUsesTheConditionFieldsDefault(t *testing.T) {
+	s := conditional()
+	s.Fields[0].Default = "manual"
+	if ps := Validate(s, map[string]any{}); len(ps) != 1 || ps[0].Path != "res" {
+		t.Fatalf("shown by the first field's default: %v", ps)
+	}
+	s.Fields = append([]Field{{Key: "lead", Type: abi.TypeString, Label: "Lead", Default: "x"}}, s.Fields...)
+	if ps := Validate(s, map[string]any{}); len(ps) != 1 || ps[0].Path != "res" {
+		t.Fatalf("shown by a later field's default: %v", ps)
+	}
+}
+
+// A required field set to nothing or to an empty string is missing.
+func TestRequiredFieldSetToNothing(t *testing.T) {
+	s := Schema{Fields: []Field{{Key: "name", Type: abi.TypeString, Label: "Name", Required: true}}}
+	for _, v := range []any{nil, ""} {
+		if ps := Validate(s, map[string]any{"name": v}); len(ps) != 1 || !strings.Contains(ps[0].Msg, "is required") {
+			t.Errorf("%#v: %v", v, ps)
+		}
+	}
+}
+
+func TestEightyFieldsAreAllowed(t *testing.T) {
+	s := Schema{}
+	for i := range MaxFields {
+		s.Fields = append(s.Fields, Field{Key: fmt.Sprintf("f%d", i), Type: abi.TypeBool, Label: "f"})
+	}
+	if ps := Check(s); len(ps) != 0 {
+		t.Fatalf("%v", ps)
+	}
+}

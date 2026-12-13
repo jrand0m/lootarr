@@ -5,6 +5,7 @@
 package generator
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -50,14 +51,13 @@ var (
 	DecodeOptions    = map[string]string{"ac3": "ac3", "eac3": "eac3", "atmos": "atmos", "truehd": "truehd", "dts": "dts", "dtsHd": "dts-hd"}
 )
 
+// decodeRows maps the manual sound formats onto rows, dropping unknown ones.
 func decodeRows(values []string) []string {
-	var out []string
+	rows := make([]string, 0, len(values))
 	for _, v := range values {
-		if row, ok := DecodeOptions[v]; ok {
-			out = append(out, row)
-		}
+		rows = append(rows, DecodeOptions[v])
 	}
-	return out
+	return slices.DeleteFunc(rows, func(r string) bool { return r == "" })
 }
 
 // ChainSettings is what a place says beyond its devices.
@@ -140,28 +140,24 @@ func state(on bool) catalogue.Row {
 
 // manualScreen is the screen the owner entered (1080p, no HDR when unsaid).
 func manualScreen(c ChainSettings) *catalogue.Part {
-	rows := map[string]catalogue.Row{catalogue.DimDisplayRes: {Value: cmpOr(c.ScreenRes, 1080), Source: catalogue.GenericSource}}
-	for _, h := range catalogue.ScreenHDR {
-		rows["display/hdr/"+h] = state(slices.Contains(c.ScreenHDR, h))
-	}
-	return &catalogue.Part{ID: Manual, Label: "your screen", Status: catalogue.Active, Rows: rows}
+	return manualPart("your screen", catalogue.DimDisplayRes, cmp.Or(c.ScreenRes, 1080), "display/hdr/", catalogue.ScreenHDR, c.ScreenHDR)
 }
 
 // manualSound is the sound system the owner entered (stereo when unsaid).
 func manualSound(c ChainSettings) *catalogue.Part {
-	rows := map[string]catalogue.Row{catalogue.DimSinkChannel: {Value: cmpOr(c.SoundChannels, 2), Source: catalogue.GenericSource},
-		catalogue.DimSinkAtmos: state(slices.Contains(c.SoundDecode, "atmos"))}
-	for _, d := range catalogue.SinkDecode {
-		rows["sink/decode/"+d] = state(slices.Contains(c.SoundDecode, d))
-	}
-	return &catalogue.Part{ID: Manual, Label: "your sound system", Status: catalogue.Active, Rows: rows}
+	p := manualPart("your sound system", catalogue.DimSinkChannel, cmp.Or(c.SoundChannels, 2), "sink/decode/", catalogue.SinkDecode, c.SoundDecode)
+	p.Rows[catalogue.DimSinkAtmos] = state(slices.Contains(c.SoundDecode, "atmos"))
+	return p
 }
 
-func cmpOr(v, def int) int {
-	if v == 0 {
-		return def
+// manualPart is an entered part: one number row, and a supported or
+// unsupported row per known value under prefix.
+func manualPart(label, numKey string, num int, prefix string, known, on []string) *catalogue.Part {
+	rows := map[string]catalogue.Row{numKey: {Value: num, Source: catalogue.GenericSource}}
+	for _, v := range known {
+		rows[prefix+v] = state(slices.Contains(on, v))
 	}
-	return v
+	return &catalogue.Part{ID: Manual, Label: label, Status: catalogue.Active, Rows: rows}
 }
 
 // Scores of the chain formats.
@@ -207,7 +203,7 @@ func chainScores(gf GroupFormats) []abi.ScoreDecl {
 // perMinuteCap is the MB per minute a ceiling allows over the default
 // runtime; the lower of movie and episode, since a profile serves both.
 func perMinuteCap(c ChainSettings) float64 {
-	limit := math.Inf(1)
+	limit := math.MaxFloat64 // a ceiling is set: one of the two lowers it
 	if c.MovieGB > 0 {
 		limit = c.MovieGB * 1000 / movieMinutes
 	}
@@ -267,32 +263,46 @@ func hdrLine(p Playable) string {
 }
 
 func soundLines(p Playable) []string {
-	c := p.Chain
 	var out []string
-	if s := c.Layers.Sound; s != nil {
-		switch {
-		case c.Surround && c.Atmos:
-			out = append(out, "Surround and Dolby Atmos play through "+s.Label)
-		case c.Surround:
-			out = append(out, "Surround plays through "+s.Label)
-		default:
-			out = append(out, "Sound plays in stereo through "+s.Label+"; surround releases still play")
+	for _, line := range []string{surroundLine(p.Chain), convertLine(p.Chain)} {
+		if line != "" {
+			out = append(out, line)
 		}
 	}
+	return out
+}
+
+// surroundLine says what the sound system plays; "" without one.
+func surroundLine(c *Chained) string {
+	s := c.Layers.Sound
+	switch {
+	case s == nil:
+		return ""
+	case c.Surround && c.Atmos:
+		return "Surround and Dolby Atmos play through " + s.Label
+	case c.Surround:
+		return "Surround plays through " + s.Label
+	}
+	return "Sound plays in stereo through " + s.Label + "; surround releases still play"
+}
+
+// convertLine names the sound formats the app converts (at most four);
+// "" when it converts none.
+func convertLine(c *Chained) string {
 	var converted []string
 	for _, key := range VocabularyKeys() {
 		if c.Penalty[key] && strings.HasPrefix(key, "audio/") && !strings.HasSuffix(key, "-atmos") {
 			converted = append(converted, key)
 		}
 	}
-	if len(converted) > 0 && c.Layers.App != nil {
-		line := fmt.Sprintf("%s play after %s converts the sound", joinAnd(labelsOf(converted[:min(len(converted), 4)])), c.Layers.App.Label)
-		if len(c.Prefer) > 0 {
-			line += "; releases with " + label(c.Prefer[0]) + " are preferred"
-		}
-		out = append(out, line)
+	if len(converted) == 0 || c.Layers.App == nil {
+		return ""
 	}
-	return out
+	line := fmt.Sprintf("%s play after %s converts the sound", joinAnd(labelsOf(converted[:min(len(converted), 4)])), c.Layers.App.Label)
+	if len(c.Prefer) > 0 {
+		line += "; releases with " + label(c.Prefer[0]) + " are preferred"
+	}
+	return line
 }
 
 func labelsOf(keys []string) []string {

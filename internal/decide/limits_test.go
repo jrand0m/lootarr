@@ -85,6 +85,13 @@ func TestAllowsAndBeyond(t *testing.T) {
 			t.Errorf("Beyond(%s) = %v", c.q, got)
 		}
 	}
+	lowest, err := NewQualityProfile(ProfileSpec{Name: "lowest", Kind: domain.KindMovie, Groups: single("unknown"), Cutoff: "unknown"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !lowest.Beyond("cam") || lowest.Beyond("unknown") || lowest.Beyond("not-a-quality") {
+		t.Fatal("one rung above the lowest profile is beyond it")
+	}
 	music := DefaultProfiles(domain.KindMusic)[0]
 	if music.Beyond("webdl-2160p") {
 		t.Fatal("a music profile does not judge video files")
@@ -226,4 +233,32 @@ func profileWithout(t *testing.T) QualityProfile {
 		t.Fatal(es)
 	}
 	return p
+}
+
+// Edge values: a zero ceiling is no ceiling and no error; a refused value
+// leaves no ceiling; a one-byte ceiling still counts; a definition maximum
+// equal to the ceiling is the definition's, not the limit's.
+func TestCeilingEdges(t *testing.T) {
+	var e errs
+	if got := checkCeilings(&e, &CeilingsDoc{Movie: 0, Episode: 2}); len(e) != 0 || got != (Ceilings{Episode: 2 * gb}) {
+		t.Fatalf("zero movie ceiling: %+v %v", got, e)
+	}
+	if got := checkCeilings(&e, &CeilingsDoc{Movie: 80, Episode: 0.01}); len(e) != 2 || got != (Ceilings{}) {
+		t.Fatalf("refused values keep no ceiling: %+v %v", got, e)
+	}
+	tiny, err := NewQualityProfile(ProfileSpec{Name: "tiny", Kind: domain.KindMovie, Groups: single("webdl-1080p"), Cutoff: "webdl-1080p", Ceilings: Ceilings{Movie: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, ok := tiny.Ceiling(domain.KindMovie); c != 1 || !ok {
+		t.Fatalf("one-byte ceiling: %d %v", c, ok)
+	}
+	def := DefaultDefinitions().For("bluray-1080p")
+	if b := boundsWithin(def, domain.KindMovie, 120, 1); b.Max != 1 || !b.Limit {
+		t.Fatalf("one-byte ceiling decides: %+v", b)
+	}
+	plain := Bounds(def, domain.KindMovie, 120)
+	if b := boundsWithin(def, domain.KindMovie, 120, plain.Max); b.Max != plain.Max || b.Limit {
+		t.Fatalf("equal ceiling: %+v", b)
+	}
 }

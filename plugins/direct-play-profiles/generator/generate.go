@@ -134,10 +134,7 @@ func Generate(cat catalogue.Catalogue, tiers []catalogue.Tier, groups []Group, h
 func capList[T any](l []T, n int) []T { return l[:min(len(l), n)] }
 
 func plural(n int, word string) string {
-	if n == 1 {
-		return "1 " + word
-	}
-	return fmt.Sprintf("%d %ss", n, word)
+	return fmt.Sprintf("%d %s%s", n, word, map[bool]string{false: "s"}[n == 1])
 }
 
 func ids(devices []catalogue.Device) []string {
@@ -273,15 +270,15 @@ func explainData(cat catalogue.Catalogue, groups []Group, idx map[string]catalog
 // sound system takes part, else on its devices alone. boxMax is the boxes'
 // own maximum resolution.
 func playable(cat catalogue.Catalogue, g Group, devices []catalogue.Device) (Playable, int, error) {
+	boxes := Intersect(devices, g.Receiver)
 	if !g.Chain.chained() {
-		p := Intersect(devices, g.Receiver)
-		return p, p.MaxRes, nil
+		return boxes, boxes.MaxRes, nil
 	}
 	l, err := layers(cat, g)
 	if err != nil {
 		return Playable{}, 0, err
 	}
-	return Chain(devices, l), Intersect(devices, false).MaxRes, nil
+	return Chain(devices, l), boxes.MaxRes, nil
 }
 
 // chainWarnings: MKV files need a player app that opens or repackages them.
