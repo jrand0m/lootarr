@@ -86,3 +86,10 @@ func TestWorkEventItem(t *testing.T) {
 		t.Errorf("%+v", it)
 	}
 }
+
+func TestAuthorProfileForPicksTheFormatsProfile(t *testing.T) {
+	a := Author{EbookProfile: "epub", AudiobookProfile: "m4b"}
+	if a.ProfileFor(FormatAudiobook) != "m4b" || a.ProfileFor(FormatEbook) != "epub" {
+		t.Fatalf("audiobook %q ebook %q", a.ProfileFor(FormatAudiobook), a.ProfileFor(FormatEbook))
+	}
+}
