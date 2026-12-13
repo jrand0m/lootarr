@@ -174,6 +174,10 @@ describe('backfill experiments', () => {
     expect(experimentProgress(exp({ bytesTotal: 0, itemsTotal: 0 }))).toBe(0);
     expect(experimentProgress(exp({ bytesDone: 3e9 }))).toBe(1);
   });
+  it('counts a single byte or a single item as a known total', () => {
+    expect(experimentProgress(exp({ bytesTotal: 1, bytesDone: 1, itemsTotal: 0 }))).toBe(1);
+    expect(experimentProgress(exp({ bytesTotal: 0, itemsTotal: 1, itemsDone: 1 }))).toBe(1);
+  });
   it('names the items, the ones the peer lacks and the failed ones', () => {
     expect(experimentItemsText(exp())).toBe('4 of 10 items');
     expect(experimentItemsText(exp({ itemsTotal: 1, itemsDone: 1, itemsMissing: 2, itemsFailed: 1 }))).toBe('1 of 1 item · 2 not on the peer · 1 failed');

@@ -39,6 +39,7 @@ type node struct {
 	t         *testing.T
 	s         *federation.Service
 	st        store.Federation
+	db        *store.Store
 	lib       *fedtest.Library
 	events    *testkit.Recorder
 	clock     *fedtest.Clock
@@ -60,7 +61,8 @@ func newNode(t *testing.T, tweak func(*config.Federation)) *node {
 	if tweak != nil {
 		tweak(&cfg)
 	}
-	n := &node{t: t, st: testkit.Store(t).Federation(), events: &testkit.Recorder{}, clock: fedtest.NewClock(time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)),
+	db := testkit.Store(t)
+	n := &node{t: t, st: db.Federation(), db: db, events: &testkit.Recorder{}, clock: fedtest.NewClock(time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)),
 		cfg: cfg, remote: map[string]*crdt.Writer{}}
 	n.lib = fedtest.NewLibrary(n.events)
 	return n
