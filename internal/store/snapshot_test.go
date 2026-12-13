@@ -159,8 +159,17 @@ func TestSchemaVersionAndCheckSchema(t *testing.T) {
 	}
 	junk := filepath.Join(t.TempDir(), "j.db")
 	_ = os.WriteFile(junk, bytes.Repeat([]byte("garbage!"), 1024), 0o600)
-	if _, err := CheckSchema(ctx, junk); err == nil {
-		t.Fatal("garbage accepted")
+	if v, err := CheckSchema(ctx, junk); err == nil || v != 0 {
+		t.Fatalf("garbage accepted: %d %v", v, err)
+	}
+	empty := filepath.Join(t.TempDir(), "e.db")
+	db, _ = openDB(empty, false, 1)
+	if _, err := db.ExecContext(ctx, "CREATE TABLE schema_migrations (version INTEGER)"); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	if v, err := CheckSchema(ctx, empty); err != nil || v != 0 {
+		t.Fatalf("check empty ledger: %d %v", v, err)
 	}
 	if _, err := os.Stat(junk + "-wal"); err == nil {
 		t.Fatal("check wrote beside the file")

@@ -6,6 +6,7 @@ package logbook
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"io"
 	"log/slog"
@@ -54,7 +55,7 @@ type Book struct {
 func New(o Options) *Book {
 	b := &Book{level: o.Level, out: o.Stderr, ring: newRing(o.RecentLines, RecentBytes), modules: map[string]struct{}{},
 		file: openRotator(o.Dir, o.FileSize, o.Files)}
-	b.json = slog.NewJSONHandler(&b.buf, &slog.HandlerOptions{Level: slog.Level(-100)})
+	b.json = slog.NewJSONHandler(&b.buf, nil) // format calls Handle directly, so no level applies
 	b.fileErr = b.file.err
 	return b
 }
@@ -147,7 +148,7 @@ func (b *Book) emit(at time.Time, level slog.Level, l *Line) error {
 		notice := &Line{At: at, Level: Info, Module: "logbook", Message: "log file rotated", Fields: []Field{{"removed", removed}}}
 		err = b.write(b.format(at, slog.LevelInfo, notice), notice)
 	}
-	return firstErr(err, b.write(data, l))
+	return cmp.Or(err, b.write(data, l))
 }
 
 func (b *Book) write(data []byte, l *Line) error {
@@ -159,16 +160,9 @@ func (b *Book) write(data []byte, l *Line) error {
 	return err
 }
 
-func firstErr(a, b error) error {
-	if a != nil {
-		return a
-	}
-	return b
-}
-
 // format renders the line as the JSON written to stderr and the file.
 func (b *Book) format(at time.Time, level slog.Level, l *Line) []byte {
-	r := slog.NewRecord(at, level, l.Message, 0)
+	r := slog.Record{Time: at, Level: level, Message: l.Message}
 	r.AddAttrs(slog.String("module", l.Module))
 	for _, f := range l.Fields {
 		r.AddAttrs(slog.Any(f.Key, f.Value))

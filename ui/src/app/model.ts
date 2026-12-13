@@ -216,7 +216,12 @@ function itemsSubject(items: NonNullable<LiveEvent['items']>): string {
 function dataSubject(ev: LiveEvent): string | undefined {
   const d: Record<string, unknown> = { ...ev.data };
   if (ev.type === 'plugin.changed' && typeof d.id === 'string') return d.id;
-  if (ev.type.startsWith('backup.')) return (d.file ?? d.archive) as string | undefined;
+  if (ev.type.startsWith('backup.')) return (d.file || d.archive) as string | undefined;
+  return refSubject(d);
+}
+
+/** The integration a ref names, else the release or item title. */
+function refSubject(d: NonNullable<LiveEvent['data']>): string | undefined {
   const ref = d.ref as { type?: string; key?: string } | undefined;
   if (ref?.key) return integrationName(ref as IntegrationHealth['ref']);
   return (d.release as { title?: string } | undefined)?.title || (d.title as string | undefined);
@@ -238,7 +243,7 @@ const typeNames: Record<string, string> = {
 };
 export const integrationType = (t: string) => typeNames[t] ?? t;
 const fixedNames: Record<string, string> = { 'config:source': 'Configuration source', 'log:file': 'lootarr.log' };
-export const integrationName = (ref: { type: string; key: string }) => fixedNames[`${ref.type}:${ref.key}`] ?? `${ref.key}`;
+export const integrationName = (ref: { type: string; key: string }) => fixedNames[`${ref.type}:${ref.key}`] || `${ref.key}`;
 
 /** Health problems first (action needed → degraded), then OK, then disabled. */
 export const healthRank: Record<HealthStatus, number> = { action_needed: 0, failing: 1, backed_off: 2, degraded: 3, ok: 4, disabled: 5 };

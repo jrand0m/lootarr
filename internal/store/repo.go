@@ -63,6 +63,17 @@ func column[T any](ctx context.Context, db *sql.DB, q string, args ...any) ([]T,
 	return out, rows.Err()
 }
 
+// columnSet runs a query that selects one column and returns its distinct
+// values.
+func columnSet[T comparable](ctx context.Context, db *sql.DB, q string, args ...any) (map[T]bool, error) {
+	vals, err := column[T](ctx, db, q, args...)
+	set := make(map[T]bool, len(vals))
+	for _, v := range vals {
+		set[v] = true
+	}
+	return set, err
+}
+
 // found turns sql.ErrNoRows into (false, nil).
 func found(err error) (bool, error) {
 	if errors.Is(err, sql.ErrNoRows) {

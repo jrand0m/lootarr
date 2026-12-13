@@ -267,13 +267,14 @@ func (k *kernel) registerJobs(ctx context.Context) error {
 // interval wins over one kept from an earlier start. The first due time is
 // stored at once, so restarts before the first run do not keep moving it.
 func (k *kernel) registerBackups(ctx context.Context, every time.Duration) error {
-	if every <= 0 {
+	if every == 0 { // off; the config allows 0 or at least an hour
 		return nil
 	}
 	if err := k.jobs.Register(ctx, scheduler.Job{Name: backup.JobName, Interval: every, Run: k.backup.Scheduled}); err != nil {
 		return err
 	}
-	if st, ok := k.job(backup.JobName); ok && (st.Interval != every || st.NextRun == nil) {
+	// Register always sets a due time; a kept interval that differs is replaced and the due time with it.
+	if st, _ := k.job(backup.JobName); st.Interval != every {
 		return k.jobs.SetInterval(backup.JobName, every)
 	}
 	return nil

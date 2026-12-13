@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/store"
@@ -165,11 +166,13 @@ func TestACrashWhileReplacingResumes(t *testing.T) {
 	// the database was moved before the crash; the key was not
 	_ = os.Remove(filepath.Join(rr.dir, store.DBFile))
 	_ = os.Rename(filepath.Join(tmp, store.DBFile), filepath.Join(rr.dir, store.DBFile))
+	_ = os.WriteFile(filepath.Join(rr.dir, store.DBFile+"-wal"), []byte("stale"), 0o600)
 	if err := rr.r.ApplyPending(context.Background(), rr.dir); err != nil {
 		t.Fatal(err)
 	}
 	got, _, _ := ReadRecord(rr.dir)
-	if got.State != Done || got.BeforeArchive != "before.tar.gz" || setting(t, rr.dir) != "v" {
+	if got.State != Done || got.BeforeArchive != "before.tar.gz" || got.FinishedAt == nil || got.FinishedAt.After(at.Add(time.Hour)) ||
+		setting(t, rr.dir) != "v" {
 		t.Fatalf("%+v", got)
 	}
 	if !strings.Contains(rr.logs.String(), "restore resumed") {

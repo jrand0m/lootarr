@@ -37,8 +37,8 @@ func (r Restorer) Prepare(dir string) error { return r.ApplyPending(context.Back
 // is kept; the start goes on. A crash while replacing resumes on the next
 // start.
 func (r Restorer) ApplyPending(ctx context.Context, dir string) error {
-	rec, ok, err := ReadRecord(dir)
-	if err != nil || !ok {
+	rec, _, err := ReadRecord(dir) // no record reads as the zero record, which has nothing to apply
+	if err != nil {
 		return err
 	}
 	switch rec.State {
@@ -156,8 +156,8 @@ func ArchivePath(dir, archive string) string {
 // Report publishes a finished restore's outcome once, into the database that
 // is current now.
 func Report(dir string, bus Publisher) error {
-	rec, ok, err := ReadRecord(dir)
-	if err != nil || !ok {
+	rec, _, err := ReadRecord(dir) // no record reads as the zero record, which has nothing to report
+	if err != nil {
 		return err
 	}
 	rec, fire := rec.Report()

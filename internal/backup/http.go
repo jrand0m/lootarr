@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -46,21 +47,19 @@ type listBody struct {
 
 // Mount adds the backup routes.
 func (s *Service) Mount(m api.Mounter) {
-	m.Handle("GET /api/v1/system/backups", s.list)
-	m.Handle("POST /api/v1/system/backups", s.create)
-	m.Handle("GET /api/v1/system/backups/restore", s.restoreState)
-	m.Handle("DELETE /api/v1/system/backups/restore", s.cancel)
-	m.Handle("GET /api/v1/system/backups/{name}", s.download)
-	m.Handle("DELETE /api/v1/system/backups/{name}", s.delete)
-	m.Handle("POST /api/v1/system/backups/{name}/restore", s.mark)
+	api.MountAll(m, map[string]http.HandlerFunc{
+		"GET /api/v1/system/backups":                 s.list,
+		"POST /api/v1/system/backups":                s.create,
+		"GET /api/v1/system/backups/restore":         s.restoreState,
+		"DELETE /api/v1/system/backups/restore":      s.cancel,
+		"GET /api/v1/system/backups/{name}":          s.download,
+		"DELETE /api/v1/system/backups/{name}":       s.delete,
+		"POST /api/v1/system/backups/{name}/restore": s.mark,
+	})
 }
 
 // errorStatus maps service errors to answers.
-var errorStatus = []struct {
-	err    error
-	status int
-	code   string
-}{
+var errorStatus = []errorAnswer{
 	{ErrNotFound, http.StatusNotFound, "not_found"},
 	{ErrRunning, http.StatusConflict, "backup_running"},
 	{ErrInsufficientSpace, http.StatusInsufficientStorage, "insufficient_space"},
@@ -71,14 +70,19 @@ var errorStatus = []struct {
 	{ErrTransition, http.StatusConflict, "restore_applying"},
 }
 
+type errorAnswer struct {
+	err    error
+	status int
+	code   string
+}
+
+// writeErr answers err by the first matching entry of errorStatus, else 500.
 func writeErr(w http.ResponseWriter, err error) {
-	for _, e := range errorStatus {
-		if errors.Is(err, e.err) {
-			api.WriteError(w, e.status, e.code, err.Error(), "")
-			return
-		}
+	a := errorAnswer{status: http.StatusInternalServerError, code: "internal"}
+	if i := slices.IndexFunc(errorStatus, func(e errorAnswer) bool { return errors.Is(err, e.err) }); i >= 0 {
+		a = errorStatus[i]
 	}
-	api.WriteError(w, http.StatusInternalServerError, "internal", err.Error(), "")
+	api.WriteError(w, a.status, a.code, err.Error(), "")
 }
 
 func (s *Service) list(w http.ResponseWriter, r *http.Request) {

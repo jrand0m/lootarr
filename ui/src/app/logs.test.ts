@@ -67,6 +67,17 @@ describe('LogTail', () => {
     return { t, got, resync };
   }
 
+  it('opens a credentialed EventSource when no source is given', () => {
+    const made: [string, EventSourceInit | undefined][] = [];
+    vi.stubGlobal('EventSource', class extends FakeSource { constructor(u: string, init?: EventSourceInit) { super(u); made.push([u, init]); } });
+    try {
+      new LogTail({ url: 'api/v1/system/logs/stream', frame, offlineAfterMs: 1000, resync: vi.fn(), onlines: vi.fn(), onstate: vi.fn(), ondropped: vi.fn() }).start(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(made).toEqual([['api/v1/system/logs/stream', { withCredentials: true }]]);
+  });
+
   it('delivers the lines of one frame in one batch', () => {
     const { t, got } = tail();
     t.start(10);

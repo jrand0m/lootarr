@@ -167,10 +167,10 @@ func TestDatabaseBytesCountTheWriteAheadLog(t *testing.T) {
 	if err := os.WriteFile(db+"-wal", make([]byte, 30), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if n := databaseBytes(db); n != 130 {
+	if n := DatabaseBytes(db); n != 130 {
 		t.Fatalf("%d, want 130", n)
 	}
-	if n := databaseBytes(filepath.Join(t.TempDir(), "missing.db")); n != 0 {
+	if n := DatabaseBytes(filepath.Join(t.TempDir(), "missing.db")); n != 0 {
 		t.Fatalf("a missing database counts %d bytes", n)
 	}
 }

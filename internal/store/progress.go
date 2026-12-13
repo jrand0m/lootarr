@@ -59,8 +59,8 @@ func backupPhase(written, total int64) string {
 	return fmt.Sprintf("%s (%d%%)", PhaseBackup, min(written*100/total, 99))
 }
 
-// fileSize is the size of a file, 0 when it cannot be read.
-func fileSize(path string) int64 {
+// FileSize is the size of a file, 0 when it cannot be read.
+func FileSize(path string) int64 {
 	st, err := os.Stat(path)
 	if err != nil {
 		return 0
@@ -68,15 +68,15 @@ func fileSize(path string) int64 {
 	return st.Size()
 }
 
-// databaseBytes is the database with its write-ahead log.
-func databaseBytes(path string) int64 {
-	return fileSize(path) + fileSize(path+"-wal")
+// DatabaseBytes is the database with its write-ahead log.
+func DatabaseBytes(path string) int64 {
+	return FileSize(path) + FileSize(path+"-wal")
 }
 
 // backupLogged writes the pre-migration backup and logs its start, its
 // progress while it runs and its end with sizes and duration.
 func (p Progress) backupLogged(ctx context.Context, db *sql.DB, dbPath, dir, name string) error {
-	start, total := time.Now(), databaseBytes(dbPath)
+	start, total := time.Now(), DatabaseBytes(dbPath)
 	dst := filepath.Join(dir, name)
 	p.log().Info("pre-migration backup started", "to", dst, "databaseBytes", total)
 	p.report(PhaseBackup)
@@ -88,7 +88,7 @@ func (p Progress) backupLogged(ctx context.Context, db *sql.DB, dbPath, dir, nam
 		p.log().Error("pre-migration backup failed", "err", err, "duration", took)
 		return err
 	}
-	p.log().Info("pre-migration backup done", "to", dst, "backupBytes", fileSize(dst), "duration", took)
+	p.log().Info("pre-migration backup done", "to", dst, "backupBytes", FileSize(dst), "duration", took)
 	return nil
 }
 
@@ -107,7 +107,7 @@ func (p Progress) watch(partial string, total int64) (stop func()) {
 			case <-done:
 				return
 			case <-t.C:
-				n := fileSize(partial)
+				n := FileSize(partial)
 				p.log().Info("pre-migration backup in progress", "writtenBytes", n, "databaseBytes", total)
 				p.report(backupPhase(n, total))
 			}
