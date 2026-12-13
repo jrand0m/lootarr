@@ -20,6 +20,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 func init() {
@@ -285,6 +286,13 @@ func TestOnConfigChange(t *testing.T) {
 	if err := k.ready(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	hist := k.store.History()
+	for id, age := range map[string]time.Duration{"recent": 24 * time.Hour, "expired": HistoryRetention + 24*time.Hour} {
+		ev := domain.Event{EventID: id, Type: domain.EvIntegrationChanged, OccurredAt: time.Now().Add(-age), Actor: "user"}
+		if err := hist.Append(context.Background(), ev); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, j := range []string{"sessions.prune", "history.prune"} {
 		_ = k.jobs.RunNow(j)
 	}
@@ -297,11 +305,29 @@ func TestOnConfigChange(t *testing.T) {
 			}
 		}
 		if ok == 2 {
+			keptWithinRetention(t, hist)
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatalf("jobs did not run: %+v", k.jobs.List())
+}
+
+// keptWithinRetention checks the history prune dropped only what is older
+// than the retention period.
+func keptWithinRetention(t *testing.T, hist store.History) {
+	t.Helper()
+	rows, _, err := hist.List(context.Background(), 0, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, r := range rows {
+		seen[r.Event.EventID] = true
+	}
+	if !seen["recent"] || seen["expired"] {
+		t.Fatalf("history after the prune: recent %v, expired %v", seen["recent"], seen["expired"])
+	}
 }
 
 func TestKernelKeepsHealthAcrossRestarts(t *testing.T) {

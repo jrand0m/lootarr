@@ -264,6 +264,14 @@ describe('settingsFor', () => {
     expect(settingsFor('indexer')).toBe('#/settings/plugins');
   });
 
+  it('opens the system screens of peers, backups and logs, and never a built-in object key', () => {
+    expect(settingsFor('peer')).toBe('#/system/federation');
+    expect(settingsFor('backup')).toBe('#/system/backups');
+    expect(settingsFor('log')).toBe('#/system/logs');
+    expect(settingsFor('toString')).toBe('#/settings/plugins');
+    expect(settingsFor('constructor')).toBe('#/settings/plugins');
+  });
+
   it('opens the page of a download client, connection or metadata provider', () => {
     expect(settingsFor('downloader', 'harbourbox')).toBe('#/settings/download-clients/harbourbox');
     expect(settingsFor('notifier', 'my phone')).toBe('#/settings/connections/notifications.my%20phone');

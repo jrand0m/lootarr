@@ -34,6 +34,18 @@ describe('service URLs', () => {
     expect(parseUrl('telegram://token@telegram?chats=@dock')).toEqual({ service: 'raw', url: 'telegram://token@telegram?chats=@dock' });
     expect(parseUrl('not a url')).toEqual({ service: 'raw', url: 'not a url' });
     expect(parseUrl('generic+ftp://box/x')).toMatchObject({ service: 'raw' });
+    expect(parseUrl('ntfy:/topic')).toEqual({ service: 'raw', url: 'ntfy:/topic' });
+    expect(parseUrl('pushover:/x')).toEqual({ service: 'raw', url: 'pushover:/x' });
+    expect(parseUrl('generic+https:/x')).toEqual({ service: 'raw', url: 'generic+https:/x' });
+  });
+
+  it('reads a bare URL into empty optional fields', () => {
+    expect(parseUrl('ntfy://ntfy.sh/t')).toEqual({ service: 'ntfy',
+      values: { host: 'ntfy.sh', topic: 't', user: '', password: '', token: '', priority: '', http: false } });
+    expect(parseUrl('pushover://shoutrrr:tk@uk/')).toEqual({ service: 'pushover', values: { token: 'tk', user: 'uk', devices: '', priority: '' } });
+    expect(parseUrl('generic+http://box/hook')).toEqual({ service: 'webhook', values: { url: 'http://box/hook', secret: '', signatureHeader: '' } });
+    expect(parseUrl('generic+https://box/hook?room=7')).toEqual({ service: 'webhook',
+      values: { url: 'https://box/hook?room=7', secret: '', signatureHeader: '' } });
   });
 
   it('masks every credential in the preview', () => {

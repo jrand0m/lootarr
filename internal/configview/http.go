@@ -12,8 +12,7 @@ import (
 
 // Mount registers the configuration views.
 func (v *View) Mount(m api.Mounter) {
-	m.Handle("GET /api/v1/config/status", v.status)
-	m.Handle("GET /api/v1/naming/examples", v.naming)
+	api.MountAll(m, map[string]http.HandlerFunc{"GET /api/v1/config/status": v.status, "GET /api/v1/naming/examples": v.naming})
 }
 
 func (v *View) status(w http.ResponseWriter, r *http.Request) {
