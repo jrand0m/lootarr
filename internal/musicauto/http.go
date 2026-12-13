@@ -17,10 +17,12 @@ import (
 
 // Mount registers the music search, grab and wanted endpoints.
 func (s *Service) Mount(m api.Mounter) {
-	m.Handle("POST /api/v1/artists/{id}/search", s.searchArtist)
-	m.Handle("POST /api/v1/albums/{id}/search", s.searchAlbum)
-	m.Handle("GET /api/v1/albums/{id}/releases", s.releases)
-	m.Handle("POST /api/v1/albums/{id}/grabs", s.grabRelease)
+	api.MountAll(m, map[string]http.HandlerFunc{
+		"POST /api/v1/artists/{id}/search": s.searchArtist,
+		"POST /api/v1/albums/{id}/search":  s.searchAlbum,
+		"GET /api/v1/albums/{id}/releases": s.releases,
+		"POST /api/v1/albums/{id}/grabs":   s.grabRelease,
+	})
 	s.wantedPage().Mount(m, "/albums")
 }
 

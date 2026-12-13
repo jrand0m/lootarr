@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -548,5 +549,29 @@ func TestRespondWritesTheValueOrHandsTheErrorOn(t *testing.T) {
 	})
 	if got != boom || rec.Code != http.StatusTeapot || rec.Body.Len() != 0 {
 		t.Fatal(got, rec.Code, rec.Body.String())
+	}
+}
+
+func TestWriteKnownErrorAnswersTheFirstMatchOrInternal(t *testing.T) {
+	gone, busy := errors.New("gone"), errors.New("busy")
+	answers := []ErrorAnswer{{gone, http.StatusNotFound, "not_found"}, {gone, http.StatusConflict, "late"}, {busy, http.StatusConflict, "busy"}}
+	for _, c := range []struct {
+		err    error
+		status int
+		code   string
+	}{
+		{fmt.Errorf("wrapped: %w", gone), http.StatusNotFound, "not_found"},
+		{busy, http.StatusConflict, "busy"},
+		{errors.New("other"), http.StatusInternalServerError, "internal"},
+	} {
+		rec := httptest.NewRecorder()
+		WriteKnownError(rec, c.err, answers)
+		var body ErrorBody
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		if rec.Code != c.status || body.Error.Code != c.code || body.Error.Message != c.err.Error() || body.Error.Field != "" {
+			t.Fatalf("%v: %d %+v", c.err, rec.Code, body)
+		}
 	}
 }

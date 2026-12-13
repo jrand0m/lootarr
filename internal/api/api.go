@@ -289,6 +289,26 @@ func WriteError(w http.ResponseWriter, status int, code, msg, field string) {
 	WriteJSON(w, status, ErrorBody{Error: ErrorDetail{Code: code, Message: msg, Field: field}})
 }
 
+// ErrorAnswer is the status and code a known error is answered with.
+type ErrorAnswer struct {
+	Err    error
+	Status int
+	Code   string
+}
+
+// WriteKnownError answers err with the first answer whose error it wraps,
+// or 500 internal when none does.
+func WriteKnownError(w http.ResponseWriter, err error, answers []ErrorAnswer) {
+	a := ErrorAnswer{Status: http.StatusInternalServerError, Code: "internal"}
+	for _, c := range answers {
+		if errors.Is(err, c.Err) {
+			a = c
+			break
+		}
+	}
+	WriteError(w, a.Status, a.Code, err.Error(), "")
+}
+
 // Respond writes v as JSON with status, or err through fail when there is one.
 func Respond(w http.ResponseWriter, status int, v any, err error, fail func(http.ResponseWriter, error)) {
 	if err != nil {

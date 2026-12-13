@@ -24,6 +24,7 @@ describe('wanted lists', () => {
     expect(miss.describe(3, false)).toBe('3 monitored movies with no file yet');
     expect(wantedCopy('missing', 'tv')).toMatchObject({ emptyTitle: 'No episodes are missing', endpoint: 'wanted/missing/episodes' });
     expect(wantedCopy('missing', 'music')).toMatchObject({ emptyTitle: 'No albums are missing', endpoint: 'wanted/missing/albums', noun: 'album' });
+    expect(cut.emptyBody).toBe('Episodes appear here while their files are below the quality their profile works towards.');
     for (const r of ['missing', 'cutoff_unmet'] as const) for (const k of ['movie', 'tv', 'music'] as const) expect(wantedCopy(r, k).emptyBody).not.toBe('');
   });
 
@@ -89,5 +90,7 @@ describe('wanted lists', () => {
       detail: 'The rest had no release good enough yet; lootarr keeps watching the feeds. 1 episode already in the queue, not searched.' });
     expect(searchToast('album', [ok({ grabbed: 'A' }), fail, fail])).toMatchObject({ tone: 'warn', detail: '2 searches failed; check System › Health.' });
     expect(searchToast('movie', [ok({ shadowed: 'A' })])).toMatchObject({ tone: 'info', grabbed: 0, detail: '1 would be grabbed outside shadow mode.' });
+    expect(searchToast('movie', [ok({ grabbed: 'A' }), ok({ shadowed: 'B' })]).detail).toBe('1 would be grabbed outside shadow mode.');
+    expect(searchToast('episode', [ok({ inQueue: 1 })]).detail).toBe('1 episode already in the queue, not searched.');
   });
 });

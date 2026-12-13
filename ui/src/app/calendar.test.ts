@@ -3,7 +3,7 @@
 // Copying this code or making clean-room copies of this product is forbidden.
 
 import { describe, expect, it } from 'vitest';
-import { calendarFromParams, calendarToParams, feedUrl, keyAction, queryOf, toEvents, windowOf } from './calendar';
+import { calendarFromParams, calendarToParams, entryPath, feedUrl, keyAction, queryOf, toEvents, windowOf } from './calendar';
 import type { CalendarEntry } from './api/types';
 
 const today = new Date(2026, 11, 9, 15, 30); // Wednesday
@@ -82,6 +82,16 @@ describe('toEvents', () => {
   });
 });
 
+describe('entryPath', () => {
+  it('opens the movie, the episode series, or the episode item without a series', () => {
+    const tv: CalendarEntry = { id: 'episode-9', kind: 'tv', item: { kind: 'tv', id: 9 }, parent: { id: 3, title: 'S' }, title: 'S', detail: '',
+      at: '2026-12-09T21:00:00Z', allDay: false, dateType: 'airs', status: 'wanted' };
+    expect(entryPath(tv)).toBe('/library/tv/3');
+    expect(entryPath({ ...tv, parent: undefined })).toBe('/library/tv/9');
+    expect(entryPath({ ...tv, kind: 'movie', item: { kind: 'movie', id: 4 } })).toBe('/library/movies/4');
+  });
+});
+
 describe('keyAction', () => {
   const key = (k: string, extra: Partial<KeyboardEvent> = {}, target: Element = document.body) =>
     keyAction({ key: k, ctrlKey: false, metaKey: false, altKey: false, target, ...extra } as unknown as KeyboardEvent);
@@ -90,6 +100,7 @@ describe('keyAction', () => {
     expect(key('ArrowLeft')).toBe('prev');
     expect(key('ArrowRight')).toBe('next');
     expect(key('x')).toBeUndefined();
+    expect(keyAction({ key: 't', ctrlKey: false, metaKey: false, altKey: false, target: null } as unknown as KeyboardEvent)).toBe('today');
   });
 
   it('ignores keys with modifiers or typed into a field', () => {
