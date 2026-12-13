@@ -13,6 +13,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/lifecycle"
+	"github.com/jrand0m/lootarr/internal/logx"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/store"
@@ -56,6 +57,9 @@ type reached struct {
 	settings lifecycle.ClientSettings
 }
 
+// listed reports a client this run reached and archived.
+func (r reached) listed() bool { return r.c.Key != "" }
+
 // Sync is the lifecycle sync: it archives what every client lists, resumes
 // removals in progress and applies the regular rules. A client that cannot
 // be reached is skipped: nothing of it is written or removed.
@@ -70,9 +74,9 @@ func (s *Service) Sync(ctx context.Context) error {
 	var errs []error
 	var ok []reached
 	for _, c := range s.d.Clients() {
-		r, listed, err := s.syncClient(ctx, c, cfg, idx)
+		r, err := s.syncClient(ctx, c, cfg, idx)
 		errs = append(errs, err)
-		if listed {
+		if r.listed() {
 			ok = append(ok, r)
 		}
 	}
@@ -97,30 +101,29 @@ func (s *Service) index(ctx context.Context) (downloadIndex, error) {
 	return out, err
 }
 
-// syncClient archives one client's torrents; listed is false when the
-// client reports no torrents or could not be reached.
-func (s *Service) syncClient(ctx context.Context, c queue.Downloader, cfg config.TorrentLifecycle, idx downloadIndex) (reached, bool, error) {
+// syncClient archives one client's torrents; the answer is not listed
+// when the client reports no torrents or could not be reached.
+func (s *Service) syncClient(ctx context.Context, c queue.Downloader, cfg config.TorrentLifecycle, idx downloadIndex) (reached, error) {
 	arch, ok := plugin.As[plugin.Archiver](c.Impl)
 	if !ok {
-		s.health.update(c.Key, func(h *clientHealth) { h.supported = false })
-		return reached{}, false, nil
+		return reached{}, nil
 	}
 	snaps, err := c.Impl.List(ctx, nil)
 	if err != nil {
 		s.d.Log.Warn("torrent sync: client not reached", "client", c.Key, "err", err)
-		s.health.update(c.Key, func(h *clientHealth) { h.supported, h.lastError = true, err.Error() })
-		return reached{}, false, nil
+		s.health.update(c.Key, func(h *clientHealth) { h.lastError = err.Error() })
+		return reached{}, nil
 	}
 	if err := s.archive(ctx, c.Key, snaps, idx); err != nil {
-		return reached{}, false, err
+		return reached{}, err
 	}
 	s.exportMetadata(ctx, c, arch, snaps, cfg.ExportsPerRun)
 	r := reached{c: c, settings: s.settings(ctx, c, cfg)}
 	now := s.d.Now().UTC()
 	s.health.update(c.Key, func(h *clientHealth) {
-		h.supported, h.lastSync, h.lastError, h.archived, h.backfilled = true, &now, "", len(snaps), true
+		h.lastSync, h.lastError, h.archived, h.backfilled = &now, "", len(snaps), true
 	})
-	return r, true, nil
+	return r, nil
 }
 
 // settings are a client's lifecycle settings, its own seeding limit read
@@ -206,7 +209,9 @@ func (s *Service) exportMetadata(ctx context.Context, c queue.Downloader, arch p
 	waiting := 0
 	for _, sn := range snaps {
 		bySnap[strings.ToLower(sn.DownloadID)] = sn
-		waiting += btoi(sn.NoMetadata)
+		if sn.NoMetadata {
+			waiting++
+		}
 	}
 	recs, err := s.d.Torrents.MissingMetadata(ctx, string(c.Key), limit+waiting)
 	s.warn("list torrents without metadata", err, "client", c.Key)
@@ -220,13 +225,6 @@ func (s *Service) exportMetadata(ctx context.Context, c queue.Downloader, arch p
 		}
 		s.exportOne(ctx, c, arch, r, sn)
 	}
-}
-
-func btoi(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 // exportOne fetches one torrent's .torrent bytes and stores them with its
@@ -291,8 +289,4 @@ func (s *Service) resume(ctx context.Context, ok []reached, idx downloadIndex) e
 }
 
 // warn logs a failed step that does not stop the run.
-func (s *Service) warn(what string, err error, args ...any) {
-	if err != nil {
-		s.d.Log.Warn(what, append(args, "err", err)...)
-	}
-}
+func (s *Service) warn(what string, err error, args ...any) { logx.WarnIf(s.d.Log, what, err, args...) }

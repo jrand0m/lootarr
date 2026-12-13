@@ -6,6 +6,7 @@ package keeper
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,6 +73,9 @@ func TestForgetWaitsUntilTheTorrentLeftAndNoRemovalIsPending(t *testing.T) {
 	}
 	must(t, e.st.Torrents().SetPlan(e.ctx, rec.ID, nil))
 	must(t, e.svc.Forget(e.ctx, rec.ID))
+	if !strings.Contains(e.logs.String(), "torrent forgotten") {
+		t.Fatal("forgetting a record is logged")
+	}
 	if _, err := e.svc.Torrent(e.ctx, rec.ID); err != ErrNotFound {
 		t.Fatalf("forgotten: %v", err)
 	}

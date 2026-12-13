@@ -178,6 +178,14 @@ func slicePage[T any](all []T, p paging) (page[T], error) {
 	return out, nil
 }
 
+// numText words a number with format, or reads zero for none.
+func numText[N int | int64](n N, zero, format string) string {
+	if n == 0 {
+		return zero
+	}
+	return fmt.Sprintf(format, n)
+}
+
 func countText(n int, noun string, next string) string {
 	s := fmt.Sprintf("%d %s", n, noun)
 	if next != "" {

@@ -198,6 +198,9 @@ func TestThePrivateOrMissingMagnet(t *testing.T) {
 		len(m.Lines[0][0].Text) != platform.Text {
 		t.Fatal("a magnet at the limit is sent whole")
 	}
+	if m := magnetMessage("magnet:?xt=a\nb", false, marks.Text); m.Lines[0][0].Text != "magnet:?xt=a b" {
+		t.Fatalf("a magnet is one line: %q", m.Lines[0][0].Text)
+	}
 }
 
 // archiveSamples are the card of a removed download and the magnet replies.
@@ -230,3 +233,11 @@ func archiveSamples() []sample {
 }
 
 func init() { sampleSets = append(sampleSets, archiveSamples) }
+
+func TestFilesCountsEveryNumber(t *testing.T) {
+	for n, want := range map[int]string{0: "0 files", 1: "1 file", 3: "3 files"} {
+		if got := files(n); got != want {
+			t.Errorf("files(%d) = %q, want %q", n, got, want)
+		}
+	}
+}

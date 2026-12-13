@@ -233,6 +233,9 @@ func TestPerClientControl(t *testing.T) {
 	if _, err := e.svc.SetAltSpeed(ctx, "qb", nil); err == nil {
 		t.Fatal("reading the mode failed")
 	}
+	if err := e.svc.PauseAll(ctx, "qb"); err == nil {
+		t.Fatal("a failed client write is an error")
+	}
 	tested := domain.ObjectKey("")
 	e.svc.d.TestClient = func(_ context.Context, k domain.ObjectKey) error { tested = k; return errors.New("unreachable") }
 	run(t, srv, []step{{"POST", "/api/v1/downloaders/qb/test", "", 502, "unreachable"}})

@@ -12,7 +12,9 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/importer"
 	"github.com/jrand0m/lootarr/internal/lifecycle"
+	"github.com/jrand0m/lootarr/internal/music"
 	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
@@ -164,13 +166,71 @@ func TestCoverageOfGoneOrAmbiguousItems(t *testing.T) {
 		got.Why != "the name matches 2 library items" {
 		t.Fatalf("%+v", got)
 	}
-	for _, ref := range []domain.ItemRef{{Kind: domain.KindMovie, ID: 99}, {Kind: domain.KindTV, ID: 99},
-		{Kind: domain.KindMusic, ID: 99}, {Kind: domain.KindBook, ID: 1}} {
-		if got := l.cover(ref.Kind, "x", 1, ref); got.State != lifecycle.CoverNotCovered || got.Why == "" {
+	for ref, why := range map[domain.ItemRef]string{{Kind: domain.KindMovie, ID: 99}: "the movie is gone",
+		{Kind: domain.KindTV, ID: 99}: "the episode is gone", {Kind: domain.KindMusic, ID: 99}: "the album is gone",
+		{Kind: domain.KindBook, ID: 1}: "no library for book"} {
+		if got := l.cover(ref.Kind, "x", 1, ref); got.State != lifecycle.CoverNotCovered || !strings.HasSuffix(got.Why, why) {
 			t.Errorf("%s: %+v", ref, got)
 		}
 	}
 	if got := l.cover(domain.KindBook, "x", 1); got.State != lifecycle.CoverUnmatched {
 		t.Fatalf("books: %+v", got)
+	}
+}
+
+func TestCoverageMatchesEachNamedMovieOnce(t *testing.T) {
+	l := newShelfLib(t, "bluray-1080p", "webdl-1080p", "mp3-320")
+	// a remake years apart shares the title but is not the release's movie
+	_, _, err := l.st.Movies().Add(l.ctx, domain.Movie{TMDBID: 3, Title: "Seven Samurai", Year: 1980, Path: "/m/S2",
+		MinAvailability: domain.AvailReleased})
+	l.must(err)
+	l.must(l.c.Refresh(l.ctx))
+	for _, title := range []string{"Seven.Samurai.1954.1080p.BluRay.REMUX", "Seven Samurai AKA Seven Samurai 1954 1080p BluRay REMUX"} {
+		if got := l.cover(domain.KindMovie, title, 1<<30); got.State != lifecycle.CoverCovered ||
+			!slices.Equal(got.Items, []string{"Seven Samurai (1954)"}) {
+			t.Errorf("%s: %+v", title, got)
+		}
+	}
+}
+
+func TestCoverageNeedsEveryLibraryFileAndTrack(t *testing.T) {
+	l := newShelfLib(t, "bluray-1080p", "webdl-1080p", "mp3-320")
+	day := time.Date(2001, 4, 2, 0, 0, 0, 0, time.UTC)
+	ar, _, err := l.st.Music().AddArtist(l.ctx, domain.Artist{MBID: "r", Name: "Rammstein", Path: "/mu/R", ProfileKey: "standard",
+		MetadataProfile: "standard", MonitorNew: domain.MonitorNewItemsNew, AddedAt: day},
+		[]domain.Album{{MBID: "m", Title: "Mutter", ReleaseDate: &day}, {MBID: "s", Title: "Sehnsucht", ReleaseDate: &day}})
+	l.must(err)
+	albums, err := l.st.Music().Albums(l.ctx, ar.ID)
+	l.must(err)
+	single := albums[0]
+	l.must(l.st.Music().SetEdition(l.ctx, single, []domain.Track{{Medium: 1, Number: 1, Title: "Mein Herz brennt"}}))
+	tracks, err := l.st.Music().Tracks(l.ctx, single.ID)
+	l.must(err)
+	l.must(l.st.Music().SetTrackFile(l.ctx, tracks[0].ID, l.file(tracks[0].Ref(), "/mu/R/1.flac", "mp3-320")))
+	music := []lifecycle.File{{Path: "M/01.mp3", Size: 9 << 20}}
+	if got := l.c.Cover(l.ctx, domain.KindMusic, "Rammstein - Mutter (2001) Mp3 320kbps", music, []domain.ItemRef{single.Ref()}); got.State != lifecycle.CoverCovered {
+		t.Errorf("an album of one track with its file: %+v", got)
+	}
+	if got := l.c.Cover(l.ctx, domain.KindMusic, "Rammstein - Sehnsucht (2001) Mp3 320kbps", music, []domain.ItemRef{albums[1].Ref()}); got.State != lifecycle.CoverNotCovered ||
+		!strings.HasSuffix(got.Why, "no tracks known") {
+		t.Errorf("an album without tracks: %+v", got)
+	}
+	m, _, err := l.st.Movies().Get(l.ctx, l.movie.ID)
+	l.must(err)
+	l.must(l.st.Library().DeleteFile(l.ctx, m.FileID))
+	if got := l.cover(domain.KindMovie, "Seven.Samurai.1954.720p.WEB-DL.x264", 1<<30); got.State != lifecycle.CoverNotCovered ||
+		!strings.HasSuffix(got.Why, "no library file") {
+		t.Errorf("a movie whose library file is gone: %+v", got)
+	}
+}
+
+func TestCandidateIsTheLastOfTheLargestAudioFiles(t *testing.T) {
+	p := music.ProfileOrDefault("standard")
+	title := "Arctic Monkeys - AM (2013)"
+	files := []lifecycle.File{{Path: "AM/01.mp3", Size: 5}, {Path: "AM/02.flac", Size: 5}, {Path: "AM/cover.jpg", Size: 50}}
+	got, size := candidateOf(domain.KindMusic, title, files, p)
+	want := importer.AudioCandidate(title, "AM/02.flac", p)
+	if size != 5 || got.Quality != want.Quality || got.Quality == importer.AudioCandidate(title, "AM/01.mp3", p).Quality {
+		t.Fatalf("got %+v (%d), want %+v", got.Quality, size, want.Quality)
 	}
 }

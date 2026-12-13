@@ -59,6 +59,9 @@ func TestAnOfferGoesToEveryUserWithItsAnswers(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := pending(t, fx)
+	if len(fx.r.wake) != 1 {
+		t.Fatal("the sender is woken for the offers")
+	}
 	if len(p) != 2 || p[0].ChatID != 1 || p[1].ChatID != 2 || p[0].Coalesce != "offer:5" || !p[0].ExpiresAt.Equal(t0.Add(notifyTTL)) {
 		t.Fatalf("%+v", p)
 	}

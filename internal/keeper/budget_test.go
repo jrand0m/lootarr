@@ -153,7 +153,9 @@ func TestASyncOfAThousandTorrentsStaysWithinItsHeapBudget(t *testing.T) {
 	must(t, err)
 	stored := 0
 	for _, r := range recs {
-		stored += btoi(r.Metadata == store.MetaStored && len(r.Files) == 4)
+		if r.Metadata == store.MetaStored && len(r.Files) == 4 {
+			stored++
+		}
 	}
 	if len(recs) != budgetTorrents || stored != budgetTorrents {
 		t.Fatalf("the sync archives every torrent with its metadata: %d records, %d stored", len(recs), stored)

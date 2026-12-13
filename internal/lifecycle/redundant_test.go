@@ -133,6 +133,10 @@ func TestRedundantVerdict(t *testing.T) {
 			t.Trackers = []string{"udp://bt.tracker.example:80"}
 			s.SeedRules = []lifecycle.SeedRule{{Tracker: "tracker.example", Time: time.Hour}}
 		}, leave("seeding obligation of tracker.example: seeded 0s of 1h0m0s"), lifecycle.RepeatWaiting},
+		{"any seeding time sets the rule", func(t *lifecycle.Torrent, _ *lifecycle.Coverage, s *lifecycle.ClientSettings) {
+			t.Trackers = []string{"udp://tracker.example:1"}
+			s.SeedRules = []lifecycle.SeedRule{{Tracker: "tracker.example", Time: time.Nanosecond}}
+		}, leave("seeding obligation of tracker.example: seeded 0s of 1ns"), lifecycle.RepeatWaiting},
 		{"a rule with only a ratio", func(t *lifecycle.Torrent, _ *lifecycle.Coverage, s *lifecycle.ClientSettings) {
 			t.Trackers, t.SeedingTime = []string{"udp://tracker.example:1"}, 1000*time.Hour
 			s.SeedRules = []lifecycle.SeedRule{{Tracker: "tracker.example", Ratio: 2}}

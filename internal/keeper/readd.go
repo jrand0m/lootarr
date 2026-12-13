@@ -56,7 +56,7 @@ func (s *Service) Redownload(ctx context.Context, torrentID int64) (Readd, error
 // torrent lootarr did not grab (or whose grab is gone).
 func (s *Service) grabOf(ctx context.Context, rec store.TorrentRecord) (domain.Grab, bool, error) {
 	d, ok, err := s.d.Downloads.Download(ctx, rec.DownloadID)
-	if err != nil || !ok {
+	if !ok { // a failed read finds none
 		return domain.Grab{}, false, err
 	}
 	return s.d.Downloads.Grab(ctx, d.GrabID)
@@ -80,7 +80,7 @@ func (s *Service) payloadOf(ctx context.Context, rec store.TorrentRecord) (plugi
 // the torrent now.
 func (s *Service) holder(ctx context.Context, rec store.TorrentRecord) (queue.Downloader, error) {
 	c, ok := s.client(domain.ObjectKey(rec.Client))
-	if !ok || !archives(c) {
+	if !ok {
 		return c, ErrUnavailable
 	}
 	snaps, err := c.Impl.List(ctx, []string{rec.InfoHash})

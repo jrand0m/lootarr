@@ -164,10 +164,10 @@ func (s *Service) Cleanup(ctx context.Context, client domain.ObjectKey, check bo
 // the torrents without a verdict.
 func (s *Service) survey(ctx context.Context, client domain.ObjectKey, p *pass) (survey, error) {
 	c, ok := s.client(client)
-	arch, can := plugin.As[plugin.Archiver](c.Impl)
-	if !ok || !can {
+	if !ok {
 		return survey{}, ErrUnavailable
 	}
+	arch, _ := plugin.As[plugin.Archiver](c.Impl) // client answers only clients that archive
 	snaps, err := c.Impl.List(ctx, nil)
 	if err != nil {
 		return survey{}, fmt.Errorf("%w: %v", ErrUnavailable, err)

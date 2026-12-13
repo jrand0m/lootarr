@@ -45,6 +45,11 @@ func TestTheTorrentSyncIsWired(t *testing.T) {
 	if j := f.syncJob(t); j.Interval != 20*time.Minute {
 		t.Fatalf("the interval follows the config: %v", j.Interval)
 	}
+	next := *f.syncJob(t).NextRun
+	f.reconfigure(func(*config.Config) {})
+	if j := f.syncJob(t); !j.NextRun.Equal(next) {
+		t.Fatalf("an unchanged interval keeps the next run: %v, was %v", j.NextRun, next)
+	}
 	first := *f.syncJob(t).LastFinish
 	_, _ = f.bus.Publish(domain.Event{Type: domain.EvDownloadCompleted, Actor: "downloader",
 		Data: domain.DownloadEventData{DownloadID: 424242}})

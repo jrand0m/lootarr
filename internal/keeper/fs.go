@@ -75,7 +75,7 @@ func (p *Pacer) due(rate int64) time.Time {
 
 // sleep waits d or until ctx ends.
 func sleep(ctx context.Context, d time.Duration) error {
-	t := time.NewTimer(max(d, 0))
+	t := time.NewTimer(d) // fires at once for d <= 0
 	defer t.Stop()
 	select {
 	case <-ctx.Done():

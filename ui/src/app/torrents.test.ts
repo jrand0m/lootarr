@@ -62,6 +62,8 @@ describe('archive', () => {
   it('reads an empty magnet as none stored', async () => {
     const { api } = fake([200, { ...record(), magnet: '' }]);
     expect(await loadMagnet(api, 7)).toBe('');
+    const { api: none } = fake([200, record()]);
+    expect(await loadMagnet(none, 7)).toBe('');
   });
 
   it('forgets a record and re-adds a torrent to its client', async () => {
@@ -134,6 +136,12 @@ describe('cleanup', () => {
     expect(await confirmCleanup(api, 'qbittorrent', 'given-up', 4)).toEqual({ changed: true, removable: 3 });
   });
 
+  it('prefers the count next to the error, zero included, and reads zero when neither says', async () => {
+    const { api } = fake([409, { error: { code: 'cleanup_changed', message: 'changed', removable: 3 }, removable: 0 }], [409, { error: { code: 'cleanup_changed', message: 'changed' } }]);
+    expect(await confirmCleanup(api, 'qbittorrent', 'given-up', 4)).toEqual({ changed: true, removable: 0 });
+    expect(await confirmCleanup(api, 'qbittorrent', 'given-up', 4)).toEqual({ changed: true, removable: 0 });
+  });
+
   it('throws other failures, a 409 of another kind included', async () => {
     const { api } = fake([503, { error: { code: 'unavailable', message: 'qbittorrent is not answering' } }], [409, { error: { code: 'conflict', message: 'busy' } }]);
     await expect(confirmCleanup(api, 'qbittorrent', 'given-up', 4)).rejects.toMatchObject({ status: 503, message: 'qbittorrent is not answering' });
@@ -185,6 +193,7 @@ describe('repeat downloads', () => {
     expect(repeatSummary(two, 'qb')).toBe('Repeat downloads leave the client on their own. 2 torrents leave at the next sync.');
     const off = { clients: [{ client: 'qb', automatic: false }], torrents: [], totals: {} };
     expect(repeatSummary(off, 'qb')).toBe('Repeat removal is off for this client: this is what it would do. 0 torrents would leave at the next sync.');
+    expect(repeatSummary(on, 'sab')).toBe('Repeat removal is off for this client: this is what it would do. 1 torrent would leave at the next sync.');
   });
 
   it('words a repeat removal in history', () => {
@@ -202,6 +211,11 @@ describe('offers', () => {
     expect(await loadOffers(api, 'all')).toEqual([offer]);
     expect(await loadOffers(api)).toEqual([]);
     expect(calls.map((c) => c.url)).toEqual(['/api/v1/torrents/offers?state=open', '/api/v1/torrents/offers?state=all', '/api/v1/torrents/offers?state=open']);
+  });
+
+  it('lists no offers when the answer has no body', async () => {
+    const { api } = fake([204]);
+    expect(await loadOffers(api)).toEqual([]);
   });
 
   it('accepts with a re-download and dismisses without one', async () => {
@@ -231,6 +245,8 @@ describe('download clients', () => {
       'SABnzbd cannot report its torrents, so lootarr leaves it as it is. Archive, cleanup and re-download cover the other clients.');
     expect(unsupportedBanner([client('a', { supported: false }, 'Box A'), client('b', { supported: false }, 'Box B'), client('c', { supported: false }, 'Box C')])).toBe(
       'Box A, Box B and Box C cannot report their torrents, so lootarr leaves them as they are.');
+    expect(unsupportedBanner([client('a', { supported: false }, 'Box A'), client('b', { supported: false }, 'Box B')])).toBe(
+      'Box A and Box B cannot report their torrents, so lootarr leaves them as they are.');
   });
 
   it('keeps the clients the cleanup can work on', () => {

@@ -125,6 +125,15 @@ func TestPersistent403IsAuthAfterOneRetry(t *testing.T) {
 	}
 }
 
+func TestSnapshotETA(t *testing.T) {
+	var c Client
+	for eta, want := range map[int64]int64{-1: 0, 0: 0, 1: 1, 60: 60, etaInfinity - 1: etaInfinity - 1, etaInfinity: 0} {
+		if got := c.snapshot(torrentInfo{ETA: eta}).ETASeconds; got != want {
+			t.Errorf("eta %d: %d, want %d", eta, got, want)
+		}
+	}
+}
+
 func TestSnapshotMapping(t *testing.T) {
 	f := newFake(t, "v5.0.1")
 	f.put("h1", map[string]any{"name": "Movie", "category": "movies", "state": "stalledDL", "progress": 0.5, "size": 1000,
