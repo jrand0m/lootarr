@@ -5,8 +5,13 @@
 package booktagtest_test
 
 import (
+	"archive/zip"
+	"bytes"
+	"encoding/binary"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/jrand0m/lootarr/internal/booktag"
@@ -80,5 +85,89 @@ func TestWriteStopsOnAnUnwritablePath(t *testing.T) {
 		if !f.failed {
 			t.Errorf("%s: no failure", path)
 		}
+	}
+}
+
+// opfOf is the package document inside an EPUB's bytes.
+func opfOf(t *testing.T, epub []byte) string {
+	t.Helper()
+	z, err := zip.NewReader(bytes.NewReader(epub), int64(len(epub)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := z.Open("OEBPS/content.opf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	body, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(body)
+}
+
+func TestEPUBIdentifierForms(t *testing.T) {
+	const scheme, urn = `<dc:identifier opf:scheme="ISBN">`, `urn:isbn:`
+	cases := []struct {
+		name      string
+		b         booktagtest.Book
+		has, nope []string
+	}{
+		{"urn form", booktagtest.Book{ISBN: "9781861972712"}, []string{urn + "9781861972712"}, []string{scheme}},
+		{"scheme form", booktagtest.Book{ISBN: "9781861972712", ISBNScheme: true}, []string{scheme + "9781861972712<"}, []string{urn}},
+		{"no isbn", booktagtest.Book{ISBNScheme: true}, nil, []string{scheme, urn}},
+	}
+	for _, c := range cases {
+		doc := opfOf(t, booktagtest.EPUBBytes(t, c.b, ""))
+		for _, s := range c.has {
+			if !strings.Contains(doc, s) {
+				t.Errorf("%s: no %q in %s", c.name, s, doc)
+			}
+		}
+		for _, s := range c.nope {
+			if strings.Contains(doc, s) {
+				t.Errorf("%s: unexpected %q in %s", c.name, s, doc)
+			}
+		}
+	}
+}
+
+func TestMOBILayout(t *testing.T) {
+	b := booktagtest.MOBIBytes(booktagtest.Book{Title: "Salt", ISBN: "0306406152"})
+	if n := binary.BigEndian.Uint16(b[76:]); n != 1 {
+		t.Errorf("records %d", n)
+	}
+	if off := binary.BigEndian.Uint32(b[78:]); off != 88 {
+		t.Errorf("record 0 at %d", off)
+	}
+	if !bytes.Equal(b[82:88], make([]byte, 6)) {
+		t.Errorf("record attributes and gap %v", b[82:88])
+	}
+	const exth = 88 + 16 + 232
+	if string(b[exth:exth+4]) != "EXTH" || binary.BigEndian.Uint32(b[exth+4:]) != uint32(len(b)-exth) || binary.BigEndian.Uint32(b[exth+8:]) != 2 {
+		t.Errorf("EXTH header %v (file %d bytes)", b[exth:exth+12], len(b))
+	}
+}
+
+func TestMP3Layout(t *testing.T) {
+	path := booktagtest.MP3(t, filepath.Join(t.TempDir(), "a.mp3"), booktagtest.Book{Title: "Salt", Author: "Ada Quill", Track: 2})
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b[:3]) != "ID3" || !bytes.Equal(b[3:6], []byte{3, 0, 0}) {
+		t.Fatalf("ID3 header %v", b[:10])
+	}
+	frames := 0
+	for off := 10; b[off] != 0; frames++ {
+		size := int(binary.BigEndian.Uint32(b[off+4:]))
+		if !bytes.Equal(b[off+8:off+10], []byte{0, 0}) {
+			t.Errorf("frame %s flags %v", b[off:off+4], b[off+8:off+10])
+		}
+		off += 10 + size
+	}
+	if frames != 3 {
+		t.Errorf("%d frames", frames)
 	}
 }

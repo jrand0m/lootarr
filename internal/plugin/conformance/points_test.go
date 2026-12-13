@@ -204,3 +204,32 @@ func TestDownloaderCheckReadsTheArchiveFields(t *testing.T) {
 		}
 	}
 }
+
+// removeRecorder notes the deleteFiles flag Remove was given.
+type removeRecorder struct {
+	memDownloader
+	deleteFiles *bool
+}
+
+func (d removeRecorder) Remove(ctx context.Context, id string, deleteFiles bool) error {
+	*d.deleteFiles = deleteFiles
+	return d.memDownloader.Remove(ctx, id, deleteFiles)
+}
+
+// dataKeeper is a client that cannot delete a download's files.
+type dataKeeper struct{ removeRecorder }
+
+func (dataKeeper) KeepsDataOnRemove() bool { return true }
+
+func TestDownloaderCheckRemovesWithDataUnlessTheClientKeepsIt(t *testing.T) {
+	add := plugin.AddRequest{Payload: plugin.Payload{Name: "h1"}, Category: "c"}
+	var deleted bool
+	Downloader(t, removeRecorder{memDownloader{held: map[string]bool{}}, &deleted}, add)
+	if !deleted {
+		t.Error("a client that can delete files is asked to")
+	}
+	Downloader(t, dataKeeper{removeRecorder{memDownloader{held: map[string]bool{}}, &deleted}}, add)
+	if deleted {
+		t.Error("a client that keeps data is asked to remove without it")
+	}
+}

@@ -160,8 +160,8 @@ func TestBooksStartAndStopWithTheirMode(t *testing.T) {
 	}
 	port := bookPort{f.a}
 	_, err1 := port.ImportTarget(context.Background(), 1, "x")
-	_, _, err2 := port.Assignment(context.Background(), 1)
-	if !errors.Is(err1, errBooksOff) || !errors.Is(err2, errBooksOff) || port.Block(context.Background(), 1, 1, books.Match{}) == nil ||
+	_, assigned, err2 := port.Assignment(context.Background(), 1)
+	if !errors.Is(err1, errBooksOff) || !errors.Is(err2, errBooksOff) || assigned || port.Block(context.Background(), 1, 1, books.Match{}) == nil ||
 		port.FileUnit(context.Background(), 1, 1, nil) == nil {
 		t.Fatal("the importer is told books are disabled")
 	}
@@ -178,6 +178,9 @@ func TestBooksStartAndStopWithTheirMode(t *testing.T) {
 	for _, j := range f.a.bookJobs() {
 		if err := j.Run(context.Background()); err != nil {
 			t.Fatalf("%s: %v", j.Name, err)
+		}
+		if j.Heavy != (j.Name == books.RefreshJob) {
+			t.Fatalf("only the metadata refresh is heavy: %s heavy=%v", j.Name, j.Heavy)
 		}
 	}
 	if f.a.mcpBooks() == nil {

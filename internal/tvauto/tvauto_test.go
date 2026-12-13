@@ -17,6 +17,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/parse"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/store"
@@ -259,7 +260,7 @@ func TestSearchOnAddPrefersSeasonPackAndLinksEveryEpisode(t *testing.T) {
 	if got := e.q.titles(); len(got) != 2 || got[0] != "Example.Show.S01.1080p.WEB-DL.x264-GRP" {
 		t.Fatalf("grabs %v (searches %v)", got, e.ix.texts())
 	}
-	if pack := e.q.grabs[0]; pack.Kind != domain.KindTV || len(pack.Items) != 4 || pack.Items[0].Series != "Example Show" {
+	if pack := e.q.grabs[0]; pack.Kind != domain.KindTV || pack.Override || len(pack.Items) != 4 || pack.Items[0].Series != "Example Show" {
 		t.Fatalf("one pack grab linked to all four episodes: %+v", pack.Items)
 	}
 	for _, txt := range e.ix.texts() {
@@ -505,5 +506,19 @@ func TestSearchWeighsAReleaseAgainstTheEpisodesFile(t *testing.T) {
 	sum, err := e.svc.InteractiveEpisode(ctx, s2e1.ID, &rec)
 	if err != nil || sum.Indexers != 2 || sum.Releases != 1 || sum.Accepted != 0 {
 		t.Fatalf("a worse release than the file on disk is no upgrade: %+v %v", sum, err)
+	}
+}
+
+func TestARemovedSeriesNoLongerMatches(t *testing.T) {
+	x := NewIndex()
+	x.PutSeries(domain.Series{ID: 1, Title: "Example Show"}, nil)
+	p := parse.ParseRelease("Example.Show.S01E01.1080p.WEB-DL.x264-GRP")
+	if got := x.Match(p); len(got) != 1 || got[0].ID != 1 {
+		t.Fatalf("filed series matches: %+v", got)
+	}
+	x.RemoveSeries(1)
+	x.RemoveSeries(2) // unknown: nothing to drop
+	if got := x.Match(p); len(got) != 0 {
+		t.Fatalf("removed series still matches: %+v", got)
 	}
 }

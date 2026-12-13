@@ -105,6 +105,11 @@ func (f *fakeMovies) Update(_ context.Context, id int64, p movies.Patch) (domain
 	f.c.add("movies.update")
 	m, err := f.Get(context.Background(), id)
 	m.Monitored = *p.Monitored
+	for i := range f.movies {
+		if f.movies[i].ID == id {
+			f.movies[i].Monitored = m.Monitored
+		}
+	}
 	return m, err
 }
 
@@ -218,8 +223,13 @@ func (f *fakeTV) Detail(ctx context.Context, id int64) (tv.Detail, error) {
 	return d, err
 }
 
-func (f *fakeTV) Update(ctx context.Context, id int64, _ tv.Patch) (domain.Series, error) {
+func (f *fakeTV) Update(ctx context.Context, id int64, p tv.Patch) (domain.Series, error) {
 	f.c.add("tv.update")
+	for i := range f.series {
+		if f.series[i].ID == id && p.Monitored != nil {
+			f.series[i].Monitored = *p.Monitored
+		}
+	}
 	return f.Series(ctx, id)
 }
 
@@ -370,8 +380,13 @@ func (f *fakeMusic) AlbumPage(ctx context.Context, id int64) (music.AlbumDetail,
 	return music.AlbumDetail{Album: music.AlbumView{Album: al, FileCount: 2}, Artist: music.ArtistRef{ID: al.ArtistID, Name: "Band"}}, err
 }
 
-func (f *fakeMusic) Update(ctx context.Context, id int64, _ music.Patch) (domain.Artist, error) {
+func (f *fakeMusic) Update(ctx context.Context, id int64, p music.Patch) (domain.Artist, error) {
 	f.c.add("music.update")
+	for i := range f.artists {
+		if f.artists[i].ID == id && p.Monitored != nil {
+			f.artists[i].Monitored = *p.Monitored
+		}
+	}
 	return f.Artist(ctx, id)
 }
 
@@ -443,6 +458,9 @@ type fakeLibrary struct{}
 func (fakeLibrary) FilesOf(_ context.Context, ref domain.ItemRef) ([]domain.LibraryFile, error) {
 	if ref.Kind == domain.KindMovie && ref.ID == 1 {
 		return []domain.LibraryFile{{ID: 5, Item: ref, Path: "/movies/Alpha (2020)/alpha.mkv"}}, nil
+	}
+	if ref.Kind == domain.KindBook && ref.ID == 8 { // an audiobook in two parts
+		return []domain.LibraryFile{{ID: 6, Item: ref, Path: "/books/gr-01.mp3"}, {ID: 7, Item: ref, Path: "/books/gr-02.mp3"}}, nil
 	}
 	return nil, nil
 }

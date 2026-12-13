@@ -120,3 +120,24 @@ func TestFindMediaRatesOneVoteAndMarksTheFirstLibraryRow(t *testing.T) {
 		}
 	}
 }
+
+func TestFindMediaNotesOnlyWhatFailed(t *testing.T) {
+	h := newHarness(t)
+	out, err := h.s.findMedia(t.Context(), findArgs{Query: "alpha", Kind: "movie"})
+	if f, ok := out.Data.(FindOut); err != nil || !ok || f.Notes != nil {
+		t.Fatalf("nothing failed: %+v %v", out.Data, err)
+	}
+	h.mv.err = errBoom
+	if f := findOut(t, h, map[string]any{"query": "alpha", "kind": "movie"}); len(f.Notes) != 1 || f.Notes[0] != "movie: boom" {
+		t.Fatalf("one kind failed: %+v", f)
+	}
+}
+
+func TestResolveKeepsALibraryID(t *testing.T) {
+	h := newHarness(t)
+	for _, in := range []target{{Kind: "none", ID: 1}, {Kind: "none", AlbumID: 1}} {
+		if got, err := h.s.resolve(t.Context(), in); err != nil || got != in {
+			t.Errorf("%+v: %+v %v", in, got, err)
+		}
+	}
+}

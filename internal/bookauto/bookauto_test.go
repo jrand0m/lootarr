@@ -16,6 +16,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/books"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/nice"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/store"
@@ -60,18 +61,20 @@ func (q *fakeQueue) count() int { q.mu.Lock(); defer q.mu.Unlock(); return len(q
 // indexer answers a book search with the asked title as EPUB and PDF, and
 // a collection of the author's two works.
 type indexer struct {
-	mu   sync.Mutex
-	reqs []domain.SearchRequest
+	mu    sync.Mutex
+	reqs  []domain.SearchRequest
+	fresh []bool // whether each search asked past the cache
 }
 
 func (ix *indexer) Test(context.Context) error { return nil }
 func (ix *indexer) Caps(context.Context) (plugin.Caps, error) {
 	return plugin.Caps{Modes: []domain.SearchMode{domain.SearchBook}}, nil
 }
-func (ix *indexer) Search(_ context.Context, req domain.SearchRequest) ([]domain.Release, error) {
+func (ix *indexer) Search(ctx context.Context, req domain.SearchRequest) ([]domain.Release, error) {
 	ix.mu.Lock()
 	defer ix.mu.Unlock()
 	ix.reqs = append(ix.reqs, req)
+	ix.fresh = append(ix.fresh, nice.Fresh(ctx))
 	base := req.IDs["author"] + " - " + req.IDs["title"]
 	return []domain.Release{rel(base + " (2001) [EPUB]"), rel(base + " (2001) [PDF]")}, nil
 }
@@ -392,5 +395,68 @@ func TestBundledSearchOfAnAuthorsUnits(t *testing.T) {
 	f.svc.runBundle(ctx, 999, []int64{glass.ID})
 	if f.pub.count(domain.EvSearchBundled) != 1 {
 		t.Fatal("nothing wanted or no author: no bundle")
+	}
+}
+
+func TestAnAutomaticSearchGrabsWithoutOverride(t *testing.T) {
+	f := newFixture(t)
+	glass := f.unit(t, "Glass Rivers", domain.FormatEbook)
+	sum, err := f.svc.SearchUnit(ctx, glass.ID, domain.OriginAutomatic)
+	if err != nil || sum.Grabbed != "Ada Quill - Glass Rivers (2001) [EPUB]" || f.q.count() != 1 || f.q.grabs[0].Override {
+		t.Fatalf("%+v %v %+v", sum, err, f.q.grabs)
+	}
+}
+
+func TestAGrabRereadsTheAuthor(t *testing.T) {
+	f := newFixture(t)
+	glass, salt := f.unit(t, "Glass Rivers", domain.FormatEbook), f.unit(t, "Salt Engines", domain.FormatEbook)
+	if _, err := f.st.Books().SetUnitsMonitored(ctx, []int64{salt.ID}, true, domain.PinOwner); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Interactive(ctx, glass.ID, &emitter{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.svc.GrabRelease(ctx, glass.ID, "Ada Quill - Glass Rivers (2001) [EPUB]", false, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := f.svc.Index().Wanted(salt.ID); !ok {
+		t.Fatal("the author's units are read again after a grab")
+	}
+}
+
+func TestAWorkEventRereadsItsAuthor(t *testing.T) {
+	f := newFixture(t)
+	salt := f.unit(t, "Salt Engines", domain.FormatEbook)
+	if _, err := f.st.Books().SetUnitsMonitored(ctx, []int64{salt.ID}, true, domain.PinOwner); err != nil {
+		t.Fatal(err)
+	}
+	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvItemUpdated, Items: []domain.EventItem{{Ref: domain.ItemRef{Kind: domain.KindBook,
+		Variant: domain.VariantWork, ID: salt.WorkID}}}})
+	if _, ok := f.svc.Index().Wanted(salt.ID); !ok {
+		t.Fatal("a work event re-reads its author")
+	}
+	gone := domain.ItemRef{Kind: domain.KindBook, Variant: domain.VariantWork, ID: 999}
+	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvItemAdded, Items: []domain.EventItem{{Ref: gone}}, Data: domain.ItemEventData{SearchNow: true}})
+	if f.ix.count() != 0 || strings.Contains(f.logs.String(), "search on add") {
+		t.Fatalf("an unknown work names no author: %d %s", f.ix.count(), f.logs.String())
+	}
+}
+
+func TestOneBookAddedOnItsOwnSearchesOnlyItsUnit(t *testing.T) {
+	f := newFixture(t)
+	salt := f.unit(t, "Salt Engines", domain.FormatEbook) // not monitored, so not wanted
+	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvItemAdded, Items: []domain.EventItem{{Ref: salt.Ref()}}, Data: domain.ItemEventData{SearchNow: true}})
+	if f.ix.count() != 0 {
+		t.Fatalf("the author's other works were searched: %d", f.ix.count())
+	}
+}
+
+func TestAFailureSearchesPastTheCache(t *testing.T) {
+	f := newFixture(t)
+	item := domain.EventItem{Ref: f.unit(t, "Glass Rivers", domain.FormatEbook).Ref()}
+	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvItemAvailable, Items: []domain.EventItem{item}})
+	f.svc.OnFailure(ctx, domain.Event{Type: domain.EvDownloadFailed, Items: []domain.EventItem{item}, Data: domain.DownloadEventData{Reason: "stalled"}})
+	if len(f.ix.fresh) != 2 || f.ix.fresh[0] || !f.ix.fresh[1] {
+		t.Fatalf("fresh %v", f.ix.fresh)
 	}
 }

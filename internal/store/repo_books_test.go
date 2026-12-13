@@ -392,3 +392,48 @@ func TestBooksDeleteAuthorCascades(t *testing.T) {
 		t.Fatal("library files stay")
 	}
 }
+
+func TestBooksAuthorTimesRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	r := open(t, t.TempDir()).Books()
+	a, _ := addBookAuthor(t, r)
+	must(t, r.MarkRefreshed(ctx, a.ID, bookDay.Add(24*time.Hour), bookDay.Add(48*time.Hour)))
+	check := func(name string, got domain.Author) {
+		if !got.AddedAt.Equal(bookDay) || !got.RefreshedAt.Equal(bookDay.Add(24*time.Hour)) || !got.NextRefresh.Equal(bookDay.Add(48*time.Hour)) {
+			t.Errorf("%s: added %v refreshed %v next %v", name, got.AddedAt, got.RefreshedAt, got.NextRefresh)
+		}
+	}
+	got, _, err := r.Author(ctx, a.ID)
+	must(t, err)
+	check("author", got)
+	rows, _, err := r.ListAuthors(ctx, 0, 10)
+	must(t, err)
+	check("list", rows[0].Author)
+}
+
+func TestBooksListAuthorsLastPage(t *testing.T) {
+	ctx := context.Background()
+	r := open(t, t.TempDir()).Books()
+	addBookAuthor(t, r)
+	if rows, next, err := r.ListAuthors(ctx, 0, 5); err != nil || len(rows) != 1 || next != 0 {
+		t.Fatalf("a short page is the last: %d rows, next %d, %v", len(rows), next, err)
+	}
+	if rows, next, err := r.ListAuthors(ctx, 0, 0); err != nil || len(rows) != 0 || next != 0 {
+		t.Fatalf("no limit, no page: %d rows, next %d, %v", len(rows), next, err)
+	}
+}
+
+func TestBooksSetEditionsStoresProviderEditions(t *testing.T) {
+	ctx := context.Background()
+	r := open(t, t.TempDir()).Books()
+	_, ws := addBookAuthor(t, r)
+	must(t, r.SetEditions(ctx, ws[0].ID, []domain.Edition{{OLID: "OL7M", Local: true, Format: domain.FormatEbook}}, bookDay))
+	got, _ := r.Editions(ctx, ws[0].ID)
+	if len(got) != 1 || got[0].Local {
+		t.Fatalf("a provider edition: %+v", got)
+	}
+	must(t, r.SetEditions(ctx, ws[0].ID, nil, bookDay))
+	if got, _ := r.Editions(ctx, ws[0].ID); len(got) != 0 {
+		t.Fatalf("replaced on the next fetch: %+v", got)
+	}
+}

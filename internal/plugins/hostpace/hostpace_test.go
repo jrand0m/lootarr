@@ -47,7 +47,7 @@ func TestInterval(t *testing.T) {
 	if Interval(10, true) != time.Second || Interval(0, true) != 10*time.Second || Interval(0.5, true) != 2*time.Second {
 		t.Fatal("a capped host stays at or under one request per second")
 	}
-	if Interval(4, false) != 250*time.Millisecond || Interval(0, false) != 10*time.Second {
+	if Interval(4, false) != 250*time.Millisecond || Interval(0, false) != 10*time.Second || Interval(0.05, false) != 20*time.Second {
 		t.Fatal("an uncapped host uses its own rate")
 	}
 }
@@ -56,6 +56,7 @@ func TestRetryAfterAndCanWait(t *testing.T) {
 	if RetryAfter(http.Header{}, time.Second, time.Minute) != time.Second ||
 		RetryAfter(http.Header{"Retry-After": {"-1"}}, time.Second, time.Minute) != time.Second ||
 		RetryAfter(http.Header{"Retry-After": {"5"}}, time.Second, time.Minute) != 5*time.Second ||
+		RetryAfter(http.Header{"Retry-After": {"0"}}, time.Second, time.Minute) != 0 ||
 		RetryAfter(http.Header{"Retry-After": {"999"}}, time.Second, time.Minute) != time.Minute {
 		t.Fatal("retry after")
 	}
@@ -66,6 +67,14 @@ func TestRetryAfterAndCanWait(t *testing.T) {
 	defer cancel()
 	if CanWait(ctx, time.Minute) || !CanWait(ctx, time.Millisecond) {
 		t.Fatal("deadline")
+	}
+}
+
+func TestWaitingNeedsMoreThanTheTimeLeft(t *testing.T) {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	deadline := now.Add(time.Second)
+	if !canWait(deadline, now, time.Second-time.Nanosecond) || canWait(deadline, now, time.Second) || canWait(deadline, now, 2*time.Second) {
+		t.Fatal("a wait fits only when more than it is left")
 	}
 }
 
@@ -135,6 +144,7 @@ func TestFetcherErrors(t *testing.T) {
 		}},
 		{http.StatusUnauthorized, "", func(err error) bool { return plugin.ClassOf(err) == plugin.ClassifyStatus(http.StatusUnauthorized) }},
 		{http.StatusTeapot, "", func(err error) bool { return plugin.ClassOf(err) == plugin.ClassServerError }},
+		{http.StatusBadRequest, "{}", func(err error) bool { return plugin.ClassOf(err) == plugin.ClassServerError }},
 		{http.StatusOK, "{", func(err error) bool {
 			return plugin.ClassOf(err) == plugin.ClassParse && strings.Contains(err.Error(), "svc /x")
 		}},
