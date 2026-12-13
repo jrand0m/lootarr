@@ -179,3 +179,30 @@ func TestQualityProfileFallsBackToTheFormatDefault(t *testing.T) {
 }
 
 var _ plugin.BookMetadata = (*fakeMeta)(nil)
+
+func TestAddAuthorThatFailsCreatesNothing(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	if a, created, err := f.svc.AddAuthor(ctx, AddAuthorRequest{OLID: "OL8A", Formats: []string{"paper"}}); err == nil || created || a.ID != 0 {
+		t.Fatalf("a bad request: %+v %v %v", a, created, err)
+	}
+	if a, created, err := f.svc.AddAuthor(ctx, AddAuthorRequest{OLID: "OL5A", Formats: []string{"ebook"}}); err == nil || created || a.ID != 0 {
+		t.Fatalf("an author the provider lacks: %+v %v %v", a, created, err)
+	}
+}
+
+func TestAddAuthorAddedMeanwhileAnswersTheStoredAuthor(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	f.meta.onAuthor = func() {
+		f.meta.onAuthor = nil
+		if _, _, err := f.st.Books().AddAuthor(ctx, domain.Author{OLID: "OL1A", Name: "Ada Quill", RootFolder: f.root, Path: f.root + "/Ada Quill",
+			EbookProfile: "ebook", AudiobookProfile: "audiobook", MetadataProfile: "standard", NewWorks: domain.NewWorksNone}, nil); err != nil {
+			t.Error(err)
+		}
+	}
+	a, created, err := f.svc.AddAuthor(ctx, AddAuthorRequest{OLID: "OL1A", Formats: []string{"ebook"}})
+	if err != nil || created || a.OLID != "OL1A" || len(f.pub.of(domain.EvItemAdded)) != 0 {
+		t.Fatalf("%+v %v %v %d", a, created, err, len(f.pub.of(domain.EvItemAdded)))
+	}
+}

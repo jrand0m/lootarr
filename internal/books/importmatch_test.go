@@ -121,3 +121,48 @@ func TestOrderParts(t *testing.T) {
 		t.Error("part width is the digits of the count")
 	}
 }
+
+func TestAcceptedNeedsNoReasonAndEnoughConfidence(t *testing.T) {
+	if (Match{Reason: ReasonLowConfidence, Confidence: 1}).Accepted() || (Match{}).Accepted() || !(Match{Confidence: AutoImport}).Accepted() {
+		t.Fatal("accepted")
+	}
+}
+
+func TestAnISBNOfThisSameWorkOrOfNoWorkIsNoDifferentBook(t *testing.T) {
+	tg := importTarget(domain.FormatEbook, "x")
+	for _, other := range []func(string) (int64, bool){
+		func(string) (int64, bool) { return tg.Work.ID, true },
+		func(string) (int64, bool) { return 7, false },
+	} {
+		tg.OtherWork = other
+		m := MatchPayload(tg, []PayloadFile{ebookFile("x.epub", booktag.Evidence{ISBNs: []string{"9780000000002"}})})
+		if m.Reason == ReasonDifferentBook {
+			t.Fatalf("%+v", m)
+		}
+	}
+}
+
+func TestTagsNameTheWorkByTitleOutsideAudioAndNoOtherAuthor(t *testing.T) {
+	tg := importTarget(domain.FormatEbook, "x")
+	cases := []struct {
+		ev   booktag.Evidence
+		want bool
+	}{
+		{booktag.Evidence{Title: "Glass Rivers", Album: "Something Else"}, true},
+		{booktag.Evidence{Title: "Glass Rivers"}, true},
+		{booktag.Evidence{Title: "Glass Rivers", Author: "Ada Quill"}, true},
+		{booktag.Evidence{Title: "Glass Rivers", Author: "Bea Other"}, false},
+		{booktag.Evidence{Author: "Ada Quill"}, false},
+	}
+	for _, c := range cases {
+		if got := tagsName(tg, c.ev); got != c.want {
+			t.Errorf("%+v: %v", c.ev, got)
+		}
+	}
+}
+
+func TestPartWidthIsAtLeastOneDigit(t *testing.T) {
+	if PartWidth(-12) != 1 || PartWidth(0) != 1 || PartWidth(9) != 1 || PartWidth(10) != 2 {
+		t.Fatal("width")
+	}
+}

@@ -7,7 +7,9 @@ package books
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"log/slog"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,6 +30,7 @@ type fakeMeta struct {
 	err      error
 	pageSize int
 	calls    int
+	onAuthor func() // runs before each author fetch
 }
 
 func (f *fakeMeta) Test(context.Context) error { return f.err }
@@ -45,6 +48,9 @@ func (f *fakeMeta) SearchWorks(context.Context, plugin.BookQuery) ([]plugin.Book
 }
 
 func (f *fakeMeta) Author(_ context.Context, id string) (plugin.BookAuthorRecord, error) {
+	if f.onAuthor != nil {
+		f.onAuthor()
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls++
@@ -254,4 +260,26 @@ func (f *fixture) unitsByTitle(t *testing.T, authorID int64) map[string]domain.B
 		}
 	}
 	return out
+}
+
+// sideSQL runs statements on a second connection to the fixture's
+// database, outside the store, to break it in a chosen place.
+func (f *fixture) sideSQL(t *testing.T, stmts ...string) {
+	t.Helper()
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(f.st.Dir(), store.DBFile)+"?_pragma=busy_timeout(5000)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, q := range stmts {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+}
+
+// refuse makes the store's op ("INSERT", "UPDATE" or "DELETE") on table fail.
+func (f *fixture) refuse(t *testing.T, op, table string) {
+	t.Helper()
+	f.sideSQL(t, "CREATE TRIGGER refuse_"+op+"_"+table+" BEFORE "+op+" ON "+table+" BEGIN SELECT RAISE(ABORT, 'refused'); END")
 }

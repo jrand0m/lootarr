@@ -174,3 +174,100 @@ func TestImportAndRenameRoutes(t *testing.T) {
 		t.Fatalf("%d %v", st, body)
 	}
 }
+
+func TestAssignmentAnswersOnlyTheOwnersChoice(t *testing.T) {
+	f := newFixture(t)
+	_, units := f.blocked(t)
+	if _, ok, err := f.svc.Assignment(ctx, 7); err != nil || ok {
+		t.Fatalf("a blocked import is no choice: %v %v", ok, err)
+	}
+	f.svc.d.Import = func(context.Context, int64) (domain.ImportOutcome, error) { return domain.ImportOutcome{}, nil }
+	glass := units["Glass Rivers/audiobook"]
+	ed, err := f.st.Books().AddEdition(ctx, domain.Edition{WorkID: glass.WorkID, Local: true, Format: domain.FormatAudiobook})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Assign(ctx, 7, AssignRequest{UnitID: glass.ID, EditionID: ed.ID, Order: []string{"dl/01.mp3", "dl/02.mp3"}}); err != nil {
+		t.Fatal(err)
+	}
+	if as, ok, err := f.svc.Assignment(ctx, 7); err != nil || !ok || as.EditionID != ed.ID {
+		t.Fatalf("%+v %v %v", as, ok, err)
+	}
+	if p, _ := f.svc.Pending(ctx, 7); len(p.Candidates) != 1 || p.Candidates[0].Score != 1 || p.Candidates[0].EditionID != ed.ID {
+		t.Fatalf("the owner's pick scores 1: %+v", p.Candidates)
+	}
+	if err := f.st.Books().PutPending(ctx, store.PendingImport{DownloadID: 8, UnitID: glass.ID, Reason: ReasonOwner, Candidates: []byte("[]"),
+		Files: []byte("[]")}); err != nil {
+		t.Fatal(err)
+	}
+	if as, ok, err := f.svc.Assignment(ctx, 8); err != nil || !ok || as.EditionID != 0 {
+		t.Fatalf("no edition picked: %+v %v %v", as, ok, err)
+	}
+}
+
+func TestBlockKeepsEvidenceWithoutAnEdition(t *testing.T) {
+	f := newFixture(t)
+	a := f.add(t, AddAuthorRequest{})
+	u := f.unitsByTitle(t, a.ID)["Glass Rivers/ebook"]
+	if err := f.svc.Block(ctx, 9, u.ID, Match{Reason: ReasonLowConfidence, Evidence: EvidenceISBN}); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := f.svc.Pending(ctx, 9); len(p.Candidates) != 1 || p.Candidates[0].Evidence != EvidenceISBN {
+		t.Fatalf("%+v", p.Candidates)
+	}
+}
+
+func TestFileUnitClearsTheBlockedImport(t *testing.T) {
+	f := newFixture(t)
+	_, units := f.blocked(t)
+	if err := f.svc.FileUnit(ctx, 7, units["Glass Rivers/audiobook"].ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Pending(ctx, 7); !errors.Is(err, ErrNotFound) {
+		t.Fatal(err)
+	}
+}
+
+func TestFilePathNumbersPartsFromOne(t *testing.T) {
+	f := newFixture(t)
+	tg := ImportTarget{Author: domain.Author{Name: "Ada Quill", Path: "/b/Ada Quill"}, Work: domain.Work{Title: "Glass Rivers", FirstYear: 2001},
+		Unit: domain.BookUnit{Format: domain.FormatAudiobook}}
+	if p := f.svc.FilePath(tg, 1, 2, ".mp3", "x.mp3"); filepath.Base(p) != "Ada Quill - Glass Rivers - 1.mp3" {
+		t.Fatal(p)
+	}
+	if p := f.svc.FilePath(tg, 0, 1, ".mp3", "x.mp3"); filepath.Base(p) != "Ada Quill - Glass Rivers.mp3" {
+		t.Fatal(p)
+	}
+}
+
+func TestCheckOrderNeedsAtLeastOneFile(t *testing.T) {
+	if _, err := checkOrder(nil, domain.FormatEbook, nil); err == nil {
+		t.Fatal("nothing to import")
+	}
+	files := []PayloadFile{{Rel: "dl/a.epub"}}
+	if got, err := checkOrder(files, domain.FormatEbook, []string{"dl/a.epub"}); err != nil || len(got) != 1 {
+		t.Fatalf("one file: %+v %v", got, err)
+	}
+}
+
+func TestRenamePreviewSkipsFilesInPlace(t *testing.T) {
+	f := newFixture(t)
+	a := f.add(t, AddAuthorRequest{Formats: []string{"ebook", "audiobook"}})
+	us := f.unitsByTitle(t, a.ID)
+	w, _, _ := f.st.Books().Work(ctx, us["Glass Rivers/ebook"].WorkID)
+	place := FilePath(a, w, us["Glass Rivers/audiobook"], 0, 1, ".m4b", "x.m4b", f.svc.d.Naming())
+	for unit, path := range map[string]string{"Glass Rivers/ebook": filepath.Join(a.Path, "old.epub"), "Glass Rivers/audiobook": place} {
+		u := us[unit]
+		lf, err := f.st.Library().SaveFile(ctx, domain.LibraryFile{Item: u.Ref(), Path: path, Quality: "x"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := f.svc.FileUnit(ctx, 1, u.ID, []domain.BookFile{{FileID: lf.ID}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := f.svc.RenamePreview(ctx, a.ID)
+	if err != nil || len(got) != 1 || got[0].From != filepath.Join(a.Path, "old.epub") {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

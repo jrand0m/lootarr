@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 func TestMergeAnnouncesTheTargetAndKeepsTheAlias(t *testing.T) {
@@ -97,5 +98,140 @@ func TestItemNamesAuthorsWorksAndUnits(t *testing.T) {
 		if got := f.svc.Item(ctx, c.ref); got.Title != c.want || got.Ref != c.ref {
 			t.Errorf("%+v: %+v, want %q", c.ref, got, c.want)
 		}
+	}
+}
+
+func TestEditCountsEachChangedAuthor(t *testing.T) {
+	f := newFixture(t)
+	a := f.add(t, AddAuthorRequest{})
+	off := false
+	if n, err := f.svc.Edit(ctx, []int64{a.ID}, Patch{Monitored: &off}); err != nil || n != 1 {
+		t.Fatalf("one changed field: %d %v", n, err)
+	}
+	if stored, _, _ := f.st.Books().Author(ctx, a.ID); stored.Monitored {
+		t.Fatal("stored")
+	}
+	if up := f.pub.of(domain.EvItemUpdated); len(up) != 1 || len(up[0].Data.(domain.ItemEventData).Changed) != 1 {
+		t.Fatalf("%+v", up)
+	}
+	bad := "gone"
+	for _, ids := range [][]int64{{a.ID, 999}, {999, a.ID}} {
+		if n, err := f.svc.Edit(ctx, ids, Patch{Monitored: &off}); err == nil || n != 0 {
+			t.Fatalf("%v: %d %v", ids, n, err)
+		}
+	}
+	if n, err := f.svc.Edit(ctx, []int64{a.ID}, Patch{MetadataProfile: &bad}); err == nil || n != 0 {
+		t.Fatalf("a bad patch: %d %v", n, err)
+	}
+}
+
+func TestSetMonitoredAnnouncesOnlyKnownUnits(t *testing.T) {
+	f := newFixture(t)
+	a := f.add(t, AddAuthorRequest{Monitor: "none"})
+	u := f.unitsByTitle(t, a.ID)["Glass Rivers/ebook"]
+	if n, err := f.svc.SetMonitored(ctx, []int64{u.ID, 999}, true); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	if up := f.pub.of(domain.EvItemUpdated); len(up) != 1 || len(up[0].Items) != 1 || up[0].Items[0].Ref != u.Ref() {
+		t.Fatalf("%+v", up)
+	}
+}
+
+func TestSetFormatsAnswersTheWork(t *testing.T) {
+	f := newFixture(t)
+	a := f.add(t, AddAuthorRequest{})
+	u := f.unitsByTitle(t, a.ID)["Glass Rivers/ebook"]
+	d, err := f.svc.SetFormats(ctx, u.WorkID, map[domain.BookFormat]bool{domain.FormatAudiobook: true})
+	if err != nil || d.Work.ID != u.WorkID || len(d.Units) != 2 {
+		t.Fatalf("%+v %v", d, err)
+	}
+	if up := f.pub.of(domain.EvItemUpdated); len(up) != 1 {
+		t.Fatalf("%+v", up)
+	}
+}
+
+func TestAddLocalWorkMonitorsItsUnitsAndAnnounces(t *testing.T) {
+	f := newFixture(t)
+	a := f.add(t, AddAuthorRequest{})
+	if _, err := f.svc.AddLocalWork(ctx, a.ID, LocalWork{Title: "Night Ferries", Formats: []string{"ebook", "audiobook"}}); err != nil {
+		t.Fatal(err)
+	}
+	us := f.unitsByTitle(t, a.ID)
+	if !us["Night Ferries/ebook"].Monitored || !us["Night Ferries/audiobook"].Monitored {
+		t.Fatalf("%+v", us)
+	}
+	if up := f.pub.of(domain.EvItemUpdated); len(up) != 1 || up[0].Data.(domain.ItemEventData).Changed[0] != "works" {
+		t.Fatalf("%+v", up)
+	}
+}
+
+func TestMergeRefusesEachBadTarget(t *testing.T) {
+	f := newFixture(t)
+	a := f.add(t, AddAuthorRequest{})
+	us := f.unitsByTitle(t, a.ID)
+	glass, omnibus, salt := us["Glass Rivers/ebook"].WorkID, us["The Glass Rivers Omnibus/ebook"].WorkID, us["Salt Engines/ebook"].WorkID
+	other, _, err := f.st.Books().AddAuthor(ctx, domain.Author{OLID: "OL9A", Name: "Bea Stone", RootFolder: f.root, Path: f.root + "/Bea Stone",
+		EbookProfile: "ebook", AudiobookProfile: "audiobook", MetadataProfile: "standard", NewWorks: domain.NewWorksNone},
+		[]store.NewWork{{Work: domain.Work{OLID: "OL9W", Title: "Harbour Lights"}, Units: []domain.BookUnit{{Format: domain.FormatEbook}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	theirs := f.unitsByTitle(t, other.ID)["Harbour Lights/ebook"].WorkID
+	if _, err := f.svc.Merge(ctx, omnibus, salt); err != nil {
+		t.Fatal(err)
+	}
+	for name, c := range map[string][2]int64{"itself": {glass, glass}, "another author": {glass, theirs}, "an alias": {glass, omnibus}} {
+		var fe FieldError
+		if _, err := f.svc.Merge(ctx, c[0], c[1]); !errors.As(err, &fe) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestMergeOfAnOrphanWorkAnnouncesNothing(t *testing.T) {
+	f := newFixture(t)
+	a := f.add(t, AddAuthorRequest{})
+	us := f.unitsByTitle(t, a.ID)
+	omnibus, salt := us["The Glass Rivers Omnibus/ebook"].WorkID, us["Salt Engines/ebook"].WorkID
+	f.sideSQL(t, "PRAGMA foreign_keys = OFF", "DELETE FROM book_authors")
+	_, _ = f.svc.Merge(ctx, omnibus, salt)
+	if up := f.pub.of(domain.EvItemUpdated); len(up) != 0 {
+		t.Fatalf("%+v", up)
+	}
+}
+
+func TestAddEditionKeepsAnISBN10OnlyWhenGivenOne(t *testing.T) {
+	f := newFixture(t)
+	a := f.add(t, AddAuthorRequest{})
+	w := f.unitsByTitle(t, a.ID)["Glass Rivers/ebook"].WorkID
+	if e, err := f.svc.AddEdition(ctx, w, EditionInput{ISBN: isbnGlass}); err != nil || e.ISBN13 != isbnGlass || e.ISBN10 != "" {
+		t.Fatalf("%+v %v", e, err)
+	}
+	if e, err := f.svc.AddEdition(ctx, w, EditionInput{ISBN: "0306406152"}); err != nil || e.ISBN13 != isbnGlass || e.ISBN10 != "0306406152" {
+		t.Fatalf("%+v %v", e, err)
+	}
+}
+
+func TestEnsureEditionsRefetchesOnceTheCadenceIsUp(t *testing.T) {
+	f := newFixture(t)
+	a := f.add(t, AddAuthorRequest{})
+	w := f.unitsByTitle(t, a.ID)["Glass Rivers/ebook"].WorkID
+	if _, _, err := f.svc.EnsureEditions(ctx, w); err != nil {
+		t.Fatal(err)
+	}
+	f.advance(f.svc.cadence())
+	if _, _, err := f.svc.EnsureEditions(ctx, w); err != nil || f.logs.count("books: editions fetched") != 2 {
+		t.Fatalf("%v %d", err, f.logs.count("books: editions fetched"))
+	}
+	if _, stale, err := f.svc.EnsureEditions(ctx, 999); err == nil || stale {
+		t.Fatal("an unknown work is not stale")
+	}
+}
+
+func TestCadenceIsAtLeastADay(t *testing.T) {
+	f := newFixture(t)
+	f.svc.d.RefreshDays = func() int { return 0 }
+	if c := f.svc.cadence(); c != 24*time.Hour {
+		t.Fatal(c)
 	}
 }

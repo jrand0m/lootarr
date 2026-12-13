@@ -152,3 +152,20 @@ func TestIsPublishedAndUnits(t *testing.T) {
 		t.Fatalf("%+v", us)
 	}
 }
+
+func TestMergeWorksFoldsOnlyTitlesOfLiveProviderWorks(t *testing.T) {
+	existing := []domain.Work{{ID: 1, OLID: "OL1W", Title: "Glass Rivers"}, {ID: 2, OLID: "OL2W", Title: "Salt Engines", AliasOf: 3}}
+	recs := []plugin.BookWorkRecord{{ID: "OL9W", Title: "Glass Rivers"}, {ID: "OL8W", Title: "Salt Engines"}}
+	got := MergeWorks("OL1A", existing, recs)
+	if len(got) != 1 || got[0].Work.OLID != "OL8W" || !got[0].New {
+		t.Fatalf("a live work's title folds a duplicate, an alias's title does not: %+v", got)
+	}
+}
+
+func TestOrderWorksPutsUnknownYearsLast(t *testing.T) {
+	ws := []domain.Work{{Title: "none"}, {Title: "late", FirstYear: 2001}, {Title: "early", FirstYear: 1}}
+	OrderWorks(ws)
+	if ws[0].Title != "early" || ws[1].Title != "late" || ws[2].Title != "none" {
+		t.Fatalf("%+v", ws)
+	}
+}
