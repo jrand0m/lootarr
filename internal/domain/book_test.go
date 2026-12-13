@@ -65,6 +65,7 @@ func TestBookMetadataProfileAllows(t *testing.T) {
 		{"none allows nothing", BookMetadataProfile{Key: "none"}, Work{Pages: 300}, false},
 		{"below the minimum pages", BookMetadataProfile{Key: "long", MinPages: 100}, Work{Pages: 99}, false},
 		{"at the minimum pages", BookMetadataProfile{Key: "long", MinPages: 100}, Work{Pages: 100}, true},
+		{"one page is below the minimum", BookMetadataProfile{Key: "long", MinPages: 100}, Work{Pages: 1}, false},
 		{"unknown pages pass", BookMetadataProfile{Key: "long", MinPages: 100}, Work{}, true},
 		{"no languages means any", BookMetadataProfile{Key: "x"}, Work{Languages: []string{"fre"}}, true},
 		{"language listed", BookMetadataProfile{Key: "x", Languages: []string{"eng", "fre"}}, Work{Languages: []string{"fre"}}, true},

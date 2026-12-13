@@ -15,10 +15,15 @@ import (
 // memBooks is a book metadata fake with one author whose works span pages.
 type memBooks struct {
 	okTester
-	endless bool // AuthorWorks never ends
+	endless bool                     // AuthorWorks never ends
+	author  *plugin.BookAuthorRecord // what the author search answers, when set
+	edition *plugin.BookEditionRecord
 }
 
-func (memBooks) SearchAuthors(context.Context, string) ([]plugin.BookAuthorRecord, error) {
+func (m memBooks) SearchAuthors(context.Context, string) ([]plugin.BookAuthorRecord, error) {
+	if m.author != nil {
+		return []plugin.BookAuthorRecord{*m.author}, nil
+	}
 	return []plugin.BookAuthorRecord{{ID: "OL1A", Name: "Ada Quill"}}, nil
 }
 
@@ -46,9 +51,12 @@ func (memBooks) Editions(context.Context, string, int) ([]plugin.BookEditionReco
 	return []plugin.BookEditionRecord{{ID: "OL1M", WorkID: "OL1W"}}, nil
 }
 
-func (memBooks) EditionByISBN(_ context.Context, isbn string) (plugin.BookEditionRecord, plugin.BookWorkRecord, error) {
+func (m memBooks) EditionByISBN(_ context.Context, isbn string) (plugin.BookEditionRecord, plugin.BookWorkRecord, error) {
 	if isbn != "9780306406157" {
 		return plugin.BookEditionRecord{}, plugin.BookWorkRecord{}, plugin.ErrNotFound
+	}
+	if m.edition != nil {
+		return *m.edition, plugin.BookWorkRecord{ID: "OL1W", Title: "Glass Rivers"}, nil
 	}
 	return plugin.BookEditionRecord{ID: "OL1M", WorkID: "OL1W"}, plugin.BookWorkRecord{ID: "OL1W", Title: "Glass Rivers"}, nil
 }
@@ -71,5 +79,19 @@ func TestBookMetadataCheckFindsEndlessPaging(t *testing.T) {
 	})
 	if c.Passed {
 		t.Fatal("an unknown isbn that answers a record must fail the check")
+	}
+}
+
+func TestBookMetadataCheckWantsIDsOnRecords(t *testing.T) {
+	c := BookCase{Author: "Ada Quill", ISBN: "9780306406157", UnknownISBN: "9780000000002"}
+	cases := map[string]memBooks{
+		"author without id":   {author: &plugin.BookAuthorRecord{Name: "Ada Quill"}},
+		"author without name": {author: &plugin.BookAuthorRecord{ID: "OL1A"}},
+		"edition without id":  {edition: &plugin.BookEditionRecord{WorkID: "OL1W"}},
+	}
+	for name, m := range cases {
+		if Run(name, func(t T) { BookMetadata(t, m, c) }).Passed {
+			t.Errorf("%s must fail the check", name)
+		}
 	}
 }

@@ -42,6 +42,7 @@ func TestPreview_OptionalTextDropsWhenEmpty(t *testing.T) {
 		{"{Movie Title} {imdb-{IMDb Id}}", Values{MovieTitle: "X", IMDbID: "tt1"}, ""},
 		{"{Movie Title}{ [imdbid-IMDb Id]}", Values{MovieTitle: "X", IMDbID: "tt1"}, "X [imdbid-tt1]"},
 		{"{movie title} ({release year})", Values{MovieTitle: "Case", ReleaseYear: 2000}, "Case (2000)"},
+		{"{Movie Title}{ (Release Year)}", Values{MovieTitle: "Ancient", ReleaseYear: 1}, "Ancient (1)"}, // any positive year prints
 	}
 	for _, c := range cases {
 		got, _ := Preview(c.tmpl, c.v)

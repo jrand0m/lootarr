@@ -90,3 +90,25 @@ func TestRequestBook(t *testing.T) {
 	}
 	h.fails(t, "get_item", map[string]any{"kind": "book", "id": 1}, "do not list books yet")
 }
+
+func TestBookStatus(t *testing.T) {
+	h := newHarness(t)
+	fb := &fakeBooks{monitored: map[int64]bool{8: true}}
+	h.s.d.Books = func() Books { return fb }
+	h.modes[domain.KindBook] = domain.ModeActive
+	cases := []struct {
+		id          int64
+		monitored   bool
+		files, have int
+	}{
+		{7, false, 0, 0}, // the author is monitored, the unit is not
+		{8, true, 2, 1},  // two parts are one copy
+	}
+	for _, c := range cases {
+		st, refs, err := h.s.bookStatus(t.Context(), target{ID: c.id})
+		if err != nil || st.Monitored != c.monitored || st.Wanted != 1 || len(st.Files) != c.files || st.Have != c.have ||
+			len(refs) != 1 || refs[0].Kind != domain.KindBook || refs[0].ID != c.id {
+			t.Errorf("unit %d: %+v %v %v", c.id, st, refs, err)
+		}
+	}
+}

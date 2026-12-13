@@ -93,3 +93,43 @@ func TestISBN(t *testing.T) {
 		t.Fatal("isbn 13")
 	}
 }
+
+func TestISBNRejectsLettersAnywhereButTheTenthCheckDigit(t *testing.T) {
+	// Each letter here would make the checksum add up if it were read as a digit.
+	for _, in := range []string{"978030640615A", "F306406152"} {
+		if got, ok := ValidISBN(in); ok {
+			t.Errorf("%q: %q", in, got)
+		}
+	}
+	if got := ISBN13("080442957X"); got != "9780804429573" {
+		t.Errorf("isbn 13 of 080442957X: %q", got)
+	}
+}
+
+func TestBookTitleDropsTheISBN(t *testing.T) {
+	b := ParseBook("Ada Quill - Glass Rivers 9780306406157 [EPUB]")
+	if b.Title != "Glass Rivers" || b.ISBN.Value != "9780306406157" {
+		t.Fatalf("%+v", b)
+	}
+}
+
+func TestSceneTitleGroups(t *testing.T) {
+	cases := []struct{ title, author, work, group string }{
+		{"Ada_Quill-Glass_Rivers-GR", "Ada Quill", "Glass Rivers", "GR"},
+		{"Ada_Quill_Glass_Rivers-GR", "Ada Quill Glass Rivers", "GR", ""},
+	}
+	for _, c := range cases {
+		b := ParseBook(c.title)
+		if b.Author != c.author || b.Title != c.work || b.Group.Value != c.group {
+			t.Errorf("%q: %q %q %q", c.title, b.Author, b.Title, b.Group.Value)
+		}
+	}
+}
+
+func TestCutAt(t *testing.T) {
+	for in, want := range map[string]string{"1984 Rising": "1984 Rising", "#1984 Rising": "#", "Glass 1984": "Glass ", "Glass": "Glass"} {
+		if got := cutAt(in, bookYearRe); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+}

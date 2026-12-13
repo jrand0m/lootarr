@@ -203,8 +203,8 @@ func TestAppWiresModulesJobsAndAdapters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	titles := a.itemTitles(ctx, []domain.ItemRef{m.Ref(), {Kind: domain.KindMovie, ID: 99}})
-	if titles[0].Title != "Film" || titles[1].Title != "" {
+	titles := a.itemTitles(ctx, []domain.ItemRef{m.Ref(), {Kind: domain.KindMovie, ID: 99}, {Kind: "other", ID: m.ID}})
+	if titles[0].Title != "Film" || titles[1].Title != "" || titles[2].Title != "" {
 		t.Fatalf("%+v", titles)
 	}
 	lib := appShelf{a}

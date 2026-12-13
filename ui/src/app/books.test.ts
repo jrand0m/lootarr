@@ -19,6 +19,7 @@ describe('book helpers', () => {
     expect(unitItemStatus(undefined)).toBe('unmonitored');
     expect(unitSummary(unit({ status: 'have', quality: 'EPUB' }))).toBe('Ebook · EPUB');
     expect(unitSummary(unit({ format: 'audiobook', status: 'cutoff_unmet', quality: 'MP3', parts: 30 }))).toBe('Audiobook · MP3, 30 parts');
+    expect(unitSummary(unit({ status: 'have', quality: 'MP3', parts: 1 }))).toBe('Ebook · MP3');
     expect(unitSummary(unit({ status: 'unreleased' }))).toBe('Ebook · not out yet');
     expect(unitSummary(unit({ wanted: false, status: 'not_wanted' }))).toBe('Ebook · not wanted');
     expect(unitSummary(unit({}))).toBe('Ebook · wanted');
@@ -28,6 +29,7 @@ describe('book helpers', () => {
     const list = [work(1, 0, 'Zeta'), work(2, 2004, 'Salt'), work(3, 2001, 'Glass'), work(4, 2001, 'Amber')];
     expect(list.sort(workOrder).map((w) => w.title)).toEqual(['Amber', 'Glass', 'Salt', 'Zeta']);
     expect(workOrder(work(1, 0, 'A'), work(2, 2001, 'B'))).toBe(1);
+    expect(workOrder({ ...work(1, 2001, 'The Zeta'), sortTitle: 'Alpha' }, work(2, 2001, 'Beta'))).toBeLessThan(0);
   });
 
   it('groups works by series in position order with standalone works last', () => {
@@ -35,12 +37,15 @@ describe('book helpers', () => {
     const g = seriesGroups(ws, [{ name: 'Rivers', workIds: [1, 2, 4] }, { name: 'Gone', workIds: [99] }]);
     expect(g.map((x) => [x.name, x.works.map((w) => w.title)])).toEqual([['Rivers', ['First', 'Third', 'Unnumbered']], ['Standalone', ['Loose']]]);
     expect(seriesGroups([ws[1]], [{ name: 'Rivers', workIds: [2] }])).toHaveLength(1);
+    const late = [work(1, 2005, 'Prequel', '1'), work(2, 2001, 'Sequel', '2')];
+    expect(seriesGroups(late, [{ name: 'Rivers', workIds: [2, 1] }])[0].works.map((w) => w.title)).toEqual(['Prequel', 'Sequel']);
   });
 
   it('summarises an author per wanted format', () => {
     const row = { ebook: { wanted: 3, have: 2 }, audiobook: { wanted: 1, have: 1 } };
     expect(authorSummary(row)).toBe('2/3 ebooks · 1/1 audiobook');
     expect(authorSummary({ ebook: { wanted: 0, have: 0 }, audiobook: { wanted: 0, have: 0 } })).toBe('Nothing wanted');
+    expect(authorSummary({ ebook: { wanted: 2, have: 0 }, audiobook: { wanted: 0, have: 1 } })).toBe('0/2 ebooks · 1/0 audiobooks');
     expect(authorRatio(row)).toBe(0.75);
     expect(authorRatio({ ebook: { wanted: 0, have: 0 }, audiobook: { wanted: 0, have: 0 } })).toBe(1);
   });

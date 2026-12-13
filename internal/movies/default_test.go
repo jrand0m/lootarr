@@ -32,3 +32,9 @@ func TestTMDBIDOneIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestNoRootFolders(t *testing.T) {
+	if _, err := New(Deps{RootFolders: func() []string { return nil }}).rootFolder(""); err == nil {
+		t.Fatal("a root folder without any configured")
+	}
+}

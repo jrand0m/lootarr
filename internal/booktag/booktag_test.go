@@ -5,6 +5,9 @@
 package booktag
 
 import (
+	"archive/zip"
+	"bytes"
+	"encoding/binary"
 	"os"
 	"path/filepath"
 	"strings"
@@ -78,5 +81,145 @@ func TestAudioAndOtherFiles(t *testing.T) {
 func TestValidISBNsOnly(t *testing.T) {
 	if got := isbns("urn:isbn:9780306406158", "9780306406157", "isbn 0-306-40615-2", "uuid:1234", "ISBN: 0306406152"); len(got) != 1 || got[0] != isbn {
 		t.Fatalf("%#v", got)
+	}
+}
+
+// zipOf builds an EPUB-like zip from name → body entries.
+func zipOf(t *testing.T, entries map[string]string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	z := zip.NewWriter(&buf)
+	for name, body := range entries {
+		w, err := z.Create(name)
+		if err == nil {
+			_, err = w.Write([]byte(body))
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func readBytes(t *testing.T, name string, body []byte) Evidence {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(p, body, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ev, err := Read(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ev
+}
+
+func TestEPUBWithoutAReadablePackageGivesNoEvidence(t *testing.T) {
+	const opfBody = `<package><metadata><title>Glass Rivers</title></metadata></package>`
+	cases := map[string]map[string]string{
+		"no rootfile":      {"META-INF/container.xml": `<container><rootfiles></rootfiles></container>`, "content.opf": opfBody},
+		"no container":     {"content.opf": opfBody},
+		"missing package":  {"META-INF/container.xml": `<container><rootfiles><rootfile full-path="gone.opf"/></rootfiles></container>`},
+		"broken container": {"META-INF/container.xml": `<container><rootfiles>`, "content.opf": opfBody},
+	}
+	for name, entries := range cases {
+		if ev := readBytes(t, "book.epub", zipOf(t, entries)); ev.Source != "" || ev.Title != "" {
+			t.Errorf("%s: %#v", name, ev)
+		}
+	}
+}
+
+func TestEPUBPackageAtTheSizeLimitIsRead(t *testing.T) {
+	b := booktagtest.Book{Title: "Glass Rivers", ISBN: isbn}
+	base := opfSize(t, booktagtest.EPUBBytes(t, b, ""))
+	at := booktagtest.EPUBBytes(t, b, strings.Repeat("x", maxOPF-base))
+	if n := opfSize(t, at); n != maxOPF {
+		t.Fatalf("package document is %d bytes", n)
+	}
+	if ev := readBytes(t, "at.epub", at); ev.Title != "Glass Rivers" {
+		t.Fatalf("at the limit: %#v", ev)
+	}
+}
+
+func opfSize(t *testing.T, epub []byte) int {
+	t.Helper()
+	z, err := zip.NewReader(bytes.NewReader(epub), int64(len(epub)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range z.File {
+		if f.Name == "OEBPS/content.opf" {
+			return int(f.UncompressedSize64)
+		}
+	}
+	t.Fatal("no package document")
+	return 0
+}
+
+// mobiAt is a MOBI's bytes with the 4 bytes at off replaced.
+func mobiAt(off int, v []byte) []byte {
+	b := booktagtest.MOBIBytes(booktagtest.Book{Title: "Salt Engines", ISBN: isbn})
+	copy(b[off:], v)
+	return b
+}
+
+func TestDamagedMOBIHeadersGiveNoEvidence(t *testing.T) {
+	const mobi = 78 + 8 + 2 + 16 // record 0 after the record list and gap, MOBI header after the PalmDOC one
+	whole := booktagtest.MOBIBytes(booktagtest.Book{Title: "Salt Engines", ISBN: isbn})
+	exth := mobi + int(binary.BigEndian.Uint32(whole[mobi+4:]))
+	cases := map[string][]byte{
+		"not MOBI":        mobiAt(mobi, []byte("NOPE")),
+		"no EXTH flag":    mobiAt(mobi+0x70, []byte{0, 0, 0, 0}),
+		"not EXTH":        mobiAt(exth, []byte("NOPE")),
+		"cut in the flag": whole[:mobi+0x70+2],
+	}
+	if ev := readBytes(t, "whole.mobi", whole); ev.Title != "Salt Engines" {
+		t.Fatalf("intact file: %#v", ev)
+	}
+	for name, body := range cases {
+		if ev := readBytes(t, "book.mobi", body); ev.Title != "" || ev.Source != "" {
+			t.Errorf("%s: %#v", name, ev)
+		}
+	}
+}
+
+// exthRecord is one EXTH record whose length field says l.
+func exthRecord(typ uint32, l int, v string) []byte {
+	rec := binary.BigEndian.AppendUint32(nil, typ)
+	rec = binary.BigEndian.AppendUint32(rec, uint32(l))
+	return append(rec, v...)
+}
+
+func TestEXTHRecords(t *testing.T) {
+	cases := []struct {
+		name  string
+		recs  [][]byte
+		title string
+	}{
+		{"empty value is skipped", [][]byte{exthRecord(exthAuthor, 8, ""), exthRecord(exthTitle, 12, "Salt")}, "Salt"},
+		{"too short a length stops", [][]byte{exthRecord(exthAuthor, 4, ""), exthRecord(exthTitle, 12, "Salt")}, ""},
+		{"a length past the end stops", [][]byte{exthRecord(exthTitle, 64, "Salt")}, ""},
+	}
+	for _, c := range cases {
+		buf := bytes.Join(c.recs, nil)
+		if ev := exthEvidence(buf, 0, len(c.recs)); ev.Title != c.title || ev.Source != SourceMOBI {
+			t.Errorf("%s: %#v", c.name, ev)
+		}
+	}
+}
+
+func TestFits(t *testing.T) {
+	buf := []byte{1, 2}
+	cases := []struct {
+		off, n int
+		want   bool
+	}{{0, 2, true}, {0, 0, true}, {2, 0, true}, {1, 2, false}, {-1, 1, false}, {0, -1, false}, {3, 0, false}}
+	for _, c := range cases {
+		if got := fits(buf, c.off, c.n); got != c.want {
+			t.Errorf("fits(%d, %d) = %v", c.off, c.n, got)
+		}
 	}
 }

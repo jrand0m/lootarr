@@ -48,6 +48,11 @@ func TestHTTPEndpoints(t *testing.T) {
 		{"POST", "/api/v1/series/x/seasons/1/search", "", 400, ""},
 		{"POST", "/api/v1/series/1/search", "", 200, `"searches":`},
 		{"POST", "/api/v1/series/x/search", "", 400, ""},
+		{"POST", "/api/v1/series/0/search", "", 400, ""},
+		{"POST", "/api/v1/series/0/seasons/1/search", "", 400, ""},
+		{"POST", "/api/v1/series/1/seasons/0/search", "", 200, `"searches":`}, // season 0 (specials) is a valid number
+		{"POST", "/api/v1/episodes/0/search", "", 400, ""},
+		{"POST", "/api/v1/series/0/grabs", `{}`, 400, ""},
 	}
 	for _, s := range steps {
 		code, body := testkit.Do(t, srv, s.method, s.path, s.body)

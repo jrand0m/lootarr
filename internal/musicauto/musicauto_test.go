@@ -201,7 +201,7 @@ func TestSearchArtistGrabsTheBestReleaseOfEachWantedAlbum(t *testing.T) {
 		t.Fatalf("%+v %v", sum, err)
 	}
 	g := f.q.grabs[0]
-	if g.Kind != domain.KindMusic || !strings.HasSuffix(g.Release.Title, "[FLAC]") || g.Items[0].Title != "Example Artist - First Album" {
+	if g.Kind != domain.KindMusic || g.Override || !strings.HasSuffix(g.Release.Title, "[FLAC]") || g.Items[0].Title != "Example Artist - First Album" {
 		t.Fatalf("%+v", g)
 	}
 	req := f.ix.reqs[0]

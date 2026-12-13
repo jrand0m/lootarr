@@ -172,3 +172,32 @@ func TestBookDecisionUsesTheBookLadderAndSizes(t *testing.T) {
 		t.Fatal("book definitions")
 	}
 }
+
+func TestShippedBookSizeDefinitions(t *testing.T) {
+	want := map[QualityID][3]float64{
+		"ebook-unknown": {0, 0.05, 1}, "ebook-pdf": {0, 0.05, 1}, "ebook-mobi": {0, 0.05, 1}, "ebook-azw3": {0, 0.05, 1},
+		"ebook-epub": {0, 0.05, 1}, "audiobook-unknown": {0, 0.5, 12}, "audiobook-mp3-low": {0, 0.25, 1},
+		"audiobook-mp3": {0.2, 0.5, 2}, "audiobook-m4b": {0.2, 0.5, 2}, "audiobook-flac": {1, 5, 12},
+	}
+	for id, w := range want {
+		d := Definitions{}.For(id)
+		if got := [3]float64{d.Min(), d.Preferred(), d.Max()}; got != w {
+			t.Errorf("%s: %v, want %v", id, got, w)
+		}
+	}
+}
+
+func TestShippedBookProfilesUpgrade(t *testing.T) {
+	for _, key := range []string{"ebook", "audiobook"} {
+		if !bookProfile(t, key).Spec().Upgrades {
+			t.Errorf("%s does not upgrade", key)
+		}
+	}
+}
+
+func TestMP3AudiobookAtTheLowBitrateIsNotLow(t *testing.T) {
+	b := parse.BookRelease{Container: parse.Field[parse.BookContainer]{Value: parse.ContainerMP3, Known: true}, Bitrate: parse.Field[int]{Value: lowBitrate, Known: true}}
+	if q, _ := BookQualityOf(b, nil, parse.BookAudiobook); q.ID != "audiobook-mp3" {
+		t.Fatalf("%d kbps: %s", lowBitrate, q.ID)
+	}
+}

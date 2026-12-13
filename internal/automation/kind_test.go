@@ -314,6 +314,10 @@ func TestABundleSearchesLogsAndAnnouncesItsCost(t *testing.T) {
 	if strings.Contains(line, "seasons") {
 		t.Fatalf("seasons logged without any: %q", line)
 	}
+	k.ops.Bundle(ctx, parent, []int64{1}, []int{2}, "bundled search", "series", "episodes")
+	if !strings.Contains(k.log.String(), "seasons=[2]") {
+		t.Fatalf("one season not logged: %q", k.log.String())
+	}
 	k.ops.Bundle(ctx, parent, []int64{1}, []int{2, 3}, "bundled search", "series", "episodes")
 	if !strings.Contains(k.log.String(), "seasons=\"[2 3]\"") {
 		t.Fatalf("seasons not logged: %q", k.log.String())

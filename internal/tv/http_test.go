@@ -5,6 +5,7 @@
 package tv
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -102,5 +103,47 @@ func TestWriteErrUpstream(t *testing.T) {
 	WriteErr(w, errors.New("provider down"))
 	if w.Code != http.StatusBadGateway {
 		t.Fatal(w.Code)
+	}
+}
+
+func TestHTTPRefusesIDZeroButAcceptsSeasonZero(t *testing.T) {
+	h := newHarness(t)
+	h.add(t, "all")
+	srv := testkit.Serve(t, func(m testkit.Mux) { h.svc.Mount(m) })
+	for _, s := range []struct{ method, path, body string }{
+		{"GET", "/api/v1/series/0", ""}, {"PUT", "/api/v1/series/0", `{}`}, {"DELETE", "/api/v1/series/0", ""},
+		{"POST", "/api/v1/series/0/refresh", ""}, {"PUT", "/api/v1/series/0/seasons/1", `{"monitored":true}`},
+	} {
+		if code, body := testkit.Do(t, srv, s.method, s.path, s.body); code != 400 || !strings.Contains(body, "positive number") {
+			t.Errorf("%s %s: %d %s", s.method, s.path, code, body)
+		}
+	}
+	if code, body := testkit.Do(t, srv, "PUT", "/api/v1/series/1/seasons/0", `{"monitored":true}`); code == 400 {
+		t.Errorf("season 0 (specials) is a season: %d %s", code, body)
+	}
+	if code, body := testkit.Do(t, srv, "PUT", "/api/v1/series/1/seasons/x", `{"monitored":true}`); code != 400 || strings.Count(body, "{") != 2 {
+		t.Errorf("a bad season answers its error alone: %d %s", code, body)
+	}
+}
+
+func TestHTTPDeleteKeepsFilesUnlessAsked(t *testing.T) {
+	for query, want := range map[string]bool{"": false, "?deleteFiles=true": true, "?deleteFiles=yes": false} {
+		h := newHarness(t)
+		h.add(t, "all")
+		srv := testkit.Serve(t, func(m testkit.Mux) { h.svc.Mount(m) })
+		if code, body := testkit.Do(t, srv, "DELETE", "/api/v1/series/1"+query, ""); code != 204 {
+			t.Fatalf("%q: %d %s", query, code, body)
+		}
+		if del := h.pub.of(domain.EvItemDeleted); len(del) != 1 || del[0].Data.(domain.ItemEventData).FilesDeleted != want {
+			t.Errorf("%q: %+v", query, del)
+		}
+	}
+}
+
+func TestNoRootFolders(t *testing.T) {
+	h := newHarness(t)
+	h.svc.d.RootFolders = func() []string { return nil }
+	if _, _, err := h.svc.Add(context.Background(), AddRequest{TMDBID: 77, Monitor: "all"}); err == nil {
+		t.Fatal("added without a root folder")
 	}
 }

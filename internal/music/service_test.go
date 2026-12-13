@@ -366,3 +366,9 @@ func TestHTTPEndpoints(t *testing.T) {
 }
 
 var _ api.Mounter = mux{}
+
+func TestNoRootFolders(t *testing.T) {
+	if _, err := New(Deps{RootFolders: func() []string { return nil }}).rootFolder(""); err == nil {
+		t.Fatal("a root folder without any configured")
+	}
+}

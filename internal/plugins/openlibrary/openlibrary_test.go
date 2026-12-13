@@ -9,7 +9,9 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -319,5 +321,37 @@ func TestDates(t *testing.T) {
 	}
 	if Date("") != nil || Date("unknown") != nil {
 		t.Fatal("no date")
+	}
+}
+
+func TestEdgesOfLimitsAndValues(t *testing.T) {
+	if RefreshDays(plugin.Settings{"refreshDays": 1}) != 1 {
+		t.Error("a one-day refresh")
+	}
+	if cover([]int{0}) != "" || cover([]int{1}) != "1" || cover(nil) != "" {
+		t.Error("cover ids start at 1")
+	}
+	if r := (editionDoc{Key: "/books/OL9M"}).record(); r.ID != "OL9M" || r.WorkID != "" {
+		t.Errorf("an edition without a work: %+v", r)
+	}
+	if d := Date("circa 1850?"); d == nil || !d.Equal(time.Date(1850, 1, 1, 0, 0, 0, 0, time.UTC)) {
+		t.Errorf("a bare year is its first instant: %v", d)
+	}
+	f := newFake(t)
+	c := newClient(t, f.srv.URL, 1000)
+	for limit, want := range map[int]string{0: strconv.Itoa(searchLimit), 1: "1"} {
+		if _, err := c.SearchWorks(context.Background(), plugin.BookQuery{Text: "x", Limit: limit}); err != nil || f.last().URL.Query().Get("limit") != want {
+			t.Errorf("search limit %d: %v %v", limit, err, f.last().URL.Query())
+		}
+	}
+	if eds, err := c.Editions(context.Background(), "OL200W", 0); err != nil || len(eds) != 1 || f.last().URL.Query().Get("limit") != "1" {
+		t.Errorf("at least one edition: %+v %v", eds, err)
+	}
+	if _, err := c.Author(context.Background(), "OL100A"); err != nil || f.last().RequestURI != "/authors/OL100A.json" {
+		t.Errorf("no query, no question mark: %q %v", f.last().RequestURI, err)
+	}
+	var doc authorSearchDoc
+	if err := c.getJSON(context.Background(), "/search/authors.json", url.Values{"q": {"ada"}}, &doc); err != nil || f.last().URL.RawQuery != "q=ada" {
+		t.Errorf("a one-value query: %q %v", f.last().URL.RawQuery, err)
 	}
 }

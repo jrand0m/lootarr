@@ -220,6 +220,31 @@ func TestCancelRequest(t *testing.T) {
 	}
 }
 
+func TestCancelRequestUnmonitorsTheItem(t *testing.T) {
+	cases := []struct {
+		name      string
+		args      map[string]any
+		monitored func(h *harness) []bool // what must end up false, then what must stay true
+	}{
+		{"movie", map[string]any{"kind": "movie", "id": 2}, func(h *harness) []bool { return []bool{h.mv.movies[1].Monitored} }},
+		{"series", map[string]any{"kind": "tv", "id": 1}, func(h *harness) []bool { return []bool{h.tvs.series[0].Monitored} }},
+		{"artist", map[string]any{"kind": "music", "id": 1}, func(h *harness) []bool { return []bool{h.mu.artists[0].Monitored} }},
+		{"album 1", map[string]any{"kind": "music", "albumId": 1}, func(h *harness) []bool {
+			return []bool{h.mu.albums[1].Monitored, !h.mu.artists[0].Monitored}
+		}},
+	}
+	for _, c := range cases {
+		h := newHarness(t)
+		h.mu.albums = append(h.mu.albums, domain.Album{ID: 1, ArtistID: 1, Title: "Single", Monitored: true})
+		h.ok(t, "cancel_request", c.args, "cancelled")
+		for i, on := range c.monitored(h) {
+			if on {
+				t.Errorf("%s: check %d still monitored (or the artist was unmonitored)", c.name, i)
+			}
+		}
+	}
+}
+
 // The kinds are looked up side by side: a slow provider for one kind adds
 // nothing to the time the others take, and the results keep the kind order.
 func TestFindMediaLooksUpTheKindsSideBySide(t *testing.T) {

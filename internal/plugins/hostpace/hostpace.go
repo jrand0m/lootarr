@@ -101,8 +101,11 @@ func RetryAfter(h http.Header, fallback, limit time.Duration) time.Duration {
 // CanWait reports whether the context allows waiting d.
 func CanWait(ctx context.Context, d time.Duration) bool {
 	deadline, ok := ctx.Deadline()
-	return !ok || time.Until(deadline) > d
+	return !ok || canWait(deadline, time.Now(), d)
 }
+
+// canWait reports whether more than d is left before deadline at now.
+func canWait(deadline, now time.Time, d time.Duration) bool { return deadline.Sub(now) > d }
 
 // Fetcher performs paced JSON GETs against one service.
 type Fetcher struct {
