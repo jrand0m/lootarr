@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/affix"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
 	"github.com/jrand0m/lootarr/internal/indexers"
@@ -29,12 +30,7 @@ var reasonArg = str("Why the check is asked for, kept in History (e.g. what the 
 const healthPage = "/#/system/health"
 
 // healthLink is the address of the health page, or "" without a public address.
-func healthLink(publicURL string) string {
-	if publicURL == "" {
-		return ""
-	}
-	return publicURL + healthPage
-}
+func healthLink(publicURL string) string { return affix.Suffix(publicURL, healthPage) }
 
 // healthTools re-check what the health page lists: an indexer and the root
 // folders. Both are safe to repeat and change no setting.

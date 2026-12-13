@@ -28,7 +28,8 @@ func (f *fakeIndexers) Test(_ context.Context, key domain.ObjectKey) (indexers.T
 
 func TestHealthCarriesTheLinkToTheWebUIOnlyWithAPublicAddress(t *testing.T) {
 	h := newHarness(t)
-	if out := h.ok(t, "get_health", nil); out.Data["link"] != nil {
+	h.s.d.Health = fakeHealth{list: []domain.IntegrationHealth{{Status: domain.HealthOK}, {Status: domain.HealthOK}, {Status: domain.HealthFailing}}}
+	if out := h.ok(t, "get_health", nil, "3 integrations, 1 not ok"); out.Data["link"] != nil {
 		t.Fatalf("a link without an address: %v", out.Data["link"])
 	}
 	cfg := &config.Config{MCP: h.cfg.Load().MCP}
@@ -47,7 +48,9 @@ func TestTestIndexerUsesTheSettingsTestAndHonoursARateLimitWait(t *testing.T) {
 		t.Fatal("test_indexer without an indexer service")
 	}
 	ix := h.ix
-	h.ok(t, "test_indexer", map[string]any{"indexer": "x", "reason": "the health message"}, "x: ok")
+	if out := h.ok(t, "test_indexer", map[string]any{"indexer": "x", "reason": "the health message"}, "x: ok"); out.Data["ok"] != true || out.Data["indexer"] != "x" {
+		t.Fatalf("%v", out.Data)
+	}
 	if len(ix.tested) != 1 || ix.tested[0] != "x" {
 		t.Fatalf("%v", ix.tested)
 	}
