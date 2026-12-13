@@ -23,6 +23,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/lifecycle"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/wake"
 )
 
 // SyncJob is the scheduler job of the lifecycle sync.
@@ -177,7 +178,7 @@ func fillCore(d *Deps) {
 	d.Config = or(d.Config, DefaultConfig)
 	d.FS = or[FS](d.FS, OS{})
 	cfg := d.Config
-	d.Limiter = or[Limiter](d.Limiter, &Pacer{Rate: func() int64 { return cfg().CompareRate }, Now: d.Now, Sleep: sleep})
+	d.Limiter = or[Limiter](d.Limiter, &Pacer{Rate: func() int64 { return cfg().CompareRate }, Now: d.Now, Sleep: wake.Sleep})
 	d.BlockSize = or(d.BlockSize, DefaultBlockSize)
 	d.Blocks = or(d.Blocks, DefaultBlocks)
 	d.MissingGrace = or(d.MissingGrace, queue.MissingGrace)

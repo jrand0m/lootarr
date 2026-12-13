@@ -123,6 +123,10 @@ func TestEditCountsEachChangedAuthor(t *testing.T) {
 	if n, err := f.svc.Edit(ctx, []int64{a.ID}, Patch{MetadataProfile: &bad}); err == nil || n != 0 {
 		t.Fatalf("a bad patch: %d %v", n, err)
 	}
+	none := "none"
+	if n, err := f.svc.Edit(ctx, []int64{a.ID}, Patch{MetadataProfile: &none}); err != nil || n != 1 {
+		t.Fatalf("a known metadata profile: %d %v", n, err)
+	}
 }
 
 func TestSetMonitoredAnnouncesOnlyKnownUnits(t *testing.T) {

@@ -121,15 +121,6 @@ func TestPacerHoldsReadsToTheRate(t *testing.T) {
 	must(t, off.Wait(ctx, 1<<30))
 }
 
-func TestSleepStopsWithTheContext(t *testing.T) {
-	must(t, sleep(context.Background(), -time.Second))
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if err := sleep(ctx, time.Hour); err == nil {
-		t.Fatal("a cancelled sleep must fail")
-	}
-}
-
 func TestPacerHoldsEvenTheSlowestRate(t *testing.T) {
 	var slept []time.Duration
 	p := &Pacer{Rate: func() int64 { return 1 }, Now: func() time.Time { return t0 },
