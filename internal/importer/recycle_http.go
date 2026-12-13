@@ -5,7 +5,6 @@
 package importer
 
 import (
-	"errors"
 	"net/http"
 	"strconv"
 
@@ -49,17 +48,13 @@ func (s *Service) recycleSummary(w http.ResponseWriter, r *http.Request) {
 }
 
 // restoreErrors map a restore's refusals to their answers.
-var restoreErrors = []struct {
-	err    error
-	status int
-	code   string
-}{
-	{ErrRecycleNotFound, http.StatusNotFound, "not_found"},
-	{ErrOccupied, http.StatusConflict, "occupied"},
-	{ErrStateChanged, http.StatusConflict, "state_changed"},
-	{rules.ErrNoUndo, http.StatusConflict, "state_changed"},
-	{ErrUnavailable, http.StatusConflict, "unavailable"},
-	{ErrKindInactive, http.StatusConflict, "kind_inactive"},
+var restoreErrors = []api.ErrorAnswer{
+	{Err: ErrRecycleNotFound, Status: http.StatusNotFound, Code: "not_found"},
+	{Err: ErrOccupied, Status: http.StatusConflict, Code: "occupied"},
+	{Err: ErrStateChanged, Status: http.StatusConflict, Code: "state_changed"},
+	{Err: rules.ErrNoUndo, Status: http.StatusConflict, Code: "state_changed"},
+	{Err: ErrUnavailable, Status: http.StatusConflict, Code: "unavailable"},
+	{Err: ErrKindInactive, Status: http.StatusConflict, Code: "kind_inactive"},
 }
 
 func (s *Service) restoreHTTP(w http.ResponseWriter, r *http.Request) {
@@ -76,20 +71,10 @@ func (s *Service) restoreHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := s.Restore(r.Context(), id, body.Replace, "user")
 	if err != nil {
-		writeRestoreError(w, err)
+		api.WriteKnownError(w, err, restoreErrors)
 		return
 	}
 	api.WriteJSON(w, http.StatusOK, res)
-}
-
-func writeRestoreError(w http.ResponseWriter, err error) {
-	for _, e := range restoreErrors {
-		if errors.Is(err, e.err) {
-			api.WriteError(w, e.status, e.code, err.Error(), "")
-			return
-		}
-	}
-	api.WriteError(w, http.StatusInternalServerError, "internal", err.Error(), "")
 }
 
 func (s *Service) purgeHTTP(w http.ResponseWriter, r *http.Request) {

@@ -17,14 +17,16 @@ import (
 
 // Mount registers search, grab, wanted and blocklist endpoints.
 func (s *Service) Mount(m api.Mounter) {
-	m.Handle("POST /api/v1/movies/{id}/search", s.search)
-	m.Handle("GET /api/v1/movies/{id}/releases", s.releases)
-	m.Handle("POST /api/v1/grabs", s.grabRelease)
+	api.MountAll(m, map[string]http.HandlerFunc{
+		"POST /api/v1/movies/{id}/search":  s.search,
+		"GET /api/v1/movies/{id}/releases": s.releases,
+		"POST /api/v1/grabs":               s.grabRelease,
+		"GET /api/v1/blocklist":            s.blocklist,
+		"POST /api/v1/blocklist":           s.addBlock,
+		"DELETE /api/v1/blocklist/{id}":    s.removeBlock,
+		"GET /api/v1/searches/{kind}/{id}": s.searchState,
+	})
 	s.wantedPage().Mount(m, "")
-	m.Handle("GET /api/v1/blocklist", s.blocklist)
-	m.Handle("POST /api/v1/blocklist", s.addBlock)
-	m.Handle("DELETE /api/v1/blocklist/{id}", s.removeBlock)
-	m.Handle("GET /api/v1/searches/{kind}/{id}", s.searchState)
 }
 
 // searchItems maps the searched item kinds onto their refs.

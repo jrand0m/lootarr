@@ -109,3 +109,15 @@ func TestBuildJoinsEpisodesAndMovieReleases(t *testing.T) {
 		t.Fatalf("not out yet: %+v", got)
 	}
 }
+
+func TestBuildKeepsReleaseOrderOnTheSameDay(t *testing.T) {
+	film := domain.Movie{ID: 3, Title: "Movie", Monitored: true, InCinemas: day(1), Digital: day(1), Physical: day(1)}
+	got := Build(Input{Movies: []domain.Movie{film}, From: from, To: to, Now: now})
+	var types []string
+	for _, e := range got {
+		types = append(types, e.DateType)
+	}
+	if !slices.Equal(types, []string{InCinemas, DigitalRelease, PhysicalRelease}) {
+		t.Fatalf("%v", types)
+	}
+}

@@ -17,9 +17,11 @@ import (
 
 // Mount registers the free search endpoints.
 func (s *Service) Mount(m api.Mounter) {
-	m.Handle("GET /api/v1/search/releases", s.releases)
-	m.Handle("POST /api/v1/search/decisions", s.decide)
-	m.Handle("GET /api/v1/search/items", s.items)
+	api.MountAll(m, map[string]http.HandlerFunc{
+		"GET /api/v1/search/releases":   s.releases,
+		"POST /api/v1/search/decisions": s.decide,
+		"GET /api/v1/search/items":      s.items,
+	})
 }
 
 // releases streams a free search as NDJSON; a bad query is refused before

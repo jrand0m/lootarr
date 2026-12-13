@@ -17,12 +17,14 @@ import (
 
 // Mount registers the TV search, grab and wanted endpoints.
 func (s *Service) Mount(m api.Mounter) {
-	m.Handle("POST /api/v1/series/{id}/search", s.searchSeries)
-	m.Handle("POST /api/v1/series/{id}/seasons/{n}/search", s.searchSeason)
-	m.Handle("POST /api/v1/episodes/{id}/search", s.searchEpisode)
-	m.Handle("GET /api/v1/episodes/{id}/releases", s.episodeReleases)
-	m.Handle("GET /api/v1/series/{id}/seasons/{n}/releases", s.seasonReleases)
-	m.Handle("POST /api/v1/series/{id}/grabs", s.grabRelease)
+	api.MountAll(m, map[string]http.HandlerFunc{
+		"POST /api/v1/series/{id}/search":              s.searchSeries,
+		"POST /api/v1/series/{id}/seasons/{n}/search":  s.searchSeason,
+		"POST /api/v1/episodes/{id}/search":            s.searchEpisode,
+		"GET /api/v1/episodes/{id}/releases":           s.episodeReleases,
+		"GET /api/v1/series/{id}/seasons/{n}/releases": s.seasonReleases,
+		"POST /api/v1/series/{id}/grabs":               s.grabRelease,
+	})
 	s.wantedPage().Mount(m, "/episodes")
 }
 

@@ -101,3 +101,14 @@ func TestWantedPageWithoutStatesOrWhenTheyFail(t *testing.T) {
 		t.Fatalf("a failed read: %d", code)
 	}
 }
+
+func TestStateOfOnlyForItemsEverSearched(t *testing.T) {
+	at := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	states := map[int64]domain.SearchState{1: {Misses: 2}, 2: {LastSearched: &at}}
+	if StateOf(states, 1) != nil || StateOf(states, 3) != nil {
+		t.Fatal("a state with no search, or none, is nil")
+	}
+	if st := StateOf(states, 2); st == nil || !st.LastSearched.Equal(at) {
+		t.Fatalf("%+v", st)
+	}
+}

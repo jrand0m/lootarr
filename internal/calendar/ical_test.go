@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/tv"
 )
 
 var update = flag.Bool("update", false, "rewrite the iCalendar golden files")
@@ -102,5 +103,25 @@ func (failWriter) Write([]byte) (int, error) { return 0, os.ErrClosed }
 func TestRenderICSReportsAWriteFailure(t *testing.T) {
 	if err := RenderICS(failWriter{}, nil, time.Now()); err == nil {
 		t.Fatal("no error")
+	}
+}
+
+func TestWhenEndsAfterTheRuntimeOrTheUsualOne(t *testing.T) {
+	at := time.Date(2026, 12, 9, 2, 0, 0, 0, time.UTC)
+	for runtime, end := range map[int]string{1: "DTEND:20261209T020100Z", 0: at.Add(tv.DefaultRuntime * time.Minute).Format("DTEND:20060102T150405Z")} {
+		if got := when(Entry{At: at, RuntimeMin: runtime}); got[1] != end {
+			t.Fatalf("runtime %d: %v", runtime, got)
+		}
+	}
+}
+
+func TestFoldSteppingBackStopsAtOneSequence(t *testing.T) {
+	cont := strings.Repeat("\x80", 80)
+	if got := fold("X:" + cont); got != ("X:" + cont[:70] + "\r\n " + cont[70:]) {
+		t.Fatalf("%q", got)
+	}
+	line := strings.Repeat("a", 72) + "\U0001F600" + "b"
+	if got := fold(line); got != strings.Repeat("a", 72)+"\r\n \U0001F600b" {
+		t.Fatalf("%q", got)
 	}
 }

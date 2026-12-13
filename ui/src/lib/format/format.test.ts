@@ -87,6 +87,7 @@ describe('calendar periods', () => {
       withLocale(class { constructor(public tag: string) { if (tag !== 'en-GB') throw new RangeError(tag); } weekInfo = { firstDay: 5 }; });
       vi.stubGlobal('navigator', {});
       expect(firstWeekday()).toBe(5);
+      expect(firstWeekday('')).toBe(1);
     } finally {
       vi.unstubAllGlobals();
     }
