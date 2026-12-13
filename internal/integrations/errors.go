@@ -5,17 +5,28 @@
 package integrations
 
 import (
-	"errors"
 	"fmt"
+	"net/http"
 )
 
-// Errors the API maps to statuses.
+// Errors the API maps to statuses; each carries its own answer.
 var (
-	ErrNotFound    = errors.New("no such integration")
-	ErrExists      = errors.New("an integration with this key already exists in this section")
-	ErrManaged     = errors.New("this integration is defined in the config file; change it there")
-	ErrNotEditable = errors.New("this section is read-only in the web UI; change it in the config file")
+	ErrNotFound    error = &refusal{"no such integration", http.StatusNotFound, "not_found", ""}
+	ErrExists      error = &refusal{"an integration with this key already exists in this section", http.StatusConflict, "exists", "key"}
+	ErrManaged     error = &refusal{"this integration is defined in the config file; change it there", http.StatusConflict, "managed", ""}
+	ErrNotEditable error = &refusal{"this section is read-only in the web UI; change it in the config file", http.StatusMethodNotAllowed, "not_editable", ""}
 )
+
+// refusal is a plain refused request: its message, status, code and the
+// field it concerns.
+type refusal struct {
+	msg    string
+	status int
+	code   string
+	field  string
+}
+
+func (e *refusal) Error() string { return e.msg }
 
 // FieldError is one refused setting.
 type FieldError struct {

@@ -7,6 +7,7 @@ package integrations
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -133,4 +134,65 @@ func TestNoAnswerHoldsASecretValue(t *testing.T) {
 	if got := h.repo.rows["notifications.phone"].Secrets["urls"]; got == nil {
 		t.Fatal("an empty secret list did not keep the stored one")
 	}
+}
+
+func TestEveryRefusalMapsToItsStatusCodeAndField(t *testing.T) {
+	cases := []struct {
+		err    error
+		status int
+		body   string
+	}{
+		{fmt.Errorf("wrapped: %w", ErrNotFound), 404, `{"error":{"code":"not_found","message":"no such integration"}}`},
+		{ErrExists, 409, `"code":"exists"`},
+		{ErrExists, 409, `"field":"key"`},
+		{ErrManaged, 409, `"code":"managed"`},
+		{ErrNotEditable, 405, `"code":"not_editable"`},
+		{invalid("url", "bad"), 422, `"code":"invalid","message":"url: bad","field":"url"},"fields":[{"field":"url","message":"bad"}]`},
+		{&InvalidError{Test: &TestResult{Message: "refused"}}, 422, `"code":"test_failed"`},
+		{&InUseError{Downloads: 2}, 409, `"code":"in_use"`},
+		{&InUseError{Downloads: 2}, 409, `"downloads":2`},
+		{errors.New("disk full at /data"), 500, `{"error":{"code":"internal","message":"internal error"}}`},
+	}
+	for _, c := range cases {
+		rec := httptest.NewRecorder()
+		writeErr(rec, c.err)
+		if rec.Code != c.status || !strings.Contains(rec.Body.String(), c.body) {
+			t.Errorf("%v: %d %s", c.err, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+func TestEveryRouteIsMounted(t *testing.T) {
+	m := &recorder{}
+	(&Service{}).Mount(m)
+	want := []string{
+		"GET /api/v1/integrations", "POST /api/v1/integrations/{section}", "POST /api/v1/integrations/{section}/test",
+		"GET /api/v1/integrations/{section}/{key}", "PUT /api/v1/integrations/{section}/{key}",
+		"DELETE /api/v1/integrations/{section}/{key}", "POST /api/v1/integrations/{section}/{key}/test",
+	}
+	for _, p := range want {
+		if !m.has(p) {
+			t.Errorf("%s not mounted (got %v)", p, m.patterns)
+		}
+	}
+	if len(m.patterns) != len(want) {
+		t.Errorf("mounted %v", m.patterns)
+	}
+}
+
+type recorder struct{ patterns []string }
+
+func (r *recorder) Handle(pattern string, h http.HandlerFunc) {
+	if h != nil {
+		r.patterns = append(r.patterns, pattern)
+	}
+}
+
+func (r *recorder) has(p string) bool {
+	for _, q := range r.patterns {
+		if q == p {
+			return true
+		}
+	}
+	return false
 }

@@ -14,13 +14,16 @@ import (
 
 // Mount registers the integration settings API.
 func (s *Service) Mount(m api.Mounter) {
-	m.Handle("GET /api/v1/integrations", s.list)
-	m.Handle("POST /api/v1/integrations/{section}", s.create)
-	m.Handle("POST /api/v1/integrations/{section}/test", s.testDraft)
-	m.Handle("GET /api/v1/integrations/{section}/{key}", s.get)
-	m.Handle("PUT /api/v1/integrations/{section}/{key}", s.update)
-	m.Handle("DELETE /api/v1/integrations/{section}/{key}", s.remove)
-	m.Handle("POST /api/v1/integrations/{section}/{key}/test", s.testSaved)
+	const one = "/api/v1/integrations/{section}/{key}"
+	api.MountAll(m, map[string]http.HandlerFunc{
+		"GET /api/v1/integrations":                 s.list,
+		"POST /api/v1/integrations/{section}":      s.create,
+		"POST /api/v1/integrations/{section}/test": s.testDraft,
+		"GET " + one:            s.get,
+		"PUT " + one:            s.update,
+		"DELETE " + one:         s.remove,
+		"POST " + one + "/test": s.testSaved,
+	})
 }
 
 func key(r *http.Request) domain.ObjectKey { return domain.ObjectKey(r.PathValue("key")) }
@@ -75,25 +78,32 @@ func (s *Service) testSaved(w http.ResponseWriter, r *http.Request) {
 	api.Respond(w, http.StatusOK, res, err, writeErr)
 }
 
-func writeErr(w http.ResponseWriter, err error) {
-	var inv *InvalidError
-	var busy *InUseError
-	switch {
-	case errors.As(err, &inv) && inv.Test != nil:
-		api.WriteJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": api.ErrorDetail{Code: "test_failed", Message: inv.Error()}, "test": inv.Test})
-	case errors.As(err, &inv):
-		api.WriteJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": api.ErrorDetail{Code: "invalid", Message: inv.Error(), Field: inv.Fields[0].Field}, "fields": inv.Fields})
-	case errors.As(err, &busy):
-		api.WriteJSON(w, http.StatusConflict, map[string]any{"error": api.ErrorDetail{Code: "in_use", Message: busy.Error()}, "downloads": busy.Downloads})
-	case errors.Is(err, ErrNotFound):
-		api.WriteError(w, http.StatusNotFound, "not_found", ErrNotFound.Error(), "")
-	case errors.Is(err, ErrExists):
-		api.WriteError(w, http.StatusConflict, "exists", ErrExists.Error(), "key")
-	case errors.Is(err, ErrManaged):
-		api.WriteError(w, http.StatusConflict, "managed", ErrManaged.Error(), "")
-	case errors.Is(err, ErrNotEditable):
-		api.WriteError(w, http.StatusMethodNotAllowed, "not_editable", ErrNotEditable.Error(), "")
-	default:
-		api.WriteError(w, http.StatusInternalServerError, "internal", "internal error", "")
+// answerer is a refusal that knows its own status and body.
+type answerer interface {
+	answer() (int, any)
+}
+
+func (e *refusal) answer() (int, any) {
+	return e.status, api.ErrorBody{Error: api.ErrorDetail{Code: e.code, Message: e.msg, Field: e.field}}
+}
+
+func (e *InvalidError) answer() (int, any) {
+	if e.Test != nil {
+		return http.StatusUnprocessableEntity, map[string]any{"error": api.ErrorDetail{Code: "test_failed", Message: e.Error()}, "test": e.Test}
 	}
+	return http.StatusUnprocessableEntity, map[string]any{"error": api.ErrorDetail{Code: "invalid", Message: e.Error(), Field: e.Fields[0].Field}, "fields": e.Fields}
+}
+
+func (e *InUseError) answer() (int, any) {
+	return http.StatusConflict, map[string]any{"error": api.ErrorDetail{Code: "in_use", Message: e.Error()}, "downloads": e.Downloads}
+}
+
+func writeErr(w http.ResponseWriter, err error) {
+	var a answerer
+	if !errors.As(err, &a) {
+		api.WriteError(w, http.StatusInternalServerError, "internal", "internal error", "")
+		return
+	}
+	status, body := a.answer()
+	api.WriteJSON(w, status, body)
 }

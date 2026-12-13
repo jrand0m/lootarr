@@ -69,34 +69,51 @@ export function buildUrl(service: Service, v: FormValues): string {
   }
 }
 
+const dec = decodeURIComponent;
+const param = (q: URLSearchParams, key: string) => q.get(key) ?? '';
+
+function ntfyValues(u: URL): FormValues {
+  const q = u.searchParams;
+  return { host: u.host, topic: dec(u.pathname.replace(/^\//, '')), user: dec(u.username), password: dec(u.password),
+    token: param(q, 'token'), priority: param(q, 'priority'), http: q.get('scheme') === 'http' };
+}
+
+function pushoverValues(u: URL): FormValues {
+  return { token: dec(u.password), user: u.host, devices: param(u.searchParams, 'devices'), priority: param(u.searchParams, 'priority') };
+}
+
+// The receiver's own query stays on its address; lootarr's options come out.
+function webhookValues(u: URL): FormValues {
+  const q = new URLSearchParams(u.search);
+  const secret = param(q, 'secret');
+  const signatureHeader = param(q, 'signatureHeader');
+  q.delete('secret');
+  q.delete('signatureHeader');
+  const rest = q.toString();
+  const proto = u.protocol.slice('generic+'.length, -1);
+  return { url: `${proto}://${u.host}${u.pathname}${rest ? `?${rest}` : ''}`, secret, signatureHeader };
+}
+
+const readers: Record<string, [Service, (u: URL) => FormValues]> = {
+  'ntfy:': ['ntfy', ntfyValues],
+  'pushover:': ['pushover', pushoverValues],
+  'generic+http:': ['webhook', webhookValues],
+  'generic+https:': ['webhook', webhookValues],
+};
+
+function toUrl(url: string): URL | undefined {
+  try {
+    return new URL(url);
+  } catch {
+    return undefined;
+  }
+}
+
 /** A URL read back into the form it came from; other URLs stay raw. */
 export function parseUrl(url: string): { service: Service; values: FormValues } | { service: 'raw'; url: string } {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return { service: 'raw', url };
-  }
-  const q = u.searchParams;
-  const scheme = u.protocol.slice(0, -1);
-  const dec = decodeURIComponent;
-  if (scheme === 'ntfy' && u.host) {
-    return { service: 'ntfy', values: { host: u.host, topic: dec(u.pathname.replace(/^\//, '')), user: dec(u.username), password: dec(u.password),
-      token: q.get('token') ?? '', priority: q.get('priority') ?? '', http: q.get('scheme') === 'http' } };
-  }
-  if (scheme === 'pushover' && u.host) {
-    return { service: 'pushover', values: { token: dec(u.password), user: u.host, devices: q.get('devices') ?? '', priority: q.get('priority') ?? '' } };
-  }
-  const hook = /^generic\+(https?)$/.exec(scheme);
-  if (hook && u.host) {
-    const secret = q.get('secret') ?? '';
-    const header = q.get('signatureHeader') ?? '';
-    q.delete('secret');
-    q.delete('signatureHeader');
-    const rest = q.toString();
-    return { service: 'webhook', values: { url: `${hook[1]}://${u.host}${u.pathname}${rest ? `?${rest}` : ''}`, secret, signatureHeader: header } };
-  }
-  return { service: 'raw', url };
+  const u = toUrl(url);
+  const reader = u?.host ? readers[u.protocol] : undefined;
+  return u && reader ? { service: reader[0], values: reader[1](u) } : { service: 'raw', url };
 }
 
 /** The URL with every credential replaced by dots: user info, tokens and signing keys. */

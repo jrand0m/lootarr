@@ -292,9 +292,9 @@ const sectionPages: Record<string, { list: string; one: (key: string) => string 
 };
 
 export function settingsFor(type: string, key?: string): string {
-  const page = sectionPages[type];
-  if (page) return key ? page.one(encodeURIComponent(key)) : page.list;
-  return systemScreens[type] ?? (generalTypes.has(type) ? '#/settings/general' : '#/settings/plugins');
+  if (Object.hasOwn(sectionPages, type)) return key ? sectionPages[type].one(encodeURIComponent(key)) : sectionPages[type].list;
+  if (Object.hasOwn(systemScreens, type)) return systemScreens[type];
+  return generalTypes.has(type) ? '#/settings/general' : '#/settings/plugins';
 }
 
 // ── config export (read-only views) ─────────────────────────────────────────
