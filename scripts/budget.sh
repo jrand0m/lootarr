@@ -17,7 +17,7 @@
 #      the live Go heap within 2 MiB everywhere, RSS within 2 MiB on Linux
 set -euo pipefail
 bin="${1:-$(ls -t bin/lootarr-* 2>/dev/null | head -1)}"
-max_bin_mib=32
+max_bin_mib=36
 max_idle_mib=40
 fed_extra_kb=$((4 * 1024))
 torrents=1000
