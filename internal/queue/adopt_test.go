@@ -14,6 +14,20 @@ import (
 	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
+func TestKindOfCategory(t *testing.T) {
+	if got := kindOfCategory(nil, DefaultCategories[domain.KindTV]); got != domain.KindTV {
+		t.Errorf("default tv category: %q", got)
+	}
+	if got := kindOfCategory(&fakeDL{category: "films"}, "films"); got != domain.KindMovie {
+		t.Errorf("the client's own category names the first kind filed there: %q", got)
+	}
+	for _, cat := range []string{"", "other"} {
+		if got := kindOfCategory(&fakeDL{}, cat); got != "" {
+			t.Errorf("%q names no kind: %q", cat, got)
+		}
+	}
+}
+
 func TestUntrackedAttention(t *testing.T) {
 	cases := []struct {
 		category string

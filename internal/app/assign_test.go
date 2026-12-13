@@ -144,6 +144,12 @@ func TestAlbumCandidates(t *testing.T) {
 	if !reflect.DeepEqual(ids(got), []int64{6}) {
 		t.Fatalf("by artist: %+v", got)
 	}
+	lib := assignLibrary()
+	lib.artists[11] = domain.Artist{ID: 11, Name: "Various Artists"}
+	lib.albums[12] = domain.Album{ID: 12, ArtistID: 11, Title: "Summer Hits"}
+	if got, _ = (assignShelf{lib: lib}).Candidates(ctx, domain.KindMusic, "VA - Summer Hits (2001) [FLAC]", ""); !reflect.DeepEqual(ids(got), []int64{12}) {
+		t.Fatalf("a compilation is found under various artists without a query: %+v", got)
+	}
 	if _, err := (assignShelf{lib: walker{shelf: library(), failAlbums: true}}).Candidates(ctx, domain.KindMusic, "The Band - First Record", ""); !errors.Is(err, errGone) {
 		t.Fatal(err)
 	}

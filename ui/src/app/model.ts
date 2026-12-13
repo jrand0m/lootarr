@@ -214,7 +214,7 @@ function itemsSubject(items: NonNullable<LiveEvent['items']>): string {
 
 /** The plugin, integration or release an event's data names. */
 function dataSubject(ev: LiveEvent): string | undefined {
-  const d = ev.data ?? {};
+  const d: Record<string, unknown> = { ...ev.data };
   if (ev.type === 'plugin.changed' && typeof d.id === 'string') return d.id;
   if (ev.type.startsWith('backup.')) return (d.file ?? d.archive) as string | undefined;
   const ref = d.ref as { type?: string; key?: string } | undefined;

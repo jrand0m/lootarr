@@ -72,7 +72,7 @@ func untrackedAttention(category string, kind domain.MediaKind) Attention {
 // kindOfCategory is the kind whose category a client files under cat.
 func kindOfCategory(dl plugin.Downloader, cat string) domain.MediaKind {
 	for _, k := range assignKinds {
-		if cat != "" && categoryOr(dl, k) == cat {
+		if cat != "" && CategoryFor(dl, k) == cat {
 			return k
 		}
 	}

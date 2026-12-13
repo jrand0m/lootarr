@@ -30,17 +30,19 @@ import (
 //	GET  /api/v1/downloaders/{key}
 //	POST /api/v1/downloaders/{key}/{action}  pause-all|resume-all|speed-limits|alt-speed|test
 func (s *Service) Mount(m api.Mounter) {
-	m.Handle("GET /api/v1/queue", s.list)
-	m.Handle("GET /api/v1/queue/{id}", s.detail)
-	m.Handle("POST /api/v1/queue/{id}/{action}", s.action)
-	m.Handle("GET /api/v1/queue/{id}/assign", s.assignOptions)
-	m.Handle("POST /api/v1/queue/assign", s.assign)
-	m.Handle("GET /api/v1/queue/untracked", s.listUntracked)
-	m.Handle("GET /api/v1/downloaders/{key}/torrents/{id}/adopt", s.adoptOptions)
-	m.Handle("POST /api/v1/downloaders/{key}/torrents/{id}/adopt", s.adopt)
-	m.Handle("GET /api/v1/downloaders", s.listClients)
-	m.Handle("GET /api/v1/downloaders/{key}", s.getClient)
-	m.Handle("POST /api/v1/downloaders/{key}/{action}", s.clientAction)
+	api.MountAll(m, map[string]http.HandlerFunc{
+		"GET /api/v1/queue":                                  s.list,
+		"GET /api/v1/queue/{id}":                             s.detail,
+		"POST /api/v1/queue/{id}/{action}":                   s.action,
+		"GET /api/v1/queue/{id}/assign":                      s.assignOptions,
+		"POST /api/v1/queue/assign":                          s.assign,
+		"GET /api/v1/queue/untracked":                        s.listUntracked,
+		"GET /api/v1/downloaders/{key}/torrents/{id}/adopt":  s.adoptOptions,
+		"POST /api/v1/downloaders/{key}/torrents/{id}/adopt": s.adopt,
+		"GET /api/v1/downloaders":                            s.listClients,
+		"GET /api/v1/downloaders/{key}":                      s.getClient,
+		"POST /api/v1/downloaders/{key}/{action}":            s.clientAction,
+	})
 }
 
 func (s *Service) list(w http.ResponseWriter, r *http.Request) {
