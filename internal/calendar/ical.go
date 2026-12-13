@@ -9,6 +9,7 @@ import (
 	"io"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/tv"
@@ -86,13 +87,15 @@ var escaper = strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\r\n", `\n`,
 func escape(s string) string { return escaper.Replace(s) }
 
 // fold splits a content line into lines of at most 75 octets, each
-// continuation starting with one space, never inside a UTF-8 sequence.
+// continuation starting with one space, never inside a UTF-8 sequence (a
+// cut steps back at most to the start of one sequence, so bytes that are not
+// UTF-8 still fold).
 func fold(s string) string {
 	var b strings.Builder
 	limit := 75
 	for len(s) > limit {
 		cut := limit
-		for cut > 0 && !startsRune(s[cut]) {
+		for cut > limit-utf8.UTFMax+1 && !startsRune(s[cut]) {
 			cut--
 		}
 		b.WriteString(s[:cut] + "\r\n ")
