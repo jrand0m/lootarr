@@ -64,6 +64,30 @@ func TestExperimentViewFinishedAndEarlyAndEmpty(t *testing.T) {
 	}
 }
 
+func TestExperimentViewAtTheEdges(t *testing.T) {
+	e := store.FedExperiment{Peer: "ee", Kind: "movie", StartedAt: start}
+	now := start.Add(10 * time.Second)
+	// one unit left to ask for: its size is an estimate
+	if v := experimentView(e, store.FedBackfillTotals{Done: 1, DoneBytes: 10, Pending: 1}, 0, now); !v.Estimated {
+		t.Fatalf("one pending unit is estimated: %+v", v)
+	}
+	// one unit done and nothing left: finished
+	last := start.Add(5 * time.Second)
+	if v := experimentView(e, store.FedBackfillTotals{Done: 1, DoneBytes: 10, LastDone: last}, 0, now); v.FinishedAt == nil || !v.FinishedAt.Equal(last) {
+		t.Fatalf("one unit done finishes: %+v", v)
+	}
+	// every byte fetched but not imported yet: nothing remains and no end is estimated
+	v := experimentView(e, store.FedBackfillTotals{Fetching: 1, FetchingBytes: 100}, 100, now)
+	if v.BytesRemaining != 0 || v.ETA != nil || v.FinishedAt != nil || v.Rate != 10 {
+		t.Fatalf("all fetched: %+v", v)
+	}
+	// one byte left: the end is estimated
+	v = experimentView(e, store.FedBackfillTotals{Fetching: 1, FetchingBytes: 100}, 99, now)
+	if v.BytesRemaining != 1 || v.ETA == nil || !v.ETA.Equal(now) {
+		t.Fatalf("one byte left: %+v", v)
+	}
+}
+
 func TestInflightCountsOnlyTheExperimentsPeerAndKind(t *testing.T) {
 	active := []store.FedTransfer{{Peer: "ee", ItemKey: "movie:tmdb:1", Done: 10}, {Peer: "ee", ItemKey: "movie:tmdb:2", Done: 5},
 		{Peer: "ff", ItemKey: "movie:tmdb:1", Done: 100}, {Peer: "ee", ItemKey: "tv:tmdb:1", Done: 1000}, {Peer: "ee", ItemKey: "bad", Done: 7}}
@@ -103,7 +127,7 @@ func TestAskOutcome(t *testing.T) {
 }
 
 func TestPerSecond(t *testing.T) {
-	if perSecond(10, 0) != 0 || perSecond(10, 999*time.Millisecond) != 0 || perSecond(10, 2*time.Second) != 5 {
+	if perSecond(10, 0) != 0 || perSecond(10, 999*time.Millisecond) != 0 || perSecond(10, time.Second) != 10 || perSecond(10, 2*time.Second) != 5 {
 		t.Fatal("per second")
 	}
 }
@@ -122,8 +146,12 @@ func TestFreeSpaceReadsTheNearestExistingFolder(t *testing.T) {
 	if n, err := free(); n != 42 || err != nil || len(asked) != 1 || asked[0] != root {
 		t.Fatalf("%d %v %v", n, err, asked)
 	}
-	if _, err := s.freeSpace(filepath.Join(t.TempDir(), "y"))(); !errors.Is(err, errFreeUnknown) {
-		t.Fatalf("unknown: %v", err)
+	if n, err := s.freeSpace(filepath.Join(t.TempDir(), "y"))(); n != 0 || !errors.Is(err, errFreeUnknown) {
+		t.Fatalf("unknown: %d %v", n, err)
+	}
+	one := &Service{d: Deps{FreeSpace: func(string) int64 { return 1 }}}
+	if n, err := one.freeSpace(root)(); n != 1 || err != nil {
+		t.Fatalf("one byte free: %d %v", n, err)
 	}
 	if (&Service{}).freeSpace(root) != nil {
 		t.Fatal("no port, no check")

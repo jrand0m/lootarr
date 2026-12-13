@@ -26,10 +26,11 @@ import (
 )
 
 // heldPeer answers every manifest with one file, except for the items
-// it lacks, and counts the questions.
+// it lacks or is too busy to answer, and counts the questions.
 type heldPeer struct {
 	mu    sync.Mutex
 	lacks []string
+	busy  []string
 	asked []string
 }
 
@@ -45,6 +46,9 @@ func (p *heldPeer) Do(r *http.Request) (*http.Response, error) {
 	body, status := `{"item":"x","release":"Release","etag":"e","files":[{"index":0,"name":"a.mkv","size":700,"sha256":"`+strings.Repeat("a", 64)+`"}]}`, http.StatusOK
 	if slices.Contains(p.lacks, key) {
 		body, status = `{"code":"not_found","message":"no"}`, http.StatusNotFound
+	}
+	if slices.Contains(p.busy, key) {
+		body, status = `{"code":"busy","message":"later"}`, http.StatusInternalServerError
 	}
 	return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
 }
