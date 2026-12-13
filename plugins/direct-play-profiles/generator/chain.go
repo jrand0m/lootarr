@@ -110,10 +110,8 @@ func applySound(p *Playable, sound *catalogue.Part) {
 	if sound == nil {
 		return
 	}
-	for _, v := range catalogue.Vocabulary["audio"] {
-		key := "audio/" + v
-		base, ok := baseCodec[key]
-		if p.Values[key] || !ok || !supports(sound, "sink/decode/"+base) || !reachesSound(p.Devices, key) {
+	for key, base := range baseCodec {
+		if !supports(sound, "sink/decode/"+base) || !reachesSound(p.Devices, key) {
 			continue
 		}
 		p.Values[key] = true

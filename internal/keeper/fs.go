@@ -72,15 +72,3 @@ func (p *Pacer) Wait(ctx context.Context, n int64) error {
 func (p *Pacer) due(rate int64) time.Time {
 	return p.start.Add(time.Duration(float64(p.read) / float64(rate) * float64(time.Second)))
 }
-
-// sleep waits d or until ctx ends.
-func sleep(ctx context.Context, d time.Duration) error {
-	t := time.NewTimer(d) // fires at once for d <= 0
-	defer t.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-t.C:
-		return nil
-	}
-}

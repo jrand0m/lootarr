@@ -260,3 +260,19 @@ func TestRingCompactsOnlyWhenMostSlotsAreFree(t *testing.T) {
 		t.Fatalf("most free: len %d start %d", len(r.buf), r.start)
 	}
 }
+
+func TestRingHoldsExactlyItsLineAndByteCaps(t *testing.T) {
+	r := newRing(2, RecentBytes)
+	r.append(&Line{Message: "a"})
+	r.append(&Line{Message: "b"})
+	if r.len() != 2 {
+		t.Fatalf("two lines fit a cap of two: %d", r.len())
+	}
+	one := &Line{Message: "a"}
+	r = newRing(10, 2*Cost(one))
+	r.append(&Line{Message: "a"})
+	r.append(&Line{Message: "b"})
+	if r.len() != 2 {
+		t.Fatalf("two lines fit their exact bytes: %d", r.len())
+	}
+}
