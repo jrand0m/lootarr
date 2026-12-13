@@ -141,3 +141,36 @@ func TestOmnibusUnits(t *testing.T) {
 		t.Fatal("another author's omnibus")
 	}
 }
+
+func TestMatchesByEitherISBNOfAnEdition(t *testing.T) {
+	stranger := domain.Author{Name: "Nobody Else"}
+	for isbn, want := range map[string]bool{isbnGlass: true, "0306406152": true, "9781861972712": true, "9780000000002": false} {
+		b := parse.BookRelease{Author: "Someone", Title: "Something", ISBN: parse.Field[string]{Value: isbn, Known: true}}
+		if got := Matches(stranger, rivers, eds, b); got != want {
+			t.Errorf("%s: %v", isbn, got)
+		}
+	}
+}
+
+func TestMinutesReadsTheFirstKnownLengthOfTheUnitsFormat(t *testing.T) {
+	at := Target{Unit: audioUnit, Editions: []domain.Edition{{Format: domain.FormatEbook, DurationSec: 600},
+		{Format: domain.FormatAudiobook}, {Format: domain.FormatAudiobook, DurationSec: 1}, {Format: domain.FormatAudiobook, DurationSec: 3600}}}
+	if m := Minutes(at); m != 1 {
+		t.Fatalf("minutes %d", m)
+	}
+}
+
+func TestDecideNeedsTheAuthorAndTheUnitMonitoredAndTheUnitWanted(t *testing.T) {
+	ebook, _ := decide.Lookup(domain.KindBook, "ebook")
+	rel := domain.Release{ID: "r", Title: "Ada Quill - The Glass Rivers (2001) [EPUB]", Protocol: domain.ProtoTorrent, Size: 2e6, Seeders: 5}
+	quiet := ada
+	quiet.Monitored = false
+	off, unwanted := ebookUnit, ebookUnit
+	off.Monitored, unwanted.Wanted = false, false
+	for name, tg := range map[string]Target{"author": {Author: quiet, Work: rivers, Unit: ebookUnit, Published: true},
+		"unit": {Author: ada, Work: rivers, Unit: off, Published: true}, "wanted": {Author: ada, Work: rivers, Unit: unwanted, Published: true}} {
+		if d := Decide(tg, ebook, rel); d.Accepted || !rule(d, "item.unmonitored") {
+			t.Errorf("%s: %+v", name, d.Reasons)
+		}
+	}
+}

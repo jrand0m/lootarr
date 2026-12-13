@@ -9,14 +9,18 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
 )
 
@@ -309,5 +313,135 @@ func TestMergeRoute(t *testing.T) {
 	st, body := call(t, srv, "POST", path, fmt.Sprintf(`{"into":%d}`, salt))
 	if st != 200 || body["work"].(map[string]any)["id"] != float64(salt) {
 		t.Fatalf("%d %v", st, body)
+	}
+}
+
+func TestPathIDRefusesZero(t *testing.T) {
+	f := newFixture(t)
+	srv := f.serve(t, nil)
+	if st, _ := call(t, srv, "GET", "/api/v1/books/authors/0", ""); st != 400 {
+		t.Fatal(st)
+	}
+}
+
+func TestDeleteRouteDeletesFilesOnlyWhenAsked(t *testing.T) {
+	f := newFixture(t)
+	srv := f.serve(t, nil)
+	for i, q := range []string{"", "?deleteFiles=true"} {
+		a := f.add(t, AddAuthorRequest{})
+		if st, _ := call(t, srv, "DELETE", "/api/v1/books/authors/"+strconv.FormatInt(a.ID, 10)+q, ""); st != 204 {
+			t.Fatal(st)
+		}
+		evs := f.pub.of(domain.EvItemDeleted)
+		if got := evs[i].Data.(domain.ItemEventData).FilesDeleted; got != (q != "") {
+			t.Fatalf("%q: %v", q, got)
+		}
+	}
+}
+
+func TestUpcomingRouteLooksThirtyDaysAheadByDefault(t *testing.T) {
+	f := newFixture(t)
+	srv := f.serve(t, nil)
+	f.add(t, AddAuthorRequest{})
+	count := func(q string) int {
+		st, body := call(t, srv, "GET", "/api/v1/books/upcoming"+q, "")
+		if st != 200 {
+			t.Fatalf("%s: %d %v", q, st, body)
+		}
+		items, _ := body["raw"].(string)
+		var list []any
+		_ = json.Unmarshal([]byte(items), &list)
+		return len(list)
+	}
+	if n := count("?from=2026-05-10T00:00:00Z"); n != 1 {
+		t.Fatalf("within thirty days: %d", n)
+	}
+	if n := count("?from=2026-04-15T00:00:00Z"); n != 0 {
+		t.Fatalf("beyond thirty days: %d", n)
+	}
+	f.now = nextDate.AddDate(0, 0, -3)
+	if n := count(""); n != 1 {
+		t.Fatalf("from now: %d", n)
+	}
+}
+
+func TestProfilesMarkTheFormatDefaults(t *testing.T) {
+	f := newFixture(t)
+	c, err := f.svc.Profiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, chs := range [][]ProfileChoice{c.Ebook, c.Audiobook} {
+		for _, ch := range chs {
+			if ch.IsDefault != (ch.Key == c.Defaults["ebook"] || ch.Key == c.Defaults["audiobook"]) {
+				t.Errorf("%+v", ch)
+			}
+		}
+	}
+	if !c.Ebook[0].IsDefault || !c.Audiobook[0].IsDefault {
+		t.Fatalf("%+v", c)
+	}
+}
+
+func TestMetadataProfileSchemaDefaults(t *testing.T) {
+	fields := map[string]plugin.Field{}
+	for _, fl := range MetadataProfileSchema() {
+		fields[fl.Key] = fl
+	}
+	if !fields["name"].Required || fields["minPages"].Default != 0 || fields["excludeCollections"].Default != true {
+		t.Fatalf("%+v", fields)
+	}
+}
+
+func TestWarnLogsOnlyAFailure(t *testing.T) {
+	var buf strings.Builder
+	log := slog.New(slog.NewTextHandler(&buf, nil))
+	Warn(log, "quiet", nil)
+	Warn(log, "loud", errors.New("boom"))
+	if strings.Contains(buf.String(), "quiet") || !strings.Contains(buf.String(), "books: loud") {
+		t.Fatal(buf.String())
+	}
+}
+
+func TestRootFolderMustBeAKnownDirectory(t *testing.T) {
+	f := newFixture(t)
+	file := filepath.Join(f.root, "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gone := filepath.Join(f.root, "gone")
+	f.svc.d.RootFolders = func() []string { return []string{file, gone} }
+	var fe FieldError
+	for _, want := range []string{file, gone} {
+		if _, err := f.svc.rootFolder(want); !errors.As(err, &fe) {
+			t.Errorf("%s: %v", want, err)
+		}
+	}
+	f.svc.d.RootFolders = func() []string { return nil }
+	if _, err := f.svc.rootFolder(""); !errors.As(err, &fe) {
+		t.Fatal(err)
+	}
+}
+
+func TestCachedNeedsAReadableHit(t *testing.T) {
+	f := newFixture(t)
+	if err := f.st.Metadata().Put(ctx, store.MetadataEntry{Source: cacheSource, Kind: domain.KindBook, ExternalID: "bad", Record: "{"}); err != nil {
+		t.Fatal(err)
+	}
+	var into map[string]any
+	if f.svc.cached(ctx, "missing", &into) || f.svc.cached(ctx, "bad", &into) {
+		t.Fatal("cached")
+	}
+}
+
+func TestMetadataProfilesListsEachProfileOnce(t *testing.T) {
+	f := newFixture(t)
+	ps, err := f.st.Books().MetadataProfiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	views, err := f.svc.MetadataProfiles(ctx)
+	if err != nil || len(views) != len(ps) || slices.ContainsFunc(views, func(v MetadataProfileView) bool { return v.Key == "" }) {
+		t.Fatalf("%+v %v", views, err)
 	}
 }

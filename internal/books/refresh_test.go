@@ -198,3 +198,75 @@ func TestPublishedUnits(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestChangedSeesEveryStoredField(t *testing.T) {
+	d1, d2, d1b := time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2002, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC)
+	base := domain.Work{OLID: "OL1W", Title: "T", FirstYear: 2001, Series: "S", SeriesPosition: "1", Pages: 10, CoverID: "c", PublishDate: &d1}
+	existing := []domain.Work{base}
+	same := base
+	same.PublishDate = &d1b
+	if changed(existing, same) || changed(existing, domain.Work{OLID: "OL9W", Title: "other"}) {
+		t.Fatal("unchanged or unknown")
+	}
+	edits := map[string]func(*domain.Work){
+		"title": func(w *domain.Work) { w.Title = "U" }, "year": func(w *domain.Work) { w.FirstYear = 2002 },
+		"series": func(w *domain.Work) { w.Series = "R" }, "position": func(w *domain.Work) { w.SeriesPosition = "2" },
+		"pages": func(w *domain.Work) { w.Pages = 11 }, "cover": func(w *domain.Work) { w.CoverID = "d" },
+		"date": func(w *domain.Work) { w.PublishDate = &d2 }, "no date": func(w *domain.Work) { w.PublishDate = nil },
+	}
+	for name, edit := range edits {
+		w := base
+		edit(&w)
+		if !changed(existing, w) {
+			t.Errorf("%s not seen", name)
+		}
+	}
+	undated := base
+	undated.PublishDate = nil
+	if changed([]domain.Work{undated}, undated) {
+		t.Fatal("two missing dates are the same")
+	}
+}
+
+func TestMetadataProfileFallsBackToStandard(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	if err := f.st.Books().PutMetadataProfile(ctx, domain.BookMetadataProfile{Key: "long", Name: "Long", MinPages: 300}); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := f.svc.metadataProfile(ctx, "long"); err != nil || p.Key != "long" || p.MinPages != 300 {
+		t.Fatalf("%+v %v", p, err)
+	}
+	if p, err := f.svc.metadataProfile(ctx, "gone"); err != nil || p.Key != "standard" {
+		t.Fatalf("%+v %v", p, err)
+	}
+}
+
+func TestRefreshAnnouncesASingleNewWork(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	a := f.add(t, AddAuthorRequest{})
+	old := day0.AddDate(-1, 0, 0)
+	f.meta.set(func(m *fakeMeta) {
+		m.works = append(m.works, plugin.BookWorkRecord{ID: "OL4W", Title: "Copper Tides", FirstYear: 2025, FirstPublished: &old, AuthorIDs: []string{"OL1A"}})
+	})
+	if _, err := f.svc.RefreshAuthor(ctx, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	added := f.pub.of(domain.EvItemAdded)
+	if len(added) != 2 || added[1].Items[0].Title != "Ada Quill - Copper Tides (ebook)" || !added[1].Data.(domain.ItemEventData).Monitored {
+		t.Fatalf("%+v", added)
+	}
+}
+
+func TestCheckReleasedAnnouncesMonitoredUnits(t *testing.T) {
+	f := newFixture(t)
+	f.add(t, AddAuthorRequest{})
+	f.now = nextDate.Add(time.Hour)
+	if err := f.svc.CheckReleased(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if evs := f.pub.of(domain.EvItemAvailable); len(evs) != 1 || !evs[0].Data.(domain.ItemEventData).Monitored {
+		t.Fatalf("%+v", evs)
+	}
+}
