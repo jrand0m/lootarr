@@ -1,13 +1,13 @@
 module github.com/jrand0m/lootarr
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/nicholas-fedor/shoutrrr v0.25.1
 	github.com/tetratelabs/wazero v1.12.0
 	golang.org/x/crypto v0.60.0
 	golang.org/x/image v0.48.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.64.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/text v0.44.0
 	gopkg.in/yaml.v3 v3.0.1
