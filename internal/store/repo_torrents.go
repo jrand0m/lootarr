@@ -402,17 +402,21 @@ func (r Torrents) SetPlan(ctx context.Context, id int64, plan []byte) error {
 // MarkRemoved records that a torrent left its client: the removal is kept,
 // the plan cleared.
 func (r Torrents) MarkRemoved(ctx context.Context, id int64, rm TorrentRemoval) error {
-	return r.s.exec(ctx, `UPDATE torrents SET removed_at = ?, removed_reason = ?, removed_cause = ?, removed_by = ?,
-		files_removed = ?, files_kept = ?, plan = NULL, in_client = 0 WHERE id = ?`,
-		ms(rm.At), rm.Reason, rm.Cause, rm.By, rm.FilesRemoved, rm.FilesKept, id)
+	return r.setRemoval(ctx, id, rm, ", plan = NULL, in_client = 0")
 }
 
 // RecordRemoval records the removal of a torrent's download while the
 // torrent may still be in its client: the record stays in the client and
 // keeps its plan.
 func (r Torrents) RecordRemoval(ctx context.Context, id int64, rm TorrentRemoval) error {
+	return r.setRemoval(ctx, id, rm, "")
+}
+
+// setRemoval stores a torrent's removal; also adds more assignments to the
+// update.
+func (r Torrents) setRemoval(ctx context.Context, id int64, rm TorrentRemoval, also string) error {
 	return r.s.exec(ctx, `UPDATE torrents SET removed_at = ?, removed_reason = ?, removed_cause = ?, removed_by = ?,
-		files_removed = ?, files_kept = ? WHERE id = ?`, ms(rm.At), rm.Reason, rm.Cause, rm.By, rm.FilesRemoved, rm.FilesKept, id)
+		files_removed = ?, files_kept = ?`+also+` WHERE id = ?`, ms(rm.At), rm.Reason, rm.Cause, rm.By, rm.FilesRemoved, rm.FilesKept, id)
 }
 
 // Forget drops a record with its .torrent bytes and offers.
@@ -454,7 +458,7 @@ func scanTorrentOffer(sc scanner) (TorrentOffer, error) {
 // Offers lists the offers in a state ("" = all), newest first.
 func (r Torrents) Offers(ctx context.Context, state string) ([]TorrentOffer, error) {
 	return queryAll(ctx, r.s.R(), scanTorrentOffer, "SELECT "+torrentOfferCols+` FROM torrent_offers
-		WHERE (? = '' OR state = ?) ORDER BY offered_at DESC, id DESC`, state, state)
+		WHERE (?1 = '' OR state = ?1) ORDER BY offered_at DESC, id DESC`, state)
 }
 
 // Offer returns one offer.

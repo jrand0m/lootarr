@@ -190,3 +190,28 @@ func TestErrorsMapToStatuses(t *testing.T) {
 		}
 	}
 }
+
+func TestTheCleanupIsCheckedOnlyWhenAsked(t *testing.T) {
+	for q, want := range map[string]string{"": `"checking":5`, "&check=1": `"checking":0`, "&check=true": `"checking":0`} {
+		e := newEnv(t)
+		e.mixed()
+		if _, body := testkit.Do(t, e.serve(), "GET", "/api/v1/torrents/cleanup?client=qb"+q, ""); !strings.Contains(body, want) {
+			t.Errorf("%q: %s", q, body)
+		}
+	}
+}
+
+func TestARefusedRequestAnswersOnlyItsError(t *testing.T) {
+	e := newEnv(t)
+	srv := e.serve()
+	for _, path := range []string{"/api/v1/torrents/x", "/api/v1/torrents/x/metadata"} {
+		code, body := testkit.Do(t, srv, "GET", path, "")
+		var answer map[string]any
+		if err := json.Unmarshal([]byte(body), &answer); code != 400 || err != nil {
+			t.Errorf("%s: %d %s (%v)", path, code, body, err)
+		}
+	}
+	if code, body := testkit.Do(t, srv, "GET", "/api/v1/torrents?limit=200", ""); code != 200 {
+		t.Errorf("the largest page: %d %s", code, body)
+	}
+}

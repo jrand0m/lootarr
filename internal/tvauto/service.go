@@ -13,6 +13,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/logx"
 	"github.com/jrand0m/lootarr/internal/nice"
 	"github.com/jrand0m/lootarr/internal/tv"
 )
@@ -91,11 +92,7 @@ func newService(d Deps) *Service {
 // Index exposes the wanted index (read-only use).
 func (s *Service) Index() *Index { return s.index }
 
-func (s *Service) warn(msg string, err error, args ...any) {
-	if err != nil {
-		s.d.Log.Warn(msg, append(args, "err", err)...)
-	}
-}
+func (s *Service) warn(msg string, err error, args ...any) { logx.WarnIf(s.d.Log, msg, err, args...) }
 
 func (s *Service) publish(t domain.EventType, actor string, items []domain.EventItem, data any) {
 	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: actor, Kind: domain.KindTV, Items: items, Data: data})

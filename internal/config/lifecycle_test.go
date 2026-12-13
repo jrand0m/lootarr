@@ -288,4 +288,7 @@ func TestSeedQueueLimitStringAndResolve(t *testing.T) {
 			t.Errorf("%+v does not read back: %+v %v", tc.l, back, err)
 		}
 	}
+	if tiny := (SeedQueueLimit{Fixed: time.Nanosecond}); tiny.String() != "1ns" || tiny.Resolve(clientLimit) != time.Nanosecond {
+		t.Errorf("any fixed limit is the limit: %q %v", tiny.String(), tiny.Resolve(clientLimit))
+	}
 }

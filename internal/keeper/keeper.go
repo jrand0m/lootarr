@@ -220,11 +220,12 @@ type noPub struct{}
 
 func (noPub) Publish(ev domain.Event) (domain.Event, error) { return ev, nil }
 
-// client returns a usable download client by key.
+// client returns a usable download client by key: false unless it has the
+// lifecycle capabilities.
 func (s *Service) client(key domain.ObjectKey) (queue.Downloader, bool) {
 	for _, c := range s.d.Clients() {
 		if c.Key == key {
-			return c, true
+			return c, archives(c)
 		}
 	}
 	return queue.Downloader{}, false

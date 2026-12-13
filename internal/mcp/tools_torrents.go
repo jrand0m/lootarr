@@ -405,10 +405,7 @@ func (s *Service) redownloadRelease(ctx context.Context, in redownloadIn) (Resul
 
 // readdText says what adding a torrent again started.
 func readdText(downloadID int64) string {
-	if downloadID == 0 {
-		return "added to its client again"
-	}
-	return fmt.Sprintf("downloading again as download %d", downloadID)
+	return numText(downloadID, "added to its client again", "downloading again as download %d")
 }
 
 func (s *Service) listRedownloadOffers(ctx context.Context, in offersIn) (Result, error) {

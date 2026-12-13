@@ -22,6 +22,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/logx"
 	"github.com/jrand0m/lootarr/internal/naming"
 	"github.com/jrand0m/lootarr/internal/rootfolders"
 	"github.com/jrand0m/lootarr/internal/rules"
@@ -235,11 +236,7 @@ func (s *Service) publishAs(actor string, t domain.EventType, items []domain.Eve
 	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: cmp.Or(actor, "automation"), Kind: domain.KindOf(items, domain.KindMovie), Items: items, Data: data})
 }
 
-func (s *Service) warn(msg string, err error, args ...any) {
-	if err != nil {
-		s.d.Log.Warn(msg, append(args, "err", err)...)
-	}
-}
+func (s *Service) warn(msg string, err error, args ...any) { logx.WarnIf(s.d.Log, msg, err, args...) }
 
 func blocked(id int64, code string, items []domain.EventItem, reason string) result {
 	o := domain.ImportOutcome{DownloadID: id, Status: domain.ImportBlocked, ReasonCode: code}

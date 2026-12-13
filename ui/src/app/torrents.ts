@@ -35,7 +35,7 @@ export const loadArchive = (api: Client, a: ArchiveQuery, cursor?: string, signa
 export const loadTorrent = (api: Client, id: number, signal?: AbortSignal) => api.get<TorrentDetail>(`torrents/${id}`, undefined, signal);
 
 /** The stored magnet of a torrent; '' when none is stored. */
-export const loadMagnet = async (api: Client, id: number): Promise<string> => (await loadTorrent(api, id)).magnet ?? '';
+export const loadMagnet = async (api: Client, id: number): Promise<string> => (await loadTorrent(api, id)).magnet || '';
 
 /** Where the browser downloads the stored .torrent file. */
 export const metadataUrl = (api: Client, id: number) => api.url(`torrents/${id}/metadata`);
@@ -64,9 +64,9 @@ export interface QueueTorrentView { torrent?: QueueTorrent; magnet: string }
 /** Reads a queue download and, when it has a stored magnet, the magnet too. */
 export async function loadQueueTorrent(api: Client, downloadId: number | string, signal?: AbortSignal): Promise<QueueTorrentView> {
   const d = await api.get<Download>(`queue/${downloadId}`, undefined, signal);
-  const torrent = d.torrent ?? undefined;
+  const torrent = d.torrent || undefined;
   if (!torrent?.magnetAvailable) return { torrent, magnet: '' };
-  return { torrent, magnet: (await api.get<TorrentDetail>(`torrents/${torrent.id}`, undefined, signal)).magnet ?? '' };
+  return { torrent, magnet: (await api.get<TorrentDetail>(`torrents/${torrent.id}`, undefined, signal)).magnet || '' };
 }
 
 // ── cleanup ──────────────────────────────────────────────────────────────────
@@ -90,7 +90,7 @@ export const repeatGroupLabel = (g: RepeatGroup) => repeatWords[g];
 /** The line above the repeat report: whether the removal runs on its own, and how many leave. */
 export function repeatSummary(r: RepeatReport, client: string): string {
   const auto = r.clients.find((c) => c.client === client)?.automatic;
-  const leaving = r.totals.remove?.count ?? 0;
+  const leaving = r.totals.remove?.count || 0;
   const head = auto ? 'Repeat downloads leave the client on their own.' : 'Repeat removal is off for this client: this is what it would do.';
   return `${head} ${plural(leaving, 'torrent')} ${auto ? (leaving === 1 ? 'leaves' : 'leave') : 'would leave'} at the next sync.`;
 }
@@ -107,8 +107,9 @@ export async function confirmCleanup(api: Client, client: string, group: Cleanup
     return { changed: false, result };
   } catch (e) {
     if (e instanceof ApiError && e.status === 409 && e.code === 'cleanup_changed') {
-      const inner = e.body.error as { removable?: number } | undefined;
-      return { changed: true, removable: Number(e.body.removable ?? inner?.removable ?? 0) };
+      // the client takes the code from this error object, so it is always there
+      const inner = e.body.error as { removable?: number };
+      return { changed: true, removable: Number(e.body.removable ?? (inner.removable || 0)) };
     }
     throw e;
   }
@@ -133,7 +134,7 @@ const groupCopy: Record<CleanupGroupKey, { title: string; description: string }>
   },
 };
 
-export const cleanupGroupCopy = (key: CleanupGroupKey) => groupCopy[key] ?? { title: key, description: '' };
+export const cleanupGroupCopy = (key: CleanupGroupKey) => groupCopy[key] || { title: key, description: '' };
 
 /** What confirming a group does, in order. */
 export const cleanupConsequences = (count: number, client: string): string[] => [
@@ -154,7 +155,7 @@ export function cleanupNotice(r: CleanupResult): Notice {
 /** Offers in a state ("open", or "all"). */
 export async function loadOffers(api: Client, state = 'open', signal?: AbortSignal): Promise<TorrentOffer[]> {
   const r = await api.get<TorrentOffer[] | { items: TorrentOffer[] | null }>('torrents/offers', { state }, signal);
-  return Array.isArray(r) ? r : (r?.items ?? []);
+  return Array.isArray(r) ? r : (r?.items || []);
 }
 
 /** Accept re-downloads (and answers the download); dismiss closes the offer. */
@@ -199,7 +200,7 @@ export function lifecycleFacts(l: DownloaderLifecycle | null | undefined): Prope
   return [
     { key: 'support', label: 'Torrent lifecycle', value: 'Supported' },
     { key: 'auto', label: 'Remove finished torrents', value: l.autoRemove ? 'On: imported torrents leave the client once it stops them' : 'Off: torrents stay until a cleanup' },
-    { key: 'keep', label: 'Kept seeding', value: (l.keepSeeding ?? []).join(', ') },
+    { key: 'keep', label: 'Kept seeding', value: (l.keepSeeding || []).join(', ') },
     { key: 'limit', label: 'Seeding-queue limit', value: seedLimitText(l) },
     { key: 'archived', label: 'Archived torrents', value: l.backfilled ? formatCount(l.archived) : `${formatCount(l.archived)} · the first sync is still reading the client` },
     ...(l.lastSync ? [{ key: 'sync', label: 'Last sync', value: l.lastSync, custom: true }] : []),
@@ -221,9 +222,14 @@ const causeWords: Record<string, string> = {
 };
 const byWords: Record<string, string> = { user: 'you', automation: 'automation', system: 'lootarr' };
 
+/** A removal's reason: the stated one, else its cause in words. */
+const reasonText = (reason: string, cause: string) => reason || causeWords[cause] || '';
+/** Who removed it, in words. */
+const byWord = (by: string) => byWords[by] || by;
+
 /** The note of a torrent record's removal, worded as the History rows are. */
 export const removalNote = (rm: TorrentRemoval, client: string): RemovalNoteData => ({
-  at: rm.at, client, reason: rm.reason || causeWords[rm.cause] || '', by: byWords[rm.by] ?? rm.by, filesRemoved: rm.filesRemoved, filesKept: rm.filesKept,
+  at: rm.at, client, reason: reasonText(rm.reason, rm.cause), by: byWord(rm.by), filesRemoved: rm.filesRemoved, filesKept: rm.filesKept,
 });
 
 /** An archive record as the archive table shows it: its removal worded for the owner. */
@@ -237,18 +243,27 @@ const num = (v: unknown) => (typeof v === 'number' ? v : 0);
  * that reports the files it deleted and kept. Other rows have none.
  */
 export function removalNoteOf(ev: LiveEvent): RemovalNoteData | undefined {
-  const d = ev.data ?? {};
-  const torrent = ev.type === 'torrent.removed';
-  if (!torrent && !(ev.type === 'download.removed' && ('filesRemoved' in d || 'filesKept' in d))) return undefined;
-  const by = str(torrent ? d.by : d.requestedBy) || ev.actor;
+  const d = ev.data || {};
+  const party = removalParty(ev.type, d);
+  if (!party) return undefined;
   return {
     at: ev.occurredAt,
-    client: str(torrent ? d.client : d.downloader),
-    reason: str(d.reason) || causeWords[str(d.cause)] || '',
-    by: byWords[by] ?? by,
+    client: party.client,
+    reason: reasonText(str(d.reason), str(d.cause)),
+    by: byWord(party.by || ev.actor),
     filesRemoved: num(d.filesRemoved),
     filesKept: num(d.filesKept),
   };
+}
+
+/**
+ * Who asked for a removal and from which client, as each removal event names them: a torrent.removed event, or a
+ * download.removed event that reports its files. Other events name no removal.
+ */
+function removalParty(type: string, d: Record<string, unknown>): { by: string; client: string } | undefined {
+  if (type === 'torrent.removed') return { by: str(d.by), client: str(d.client) };
+  if (type === 'download.removed' && ('filesRemoved' in d || 'filesKept' in d)) return { by: str(d.requestedBy), client: str(d.downloader) };
+  return undefined;
 }
 
 /** The line under a History entry in an item's timeline: the removal note's words (the timeline names who), else the event's detail. */

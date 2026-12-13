@@ -41,7 +41,7 @@ func (s *Service) recordRemoval(ctx context.Context, ev domain.Event) {
 		return
 	}
 	rec, ok, err := s.d.Torrents.ByDownload(ctx, data.DownloadID)
-	if err != nil || !ok || rec.Removal != nil {
+	if !ok || rec.Removal != nil { // a failed read finds none
 		s.warn("find the torrent of a removed download", err, "download", data.DownloadID)
 		return
 	}

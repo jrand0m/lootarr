@@ -329,3 +329,50 @@ func TestABackfilledTorrentOfARemovedDownloadIsLinked(t *testing.T) {
 		t.Fatalf("a leftover lootarr removed is still lootarr's: %+v", r)
 	}
 }
+
+func TestAPrivateTorrentFileIsSealedEvenWhenTheClientSaysPublic(t *testing.T) {
+	e := newEnv(t)
+	tr := e.movie("P", plugin.SeedActive)
+	b := e.client.exports[tr.hash]
+	e.client.exports[tr.hash] = append(b[:len(b)-2:len(b)-2], "7:privatei1eee"...)
+	e.sync()
+	var sealed bool
+	must(t, e.st.R().QueryRowContext(e.ctx, "SELECT sealed FROM torrent_metadata WHERE torrent_id = ?", e.record(tr).ID).Scan(&sealed))
+	if !sealed {
+		t.Fatal("the private flag of the .torrent file seals it")
+	}
+}
+
+func TestAClientWithoutAFileListKeepsTheStoredFiles(t *testing.T) {
+	e := newEnv(t)
+	tr := e.addTorrent("Known", plugin.SeedActive, map[string]string{"Known/a.mkv": "aa"})
+	e.client.exports[tr.hash] = nil // not ready yet: stays without metadata
+	e.sync()
+	must(t, e.st.Torrents().SetFiles(e.ctx, e.record(tr).ID, tr.files))
+
+	e.client.exportErr[tr.hash] = fmt.Errorf("export: %w", plugin.ErrUnsupported)
+	delete(e.client.files, tr.hash)
+	e.sync()
+
+	if r := e.record(tr); r.Metadata != store.MetaUnsupported || len(r.Files) != 1 {
+		t.Fatalf("the stored files stay when the client lists none: %s %+v", r.Metadata, r.Files)
+	}
+}
+
+func TestARunReadsOnlyAsManyRecordsAsItMayExport(t *testing.T) {
+	e := newEnv(t)
+	e.cfg.ExportsPerRun = 1
+	gone := e.addTorrent("Gone", plugin.SeedActive, map[string]string{"Gone/x.mkv": "x"})
+	e.client.exports[gone.hash] = nil // not ready: stays without metadata
+	e.sync()
+	e.client.snaps = nil // within the grace its record is still in the client
+	next := e.addTorrent("Next", plugin.SeedActive, map[string]string{"Next/x.mkv": "x"})
+	e.now = e.now.Add(time.Second)
+	e.client.exported = nil
+	e.sync()
+	// the run reads one record (the oldest, no longer listed) and skips it;
+	// the next one waits for a later run
+	if len(e.client.exported) != 0 || e.record(next).Metadata != store.MetaNone {
+		t.Fatalf("exports: %v, next: %s", e.client.exported, e.record(next).Metadata)
+	}
+}

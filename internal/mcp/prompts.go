@@ -179,12 +179,7 @@ func (s *Service) somethingToWatch(ctx context.Context, args map[string]string) 
 		mood, strings.Join(titles, "\n")), nil
 }
 
-func yearText(y int) string {
-	if y == 0 {
-		return ""
-	}
-	return fmt.Sprintf(" (%d)", y)
-}
+func yearText(y int) string { return numText(y, "", " (%d)") }
 
 // ── why not downloaded ───────────────────────────────────────────────────────
 

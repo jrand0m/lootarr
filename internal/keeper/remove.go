@@ -130,7 +130,7 @@ func (s *Service) removeDownloads(ctx context.Context, rec store.TorrentRecord, 
 // be in the client, and no file was deleted.
 func (s *Service) settle(ctx context.Context, id int64) error {
 	rec, ok, err := s.d.Torrents.Get(ctx, id)
-	if err != nil || !ok {
+	if !ok { // a failed read finds none
 		return err
 	}
 	if rec.Plan == nil {

@@ -168,8 +168,8 @@ func (c *Client) snapshot(ti torrentInfo) plugin.Snapshot {
 		Seeders: ti.NumSeeds, Peers: ti.NumLeechs, SavePath: c.local(ti.SavePath), ContentPath: c.local(ti.ContentPath),
 		Error: warnings[ti.State],
 	}
-	if ti.ETA > 0 && ti.ETA < etaInfinity {
-		s.ETASeconds = ti.ETA
+	if ti.ETA < etaInfinity {
+		s.ETASeconds = max(ti.ETA, 0) // a negative estimate reads as none
 	}
 	s.LastActivityAt = unixTime(ti.LastActivity)
 	if s.State == domain.StateCompleted && s.ContentPath != "" {

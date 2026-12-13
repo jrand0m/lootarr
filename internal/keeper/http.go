@@ -32,17 +32,19 @@ import (
 //	GET    /api/v1/torrents/offers               ?state=open|accepted|dismissed|superseded|all
 //	POST   /api/v1/torrents/offers/{id}/{answer} accept|dismiss
 func (s *Service) Mount(m api.Mounter) {
-	m.Handle("GET /api/v1/torrents", s.httpList)
-	m.Handle("GET /api/v1/torrents/cleanup", s.httpCleanup)
-	m.Handle("GET /api/v1/torrents/redundant", s.httpRepeats)
-	m.Handle("GET /api/v1/torrents/offers", s.httpOffers)
-	m.Handle("GET /api/v1/torrents/{id}", s.httpDetail)
-	m.Handle("GET /api/v1/torrents/{id}/metadata", s.httpMetadata)
-	m.Handle("DELETE /api/v1/torrents/{id}", s.httpForget)
-	// one pattern for /cleanup/{group} and /{id}/redownload: the two would
-	// otherwise overlap
-	m.Handle("POST /api/v1/torrents/{id}/{action}", s.httpPost)
-	m.Handle("POST /api/v1/torrents/offers/{id}/{answer}", s.httpAnswer)
+	api.MountAll(m, map[string]http.HandlerFunc{
+		"GET /api/v1/torrents":               s.httpList,
+		"GET /api/v1/torrents/cleanup":       s.httpCleanup,
+		"GET /api/v1/torrents/redundant":     s.httpRepeats,
+		"GET /api/v1/torrents/offers":        s.httpOffers,
+		"GET /api/v1/torrents/{id}":          s.httpDetail,
+		"GET /api/v1/torrents/{id}/metadata": s.httpMetadata,
+		"DELETE /api/v1/torrents/{id}":       s.httpForget,
+		// one pattern for /cleanup/{group} and /{id}/redownload: the two
+		// would otherwise overlap
+		"POST /api/v1/torrents/{id}/{action}":        s.httpPost,
+		"POST /api/v1/torrents/offers/{id}/{answer}": s.httpAnswer,
+	})
 }
 
 // recordJSON is a record as the archive lists it: never its magnet.
@@ -140,9 +142,8 @@ func pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue(name), 10, 64)
 	if err != nil {
 		api.WriteError(w, http.StatusBadRequest, "invalid", name+" must be a number", name)
-		return 0, false
 	}
-	return id, true
+	return id, err == nil
 }
 
 func (s *Service) httpDetail(w http.ResponseWriter, r *http.Request) {

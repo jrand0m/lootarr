@@ -14,7 +14,6 @@ import (
 
 // clientHealth is what the keeper remembers of a client's last sync.
 type clientHealth struct {
-	supported  bool
 	lastSync   *time.Time
 	lastError  string
 	archived   int
@@ -28,18 +27,24 @@ type healthBook struct {
 	m  map[domain.ObjectKey]clientHealth
 }
 
-func (b *healthBook) get(key domain.ObjectKey) clientHealth {
+// locked runs f holding the book's lock.
+func (b *healthBook) locked(f func()) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.m[key]
+	f()
+}
+
+func (b *healthBook) get(key domain.ObjectKey) (h clientHealth) {
+	b.locked(func() { h = b.m[key] })
+	return h
 }
 
 func (b *healthBook) update(key domain.ObjectKey, f func(*clientHealth)) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	h := b.m[key]
-	f(&h)
-	b.m[key] = h
+	b.locked(func() {
+		h := b.m[key]
+		f(&h)
+		b.m[key] = h
+	})
 }
 
 // LifecycleView is a client's torrent lifecycle: its settings and how its
@@ -61,8 +66,8 @@ type LifecycleView struct {
 func (s *Service) Lifecycle(_ context.Context, client domain.ObjectKey) LifecycleView {
 	eff := s.d.Config().Effective(client)
 	h := s.health.get(client)
-	c, ok := s.client(client)
-	return LifecycleView{Supported: ok && archives(c), AutoRemove: eff.AutoRemove, KeepSeeding: eff.KeepSeeding,
+	_, ok := s.client(client)
+	return LifecycleView{Supported: ok, AutoRemove: eff.AutoRemove, KeepSeeding: eff.KeepSeeding,
 		SeedQueueLimit: eff.SeedQueueLimit.String(), EffectiveSeedQueueLimit: int64(eff.SeedQueueLimit.Resolve(h.clientWait) / time.Second),
 		LastSync: h.lastSync, LastError: h.lastError, Archived: h.archived, Backfilled: h.backfilled}
 }

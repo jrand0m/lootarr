@@ -44,13 +44,8 @@ func (k card) removalLines(f marks.Family) [][]abi.ChatSpan {
 	return [][]abi.ChatSpan{line(plain(marks.Of(f, marks.StatusRemoved) + " " + text))}
 }
 
-// files reads "1 file", "3 files".
-func files(n int) string {
-	if n == 1 {
-		return "1 file"
-	}
-	return fmt.Sprintf("%d files", n)
-}
+// files reads "1 file", "3 files", "0 files".
+func files(n int) string { return cmp.Or(count(n, "file"), "0 files") }
 
 // offerItem is an open re-download offer as list_redownload_offers names
 // it.

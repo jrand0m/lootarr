@@ -18,6 +18,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/logx"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/wake"
@@ -116,11 +117,7 @@ func New(d Deps) *Service {
 
 func (s *Service) poke() { wake.Signal(s.wake).Poke() }
 
-func (s *Service) warn(msg string, err error, args ...any) {
-	if err != nil {
-		s.d.Log.Warn(msg, append(args, "err", err)...)
-	}
-}
+func (s *Service) warn(msg string, err error, args ...any) { logx.WarnIf(s.d.Log, msg, err, args...) }
 
 // OnEvent writes one outbox row per subscribed connection and queues media
 // refreshes; it never blocks on delivery.

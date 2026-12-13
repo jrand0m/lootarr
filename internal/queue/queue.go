@@ -19,6 +19,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/logx"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
 )
@@ -247,11 +248,7 @@ func (s *Service) publish(t domain.EventType, actor string, items []domain.Event
 	_, _ = s.d.Pub.Publish(domain.Event{Type: t, Actor: actor, Kind: domain.KindOf(items, domain.KindMovie), Items: items, Data: data})
 }
 
-func (s *Service) warn(msg string, err error, args ...any) {
-	if err != nil {
-		s.d.Log.Warn(msg, append(args, "err", err)...)
-	}
-}
+func (s *Service) warn(msg string, err error, args ...any) { logx.WarnIf(s.d.Log, msg, err, args...) }
 
 func lower(s string) string { return strings.ToLower(s) }
 

@@ -207,19 +207,22 @@ func scanImport(sc scanner) (ImportRecord, error) {
 // ImportsOfFile lists the imports that brought the library file fileID, by
 // download and source; none for 0.
 func (r Library) ImportsOfFile(ctx context.Context, fileID int64) ([]ImportRecord, error) {
-	return queryAll(ctx, r.s.R(), scanImport, "SELECT "+importCols+` FROM import_records
-		WHERE file_id = ? AND file_id <> 0 ORDER BY download_id, source_path`, fileID)
+	return r.importsWhere(ctx, "file_id = ? AND file_id <> 0 ORDER BY download_id, source_path", fileID)
 }
 
 // ImportsOfDest lists the imports that brought a library file to a path, by
 // download.
 func (r Library) ImportsOfDest(ctx context.Context, dest string) ([]ImportRecord, error) {
-	return queryAll(ctx, r.s.R(), scanImport, "SELECT "+importCols+` FROM import_records
-		WHERE dest_path = ? AND file_id <> 0 ORDER BY download_id, source_path`, dest)
+	return r.importsWhere(ctx, "dest_path = ? AND file_id <> 0 ORDER BY download_id, source_path", dest)
 }
 
 // ImportsOfDownload lists every file imported from a download, by source.
 func (r Library) ImportsOfDownload(ctx context.Context, downloadID int64) ([]ImportRecord, error) {
-	return queryAll(ctx, r.s.R(), scanImport, "SELECT "+importCols+` FROM import_records
-		WHERE download_id = ? ORDER BY source_path`, downloadID)
+	return r.importsWhere(ctx, "download_id = ? ORDER BY source_path", downloadID)
+}
+
+// importsWhere lists the import records matching cond, a WHERE clause with
+// its ordering and one argument.
+func (r Library) importsWhere(ctx context.Context, cond string, arg any) ([]ImportRecord, error) {
+	return queryAll(ctx, r.s.R(), scanImport, "SELECT "+importCols+" FROM import_records WHERE "+cond, arg)
 }

@@ -120,6 +120,9 @@ func TestACleanSummary(t *testing.T) {
 	if got := strings.Join(texts(m), "\n"); got != "Cleanup · qb\nImported and stopped · none\nodd · 1 · 0 can go · 1 kept" {
 		t.Fatalf("an unknown group keeps its key: %s", got)
 	}
+	if got := strings.Join(labels(m), "|"); got != "ⓘ Details: odd" {
+		t.Fatalf("a group of one has details: %s", got)
+	}
 	v.Groups = v.Groups[:1]
 	c, _ = cleanupTalk(t, marks.Text, v)
 	m = said(t, c, "/cleanup")
@@ -129,6 +132,9 @@ func TestACleanSummary(t *testing.T) {
 	v.Excluded.Held = 1
 	c, _ = cleanupTalk(t, marks.Text, v)
 	has(t, said(t, c, "/cleanup"), "Nothing to clean up in qb.\nLeft alone: 1 on hold")
+	v.Excluded.KeepSeeding, v.Checking = 1, 1
+	c, _ = cleanupTalk(t, marks.Text, v)
+	has(t, said(t, c, "/cleanup"), "Left alone: 1 kept seeding · 1 on hold\n◷ 1 being checked: send /cleanup again in a while.")
 	c, tools := cleanupTalk(t, marks.Text, v)
 	tools.errs = map[string]error{"torrent_cleanup": errors.New("unavailable: qb cannot be reached")}
 	if got := texts(said(t, c, "/cleanup")); got[0] != "△ Cannot read the cleanup right now: unavailable: qb cannot be reached." {
@@ -189,6 +195,9 @@ func TestTheConfirmationSaysWhatEachGroupDeletes(t *testing.T) {
 	v := backlog()
 	v.Groups[1].Removable = 1
 	c, _ := cleanupTalk(t, marks.Text, v)
+	if l := strings.Join(labels(tap(t, c, said(t, c, "/cleanup"), "ⓘ Details: Given up")), "|"); l != "Next »|⊖ Remove Given up|‹ Back" {
+		t.Fatalf("details of a group with one to remove: %s", l)
+	}
 	ask := tap(t, c, said(t, c, "/cleanup"), "⊖ Remove Given up")
 	if got := strings.Join(texts(ask), "\n"); got != "Remove 1 torrent of 'Given up' from qbittorrent?\nLibrary files stay; unfinished files are deleted; magnets are kept." {
 		t.Fatal(got)
@@ -218,6 +227,12 @@ func TestAChangedListAnswersWithTheNewSummaryAndAFreshConfirm(t *testing.T) {
 	tap(t, c, m, "🗑️ Remove 537")
 	if a := tools.args["confirm_torrent_cleanup"]; len(a) != 2 || a[1]["expect"] != float64(537) {
 		t.Fatalf("the fresh confirm carries the new count: %v", a)
+	}
+	ask = tap(t, c, said(t, c, "/cleanup"), "🗑️ Remove Imported and stopped")
+	changed.Groups[0].Removable = 1
+	tools.errs = map[string]error{"confirm_torrent_cleanup": errors.New("cleanup_changed: 1")}
+	if got := texts(tap(t, c, ask, "🗑️ Remove 537")); got[0] != "⚠️ The list changed: 1 can go now." {
+		t.Fatalf("one left to remove: %q", got[0])
 	}
 }
 
@@ -318,9 +333,18 @@ func TestDetailsPages(t *testing.T) {
 	if a := tools.args["torrent_cleanup"]; fmt.Sprint(a[len(a)-2:]) != "[map[client:qb group:given-up page:2] map[client:qb group:given-up page:1]]" {
 		t.Fatalf("%v", a[len(a)-2:])
 	}
+	for _, n := range []int{1, 10} { // the last page of a group that shrank to exactly one page
+		shrunk.Groups = []cleanupGroup{{Key: "given-up", Count: n, Kept: n, Members: v.Groups[0].Members[:n]}}
+		tools.results["torrent_cleanup"] = shrunk
+		if got := texts(tap(t, c, last, "« Previous")); len(got) != n+1 || got[1][:3] != "1. " {
+			t.Errorf("a group of %d: %q", n, got)
+		}
+	}
 	tools.results["torrent_cleanup"] = cleanupView{Client: "qb", Groups: []cleanupGroup{{Key: "given-up"}}}
-	if got := texts(tap(t, c, last, "« Previous")); got[0] != "△ This group is empty now; send /cleanup again." {
-		t.Fatalf("%q", got)
+	calls := len(tools.args["torrent_cleanup"])
+	if got := texts(tap(t, c, last, "« Previous")); got[0] != "△ This group is empty now; send /cleanup again." ||
+		len(tools.args["torrent_cleanup"]) != calls+1 {
+		t.Fatalf("an empty group is read once: %q", got)
 	}
 	tools.errs = map[string]error{"torrent_cleanup": errors.New("down")}
 	if got := texts(tap(t, c, last, "« Previous")); got[0] != "△ Cannot read the cleanup right now: down." {

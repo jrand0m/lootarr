@@ -129,3 +129,20 @@ func TestSleepStopsWithTheContext(t *testing.T) {
 		t.Fatal("a cancelled sleep must fail")
 	}
 }
+
+func TestPacerHoldsEvenTheSlowestRate(t *testing.T) {
+	var slept []time.Duration
+	p := &Pacer{Rate: func() int64 { return 1 }, Now: func() time.Time { return t0 },
+		Sleep: func(_ context.Context, d time.Duration) error { slept = append(slept, d); return nil }}
+	must(t, p.Wait(context.Background(), 2))
+	if len(slept) != 1 || slept[0] != 2*time.Second {
+		t.Fatalf("sleeps: %v", slept)
+	}
+}
+
+func TestAnUnknownClientIsNotSupported(t *testing.T) {
+	e := newEnv(t)
+	if v := e.svc.Lifecycle(e.ctx, "other"); v.Supported {
+		t.Fatal("a client that is not configured has no lifecycle")
+	}
+}

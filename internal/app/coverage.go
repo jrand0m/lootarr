@@ -265,7 +265,7 @@ func (c *coverage) episodeHolding(ctx context.Context, id int64) (holding, error
 		return holding{}, cmpErr(err, "the episode is gone")
 	}
 	s, ok, err := c.st.TV().Series(ctx, e.SeriesID)
-	if err != nil || !ok {
+	if !ok { // a failed read finds none
 		return holding{}, cmpErr(err, "the series is gone")
 	}
 	h := holding{name: fmt.Sprintf("%s S%02dE%02d", s.Title, e.Season, e.Number), profile: tv.ProfileOrDefault(s.ProfileKey)}
@@ -278,7 +278,7 @@ func (c *coverage) albumHolding(ctx context.Context, id int64) (holding, error) 
 		return holding{}, cmpErr(err, "the album is gone")
 	}
 	ar, ok, err := c.st.Music().Artist(ctx, al.ArtistID)
-	if err != nil || !ok {
+	if !ok { // a failed read finds none
 		return holding{}, cmpErr(err, "the artist is gone")
 	}
 	h := holding{name: ar.Name + " - " + al.Title, profile: music.ProfileOrDefault(ar.ProfileKey)}
