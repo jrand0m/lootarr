@@ -33,18 +33,22 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('App', () => {
+// busy is the wait for the first screen: rendering the whole app on a loaded
+// machine can take many seconds, and a find returns as soon as it matches.
+const busy = { timeout: 20000 };
+
+describe('App', { timeout: 60000 }, () => {
   it('shows first run until the admin password is set', async () => {
     vi.stubGlobal('fetch', serve({ firstrun: { required: true, authMode: 'password' } }));
     const { findByRole } = render(App);
-    expect((await findByRole('heading', { level: 1 }, { timeout: process.env.CI ? 20000 : 3000 })).textContent).toBe('Set up lootarr');
+    expect((await findByRole('heading', { level: 1 }, busy)).textContent).toBe('Set up lootarr');
     expect(location.hash).toBe('#/setup');
   });
 
   it('sends a signed-out visitor to sign-in', async () => {
     vi.stubGlobal('fetch', serve({ firstrun: { required: false }, 'auth/me': { authenticated: false } }));
     const { findByRole } = render(App);
-    expect((await findByRole('heading', { level: 1 }, { timeout: process.env.CI ? 20000 : 3000 })).textContent).toBe('Sign in to lootarr');
+    expect((await findByRole('heading', { level: 1 }, busy)).textContent).toBe('Sign in to lootarr');
     expect(location.hash).toBe('#/login');
   });
 
@@ -57,13 +61,13 @@ describe('App', () => {
     }));
     const { findByRole, getByRole } = render(App);
     await waitFor(() => expect(getByRole('navigation', { name: 'Main' })).toBeTruthy());
-    expect((await findByRole('heading', { level: 1, name: 'Dashboard' }, { timeout: process.env.CI ? 20000 : 3000 })).textContent).toBe('Dashboard');
+    expect((await findByRole('heading', { level: 1, name: 'Dashboard' }, busy)).textContent).toBe('Dashboard');
   });
 
   it('shows a calm error when the server does not answer', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
     const { findByText } = render(App);
-    expect(await findByText("Couldn't reach lootarr")).toBeTruthy();
+    expect(await findByText("Couldn't reach lootarr", {}, busy)).toBeTruthy();
   });
 
   it('takes the owner from the setup screen to quality setup when a provider is offered', async () => {
@@ -74,7 +78,7 @@ describe('App', () => {
       qualityprofiles: { items: [] }, 'health/integrations': { items: [] }, queue: { items: null }, 'config/export': '',
     }));
     const { findByRole, container } = render(App);
-    await findByRole('heading', { level: 1, name: 'Set up lootarr' });
+    await findByRole('heading', { level: 1, name: 'Set up lootarr' }, busy);
     const [pw, confirm] = [...container.querySelectorAll<HTMLInputElement>('input[autocomplete="new-password"]')];
     await fireEvent.input(pw, { target: { value: 'correct horse battery staple' } });
     await fireEvent.input(confirm, { target: { value: 'correct horse battery staple' } });
@@ -82,7 +86,7 @@ describe('App', () => {
     await fireEvent.click(await findByRole('button', { name: 'Set up quality for the devices you watch on' }));
     await waitFor(() => expect(location.hash).toBe('#/settings/profiles/setup'));
     // the setup screen loads and settles before the next test starts
-    expect(await findByRole('heading', { level: 1, name: 'Set up quality for the devices you watch on?' }, { timeout: 5000 })).toBeTruthy();
+    expect(await findByRole('heading', { level: 1, name: 'Set up quality for the devices you watch on?' }, busy)).toBeTruthy();
     expect(location.hash).toBe('#/settings/profiles/setup');
   });
 
@@ -105,7 +109,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', fetch);
     location.hash = '#/activity/queue';
     const { findByText, findByRole, findAllByRole } = render(App);
-    expect(await findByText('Not linked to a library item: lootarr cannot import it', {}, { timeout: 5000 })).toBeTruthy();
+    expect(await findByText('Not linked to a library item: lootarr cannot import it', {}, busy)).toBeTruthy();
     await fireEvent.click((await findAllByRole('button', { name: `Assign ${stuck.title}` }))[0]);
     expect(await findByRole('radio', { name: 'Harbour Lights' })).toBeTruthy();
     await fireEvent.click(await findByRole('button', { name: 'Assign' }));
@@ -138,7 +142,7 @@ describe('App', () => {
     }));
     location.hash = '#/activity/queue';
     const { findByText, findByRole, queryByRole } = render(App);
-    await fireEvent.click(await findByText('Not tracked by lootarr', {}, { timeout: 5000 }));
+    await fireEvent.click(await findByText('Not tracked by lootarr', {}, busy));
     await fireEvent.click(await findByRole('button', { name: `Assign ${stray.name}` }));
     expect(await findByRole('radio', { name: 'Dockside' })).toBeTruthy();
     expect(queryByRole('radio', { name: 'Leave it unlinked' })).toBeNull();
