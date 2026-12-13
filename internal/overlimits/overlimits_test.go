@@ -164,6 +164,9 @@ func TestActChoosesAndSearchesUndoClears(t *testing.T) {
 	if err := r.Undo(ctx, undo); err != nil || f.marked[3] {
 		t.Fatalf("undo: %v %v", err, f.marked)
 	}
+	if undo, err := r.Act(ctx, rules.Candidate{Key: "2"}); err != nil || undo != "" || f.marked[2] || len(f.searched) != 1 {
+		t.Fatalf("a file within its limits is left alone: %q %v %v %v", undo, err, f.marked, f.searched)
+	}
 	if _, err := r.Act(ctx, rules.Candidate{Key: "x"}); err == nil {
 		t.Fatal("bad key")
 	}

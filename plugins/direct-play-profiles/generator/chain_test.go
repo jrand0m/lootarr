@@ -151,3 +151,24 @@ func TestChainEmptyBoxesStayEmpty(t *testing.T) {
 		t.Fatal("no boxes")
 	}
 }
+
+// Only formats the box gets to the sound system and the sound system
+// decodes become playable.
+func TestApplySoundNeedsBoxAndDecoder(t *testing.T) {
+	p := &Playable{Values: map[string]bool{}, Missing: map[string][]string{}, Chain: &Chained{Penalty: map[string]bool{}},
+		Devices: []catalogue.Device{{Rows: map[string]catalogue.Row{"audio/ac3": {State: catalogue.Passthrough}, "audio/dts": {State: catalogue.Passthrough}}}}}
+	applySound(p, &catalogue.Part{Rows: map[string]catalogue.Row{"sink/decode/ac3": {State: catalogue.Supported}}})
+	if !p.Values["audio/ac3"] || p.Values["audio/dts"] || p.Values["audio/truehd"] {
+		t.Fatalf("%v", p.Values)
+	}
+}
+
+// Six PCM channels are surround; only formats that play without
+// converting are preferred.
+func TestPreferSurroundEdges(t *testing.T) {
+	p := &Playable{Values: map[string]bool{"audio/ac3": true, "audio/eac3-atmos": false}, Chain: &Chained{Penalty: map[string]bool{}}}
+	preferSurround(p, &catalogue.Part{Rows: map[string]catalogue.Row{catalogue.DimSinkChannel: {Value: 6}, catalogue.DimSinkAtmos: {State: catalogue.Supported}}})
+	if c := p.Chain; !c.Surround || c.Atmos || !reflect.DeepEqual(c.Prefer, []string{"audio/ac3"}) {
+		t.Fatalf("%+v", c)
+	}
+}

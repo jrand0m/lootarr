@@ -112,3 +112,19 @@ func TestIsUpgrade_FileAboveTheProfileIsReplacedOnlyWhenChosen(t *testing.T) {
 		t.Fatalf("why: %q", why)
 	}
 }
+
+// Same quality: the score must rise by at least the increment, and a lower
+// score never counts as a rise.
+func TestIsUpgrade_ScoreIncrementBoundary(t *testing.T) {
+	p, err := NewQualityProfile(ProfileSpec{Name: "p", Kind: domain.KindMovie, Upgrades: true, Groups: single("webdl-1080p"),
+		Cutoff: "webdl-1080p", CutoffFormatScore: 100, MinUpgradeIncrement: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cur := CurrentFile{Quality: "webdl-1080p", FormatScore: 10}
+	for score, want := range map[int]bool{15: true, 14: false, 0: false} {
+		if got, _ := IsUpgrade(p, cur, Candidate{Quality: "webdl-1080p", FormatScore: score}); got != want {
+			t.Errorf("score %d over 10: %v", score, got)
+		}
+	}
+}

@@ -522,3 +522,19 @@ func TestARemovedSeriesNoLongerMatches(t *testing.T) {
 		t.Fatalf("removed series still matches: %+v", got)
 	}
 }
+
+// A file id that no longer resolves, or none, is no current file; a stored
+// file is.
+func TestCurrentFile(t *testing.T) {
+	e := newEnv(t)
+	if e.svc.current(ctx, domain.Episode{FileID: 999}) != nil || e.svc.current(ctx, domain.Episode{}) != nil {
+		t.Fatal("no file")
+	}
+	f, err := e.st.Library().SaveFile(ctx, domain.LibraryFile{Item: domain.ItemRef{Kind: domain.KindTV, ID: 1}, Path: "/tv/e.mkv", Quality: "webdl-1080p", Size: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := e.svc.current(ctx, domain.Episode{FileID: f.ID}); c == nil || c.Quality != "webdl-1080p" || c.Size != 2 {
+		t.Fatalf("%+v", c)
+	}
+}

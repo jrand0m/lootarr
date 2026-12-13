@@ -116,3 +116,18 @@ func TestFormatsSDRAndUnknownHostValues(t *testing.T) {
 		}
 	}
 }
+
+// One converted format is enough for the penalty, one preferred format for
+// the bonus; none of either adds neither.
+func TestChainFormatsWithOneValue(t *testing.T) {
+	p := Intersect([]catalogue.Device{atv()}, false)
+	p.Chain = &Chained{Penalty: map[string]bool{"audio/dts": true}}
+	gf := Formats(1, "Den", p, host(t))
+	if gf.Convert != "g1convsound" || gf.Surround != "" || !slices.Equal(cond(byKey(gf)["g1convsound"], "audio").Values, []string{"dts"}) {
+		t.Fatalf("one converted: %+v", gf)
+	}
+	p.Chain = &Chained{Penalty: map[string]bool{}, Prefer: []string{"audio/eac3"}}
+	if gf := Formats(1, "Den", p, host(t)); gf.Convert != "" || gf.Surround != "g1surround" {
+		t.Fatalf("one preferred: %+v", gf)
+	}
+}

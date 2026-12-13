@@ -120,7 +120,18 @@ func Formats(g int, name string, p Playable, host abi.HostModel) GroupFormats {
 // chain adds the penalty for converted sound and the surround and Dolby
 // Atmos bonuses of a chain place.
 func (b *builder) chain(name string) {
-	var convert, prefer []string
+	convert, prefer := b.chainAudio()
+	if len(convert) > 0 {
+		b.add(KeyConvert, "Sound converted for "+name, false, values("audio", convert))
+		b.out.Convert = b.key(KeyConvert)
+	}
+	b.surround(name, prefer)
+	b.atmos(name)
+}
+
+// chainAudio splits the host's sound values into those the server converts
+// and the surround ones to prefer.
+func (b *builder) chainAudio() (convert, prefer []string) {
 	for _, v := range b.host.Conditions["audio"] {
 		key, mapped := hostMap["audio"][v]
 		switch {
@@ -130,10 +141,11 @@ func (b *builder) chain(name string) {
 			prefer = append(prefer, v)
 		}
 	}
-	if len(convert) > 0 {
-		b.add(KeyConvert, "Sound converted for "+name, false, values("audio", convert))
-		b.out.Convert = b.key(KeyConvert)
-	}
+	return convert, prefer
+}
+
+// surround adds the bonus for preferred surround sound with 5.1 or more channels.
+func (b *builder) surround(name string, prefer []string) {
 	if len(prefer) > 0 {
 		sound := values("audio", prefer)
 		sound.Required = true
@@ -142,6 +154,10 @@ func (b *builder) chain(name string) {
 		b.add(KeySurround, "Surround on "+name, false, sound, ch)
 		b.out.Surround = b.key(KeySurround)
 	}
+}
+
+// atmos adds the Dolby Atmos bonus when the sound system plays it.
+func (b *builder) atmos(name string) {
 	if b.p.Chain.Atmos && slices.Contains(b.host.Conditions["audio"], "eac3") {
 		dd := values("audio", []string{"eac3"})
 		dd.Required = true

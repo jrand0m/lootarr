@@ -493,3 +493,13 @@ func TestASupersededDownloadIsNeitherBlocklistedNorSearchedAgain(t *testing.T) {
 		t.Fatal("a pack took the download over: nothing follows")
 	}
 }
+
+// A file id that no longer resolves is no current file: the movie is missing.
+func TestEntryWithAGoneFileIsMissing(t *testing.T) {
+	e := newEnv(t)
+	m := film
+	m.FileID = 999
+	if got := e.svc.entry(ctx, m); got.Current != nil || got.Reason != ReasonMissing {
+		t.Fatalf("%+v", got)
+	}
+}

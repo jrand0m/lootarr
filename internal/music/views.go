@@ -139,7 +139,7 @@ func Status(a domain.Album, withFiles int, now time.Time) string {
 // the lowest-ranked quality among its track files (nil when none).
 func Current(p decide.QualityProfile, files []domain.LibraryFile) *decide.CurrentFile {
 	var cur *decide.CurrentFile
-	low := 0
+	var low int
 	for _, f := range files {
 		rank, ok := p.Rank(decide.QualityID(f.Quality))
 		if !ok {

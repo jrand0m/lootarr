@@ -251,6 +251,9 @@ func TestStatusAndCurrentQuality(t *testing.T) {
 		t.Fatal("status 2")
 	}
 	p, _ := ProfileByKey("any")
+	if tie := Current(p, []domain.LibraryFile{{Quality: "flac", Size: 1}, {Quality: "flac", Size: 2}}); tie == nil || tie.Size != 1 {
+		t.Fatalf("equal ranks keep the first file: %+v", tie)
+	}
 	cur := Current(p, []domain.LibraryFile{{Quality: "flac"}, {Quality: "mp3-320"}, {Quality: "flac-24"}})
 	if cur == nil || cur.Quality != "mp3-320" || Current(p, nil) != nil {
 		t.Fatalf("%+v", cur)

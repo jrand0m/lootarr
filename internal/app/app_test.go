@@ -29,6 +29,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/rootfolders"
 	"github.com/jrand0m/lootarr/internal/rules"
 	"github.com/jrand0m/lootarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
@@ -261,14 +262,13 @@ func TestModeChanges(t *testing.T) {
 	}
 }
 
-func TestActivationImportsWhatWaitedInShadow(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+// shadowMovies is an app with movies in shadow mode and one completed
+// download waiting for them; cur switches the configuration.
+func shadowMovies(t *testing.T, ctx context.Context) (*App, *atomic.Pointer[config.Config], store.StoredDownload) {
+	t.Helper()
 	st := testkit.Store(t)
 	bus := events.New()
-	defer bus.Close()
-	rec := bus.Subscribe(16, func(t domain.EventType) bool { return t == domain.EvMediaKindMode })
-	defer rec.Close()
+	t.Cleanup(bus.Close)
 	var cur atomic.Pointer[config.Config]
 	cfg := testConfig(t.TempDir())
 	cfg.MediaKinds = map[domain.MediaKind]domain.KindMode{domain.KindMovie: domain.ModeShadow}
@@ -286,6 +286,28 @@ func TestActivationImportsWhatWaitedInShadow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return a, &cur, d
+}
+
+// A mode change before the app starts publishes but imports nothing.
+func TestActivationBeforeStartImportsNothing(t *testing.T) {
+	ctx := context.Background()
+	a, cur, d := shadowMovies(t, ctx)
+	active := testConfig(t.TempDir())
+	cur.Store(active)
+	a.OnConfig(active)
+	a.wg.Wait()
+	if got, _ := a.Queue.Get(ctx, d.ID); got.State != domain.StateCompleted {
+		t.Fatalf("imported before start: %s", got.State)
+	}
+}
+
+func TestActivationImportsWhatWaitedInShadow(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	a, cur, d := shadowMovies(t, ctx)
+	rec := a.d.Bus.Subscribe(16, func(t domain.EventType) bool { return t == domain.EvMediaKindMode })
+	defer rec.Close()
 	if err := a.Start(ctx); err != nil {
 		t.Fatal(err)
 	}

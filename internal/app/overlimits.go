@@ -6,6 +6,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -33,22 +34,24 @@ func (a *App) overLimitsItem(ctx context.Context, ref domain.ItemRef) (overlimit
 		return overlimits.Item{Title: m.Title, Profile: movies.ProfileOrDefault(m.ProfileKey)}, err == nil
 	}
 	tvs := a.d.Store.TV()
-	e, ok, err := tvs.Episode(ctx, ref.ID)
-	if err != nil || !ok {
-		return overlimits.Item{}, false
-	}
-	s, ok, err := tvs.Series(ctx, e.SeriesID)
-	return overlimits.Item{Title: s.Title + " " + e.Code(), Profile: tv.ProfileOrDefault(s.ProfileKey)}, ok && err == nil
+	e, _, err := tvs.Episode(ctx, ref.ID) // a missing episode has no series
+	s, ok, serr := tvs.Series(ctx, e.SeriesID)
+	return overlimits.Item{Title: s.Title + " " + e.Code(), Profile: tv.ProfileOrDefault(s.ProfileKey)}, ok && errors.Join(err, serr) == nil
 }
 
 // overLimitsSearch searches a chosen item in the background.
 func (a *App) overLimitsSearch(ctx context.Context, ref domain.ItemRef) {
-	if ref.Kind == domain.KindMovie {
-		a.Automation.Request(ctx, ref.ID)
-		return
+	search := map[domain.MediaKind]func(context.Context, int64){domain.KindMovie: a.Automation.Request}[ref.Kind]
+	if search == nil {
+		search = a.searchEpisodeLater
 	}
+	search(ctx, ref.ID)
+}
+
+// searchEpisodeLater searches an episode in the background.
+func (a *App) searchEpisodeLater(ctx context.Context, id int64) {
 	go func() {
-		_, err := a.TVAuto.SearchEpisode(context.WithoutCancel(ctx), ref.ID, domain.OriginAutomatic)
+		_, err := a.TVAuto.SearchEpisode(context.WithoutCancel(ctx), id, domain.OriginAutomatic)
 		a.warn("search an episode over its limits", err)
 	}()
 }

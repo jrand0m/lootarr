@@ -41,6 +41,12 @@ func TestOverLimitsRuleListsAndChoosesFilesAboveTheProfile(t *testing.T) {
 	if it, ok := f.a.overLimitsItem(ctx, eps[0].Ref()); !ok || it.Title != "Show S01E01" {
 		t.Fatalf("episode item %+v", it)
 	}
+	if _, ok := f.a.overLimitsItem(ctx, domain.ItemRef{Kind: domain.KindTV, ID: 999}); ok {
+		t.Fatal("a missing episode is no item")
+	}
+	if _, ok := f.a.overLimitsItem(ctx, domain.ItemRef{Kind: domain.KindMovie, ID: 999}); ok {
+		t.Fatal("a missing movie is no item")
+	}
 	f.a.Rules.SetModes(map[string]rules.Mode{overlimits.RuleID: rules.ModeLive})
 	for _, j := range f.a.overLimitsJobs() {
 		if err := j.Run(ctx); err != nil {

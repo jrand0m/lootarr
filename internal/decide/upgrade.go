@@ -60,7 +60,7 @@ func profileGate(p QualityProfile, cur CurrentFile, cand Candidate, allowed bool
 	case p.Beyond(cur.Quality):
 		return true, false, fmt.Sprintf("current %s is above this profile; it is replaced only when you choose to replace files over your limits", cur.Quality)
 	}
-	return false, false, ""
+	return
 }
 
 // currentRank is -1 for a file below the profile: any allowed quality beats it.
