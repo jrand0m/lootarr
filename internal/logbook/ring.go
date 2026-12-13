@@ -49,9 +49,8 @@ func (r *ring) len() int { return len(r.buf) - r.start }
 // sequence number.
 func (r *ring) read(f Filter) (lines []*Line, dropped, next uint64) {
 	kept := r.buf[r.start:]
-	if first := r.seq - uint64(len(kept)) + 1; f.Since+1 < first {
-		dropped = first - 1 - f.Since
-	}
+	gone := r.seq - uint64(len(kept)) // the newest line no longer kept
+	dropped = gone - min(gone, f.Since)
 	for i := len(kept) - 1; i >= 0 && kept[i].Seq > f.Since && (f.Limit == 0 || len(lines) < f.Limit); i-- {
 		if f.Match(kept[i]) {
 			lines = append(lines, kept[i])

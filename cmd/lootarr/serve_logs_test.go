@@ -7,6 +7,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -68,7 +69,14 @@ func serveDir(t *testing.T, dir string, args ...string) *served {
 func TestServeWritesTheLogFile(t *testing.T) {
 	dir := t.TempDir()
 	s := serveDir(t, dir)
-	if s.stop() != 0 {
+	for path, want := range map[string]int{"/api/v1/system/logs": http.StatusUnauthorized, "/api/v1/system/none": http.StatusNotFound} {
+		if resp, err := http.Get("http://" + s.addr + path); err != nil || resp.StatusCode != want {
+			t.Fatalf("%s: %v %v, want %d", path, resp, err, want)
+		} else {
+			resp.Body.Close()
+		}
+	}
+	if s.stop() != 0 || strings.Contains(s.stderr.String(), "restore outcome not recorded") {
 		t.Fatal(s.stderr.String())
 	}
 	file, err := os.ReadFile(filepath.Join(dir, "logs", "lootarr.log"))

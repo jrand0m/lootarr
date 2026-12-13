@@ -105,6 +105,9 @@ func TestRestoreCommand(t *testing.T) {
 	if getSetting(t, dir) != "one" {
 		t.Fatal("not restored")
 	}
+	if rec, ok, _ := backup.ReadRecord(dir); !ok || rec.State != backup.Done {
+		t.Fatalf("the next start has no outcome to report: %+v %v", rec, ok)
+	}
 	elsewhere := filepath.Join(t.TempDir(), "copy.tar.gz")
 	raw, _ := os.ReadFile(filepath.Join(dir, store.BackupsDir, name))
 	_ = os.WriteFile(elsewhere, raw, 0o600)

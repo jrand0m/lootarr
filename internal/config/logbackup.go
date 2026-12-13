@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Log is the log section: level, recent lines kept in memory and the
@@ -49,7 +50,7 @@ func backupsNode() *Node {
 // checkLogFileSize wants a size with a unit from 1 MiB to 1 GiB.
 func checkLogFileSize(s string) error {
 	n, err := ParseSize(s)
-	if err != nil || !strings.ContainsFunc(s, func(r rune) bool { return r >= 'A' }) {
+	if err != nil || !strings.ContainsFunc(s, unicode.IsLetter) {
 		return fmt.Errorf("must be a size with a unit such as 10MiB")
 	}
 	if n < 1<<20 || n > 1<<30 {

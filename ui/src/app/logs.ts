@@ -41,7 +41,7 @@ const isLevel = (s: string | null): s is LogLevel => logLevels.includes(s as Log
 /** The viewer filters from `#/system/logs?level=warn&module=queue&q=…`; info and up by default. */
 export function filtersFromParams(p: URLSearchParams): LogFilter {
   const level = p.get('level');
-  return { minLevel: isLevel(level) ? level : 'info', module: p.get('module') ?? '', text: p.get('q') ?? '' };
+  return { minLevel: isLevel(level) ? level : 'info', module: p.get('module') || '', text: p.get('q') || '' };
 }
 
 /** Writes the filters over `base`, leaving the defaults out. */
@@ -89,7 +89,7 @@ export class LogTail {
   /** Opens the stream; lines up to `since` are already shown. */
   start(since: number): void {
     this.last = since;
-    const make = this.#o.source ?? ((u: string) => new EventSource(u, { withCredentials: true }));
+    const make = this.#o.source || ((u: string) => new EventSource(u, { withCredentials: true }));
     const src = make(this.#o.url);
     this.#source = src;
     src.onopen = () => this.#opened();

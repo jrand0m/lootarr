@@ -5,6 +5,7 @@
 package logbook
 
 import (
+	"bufio"
 	"encoding/json"
 	"errors"
 	"io"
@@ -83,18 +84,18 @@ func (rt routes) read(w http.ResponseWriter, r *http.Request) {
 		"file": fileInfo{Available: ok, SizeBytes: size}})
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	buf := append(head[:len(head)-1], `,"lines":[`...)
+	out := bufio.NewWriterSize(w, 32<<10)
+	_, _ = out.Write(append(head[:len(head)-1], `,"lines":[`...))
+	var line []byte
 	for i, l := range lines {
+		line = l.AppendJSON(line[:0])
 		if i > 0 {
-			buf = append(buf, ',')
+			_ = out.WriteByte(',')
 		}
-		buf = l.AppendJSON(buf)
-		if len(buf) >= 32<<10 {
-			_, _ = w.Write(buf)
-			buf = buf[:0]
-		}
+		_, _ = out.Write(line)
 	}
-	_, _ = w.Write(append(buf, "]}\n"...))
+	_, _ = out.WriteString("]}\n")
+	_ = out.Flush()
 }
 
 // stream is the live tail: Server-Sent Events while the request is open.

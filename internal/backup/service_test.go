@@ -99,7 +99,7 @@ func TestBackUpNow(t *testing.T) {
 		t.Fatal(err)
 	}
 	list, _ := r.svc.List(ctx)
-	if len(list) != 1 || list[0].Name != a.Name || list[0].Kind != Manual || !list[0].Restorable || list[0].LootarrVersion != "0.17.0" ||
+	if len(list) != 1 || !a.Restorable || list[0].Name != a.Name || list[0].Kind != Manual || !list[0].Restorable || list[0].LootarrVersion != "0.17.0" ||
 		list[0].SchemaVersion == 0 || list[0].SizeBytes != a.SizeBytes || !strings.HasSuffix(a.Name, "-manual.tar.gz") {
 		t.Fatalf("%+v / %+v", list, a)
 	}
@@ -186,7 +186,7 @@ func TestNotEnoughSpace(t *testing.T) {
 	if c := r.svc.Command(); c.State != domain.CommandFailed || c.Message == "" {
 		t.Fatalf("%+v", c)
 	}
-	r.free = databaseBytes(r.dir)*11/10 + 1
+	r.free = databaseBytes(r.dir) * 11 / 10 // exactly enough
 	if _, err := r.svc.Run(context.Background(), Manual, ByUser); err != nil {
 		t.Fatalf("enough space refused: %v", err)
 	}
@@ -325,8 +325,8 @@ func TestMarkAndCancel(t *testing.T) {
 	if !ok || got.Archive != b.Name {
 		t.Fatal(got)
 	}
-	if err := r.svc.Cancel(); err != nil {
-		t.Fatal(err)
+	if err := r.svc.Cancel(); err != nil || !strings.Contains(r.logs.String(), "restore cancelled") {
+		t.Fatalf("cancel: %v", err)
 	}
 	if _, ok, _ := r.svc.Restore(); ok {
 		t.Fatal("record kept after cancel")
@@ -334,6 +334,9 @@ func TestMarkAndCancel(t *testing.T) {
 	_ = WriteRecord(r.dir, Record{State: Done, Archive: a.Name})
 	if err := r.svc.Cancel(); !errors.Is(err, ErrRestoreNotPending) {
 		t.Fatal(err)
+	}
+	if list, _ := r.svc.List(ctx); list[0].PendingRestore || list[1].PendingRestore {
+		t.Fatalf("a finished restore shows as pending: %+v", list)
 	}
 	_ = WriteRecord(r.dir, Record{State: Applying, Archive: a.Name})
 	if _, err := r.svc.Mark(a.Name, ByUser); !errors.Is(err, ErrTransition) {

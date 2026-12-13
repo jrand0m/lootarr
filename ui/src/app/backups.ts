@@ -23,8 +23,8 @@ const kinds: Record<string, { label: string; tone: Tone }> = {
   'pre-restore': { label: 'Before restore', tone: 'warn' },
   'pre-migration': { label: 'Before migration', tone: 'neutral' },
 };
-export const kindLabel = (kind: string) => kinds[kind]?.label ?? kind;
-export const kindTone = (kind: string): Tone => kinds[kind]?.tone ?? 'neutral';
+export const kindLabel = (kind: string) => kinds[kind]?.label || kind;
+export const kindTone = (kind: string): Tone => kinds[kind]?.tone || 'neutral';
 
 /** The list comes newest first. */
 export const isNewest = (archives: BackupArchive[], a: BackupArchive) => archives[0]?.name === a.name;
@@ -40,10 +40,8 @@ export function intervalText(seconds: number): string {
   return every(Math.round(seconds / 60), 'minute');
 }
 
-export function scheduleText(s: BackupSchedule): string {
-  if (!s.enabled) return `Scheduled backups are off; set ${s.intervalKey} to turn them on.`;
-  return `${intervalText(s.intervalSeconds)} · keeps ${plural(s.keep, 'scheduled backup')}`;
-}
+export const scheduleText = (s: BackupSchedule): string =>
+  s.enabled ? `${intervalText(s.intervalSeconds)} · keeps ${plural(s.keep, 'scheduled backup')}` : `Scheduled backups are off; set ${s.intervalKey} to turn them on.`;
 
 /** "in 6 days", "in 5 hours", "within the hour". */
 function runsIn(at: string | undefined, now: Date): string {
@@ -66,35 +64,27 @@ export interface ConfirmText {
   undoable: boolean | string;
 }
 
-export const downloadConfirm = (a: BackupArchive): ConfirmText => ({
-  title: `Download ${a.name}?`,
-  consequences: [
-    'The archive holds the secret key, so anyone with the file can read every password and API key lootarr stores.',
-    'Keep the copy as safe as the data folder.',
-  ],
-  confirmLabel: 'Download',
-  undoable: true,
+const confirmText = (title: string, confirmLabel: string, undoable: boolean | string, consequences: string[]): ConfirmText => ({
+  title,
+  consequences,
+  confirmLabel,
+  undoable,
 });
 
-export const deleteConfirm = (a: BackupArchive, newest: boolean): ConfirmText => ({
-  title: `Delete ${a.name}?`,
-  consequences: [
-    'The archive file is removed from the backups folder.',
-    ...(newest ? ['This is your newest backup; the next one is the most recent copy of your data.'] : []),
-  ],
-  confirmLabel: 'Delete backup',
-  undoable: false,
-});
+const secretsWarning = 'The archive holds the secret key, so anyone with the file can read every password and API key lootarr stores.';
+const newestWarning = 'This is your newest backup; the next one is the most recent copy of your data.';
 
-export const restoreConfirm = (a: BackupArchive): ConfirmText => ({
-  title: `Restore ${a.name} on next start?`,
-  consequences: [
+export const downloadConfirm = (a: BackupArchive) =>
+  confirmText(`Download ${a.name}?`, 'Download', true, [secretsWarning, 'Keep the copy as safe as the data folder.']);
+
+export const deleteConfirm = (a: BackupArchive, newest: boolean) =>
+  confirmText(`Delete ${a.name}?`, 'Delete backup', false, ['The archive file is removed from the backups folder.', ...(newest ? [newestWarning] : [])]);
+
+export const restoreConfirm = (a: BackupArchive) =>
+  confirmText(`Restore ${a.name} on next start?`, 'Restore on next start', 'Cancel the restore any time before the restart.', [
     'lootarr keeps the current data as a Before restore backup.',
     'The restore runs the next time lootarr starts; restart it to apply.',
-  ],
-  confirmLabel: 'Restore on next start',
-  undoable: 'Cancel the restore any time before the restart.',
-});
+  ]);
 
 /** Download, restore and delete; a database copy cannot be restored and the pending restore's archive stays. */
 export const archiveActions = (a: BackupArchive): ActionItem[] => [
@@ -105,14 +95,14 @@ export const archiveActions = (a: BackupArchive): ActionItem[] => [
 
 function writtenText(c: CommandState): string {
   const r = c.result;
-  return r?.file ? `Backup written: ${r.file} (${formatBytes(r.sizeBytes ?? 0)})` : 'Backup written';
+  return r?.file ? `Backup written: ${r.file} (${formatBytes(r.sizeBytes || 0)})` : 'Backup written';
 }
 
 /** One line for a backup command: progress while it runs, the archive or the reason after. */
 export function progressText(c: CommandState): string {
   if (c.state === 'completed') return writtenText(c);
   if (c.state === 'failed') return c.message ? `The backup failed: ${c.message}` : 'The backup failed';
-  return `${c.message ?? 'Backing up'} · ${c.progress}%`;
+  return `${c.message || 'Backing up'} · ${c.progress}%`;
 }
 
 /** A refused download: local network trust is not enough for a file holding every secret. */

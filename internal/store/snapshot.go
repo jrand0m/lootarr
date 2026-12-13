@@ -84,20 +84,7 @@ func CheckSchema(ctx context.Context, path string) (int, error) {
 
 // readApplied reads the migration ledger without creating it.
 func readApplied(ctx context.Context, db *sql.DB) (map[int]bool, error) {
-	rows, err := db.QueryContext(ctx, "SELECT version FROM schema_migrations")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	applied := map[int]bool{}
-	for rows.Next() {
-		var v int
-		if err := rows.Scan(&v); err != nil {
-			return nil, err
-		}
-		applied[v] = true
-	}
-	return applied, rows.Err()
+	return columnSet[int](ctx, db, "SELECT version FROM schema_migrations")
 }
 
 func highestApplied(ctx context.Context, db *sql.DB) (int, error) {

@@ -65,9 +65,9 @@ func (w writer) pack(ctx context.Context, dst, snap string, m Manifest) (Archive
 	if err != nil {
 		return Archive{}, err
 	}
-	total := max(fileSize(snap), 1)
+	total := store.FileSize(snap)
 	w.report(50, "Writing the archive")
-	size, err := writeArchive(dst, snap, key, m, func(n int64) { w.report(50+int(n*49/total), "Writing the archive") })
+	size, err := writeArchive(dst, snap, key, m, func(n int64) { w.report(50+share(n, total, 49), "Writing the archive") })
 	if err != nil {
 		return Archive{}, fmt.Errorf("write the archive: %w", err)
 	}
@@ -107,23 +107,23 @@ func (w writer) watch(partial string, total int64) (stop func()) {
 			case <-done:
 				return
 			case <-t.C:
-				w.report(int(min(fileSize(partial)*49/total, 49)), "Copying the database")
+				w.report(min(share(store.FileSize(partial), total, 49), 49), "Copying the database")
 			}
 		}
 	}()
 	return func() { close(done); wg.Wait() }
 }
 
-func fileSize(path string) int64 {
-	st, err := os.Stat(path)
-	if err != nil {
+// share scales n of total to of; 0 when total is not positive.
+func share(n, total int64, of int) int {
+	if total <= 0 {
 		return 0
 	}
-	return st.Size()
+	return int(n * int64(of) / total)
 }
 
 func databaseBytes(dir string) int64 {
-	return fileSize(filepath.Join(dir, store.DBFile)) + fileSize(filepath.Join(dir, store.DBFile+"-wal"))
+	return store.DatabaseBytes(filepath.Join(dir, store.DBFile))
 }
 
 // WriteNow writes an archive of the database in dir through its own

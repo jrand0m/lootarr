@@ -159,16 +159,16 @@ func Truncate(msg string, fields []Field) (string, []Field, bool) {
 	for _, f := range fields {
 		strs += cuttable(f.Value)
 	}
-	budget := max(MaxLineBytes-(size-strs), 0)
+	budget := MaxLineBytes - (size - strs) // below 0 when the rest alone passes the cap; shorten keeps none then
 	out := make([]Field, len(fields))
 	for i, f := range fields {
 		out[i] = f
-		if s, ok := f.Value.(string); ok && cuttable(s) > 0 {
+		if s, ok := shortenable(f.Value); ok {
 			out[i].Value = shorten(s, budget, strs)
 		}
 	}
-	if cuttable(msg) > 0 {
-		msg = shorten(msg, budget, strs)
+	if s, ok := shortenable(msg); ok {
+		msg = shorten(s, budget, strs)
 	}
 	return msg, out, true
 }
@@ -176,10 +176,16 @@ func Truncate(msg string, fields []Field) (string, []Field, bool) {
 // cuttable is the length of a string long enough to shorten, else 0: short
 // strings stay whole.
 func cuttable(v any) int {
-	if s, ok := v.(string); ok && len(s) > 2*len(TruncMark) {
+	if s, ok := shortenable(v); ok {
 		return len(s)
 	}
 	return 0
+}
+
+// shortenable is a string value long enough to shorten.
+func shortenable(v any) (string, bool) {
+	s, ok := v.(string)
+	return s, ok && len(s) > 2*len(TruncMark)
 }
 
 // shorten cuts s to its share of budget out of total.
@@ -194,16 +200,12 @@ func shorten(s string, budget, total int) string {
 // ModuleOf names the module of a function: its package, or server for the
 // main program (named main, or by its path under cmd/ in test builds).
 func ModuleOf(fn string) string {
-	if i := strings.IndexByte(fn, '['); i >= 0 {
-		fn = fn[:i]
-	}
+	fn, _, _ = strings.Cut(fn, "[")
 	if strings.Contains(fn, "/cmd/") {
 		return "server"
 	}
 	fn = fn[strings.LastIndexByte(fn, '/')+1:]
-	if i := strings.IndexByte(fn, '.'); i >= 0 {
-		fn = fn[:i]
-	}
+	fn, _, _ = strings.Cut(fn, ".")
 	if fn == "" || fn == "main" {
 		return "server"
 	}
@@ -229,11 +231,8 @@ func AppendFields(out []Field, prefix string, attrs []slog.Attr) []Field {
 }
 
 func joinKey(prefix, key string) string {
-	if prefix == "" {
-		return key
-	}
-	if key == "" {
-		return prefix
+	if prefix == "" || key == "" {
+		return prefix + key
 	}
 	return prefix + "." + key
 }

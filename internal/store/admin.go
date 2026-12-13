@@ -103,20 +103,7 @@ func openLiveDB(dir string) (*sql.DB, error) {
 }
 
 func learnedKeys(ctx context.Context, db *sql.DB) (map[string]bool, error) {
-	rows, err := db.QueryContext(ctx, "SELECT key FROM rate_limits")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	have := map[string]bool{}
-	for rows.Next() {
-		var k string
-		if err := rows.Scan(&k); err != nil {
-			return nil, err
-		}
-		have[k] = true
-	}
-	return have, rows.Err()
+	return columnSet[string](ctx, db, "SELECT key FROM rate_limits")
 }
 
 func forgetKeys(ctx context.Context, db *sql.DB, have map[string]bool, keys []string) (removed, unknown []string, err error) {

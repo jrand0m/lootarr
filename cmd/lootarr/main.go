@@ -116,7 +116,7 @@ func run(ctx context.Context, args, environ []string, stdout, stderr io.Writer) 
 	if len(c.cmd) > 1 && c.cmd[0] == "admin" && c.cmd[1] == "reset-limits" {
 		return c.resetLimits(ctx, c.cmd[2:])
 	}
-	if len(c.cmd) > 0 && c.cmd[0] == "restore" {
+	if c.cmd[0] == "restore" { // no words at all is serve, found above
 		return c.restoreNow(ctx, c.cmd[1:])
 	}
 	fmt.Fprintf(stderr, "unknown command %q (serve | healthcheck [ready] | config validate|export|schema|defaults | migrate plan|run | admin reset-password|reset-limits | plugin list|test|load|unload | backup | restore <archive> | version)\n", name)

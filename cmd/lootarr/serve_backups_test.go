@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/backup"
+	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/store"
 )
 
 func startTestKernel(t *testing.T, dir string, args ...string) *kernel {
@@ -37,8 +39,8 @@ func TestTheConfiguredBackupIntervalWins(t *testing.T) {
 	k.close()
 	k = startTestKernel(t, dir, "--data.backups.interval=3h")
 	defer k.close()
-	if j, _ := k.job(backup.JobName); j.Interval != 3*time.Hour {
-		t.Fatalf("kept the stored interval %s", j.Interval)
+	if j, _ := k.job(backup.JobName); j.Interval != 3*time.Hour || j.NextRun == nil || time.Until(*j.NextRun) < 150*time.Minute {
+		t.Fatalf("kept the stored interval or its due time: %+v", j)
 	}
 	next := *k.nextRun(backup.JobName)()
 	k.close()
@@ -46,6 +48,26 @@ func TestTheConfiguredBackupIntervalWins(t *testing.T) {
 	defer k2.close()
 	if got := *k2.nextRun(backup.JobName)(); got.Sub(next).Abs() > time.Second {
 		t.Fatalf("a restart moved the next backup from %s to %s", next, got)
+	}
+}
+
+func TestAStoredIntervalThatDiffersIsReplacedWithItsDueTime(t *testing.T) {
+	dir := t.TempDir()
+	startTestKernel(t, dir, "--data.backups.interval=3h").close()
+	st, err := store.Open(context.Background(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	soon := time.Now().Add(30 * time.Minute)
+	err = st.Jobs().Save(context.Background(), domain.JobState{Name: backup.JobName, Enabled: true, Interval: 2 * time.Hour, NextRun: &soon})
+	st.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	k := startTestKernel(t, dir, "--data.backups.interval=3h")
+	defer k.close()
+	if j, _ := k.job(backup.JobName); j.Interval != 3*time.Hour || j.NextRun == nil || time.Until(*j.NextRun) < 150*time.Minute {
+		t.Fatalf("kept the stored interval or its due time: %+v", j)
 	}
 }
 
