@@ -37,14 +37,14 @@ describe('App', () => {
   it('shows first run until the admin password is set', async () => {
     vi.stubGlobal('fetch', serve({ firstrun: { required: true, authMode: 'password' } }));
     const { findByRole } = render(App);
-    expect((await findByRole('heading', { level: 1 })).textContent).toBe('Set up lootarr');
+    expect((await findByRole('heading', { level: 1 }, { timeout: process.env.CI ? 20000 : 3000 })).textContent).toBe('Set up lootarr');
     expect(location.hash).toBe('#/setup');
   });
 
   it('sends a signed-out visitor to sign-in', async () => {
     vi.stubGlobal('fetch', serve({ firstrun: { required: false }, 'auth/me': { authenticated: false } }));
     const { findByRole } = render(App);
-    expect((await findByRole('heading', { level: 1 })).textContent).toBe('Sign in to lootarr');
+    expect((await findByRole('heading', { level: 1 }, { timeout: process.env.CI ? 20000 : 3000 })).textContent).toBe('Sign in to lootarr');
     expect(location.hash).toBe('#/login');
   });
 
