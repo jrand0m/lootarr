@@ -181,6 +181,16 @@ func TestAFixPressDispatchesWithItsReasonAndEditsInTheResult(t *testing.T) {
 	}
 }
 
+func TestAFixIsMatchedByTypeAndKeyTogether(t *testing.T) {
+	sameKey := map[string]any{"ref": ref("downloader", "x"), "status": "degraded", "lastErrorMessage": "refused"}
+	report := map[string]any{"integrations": []any{failingIndexer("x"), failingIndexer("y"), sameKey}}
+	after := map[string]any{"integrations": []any{failingIndexer("y"), sameKey}}
+	c, _ := healthConv(t, report, after)
+	if got := texts(tap(t, c, said(t, c, "/health"), "🔄 1"))[0]; got != "✅ indexer x: fixed" {
+		t.Fatal("another indexer or another x is not the one pressed:", got)
+	}
+}
+
 func TestAFixPressWhenHealthCannotBeReadAfterwards(t *testing.T) {
 	report := map[string]any{"integrations": []any{failingIndexer("x")}}
 	c, tools := healthConv(t, report, nil)

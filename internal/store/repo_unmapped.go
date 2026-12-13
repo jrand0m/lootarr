@@ -14,6 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/jrand0m/lootarr/internal/affix"
 	"github.com/jrand0m/lootarr/internal/domain"
 )
 
@@ -224,12 +225,7 @@ const sep = string(filepath.Separator)
 
 // folderPrefix is the part of a path after its root and separator that puts
 // a file in folder ("" for the top of the root).
-func folderPrefix(folder string) string {
-	if folder == "" {
-		return ""
-	}
-	return folder + sep
-}
+func folderPrefix(folder string) string { return affix.Suffix(folder, sep) }
 
 // folderLen counts characters, as SQLite does.
 func folderLen(folder string) int { return utf8.RuneCountInString(folderPrefix(folder)) }
