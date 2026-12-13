@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ApiError, type Client } from './api/client';
 import {
-  adopt, adoptOptions, untracked, assign, assignOptions, attentionCount, chunk, episodeSummary, kindBlocked, kindChoiceLabel, parsedLine, resultSummary, seasonsOf, toneOf,
+  adopt, adoptOptions, untracked, assign, assignOptions, attentionCount, episodeSummary, kindBlocked, kindChoiceLabel, parsedLine, resultSummary, seasonsOf, toneOf,
   type AssignResult, type AssignUnit,
 } from './assign';
 
@@ -49,11 +49,6 @@ describe('assign API', () => {
     expect(await adopt(api, 'qb', 'MOV', { kind: 'movie' })).toEqual({ id: 0, status: 'needs-confirmation', links: [], message: 'No library item matches the name; pick one', candidates: [] });
     await expect(adopt(api, 'qb', 'MOV', { kind: 'movie' })).rejects.toThrow('tracked');
   });
-
-  it('chunks', () => {
-    expect(chunk([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
-    expect(chunk([], 2)).toEqual([]);
-  });
 });
 
 describe('assign helpers', () => {
@@ -67,6 +62,7 @@ describe('assign helpers', () => {
     expect(episodeSummary(units, new Set([3]))).toBe('S02E02');
     expect(episodeSummary(units, new Set([2, 3]))).toBe('S02 · 2 episodes');
     expect(episodeSummary(units, new Set([4, 1, 2]))).toBe('S01–S03 · 3 episodes');
+    expect(episodeSummary([unit(5, 10, 1), unit(6, 2, 1), unit(7, 9, 1)], new Set([5, 6, 7]))).toBe('S02–S10 · 3 episodes');
   });
 
   it('groups units by season in order', () => {

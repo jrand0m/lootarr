@@ -243,10 +243,10 @@ func summary(category string, links int, imported, dryRun bool) string {
 }
 
 func plural(n int, noun string) string {
-	if n == 1 {
-		return "1 " + noun
+	if n != 1 {
+		noun += "s"
 	}
-	return fmt.Sprintf("%d %ss", n, noun)
+	return fmt.Sprintf("%d %s", n, noun)
 }
 
 // AssignOptions reads what the owner chooses from to assign a download:
@@ -286,17 +286,9 @@ func (s *Service) kindChoices(d store.StoredDownload) []KindChoice {
 	dl, _ := s.downloader(d.Downloader)
 	out := make([]KindChoice, len(assignKinds))
 	for i, k := range assignKinds {
-		out[i] = KindChoice{Kind: k, Category: categoryOr(dl, k), Mode: s.d.Modes.Of(k), Unavailable: unavailable[k]}
+		out[i] = KindChoice{Kind: k, Category: CategoryFor(dl, k), Mode: s.d.Modes.Of(k), Unavailable: unavailable[k]}
 	}
 	return out
-}
-
-// categoryOr is the client's category for kind, the default without a client.
-func categoryOr(dl plugin.Downloader, kind domain.MediaKind) string {
-	if dl == nil {
-		return DefaultCategories[kind]
-	}
-	return CategoryFor(dl, kind)
 }
 
 // Assign files downloads under a kind's category in their clients and links
@@ -391,7 +383,7 @@ func (s *Service) targetCategory(d store.StoredDownload, kind domain.MediaKind) 
 		return domain.HoldCategory
 	}
 	dl, _ := s.downloader(d.Downloader)
-	return categoryOr(dl, kind)
+	return CategoryFor(dl, kind)
 }
 
 // applyAssign re-files and re-links one download and hands it to the import when

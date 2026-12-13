@@ -78,10 +78,10 @@ func kindOff(kind domain.MediaKind, mode domain.KindMode) *Attention {
 }
 
 func blockedMessage(reason string) string {
-	if reason == "" {
-		return "Import blocked"
+	if reason != "" {
+		reason = ": " + reason
 	}
-	return "Import blocked: " + reason
+	return "Import blocked" + reason
 }
 
 var kindNames = map[domain.MediaKind]string{domain.KindMovie: "Movies", domain.KindTV: "TV", domain.KindMusic: "Music", domain.KindBook: "Books"}

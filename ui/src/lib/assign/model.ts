@@ -85,7 +85,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** Seasons of a series' units in order, each with its units. */
 export function seasonsOf(units: AssignUnit[]): { season: number; units: AssignUnit[] }[] {
   const by = new Map<number, AssignUnit[]>();
-  for (const u of units) by.set(u.season, [...(by.get(u.season) ?? []), u]);
+  for (const u of units) {
+    const list = by.get(u.season);
+    if (list) list.push(u);
+    else by.set(u.season, [u]);
+  }
   return [...by.entries()].sort(([a], [b]) => a - b).map(([season, list]) => ({ season, units: list }));
 }
 

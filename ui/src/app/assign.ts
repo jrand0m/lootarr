@@ -5,6 +5,7 @@
 // Assigning stuck downloads: the API calls and the result summary the Queue uses.
 import { ApiError, type Client } from './api/client';
 import type { MediaKind } from '../lib/tokens';
+import { batches } from './unmapped';
 import { toneOf, type Attention, type AdoptRequest, type AssignOptions, type AssignRequest, type AssignResult, type AssignStatus, type UntrackedList } from '../lib/assign/model';
 
 export * from '../lib/assign/model';
@@ -36,16 +37,10 @@ export async function adopt(api: Client, client: string, id: string, req: AdoptR
 /** Assigns in requests of at most maxAssign downloads; results keep the targets' order. */
 export async function assign(api: Client, req: AssignRequest): Promise<AssignResult[]> {
   const out: AssignResult[] = [];
-  for (const part of chunk(req.targets, maxAssign)) {
+  for (const part of batches(req.targets, maxAssign)) {
     const r = await api.post<{ results: AssignResult[] }>('queue/assign', { ...req, targets: part });
     out.push(...r.results);
   }
-  return out;
-}
-
-export function chunk<T>(list: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
   return out;
 }
 
