@@ -6,18 +6,18 @@ package logbook
 
 import (
 	"errors"
-	"runtime"
 	"testing"
 )
 
 func TestTailWithoutSubscribersDoesNothing(t *testing.T) {
 	var tl tails
 	l := &Line{Message: "x"}
-	before := runtime.NumGoroutine()
+	// Zero allocations also rules out a started goroutine, without reading the
+	// process-wide goroutine count other tests' leftovers can change.
 	if n := testing.AllocsPerRun(100, func() { tl.publish(l) }); n != 0 {
 		t.Fatalf("%v allocations", n)
 	}
-	if runtime.NumGoroutine() != before || tl.active() {
+	if tl.active() {
 		t.Fatal("work without a tail")
 	}
 }
