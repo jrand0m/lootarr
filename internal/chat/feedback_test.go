@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"testing"
@@ -345,5 +346,77 @@ func TestAFailedReceiptStillRunsTheWork(t *testing.T) {
 	out, err := f.r.attend(t.Context(), update(1, 1, "/help"), noted(f.bot, answer(1, say("help"))))
 	if err != nil || len(out.replies) != 1 || !slices.Contains(f.bot.seen(), "work") {
 		t.Fatalf("%v %v", f.bot.seen(), err)
+	}
+}
+
+// busyPress is an attention on a slow press whose keyboard shows busy.
+func busyPress(f fixture, message int64) *attention {
+	u := pressOn(1, keyboard)
+	u.MessageID = message
+	return &attention{r: f.r, u: u, busy: true}
+}
+
+func TestAPlaceholderWithTheFirstIdIsStillEditedByTheResult(t *testing.T) {
+	f := quickRunner(t)
+	a := &attention{r: f.r, u: update(1, 1, "/status"), placeholder: 1}
+	out := a.done(t.Context(), answer(1, say("result")))
+	if out.replies[0].editID != 1 || a.placeholder != 0 {
+		t.Fatalf("%+v placeholder=%d", out.replies, a.placeholder)
+	}
+}
+
+func TestAResultEditingAnotherMessageKeepsItsTargetAndGivesTheKeyboardBack(t *testing.T) {
+	f := quickRunner(t)
+	a := busyPress(f, 77)
+	out := a.done(t.Context(), outcome{replies: []reply{{chat: 1, msg: say("card"), editID: 5}}})
+	if out.replies[0].editID != 5 {
+		t.Fatalf("the reply keeps its own target: %+v", out.replies)
+	}
+	fb := f.bot.feedbacks()
+	if len(fb) != 1 || fb[0].State != abi.FeedbackDone || fb[0].MessageID != 77 {
+		t.Fatalf("the pressed message gets its keyboard back: %+v", fb)
+	}
+}
+
+func TestAResultReplacingThePressedMessageWithTheFirstIdLeavesItsKeyboard(t *testing.T) {
+	f := quickRunner(t)
+	a := busyPress(f, 1)
+	a.done(t.Context(), outcome{replies: []reply{{chat: 1, msg: say("page"), editID: 1}}})
+	if fb := f.bot.feedbacks(); len(fb) != 0 {
+		t.Fatalf("the result replaced the keyboard; nothing restores it: %+v", fb)
+	}
+}
+
+func TestAFailureEditsAPlaceholderWithTheFirstId(t *testing.T) {
+	f := quickRunner(t)
+	a := &attention{r: f.r, u: update(1, 1, "/status"), placeholder: 1}
+	a.failed(t.Context())
+	s := f.bot.sends()
+	if len(s) != 1 || s[0].EditMessageID != 1 {
+		t.Fatalf("%+v", s)
+	}
+}
+
+func TestOnlyAFailedFeedbackIsLogged(t *testing.T) {
+	f := quickRunner(t)
+	var buf strings.Builder
+	f.r.log = slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	f.r.signal(t.Context(), abi.ChatFeedbackRequest{State: abi.FeedbackWorking, ChatID: 1})
+	if buf.Len() != 0 {
+		t.Fatalf("a delivered feedback logs nothing: %s", buf.String())
+	}
+	f.bot.feedbackErr = errors.New("timeout")
+	f.r.signal(t.Context(), abi.ChatFeedbackRequest{State: abi.FeedbackWorking, ChatID: 1})
+	if !strings.Contains(buf.String(), "chat bot feedback") || !strings.Contains(buf.String(), "timeout") {
+		t.Fatalf("a failed feedback is logged: %q", buf.String())
+	}
+}
+
+func TestAResultThatEditsItsOwnMessageLeavesThePlaceholderForTheNextNewOne(t *testing.T) {
+	f := quickRunner(t)
+	a := &attention{r: f.r, u: update(1, 1, "/status"), placeholder: 9}
+	out := a.done(t.Context(), outcome{replies: []reply{{chat: 1, msg: say("card"), editID: 5}, {chat: 1, msg: say("new")}}})
+	if out.replies[0].editID != 5 || out.replies[1].editID != 9 {
+		t.Fatalf("%+v", out.replies)
 	}
 }

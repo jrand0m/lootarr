@@ -396,3 +396,13 @@ func TestProviderLookupsAreTimeBoxed(t *testing.T) {
 		t.Fatalf("a lootarr read got a budget of %s", b)
 	}
 }
+
+func TestALowRatingIsStillShown(t *testing.T) {
+	low := candidate{Rating: 0.5}.facts(marks.Text)
+	if !strings.Contains(low, "0.5") {
+		t.Fatalf("a rating under one is shown: %q", low)
+	}
+	if none := (candidate{}).facts(marks.Text); none != "" {
+		t.Fatalf("no rating, no facts: %q", none)
+	}
+}

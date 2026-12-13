@@ -137,6 +137,11 @@ func TestWatchFileAppliesLiveChangesAndFlagsBootstrap(t *testing.T) {
 	if ch := next(t, changes); ch.Err == nil || ch.Config != nil {
 		t.Fatalf("invalid file should report errors: %+v", ch)
 	}
+	// the diff is against the last good file, not the first one
+	write("log:\n  level: debug\nmediaKinds:\n  book:\n    mode: active\n ")
+	if ch := next(t, changes); ch.Err != nil || ch.Config == nil || len(ch.Bootstrap)+len(ch.Live) != 0 {
+		t.Fatalf("the good file again changes nothing: %+v", ch)
+	}
 	_ = os.Remove(p)
 	if ch := next(t, changes); !ch.Missing {
 		t.Fatalf("missing: %+v", ch)

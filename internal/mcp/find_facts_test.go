@@ -99,3 +99,24 @@ func TestFactsRunAFewAtATime(t *testing.T) {
 		t.Fatalf("at most %d at once, saw %d", factsWorkers, most)
 	}
 }
+
+func TestFindMediaRatesOneVoteAndMarksTheFirstLibraryRow(t *testing.T) {
+	h := newHarness(t)
+	h.tvs.lookup = append(h.tvs.lookup, tv.LookupItem{SeriesRecord: plugin.SeriesRecord{IDs: map[string]string{"tmdb": "78"}, Title: "Other"}})
+	h.tvs.lookup[0].Rating, h.tvs.lookup[0].Votes = 6.4, 1
+	h.mu.lookup = append(h.mu.lookup, h.mu.lookup[0])
+	h.mu.lookup[1].MBID, h.mu.lookup[1].LibraryID = "a0000000-0000-4000-8000-000000000002", 0
+	for _, kind := range []string{"tv", "music"} {
+		f := findOut(t, h, map[string]any{"query": "alpha", "kind": kind})
+		if len(f.Candidates) != 2 {
+			t.Fatalf("%s: %+v", kind, f.Candidates)
+		}
+		in, out := f.Candidates[0], f.Candidates[1]
+		if !in.InLibrary || in.LibraryID != 1 || out.InLibrary || out.LibraryID != 0 {
+			t.Errorf("%s: library id 1 is in the library, 0 is not: %+v %+v", kind, in, out)
+		}
+		if kind == "tv" && in.Rating != 6.4 {
+			t.Errorf("one vote is enough for a rating: %+v", in)
+		}
+	}
+}

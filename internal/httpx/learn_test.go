@@ -597,3 +597,25 @@ func TestUnpacedRefIsNeverDelayedByLearning(t *testing.T) {
 	}
 	New(Options{}).Unpaced(ref) // learning off: nothing to do
 }
+
+func TestHeadroomOutsideZeroToOneFallsBackToTheDefault(t *testing.T) {
+	for in, want := range map[float64]float64{-0.1: 0.85, 0: 0.85, 0.5: 0.5, 1: 1, 1.01: 0.85} {
+		if got := newLearning(Learning{Enabled: true, Headroom: in}).cfg.headroom; got != want {
+			t.Errorf("headroom %v: got %v, want %v", in, got, want)
+		}
+	}
+}
+
+func TestAPluginThrottleHoldsOnlyWhenItGaveAWait(t *testing.T) {
+	clk := newFakeClock()
+	c := learningClient(clk, &scripted{clk: clk}, nil)
+	none, short := domain.IntegrationRef{Type: "indexer", Key: "none"}, domain.IntegrationRef{Type: "indexer", Key: "short"}
+	c.Throttled(none, 0)
+	c.Throttled(short, time.Nanosecond)
+	if h := c.learn.get(RefKey(none)).hold; !h.IsZero() {
+		t.Errorf("no wait given, no hold: %v", h)
+	}
+	if h := c.learn.get(RefKey(short)).hold; !h.Equal(clk.now().Add(time.Nanosecond)) {
+		t.Errorf("the plugin's wait holds the service: %v", h)
+	}
+}
