@@ -165,6 +165,7 @@ func TestDownloaderRetriesAStalledJobOnTheNextList(t *testing.T) {
 	if s := snapshotOf(t, d, id); s.State != domain.StateStalled {
 		t.Fatalf("unreachable peer: %+v", s)
 	}
+	d.Wait() // reading the state retried too: let that end before the peer is back
 	r.peer.set(func(p *fakePeer) { p.status = 0 })
 	snapshotOf(t, d, id) // the queue's poll
 	d.Wait()
