@@ -14,7 +14,8 @@
 #   5. idle memory with those 1 000 torrents against the same library without them: the live Go heap
 #      within 1 MiB everywhere, RSS within 1 MiB on Linux (macOS reports its physical footprint)
 #   6. idle memory with books on against the same library plus 10 000 book entries with books off:
-#      the live Go heap within 2 MiB everywhere, RSS within 2 MiB on Linux
+#      the live Go heap within 2 MiB everywhere, RSS within 2 MiB on Linux, each the median of
+#      three starts per side
 set -euo pipefail
 bin="${1:-$(ls -t bin/lootarr-* 2>/dev/null | head -1)}"
 max_bin_mib=36
@@ -136,15 +137,32 @@ echo "live Go heap after the last collection, 5000 movies: ${bare_heap} MB witho
 # Books run: the same 5 000 movies plus 500 authors, 5 000 works and 10 000 book entries, books on.
 # The wanted index of the books must stay within 2 MiB of the library with books off: the live Go heap
 # everywhere, RSS on Linux (macOS reports its physical footprint), read as for the torrent archive.
+# Identical starts differ by 1-3 MiB of RSS, so each side is the median of three starts. All six run
+# side by side on their own copies: both sides see the same load and it takes one settling time.
 book_extra_kb=$((2 * 1024))
+book_starts=3
+# median <column> <file...> prints the middle value of one column over the files.
+median() {
+  local column=$1; shift
+  awk -v c="$column" '{ print $c }' "$@" | sort -n | sed -n "$(( ($# + 1) / 2 ))p"
+}
 "$work/budgetfixture" -books "$work/books" 5000
-cp -R "$work/books" "$work/books-off"
-off=$(GODEBUG=gctrace=1 probe=archive_probe idle_rss_kb "$work/books-off")
-on=$(GODEBUG=gctrace=1 probe=archive_probe idle_rss_kb "$work/books" --mediaKinds.book.mode=active)
-read -r off_kb off_heap <<<"$off"
-read -r on_kb on_heap <<<"$on"
-echo "${mem_name}, 5000 movies + 10000 book entries: $((off_kb/1024)) MiB books off, $((on_kb/1024)) MiB books on (${off_kb} KiB, ${on_kb} KiB; budget +$((book_extra_kb/1024)) MiB$([ "$mem" = rss_kb ] || echo ', not gated on macOS'))"
-echo "live Go heap after the last collection, 5000 movies + 10000 book entries: ${off_heap} MB books off, ${on_heap} MB books on (budget +$((book_extra_kb/1024)) MiB)"
+starts=()
+for ((i = 1; i <= book_starts; i++)); do
+  for side in off on; do cp -R "$work/books" "$work/books-$side-$i"; done
+done
+for ((i = 1; i <= book_starts; i++)); do
+  GODEBUG=gctrace=1 probe=archive_probe idle_rss_kb "$work/books-off-$i" >"$work/off-$i.probe" & starts+=($!)
+  GODEBUG=gctrace=1 probe=archive_probe idle_rss_kb "$work/books-on-$i" --mediaKinds.book.mode=active >"$work/on-$i.probe" & starts+=($!)
+done
+failed=""
+for start in "${starts[@]}"; do wait "$start" || failed=1; done # every start ends before a failure does
+[ -z "$failed" ] || { echo "FAIL: a books run did not finish" >&2; exit 1; }
+off_kb=$(median 1 "$work"/off-*.probe) off_heap=$(median 2 "$work"/off-*.probe)
+on_kb=$(median 1 "$work"/on-*.probe) on_heap=$(median 2 "$work"/on-*.probe)
+for side in off on; do echo "books $side, each start (KiB, live MB): $(paste -sd, "$work"/$side-*.probe | tr '\n' ' ')"; done
+echo "${mem_name}, 5000 movies + 10000 book entries, median of ${book_starts} starts: $((off_kb/1024)) MiB books off, $((on_kb/1024)) MiB books on (${off_kb} KiB, ${on_kb} KiB; budget +$((book_extra_kb/1024)) MiB$([ "$mem" = rss_kb ] || echo ', not gated on macOS'))"
+echo "live Go heap after the last collection, 5000 movies + 10000 book entries, median of ${book_starts} starts: ${off_heap} MB books off, ${on_heap} MB books on (budget +$((book_extra_kb/1024)) MiB)"
 [ "$on_heap" -le $((off_heap + book_extra_kb / 1024)) ] || {
   echo "FAIL: books add $((on_heap - off_heap)) MB of live heap, budget $((book_extra_kb/1024)) MiB" >&2; exit 1; }
 [ "$mem" != rss_kb ] || [ "$on_kb" -le $((off_kb + book_extra_kb)) ] || {

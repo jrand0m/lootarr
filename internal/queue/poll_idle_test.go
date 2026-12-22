@@ -138,3 +138,18 @@ func TestAGrabDuringTheCadenceCheckKeepsPollingOn(t *testing.T) {
 		t.Fatal("polling is off while a grabbed download waits")
 	}
 }
+
+// Setting the interval puts the next poll off, so an unchanged one is left alone.
+func TestAnUnchangedCadenceIsNotSetAgain(t *testing.T) {
+	e := newEnv(t)
+	e.grab(t, "f5")
+	e.svc.Adjust(ctx)
+	if e.jobs.interval != SlowPoll {
+		t.Fatalf("interval %v", e.jobs.interval)
+	}
+	e.jobs.interval = 0
+	e.svc.Adjust(ctx)
+	if e.jobs.interval != 0 {
+		t.Fatalf("the same interval was set again: %v", e.jobs.interval)
+	}
+}
