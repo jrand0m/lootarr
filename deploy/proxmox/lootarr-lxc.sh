@@ -13,11 +13,11 @@
 #   var_ctid (next free id)  var_hostname=lootarr  var_cpu=1  var_ram=512  var_disk=4
 #   var_storage=local-lvm  var_tmpl_storage=local  var_bridge=vmbr0  var_net=dhcp
 #   var_media=/srv/media  (host path bind-mounted at /media; empty for none)
-#   LOOTARR_VERSION=0.16.1
+#   LOOTARR_VERSION=0.17.0
 set -euo pipefail
 
 APP="lootarr"
-VERSION="${LOOTARR_VERSION:-0.16.1}"
+VERSION="${LOOTARR_VERSION:-0.17.0}"
 var_hostname="${var_hostname:-lootarr}"
 var_cpu="${var_cpu:-1}"
 var_ram="${var_ram:-512}"
@@ -73,7 +73,7 @@ msg_info "Fetching the Debian 12 template"
 pveam update >/dev/null
 tmpl="$(pveam available --section system | awk '/debian-12-standard/ {print $2}' | sort -V | tail -1)"
 [ -n "$tmpl" ] || msg_error "no debian-12-standard template available"
-pveam list "$var_tmpl_storage" | grep -q "$tmpl" || pveam download "$var_tmpl_storage" "$tmpl" >/dev/null
+grep -q "$tmpl" <<<"$(pveam list "$var_tmpl_storage")" || pveam download "$var_tmpl_storage" "$tmpl" >/dev/null
 msg_ok "Template $tmpl"
 
 msg_info "Creating CT $ctid"

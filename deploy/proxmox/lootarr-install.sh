@@ -8,10 +8,10 @@
 # verifies the checksum, installs it and starts the hardened systemd service.
 #
 #   bash lootarr-install.sh                      # the pinned version
-#   LOOTARR_VERSION=0.16.0 bash lootarr-install.sh # another release (also: upgrade)
+#   LOOTARR_VERSION=0.17.0 bash lootarr-install.sh # another release (also: upgrade)
 set -euo pipefail
 
-VERSION="${LOOTARR_VERSION:-0.16.1}"
+VERSION="${LOOTARR_VERSION:-0.17.0}"
 REPO="${LOOTARR_REPO:-jrand0m/lootarr}"
 BASE="${LOOTARR_BASE:-https://github.com/${REPO}/releases/download/v${VERSION#v}}"   # or a mirror
 

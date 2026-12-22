@@ -7,7 +7,7 @@
 name: lootarr
 services:
   lootarr:
-    image: ghcr.io/jrand0m/lootarr:v0.16.1
+    image: ghcr.io/jrand0m/lootarr:v0.17.0
     container_name: lootarr
     restart: unless-stopped
     user: "${PUID:-1000}:${PGID:-1000}"

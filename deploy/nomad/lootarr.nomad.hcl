@@ -55,7 +55,7 @@ job "lootarr" {
       user   = "65532:65532"
 
       config {
-        image           = "ghcr.io/jrand0m/lootarr:v0.16.1"
+        image           = "ghcr.io/jrand0m/lootarr:v0.17.0"
         ports           = ["http"]
         args            = ["--configFile=/local/lootarr.yml"]
         readonly_rootfs = true

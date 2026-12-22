@@ -13,7 +13,7 @@
 name: lootarr
 services:
   lootarr:
-    image: ghcr.io/jrand0m/lootarr:v0.16.1
+    image: ghcr.io/jrand0m/lootarr:v0.17.0
     restart: unless-stopped
     user: "65532:65532"
     read_only: true
