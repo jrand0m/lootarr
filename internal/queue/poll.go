@@ -339,15 +339,17 @@ func payloadFiles(files []plugin.FileEntry) []decide.PayloadFile {
 }
 
 // Adjust sets the poll job's cadence from the load: active and waiting
-// downloads, UI presence and the idle streak.
+// downloads, UI presence and the idle streak. It counts them under the lock
+// Wake takes: a grab in between would switch polling on, and the older count
+// of zero would switch it off again and leave the grab unseen.
 func (s *Service) Adjust(ctx context.Context) {
+	s.pollMu.Lock()
+	defer s.pollMu.Unlock()
 	list, err := s.d.Repo.Downloads(ctx, activeStates...)
 	if err != nil {
 		return
 	}
 	waiting := len(s.waiting(ctx))
-	s.pollMu.Lock()
-	defer s.pollMu.Unlock()
 	d, on := Interval(Load{Active: len(list), Waiting: waiting, UI: s.d.UIClients(), IdleRuns: s.idleRuns}, s.d.FastPoll, s.d.SlowPoll)
 	if on && d != s.interval {
 		s.warn("set poll interval", s.d.Jobs.SetInterval(PollJob, d))

@@ -12,6 +12,8 @@ package bookauto
 import (
 	"context"
 	"log/slog"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -118,33 +120,63 @@ func WantedReason(a domain.Author, w domain.Work, u domain.BookUnit, files []dom
 	return automation.ReasonNotWanted
 }
 
-// Entry is one wanted unit.
-type Entry struct {
-	UnitID   int64               `json:"unitId"`
-	AuthorID int64               `json:"authorId"`
-	WorkID   int64               `json:"workId"`
-	Format   domain.BookFormat   `json:"format"`
-	Reason   automation.Reason   `json:"reason"`
-	Cur      *decide.CurrentFile `json:"current,omitempty"`
-}
-
-// Index is the in-memory wanted index of book units, grouped by author.
+// Index is the in-memory wanted index of book units: each author's wanted
+// unit ids, ascending, and nothing else. Searches read the rest of a unit
+// from the store, so a large library costs a few bytes per wanted unit.
 type Index struct {
-	*automation.Grouped[Entry]
+	mu      sync.RWMutex
+	authors map[int64][]int64
 }
 
 // NewIndex returns an empty index.
-func NewIndex() *Index {
-	return &Index{automation.NewGrouped(func(e Entry) automation.Slot {
-		return automation.Slot{Group: e.AuthorID, ID: e.UnitID, Reason: e.Reason}
-	})}
-}
+func NewIndex() *Index { return &Index{authors: map[int64][]int64{}} }
 
 // PutAuthor replaces an author's wanted units.
-func (x *Index) PutAuthor(authorID int64, entries []Entry) { x.PutGroup(authorID, entries) }
+func (x *Index) PutAuthor(authorID int64, units []int64) {
+	kept := slices.Clone(units)
+	slices.Sort(kept)
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if len(kept) == 0 {
+		delete(x.authors, authorID)
+		return
+	}
+	x.authors[authorID] = kept
+}
 
 // OfAuthor lists an author's wanted unit ids, ascending.
-func (x *Index) OfAuthor(id int64) []int64 { return x.Of(id) }
+func (x *Index) OfAuthor(id int64) []int64 {
+	x.mu.RLock()
+	defer x.mu.RUnlock()
+	return slices.Clone(x.authors[id])
+}
+
+// Wanted reports whether a unit is wanted, and by which author. It looks
+// through the authors: a lookup is followed by a search, so it is rare.
+func (x *Index) Wanted(unitID int64) (authorID int64, ok bool) {
+	x.mu.RLock()
+	defer x.mu.RUnlock()
+	for author, units := range x.authors {
+		if _, found := slices.BinarySearch(units, unitID); found {
+			return author, true
+		}
+	}
+	return 0, false
+}
+
+// Keep returns, in order, the ids still in the index.
+func (x *Index) Keep(ids []int64) []int64 {
+	return slices.DeleteFunc(slices.Clone(ids), func(id int64) bool { _, ok := x.Wanted(id); return !ok })
+}
+
+// IDs lists the wanted ids, ascending.
+func (x *Index) IDs() []int64 {
+	x.mu.RLock()
+	defer x.mu.RUnlock()
+	ids := slices.Concat(slices.Collect(maps.Values(x.authors))...)
+	slices.Sort(ids)
+	return ids
+}
 
 // files lists a unit's library files.
 func (s *Service) files(ctx context.Context, u domain.BookUnit) []domain.LibraryFile {
@@ -153,12 +185,9 @@ func (s *Service) files(ctx context.Context, u domain.BookUnit) []domain.Library
 	return files
 }
 
-// entry derives one unit's index entry.
-func (s *Service) entry(ctx context.Context, a domain.Author, w domain.Work, u domain.BookUnit) Entry {
-	p := books.QualityProfile(a, u.Format)
-	files := s.files(ctx, u)
-	return Entry{UnitID: u.ID, AuthorID: a.ID, WorkID: w.ID, Format: u.Format, Reason: WantedReason(a, w, u, files, p, s.d.Now()),
-		Cur: music.Current(p, files)}
+// wanted reports whether a unit belongs in the index.
+func (s *Service) wanted(ctx context.Context, a domain.Author, w domain.Work, u domain.BookUnit) bool {
+	return WantedReason(a, w, u, s.files(ctx, u), books.QualityProfile(a, u.Format), s.d.Now()) != automation.ReasonNotWanted
 }
 
 // Rebuild fills the index from every author (start-up).
@@ -179,11 +208,13 @@ func (s *Service) loadAuthor(ctx context.Context, a domain.Author) error {
 	for _, w := range works {
 		byID[w.ID] = w
 	}
-	entries := make([]Entry, 0, len(units))
+	ids := make([]int64, 0, len(units))
 	for _, u := range units {
-		entries = append(entries, s.entry(ctx, a, byID[u.WorkID], u))
+		if s.wanted(ctx, a, byID[u.WorkID], u) {
+			ids = append(ids, u.ID)
+		}
 	}
-	s.index.PutAuthor(a.ID, entries)
+	s.index.PutAuthor(a.ID, ids)
 	return nil
 }
 

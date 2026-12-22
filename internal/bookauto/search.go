@@ -12,6 +12,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/books"
 	"github.com/jrand0m/lootarr/internal/decide"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/music"
 	"github.com/jrand0m/lootarr/internal/parse"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/store"
@@ -35,7 +36,7 @@ func (s *Service) scopeOf(ctx context.Context, unitID int64) (scope, error) {
 	}
 	eds, err := s.d.Books.Editions(ctx, v.Work.ID)
 	sc := scope{UnitView: v, editions: eds, profile: books.QualityProfile(v.Author, v.Unit.Format)}
-	sc.cur = s.entry(ctx, v.Author, v.Work, v.Unit).Cur
+	sc.cur = music.Current(sc.profile, s.files(ctx, v.Unit))
 	return sc, err
 }
 
