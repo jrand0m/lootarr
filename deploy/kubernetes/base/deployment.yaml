@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: lootarr
-          image: ghcr.io/jrand0m/lootarr:v0.16.1
+          image: ghcr.io/jrand0m/lootarr:v0.17.0
           args: ["--configFile=/etc/lootarr/lootarr.yml"]
           env:
             - name: GOMEMLIMIT

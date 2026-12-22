@@ -1,17 +1,17 @@
 {
-    "version": "0.16.1",
+    "version": "0.17.0",
     "description": "Media automation server in one static binary.",
     "homepage": "https://github.com/jrand0m/lootarr",
     "license": "PolyForm-Strict-1.0.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/jrand0m/lootarr/releases/download/v0.16.1/lootarr-windows-amd64.zip",
-            "hash": "ebec11e3d9b17340e79a61ccb51b0a565dce1c116e1b9365884e8e0d0a5da4e1",
+            "url": "https://github.com/jrand0m/lootarr/releases/download/v0.17.0/lootarr-windows-amd64.zip",
+            "hash": "840f3401cfebcc9f34bd567db717455aa9c43e0d5d4af01f346d3e2c449b24b4",
             "extract_dir": "lootarr-windows-amd64"
         },
         "arm64": {
-            "url": "https://github.com/jrand0m/lootarr/releases/download/v0.16.1/lootarr-windows-arm64.zip",
-            "hash": "0be95a52fb21169bedce8b100ae190b3c0e2ea8bffcb3300d58a7b3ac7acac83",
+            "url": "https://github.com/jrand0m/lootarr/releases/download/v0.17.0/lootarr-windows-arm64.zip",
+            "hash": "3342efd094b8e473d6896fc0b70902aa5424e2d5a7c3aa98759c841c846e398e",
             "extract_dir": "lootarr-windows-arm64"
         }
     },

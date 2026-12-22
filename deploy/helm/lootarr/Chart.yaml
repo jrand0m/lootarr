@@ -6,9 +6,9 @@ apiVersion: v2
 name: lootarr
 description: Media automation server in one static binary (movies, series, music, books).
 type: application
-# The chart version follows the application release: chart 0.16.1 runs lootarr v0.16.1.
-version: 0.16.1
-appVersion: "v0.16.1"
+# The chart version follows the application release: chart 0.17.0 runs lootarr v0.17.0.
+version: 0.17.0
+appVersion: "v0.17.0"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/jrand0m/lootarr
 sources:

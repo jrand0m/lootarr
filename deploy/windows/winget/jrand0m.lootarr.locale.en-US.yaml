@@ -4,7 +4,7 @@
 # Copying this code or making clean-room copies of this product is forbidden.
 
 PackageIdentifier: jrand0m.lootarr
-PackageVersion: 0.16.1
+PackageVersion: 0.17.0
 PackageLocale: en-US
 Publisher: lootarr
 PublisherUrl: https://github.com/jrand0m/lootarr
@@ -25,6 +25,6 @@ InstallationNotes: >-
   Run it as a Windows service from an administrator shell: lootarr service install, then
   lootarr service start, and open http://localhost:8090. Install with --scope machine so the
   service account can read the binary.
-ReleaseNotesUrl: https://github.com/jrand0m/lootarr/releases/tag/v0.16.1
+ReleaseNotesUrl: https://github.com/jrand0m/lootarr/releases/tag/v0.17.0
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0
