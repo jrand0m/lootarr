@@ -4,21 +4,21 @@
 # Copying this code or making clean-room copies of this product is forbidden.
 
 PackageIdentifier: jrand0m.lootarr
-PackageVersion: 0.7.0
+PackageVersion: 0.16.1
 InstallerType: zip
 NestedInstallerType: portable
 Commands:
   - lootarr
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-windows-amd64.zip
-    InstallerSha256: DFFD740F72CE7439B1622CB25F2334F5F696F5BDD0A8462D054043428CCEAFA6
+    InstallerUrl: https://github.com/jrand0m/lootarr/releases/download/v0.16.1/lootarr-windows-amd64.zip
+    InstallerSha256: EBEC11E3D9B17340E79A61CCB51B0A565DCE1C116E1B9365884E8E0D0A5DA4E1
     NestedInstallerFiles:
       - RelativeFilePath: lootarr-windows-amd64\lootarr.exe
         PortableCommandAlias: lootarr
   - Architecture: arm64
-    InstallerUrl: https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-windows-arm64.zip
-    InstallerSha256: 8B3C682411CF1B595C23956D6045284615B549E4FE337A55D6EF28016DEF0D3C
+    InstallerUrl: https://github.com/jrand0m/lootarr/releases/download/v0.16.1/lootarr-windows-arm64.zip
+    InstallerSha256: 0BE95A52FB21169BEDCE8B100AE190B3C0E2EA8BFFCB3300D58A7B3AC7ACAC83
     NestedInstallerFiles:
       - RelativeFilePath: lootarr-windows-arm64\lootarr.exe
         PortableCommandAlias: lootarr

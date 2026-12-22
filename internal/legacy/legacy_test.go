@@ -611,8 +611,8 @@ func TestSonarrEpisodesCommandsQueueWantedAndCalendar(t *testing.T) {
 		if code != 201 {
 			t.Fatalf("%s: %d %s", body, code, out)
 		}
+		e.waitBackground() // commands run side by side: finish each one so the recorded order is the sent order
 	}
-	e.waitBackground()
 	want := []string{fmt.Sprintf("series %d", ser.ID), fmt.Sprintf("season %d/1", ser.ID), fmt.Sprintf("episode %d", ep1), fmt.Sprintf("episode %d", ep2)}
 	if got := e.search.got(); strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("searches %v, want %v", got, want)

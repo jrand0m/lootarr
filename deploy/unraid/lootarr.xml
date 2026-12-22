@@ -7,7 +7,7 @@
 
 <Container version="2">
   <Name>lootarr</Name>
-  <Repository>ghcr.io/jrand0m/lootarr:v0.7.0</Repository>
+  <Repository>ghcr.io/jrand0m/lootarr:v0.16.1</Repository>
   <Registry>https://github.com/jrand0m/lootarr/pkgs/container/lootarr</Registry>
   <Network>bridge</Network>
   <MyIP/>
