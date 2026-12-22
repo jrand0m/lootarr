@@ -8,6 +8,8 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -216,14 +218,69 @@ func TestWantedReason(t *testing.T) {
 	}
 }
 
+func TestIndexKeepsUnitIDsPerAuthor(t *testing.T) {
+	x := NewIndex()
+	given := []int64{9, 3, 5}
+	x.PutAuthor(1, given)
+	x.PutAuthor(2, []int64{4})
+	if got := x.OfAuthor(1); !slices.Equal(got, []int64{3, 5, 9}) || !slices.Equal(given, []int64{9, 3, 5}) {
+		t.Fatalf("author 1: %v, caller's slice %v", got, given)
+	}
+	x.OfAuthor(1)[0] = 77 // the caller's copy
+	if got := x.IDs(); !slices.Equal(got, []int64{3, 4, 5, 9}) {
+		t.Fatalf("ids: %v", got)
+	}
+	for unit, author := range map[int64]int64{3: 1, 5: 1, 9: 1, 4: 2, 6: 0} {
+		if a, ok := x.Wanted(unit); a != author || ok != (author != 0) {
+			t.Errorf("unit %d: author %d, %v", unit, a, ok)
+		}
+	}
+	if got := x.Keep([]int64{9, 6, 4}); !slices.Equal(got, []int64{9, 4}) {
+		t.Errorf("keep: %v", got)
+	}
+	x.PutAuthor(1, []int64{5})
+	x.PutAuthor(2, nil)
+	if got := x.IDs(); !slices.Equal(got, []int64{5}) || len(x.authors) != 1 || len(x.OfAuthor(2)) != 0 {
+		t.Fatalf("after replacing: %v, %d authors", got, len(x.authors))
+	}
+}
+
+// A large library must stay cheap to keep: about a word per wanted unit.
+func TestIndexIsSmallForALargeLibrary(t *testing.T) {
+	const authors, perAuthor = 500, 20
+	live := func() uint64 {
+		var m runtime.MemStats
+		runtime.GC()
+		runtime.GC()
+		runtime.ReadMemStats(&m)
+		return m.HeapAlloc
+	}
+	before := live()
+	x := NewIndex()
+	for a := range int64(authors) {
+		units := make([]int64, 0, 2*perAuthor)
+		for u := range int64(perAuthor) {
+			units = append(units, a*perAuthor+u+1)
+		}
+		x.PutAuthor(a+1, units)
+	}
+	after := live()
+	if n := len(x.IDs()); n != authors*perAuthor {
+		t.Fatalf("%d ids", n)
+	}
+	if grown := int64(after) - int64(before); grown > 512<<10 {
+		t.Errorf("%d wanted units keep %d KiB, want at most 512", authors*perAuthor, grown>>10)
+	}
+}
+
 func TestIndexHoldsMonitoredPublishedUnits(t *testing.T) {
 	f := newFixture(t)
 	glass := f.unit(t, "Glass Rivers", domain.FormatEbook)
-	if f.svc.Index().Len() != 1 || len(f.svc.Index().OfAuthor(f.author.ID)) != 1 {
+	if len(f.svc.Index().IDs()) != 1 || len(f.svc.Index().OfAuthor(f.author.ID)) != 1 {
 		t.Fatalf("only Glass Rivers' ebook is wanted: %v", f.svc.Index().IDs())
 	}
-	if e, ok := f.svc.Index().Wanted(glass.ID); !ok || e.Reason != automation.ReasonMissing || e.WorkID != glass.WorkID {
-		t.Fatalf("%+v", e)
+	if a, ok := f.svc.Index().Wanted(glass.ID); !ok || a != f.author.ID {
+		t.Fatalf("the wanted unit's author: %d, %v", a, ok)
 	}
 	// monitoring the audiobook adds it; importing the ebook leaves the audiobook wanted
 	audio := f.unit(t, "Glass Rivers", domain.FormatAudiobook)
@@ -246,7 +303,7 @@ func TestIndexHoldsMonitoredPublishedUnits(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvItemDeleted, Items: []domain.EventItem{{Ref: f.author.Ref()}}})
-	if f.svc.Index().Len() != 0 {
+	if len(f.svc.Index().IDs()) != 0 {
 		t.Fatal("a deleted author leaves the index")
 	}
 }

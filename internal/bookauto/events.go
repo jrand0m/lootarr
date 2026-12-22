@@ -60,7 +60,7 @@ func (s *Service) OnEvent(ctx context.Context, ev domain.Event) {
 	if s.searchable() != nil {
 		return
 	}
-	s.bundles.Monitor(ev, r.authors, r.units, s.index.OfAuthor, nice.GroupBy(s.index.Wanted, func(e Entry) int64 { return e.AuthorID }))
+	s.bundles.Monitor(ev, r.authors, r.units, s.index.OfAuthor, s.index.Wanted)
 	data, _ := ev.Data.(domain.ItemEventData)
 	switch {
 	case ev.Type == domain.EvItemAdded && data.SearchNow:

@@ -7,7 +7,9 @@ package queue
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -102,5 +104,37 @@ func TestAClientThatCannotListFilesStillAdvancesItsDownloads(t *testing.T) {
 	got, _, _ := e.st.Queue().Download(ctx, d.ID)
 	if got.State != domain.StateDownloading {
 		t.Fatalf("state %s", got.State)
+	}
+}
+
+// grabAfterRead runs a grab right after the first list of downloads was read,
+// so its reader holds an answer from before the grab.
+type grabAfterRead struct {
+	Repo
+	grab func()
+	done chan struct{}
+	once sync.Once
+}
+
+func (r *grabAfterRead) Downloads(ctx context.Context, states ...domain.DownloadState) ([]store.StoredDownload, error) {
+	list, err := r.Repo.Downloads(ctx, states...)
+	r.once.Do(func() {
+		go func() { defer close(r.done); r.grab() }()
+		select {
+		case <-r.done:
+		case <-time.After(200 * time.Millisecond): // the grab waits for the reader
+		}
+	})
+	return list, err
+}
+
+func TestAGrabDuringTheCadenceCheckKeepsPollingOn(t *testing.T) {
+	e := newEnv(t)
+	repo := &grabAfterRead{Repo: e.svc.d.Repo, grab: func() { e.grab(t, "f4") }, done: make(chan struct{})}
+	e.svc.d.Repo = repo
+	e.svc.Adjust(ctx)
+	<-repo.done
+	if e.jobs.enabled != nil && !*e.jobs.enabled {
+		t.Fatal("polling is off while a grabbed download waits")
 	}
 }
