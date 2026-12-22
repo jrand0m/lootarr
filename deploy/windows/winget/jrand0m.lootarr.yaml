@@ -4,7 +4,7 @@
 # Copying this code or making clean-room copies of this product is forbidden.
 
 PackageIdentifier: jrand0m.lootarr
-PackageVersion: 0.7.0
+PackageVersion: 0.16.1
 DefaultLocale: en-US
 ManifestType: version
 ManifestVersion: 1.6.0

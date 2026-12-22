@@ -7,14 +7,14 @@
 # container: the image under Docker, unprivileged and read-only (needs community.docker)
 lootarr_install_mode: binary
 
-lootarr_version: "0.7.0"
+lootarr_version: "0.16.1"
 lootarr_release_url: "https://github.com/jrand0m/lootarr/releases/download/v{{ lootarr_version }}"
 # Checksums of the release archives, from the release's SHA256SUMS:
 lootarr_archive_sha256:
-  # https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-linux-amd64.tar.gz
-  amd64: ebcf430eb3b212989195afe7bd45e99a734c50779e15736c5f46b37fdf398b20
-  # https://github.com/jrand0m/lootarr/releases/download/v0.7.0/lootarr-linux-arm64.tar.gz
-  arm64: 718d10078aaa00e26790a62fce7b622844c81cee56cb2c25695eff83279d1258
+  # https://github.com/jrand0m/lootarr/releases/download/v0.16.1/lootarr-linux-amd64.tar.gz
+  amd64: 56e5626640030487c6a70b8a13405d922dd8d5ae6da81fada3be21d42c88647d
+  # https://github.com/jrand0m/lootarr/releases/download/v0.16.1/lootarr-linux-arm64.tar.gz
+  arm64: e24e589ebccca147e3d385f705b31b8cffab54b7b20e4bd62959cb0146fe9337
 lootarr_image: "ghcr.io/jrand0m/lootarr:v{{ lootarr_version }}"
 
 lootarr_port: 8090

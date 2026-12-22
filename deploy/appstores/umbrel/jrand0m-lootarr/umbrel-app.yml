@@ -6,7 +6,7 @@ manifestVersion: 1
 id: jrand0m-lootarr
 category: media
 name: lootarr
-version: "0.7.0"
+version: "0.16.1"
 tagline: Media automation in one static binary
 icon: https://raw.githubusercontent.com/jrand0m/lootarr/master/deploy/appstores/icon.svg
 description: >-

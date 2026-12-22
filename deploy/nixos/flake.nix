@@ -10,25 +10,25 @@
   outputs = { self, nixpkgs }:
     let
       inherit (nixpkgs) lib;
-      version = "0.7.0";
+      version = "0.16.1";
       base = "https://github.com/jrand0m/lootarr/releases/download/v${version}";
       # release archives and their SHA256SUMS entries (just release pins updates both)
       archives = {
         x86_64-linux = {
           url = "${base}/lootarr-linux-amd64.tar.gz";
-          sha256 = "ebcf430eb3b212989195afe7bd45e99a734c50779e15736c5f46b37fdf398b20";
+          sha256 = "56e5626640030487c6a70b8a13405d922dd8d5ae6da81fada3be21d42c88647d";
         };
         aarch64-linux = {
           url = "${base}/lootarr-linux-arm64.tar.gz";
-          sha256 = "718d10078aaa00e26790a62fce7b622844c81cee56cb2c25695eff83279d1258";
+          sha256 = "e24e589ebccca147e3d385f705b31b8cffab54b7b20e4bd62959cb0146fe9337";
         };
         x86_64-darwin = {
           url = "${base}/lootarr-darwin-amd64.tar.gz";
-          sha256 = "040ee3ee2a5dcf583f758cb769f1caf6f0d783d87666ad4b9b3e1889b8a84fc0";
+          sha256 = "57a37db6722e7e57780715174cea86708815bd775b756fb6821811a3db04b4c9";
         };
         aarch64-darwin = {
           url = "${base}/lootarr-darwin-arm64.tar.gz";
-          sha256 = "db451ad7e3e9dfab34ee03942bca219f1d11d1ff74bf0ed13fada420957b0020";
+          sha256 = "8cf81cba1af76442608abe418ec5cadc5efe2d6b503d526158630209fe2c3b37";
         };
       };
       systems = builtins.attrNames archives;
@@ -56,7 +56,11 @@
           meta = {
             description = "Media automation server in one static binary";
             homepage = "https://github.com/jrand0m/lootarr";
-            license = lib.licenses.agpl3Plus;
+            license = {
+              spdxId = "PolyForm-Strict-1.0.0";
+              fullName = "PolyForm Strict License 1.0.0";
+              url = "https://polyformproject.org/licenses/strict/1.0.0/";
+            };
             sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
             platforms = systems;
             mainProgram = "lootarr";
