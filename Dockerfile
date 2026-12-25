@@ -16,7 +16,7 @@
 #   SOURCE_DATE_EPOCH             commit time; archive mtimes, image timestamps, build date
 
 # Dependencies, fixed by the lockfile and go.sum (the stages a rebuild may reuse)
-FROM --platform=$BUILDPLATFORM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS uideps
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS uideps
 WORKDIR /src/ui
 COPY ui/package.json ui/package-lock.json ./
 RUN ok=; for i in 1 2 3 4 5; do npm ci --no-audit --no-fund && ok=1 && break; sleep $((i*10)); done; [ -n "$ok" ]
