@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -28,6 +29,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/federation/peerdl"
 	"github.com/jrand0m/lootarr/internal/movies"
 	"github.com/jrand0m/lootarr/internal/music"
+	"github.com/jrand0m/lootarr/internal/testkit"
 	"github.com/jrand0m/lootarr/internal/tv"
 )
 
@@ -321,4 +323,43 @@ func TestUploadsAreBoundedInNumberAndRate(t *testing.T) {
 		t.Fatalf("after the slot was freed: %d", w.Code)
 	}
 	_, _ = io.Copy(io.Discard, w.Body)
+}
+
+func TestFilesOnStorageThatIsAwayAreAskedForLater(t *testing.T) {
+	sv := newServer(t, nil)
+	m := sv.addMovie(603)
+	p := sv.put(m.Ref(), "The Matrix (1999)/a.mkv", []byte("film"))
+	man := sv.manifest(movieKey, "")
+	gone, known := true, true
+	away := testkit.TakeAway(&gone, sv.root, domain.KindMovie)
+	deps := sv.deps
+	sv.deps = func(d *federation.Deps) {
+		deps(d)
+		d.Storage = func(k domain.MediaKind, paths ...string) error {
+			if !known {
+				return nil
+			}
+			return away(k, paths...)
+		}
+		d.Confirm = func(_ context.Context, k domain.MediaKind, paths ...string) error { return away(k, paths...) }
+	}
+	sv.s.Stop()
+	sv.start()
+	later := func(w *httptest.ResponseRecorder, when string) {
+		t.Helper()
+		if w.Code != http.StatusServiceUnavailable || w.Header().Get("Retry-After") == "" || strings.Contains(w.Body.String(), sv.root) {
+			t.Fatalf("%s: %d %s", when, w.Code, w.Body)
+		}
+	}
+	later(sv.get(itemPath(movieKey)+"/manifest", nil), "manifest")
+	later(sv.file(movieKey, "", man.ETag, 0, ""), "file")
+	known = false // lost since the last check
+	if err := os.Remove(p); err != nil {
+		t.Fatal(err)
+	}
+	later(sv.get(itemPath(movieKey)+"/manifest", nil), "manifest, just lost")
+	gone = false
+	if w := sv.get(itemPath(movieKey)+"/manifest", nil); w.Code != http.StatusNotFound {
+		t.Fatalf("a file that is really gone: %d", w.Code)
+	}
 }

@@ -5,6 +5,7 @@
 package filecheck
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -12,7 +13,9 @@ import (
 	"runtime"
 	"syscall"
 	"testing"
+	"time"
 
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
 )
@@ -177,6 +180,18 @@ func write(t *testing.T, path string) {
 func mkdir(t *testing.T, dir string) {
 	t.Helper()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestProbeRootGivesUpOnStorageThatDoesNotAnswer(t *testing.T) {
+	shared := diskcall.Shared
+	defer func() { diskcall.Shared = shared }()
+	diskcall.Shared = diskcall.New(time.Millisecond)
+	dir, release := t.TempDir(), make(chan struct{})
+	defer close(release)
+	_, _ = diskcall.Ask(context.Background(), diskcall.Shared, dir, func() int { <-release; return 0 })
+	if err := ProbeRoot(dir); !errors.Is(err, diskcall.ErrNoAnswer) {
 		t.Fatal(err)
 	}
 }

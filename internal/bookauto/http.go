@@ -60,7 +60,7 @@ func (s *Service) searchUnitRoute(w http.ResponseWriter, r *http.Request, id int
 // releasesRoute streams interactive search results as NDJSON; the unit and
 // the mode are checked before the 200 header.
 func (s *Service) releasesRoute(w http.ResponseWriter, r *http.Request, id int64) {
-	err := s.searchable()
+	err := s.readable()
 	if err == nil {
 		_, err = s.scopeOf(r.Context(), id)
 	}

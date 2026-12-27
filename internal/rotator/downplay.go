@@ -129,7 +129,7 @@ func (s *Service) Downplay(ctx context.Context, req DownplayRequest) (DownplayRe
 	}
 	res := DownplayResult{DryRun: req.DryRun, ThresholdKiB: kib, Clients: []ClientDownplay{}}
 	var save []rotation.Record
-	for _, g := range groupsOf(list) {
+	for _, g := range groupsOf(s.present(list)) {
 		c, recsOut := s.downplayClient(ctx, g, recs, int64(kib)*1024, req.DryRun)
 		res.add(c)
 		save = append(save, recsOut...)

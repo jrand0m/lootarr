@@ -19,7 +19,7 @@ import (
 
 func (a *App) newFileCheck() *filecheck.Checker {
 	return filecheck.New(filecheck.Deps{Roots: a.rootPaths, Files: a.d.Store.Library(), Pub: a.d.Bus, Health: a.d.Health,
-		Active: domain.Modes(a.mode).Active, OnReleased: a.rebuildWanted, Log: a.d.Log})
+		Active: domain.Modes(a.mode).Active, OnReleased: a.rebuildWanted, Storage: a.away, Log: a.d.Log})
 }
 
 func (a *App) rootPaths() []string {
@@ -65,7 +65,7 @@ func (a *App) itemFolders(ctx context.Context, ref domain.ItemRef) ([]string, er
 }
 
 // backlog runs the backlog search of every kind, each within its own budget;
-// a disabled kind is skipped.
+// a disabled kind and one whose storage is away are skipped.
 func (a *App) backlog(ctx context.Context) error {
 	errs := []error{a.Automation.Backlog(ctx)}
 	for _, k := range []struct {
@@ -77,7 +77,7 @@ func (a *App) backlog(ctx context.Context) error {
 		{domain.KindMusic, a.MusicAuto.Index().IDs, a.MusicAuto.SearchWanted},
 		{domain.KindBook, a.bookWanted, a.searchBooks},
 	} {
-		if a.mode(k.kind) == domain.ModeDisabled {
+		if domain.MaySearch(k.kind, a.mode, a.away) != nil {
 			continue
 		}
 		errs = append(errs, automation.SearchDue(ctx, a.d.Store.Searches(), k.kind, k.ids(), time.Now(), k.search))

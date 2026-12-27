@@ -39,7 +39,7 @@ func notification(ev domain.Event, groups []string, f marks.Family) (m abi.ChatM
 		return healthNotification(ev, slices.Contains(groups, abi.NotifyHealth), f)
 	}
 	for _, g := range notify.Groups(ev) {
-		if g != abi.NotifyHealth && slices.Contains(groups, g) {
+		if (g != abi.NotifyHealth || ofStorage(ev.Type)) && slices.Contains(groups, g) {
 			title, body := notify.Render(ev)
 			m = message(notifyHead(ev, title, f))
 			for _, l := range strings.Split(body, "\n") {
@@ -51,6 +51,11 @@ func notification(ev domain.Event, groups []string, f marks.Family) (m abi.ChatM
 		}
 	}
 	return m, "", false
+}
+
+// ofStorage: storage events carry their own words, for the health group too.
+func ofStorage(t domain.EventType) bool {
+	return t == domain.EvStorageAway || t == domain.EvStorageBack
 }
 
 // groupMarks are the marks in front of a notification's title by its
@@ -101,7 +106,7 @@ func alarming(status string) bool {
 
 func healthNotification(ev domain.Event, wanted bool, f marks.Family) (abi.ChatMessage, string, bool) {
 	var h healthChange
-	if !wanted || decode(ev.Data, &h) != nil || !alarming(h.To) || alarming(h.From) || h.Ref.Type == "chatbot" {
+	if !wanted || decode(ev.Data, &h) != nil || !alarming(h.To) || alarming(h.From) || h.Ref.Type == "chatbot" || h.Ref.Type == domain.StorageHealthType {
 		return abi.ChatMessage{}, "", false
 	}
 	m := message(line(plain(marks.Of(f, marks.HealthFailing)+" "), bold(h.Ref.Type+" "+string(h.Ref.Key)), plain(" stopped working ("+h.To+")")))

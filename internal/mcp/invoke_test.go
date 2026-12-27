@@ -7,6 +7,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -43,5 +44,13 @@ func TestInvokeRunsToolsWithoutTheMCPEndpointAndAuditsWrites(t *testing.T) {
 	defer cancel()
 	if ev, err := sub.Next(ctx2); err != nil || ev.Data.(CallData).Outcome != outcomeRefused {
 		t.Fatal("refused write audited", err)
+	}
+}
+
+func TestACallThatWaitsForStorageIsRefusedNotBroken(t *testing.T) {
+	for err, want := range map[error]string{nil: outcomeOK, domain.ErrStorageAway: outcomeRefused, errors.New("x"): outcomeError} {
+		if got := outcomeOf(err); got != want {
+			t.Errorf("%v: %s", err, got)
+		}
 	}
 }

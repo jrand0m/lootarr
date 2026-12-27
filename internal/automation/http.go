@@ -77,7 +77,7 @@ func (s *Service) releases(w http.ResponseWriter, r *http.Request) {
 		movies.WriteErr(w, err)
 		return
 	}
-	if err := s.searchable(); err != nil {
+	if err := s.readable(); err != nil {
 		movies.WriteErr(w, err)
 		return
 	}

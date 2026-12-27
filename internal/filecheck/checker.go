@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
 )
@@ -42,8 +43,14 @@ var (
 )
 
 // ProbeRoot says whether a root folder may be trusted: nil when it exists,
-// is a directory and lists at least one entry.
+// is a directory and lists at least one entry. Storage that does not answer
+// in time may not be trusted.
 func ProbeRoot(dir string) error {
+	err, late := diskcall.Ask(context.Background(), diskcall.Shared, dir, func() error { return probeRoot(dir) })
+	return errors.Join(late, err)
+}
+
+func probeRoot(dir string) error {
 	fi, err := os.Stat(dir)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
@@ -99,9 +106,11 @@ type Deps struct {
 	// OnReleased runs once after a check that released files (the wanted
 	// indexes are rebuilt from it); may be nil.
 	OnReleased func(ctx context.Context) error
-	Probe      func(root string) error // default ProbeRoot
-	Stat       func(path string) error // default os.Stat
-	Log        *slog.Logger
+	// Storage holds a folder back while its storage is away; nil = always there.
+	Storage domain.Storage
+	Probe   func(root string) error // default ProbeRoot
+	Stat    func(path string) error // default os.Stat
+	Log     *slog.Logger
 }
 
 // Checker is the one writer that releases vanished library files.
@@ -153,7 +162,9 @@ func (c *Checker) Run(ctx context.Context) error {
 		return err
 	}
 	for root, cnt := range rep.Roots {
-		c.d.Health.Report(Ref(root), Observe(cnt))
+		if !cnt.waits { // the storage tells the user itself
+			c.d.Health.Report(Ref(root), Observe(cnt))
+		}
 	}
 	return nil
 }
@@ -161,6 +172,9 @@ func (c *Checker) Run(ctx context.Context) error {
 // Folder checks the tracked files inside dir (one item on demand); health
 // is left to the full check.
 func (c *Checker) Folder(ctx context.Context, dir string) (Report, error) {
+	if err := c.d.Storage.Check("", dir); err != nil {
+		return Report{}, err // before the lock: a check may be stuck on that storage
+	}
 	return c.check(ctx, dir)
 }
 
@@ -238,7 +252,11 @@ func (c *Checker) missing(files []domain.LibraryFile, cnt *Count) []domain.Libra
 // unavailable probes the root; when it may not be trusted nothing in it is
 // changed and every file counts as not checked.
 func (c *Checker) unavailable(root string, cnt *Count) bool {
-	err := c.d.Probe(root)
+	err := c.d.Storage.Check("", root)
+	cnt.waits = err != nil
+	if err == nil {
+		err = c.d.Probe(root)
+	}
 	if err == nil {
 		return false
 	}

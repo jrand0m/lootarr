@@ -15,6 +15,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/rescue"
 	"github.com/jrand0m/lootarr/internal/rotator"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 func TestPrioritisePinsScrapesAndTells(t *testing.T) {
@@ -696,5 +697,15 @@ func TestAStoppedPriorityKeepsItsRace(t *testing.T) {
 		Data: domain.ImportOutcome{DownloadID: 1, Items: []domain.ImportItem{{Item: dune, Outcome: "imported"}}}})
 	if !reflect.DeepEqual(e.q.superseded, []int64{2}) {
 		t.Fatalf("superseded = %v", e.q.superseded)
+	}
+}
+
+func TestAPriorityWaitsWhileItsStorageIsAway(t *testing.T) {
+	e := newEnv(t)
+	gone := true
+	e.svc.d.Storage = testkit.TakeAway(&gone, "/movies", domain.KindMovie)
+	e.starve()
+	if p := e.priority(1); p.Step != rescue.StepPinned || p.Clock.Run != 0 {
+		t.Fatalf("%+v", p)
 	}
 }

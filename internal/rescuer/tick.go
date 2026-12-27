@@ -27,7 +27,9 @@ func (s *Service) Tick(ctx context.Context) error {
 	seen := s.look(ctx, ps)
 	s.rescrape(ctx, ps, seen)
 	for _, p := range s.sorted() {
-		s.watch(ctx, p, seen[p.DownloadID])
+		if s.d.Storage.Check(p.Item.Ref.Kind) == nil {
+			s.watch(ctx, p, seen[p.DownloadID])
+		}
 	}
 	s.pin(ctx)
 	return nil

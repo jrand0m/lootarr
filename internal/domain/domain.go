@@ -23,6 +23,9 @@ const (
 	KindBook  MediaKind = "book"
 )
 
+// MediaKinds are all media kinds.
+var MediaKinds = []MediaKind{KindTV, KindMovie, KindMusic, KindBook}
+
 // ParseMediaKind validates outside input once, at the boundary.
 func ParseMediaKind(s string) (MediaKind, error) {
 	switch k := MediaKind(s); k {

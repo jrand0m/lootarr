@@ -95,6 +95,11 @@ type Deps struct {
 	// Health records recycle-area problems (health.Registry); may be nil.
 	Health Reporter
 	Modes  domain.Modes // media-kind modes; nil = all active
+	// Storage holds file work back while its folders are away; Confirm is
+	// asked when an import failed, whether lost storage explains it. nil =
+	// the folders are always there.
+	Storage domain.Storage
+	Confirm domain.StorageNow
 	// Naming is each kind's file naming; nil = the built-in naming.
 	Naming func(domain.MediaKind) naming.Scheme
 	// Titles names items for recycle records, events and answers; nil
@@ -190,15 +195,41 @@ func (s *Service) ImportNow(ctx context.Context, downloadID int64) (domain.Impor
 		s.d.Log.Info("import skipped: download on hold", "download", downloadID)
 		return domain.ImportOutcome{}, nil
 	}
+	if err := s.d.Storage.Check(d.Kind, d.SavePath, d.ContentPath); err != nil {
+		s.d.Log.Info("import waits for its storage", "download", downloadID, "why", err)
+		return domain.ImportOutcome{}, nil
+	}
 	if !s.begin(ctx, d) {
 		return domain.ImportOutcome{}, nil
 	}
-	r := s.run(ctx, d)
+	r := s.explain(ctx, d, s.run(ctx, d))
 	if err := s.d.Queue.ReportImport(ctx, r.outcome); err != nil {
 		return domain.ImportOutcome{}, err
 	}
-	s.announce(r)
+	if r.outcome.Status != domain.ImportBlocked || r.outcome.ReasonCode != ReasonStorage {
+		s.announce(r)
+	}
 	return r.outcome, nil
+}
+
+// ReasonStorage holds an import back until its storage is there again; it
+// then runs by itself, so the user is told about the storage, not about
+// each import.
+const ReasonStorage = "storage-away"
+
+// explain looks at the storage after an import that did not place every
+// file: when it is away, that is the reason, and the download did not fail.
+// Files already placed stay in the outcome.
+func (s *Service) explain(ctx context.Context, d store.StoredDownload, r result) result {
+	if r.outcome.Status == domain.ImportImported || len(r.unsafe) > 0 || s.d.Confirm.Check(ctx, d.Kind, d.SavePath, d.ContentPath) == nil {
+		return r
+	}
+	s.d.Log.Info("import interrupted: its storage is away", "download", d.ID, "outcome", r.outcome.ReasonCode)
+	r.outcome.ReasonCode = ReasonStorage
+	if r.outcome.Status == domain.ImportFailed {
+		r.outcome.Status = domain.ImportBlocked
+	}
+	return r
 }
 
 // begin requests import-pending → importing, resuming an interrupted import.

@@ -166,7 +166,8 @@ func (a *App) federationDeps() federation.Deps {
 		Bus: a.d.Bus, Health: a.d.Health, HTTP: func(peer string) federation.Doer { return a.d.HTTP.For(federation.PeerRef(peer)) },
 		Movies: a.Movies, TV: fedTV{a.TV, a}, Music: a.Music, Profiles: fedProfiles{a}, Modes: a.mode, Search: fedSearch{a}, Log: a.d.Log,
 		Indexers: a.fedIndexersOf(), Queue: fedQueue{a}, Library: fedLibrary{a}, Searches: a.d.Store.Searches(), Roots: a.kindRoots,
-		Rules: a.Rules, FreeSpace: rootfolders.FreeSpace}
+		Rules: a.Rules, FreeSpace: rootfolders.FreeSpace,
+		Storage: a.away, Confirm: a.Storage.Confirm, ReturnedAt: a.Storage.ReturnedAt}
 }
 
 // fedTV adds the seasons read to the TV service.

@@ -18,7 +18,7 @@ import (
 // the batch). A failed indexer keeps its cursor and does not stop the others.
 func (s *Service) SyncRSS(ctx context.Context) error {
 	if s.searchable() != nil {
-		return nil // disabled kind: no feed reads
+		return nil // disabled kind, or its storage is away: no feed reads
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -39,7 +39,11 @@ func (s *Service) syncOne(ctx context.Context, ix Indexer) error {
 		return err
 	}
 	for _, pick := range s.bestPerMovie(ctx, rels) {
-		if _, err := s.grab(ctx, pick.movie, pick.d, domain.OriginRSS, false, ""); !errors.Is(err, ErrShadowed) {
+		_, err := s.grab(ctx, pick.movie, pick.d, domain.OriginRSS, false, "")
+		if errors.Is(err, domain.ErrStorageAway) {
+			return nil // the cursor stays: the feed is read again once the storage is back
+		}
+		if !errors.Is(err, ErrShadowed) {
 			s.warn("rss grab", err, "movie", pick.movie.ID)
 		}
 	}

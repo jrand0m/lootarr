@@ -21,6 +21,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
 	"github.com/jrand0m/lootarr/internal/tv"
 )
 
@@ -363,6 +364,9 @@ func TestRSSGrabsLargestCoverFirstAndAdvancesCursor(t *testing.T) {
 	if got := e.q.titles(); len(got) != 1 || got[0] != "Example.Show.S01.1080p.WEB-DL.x264-GRP" {
 		t.Fatalf("the pack wins, the overlapping episode and unaired one are skipped: %v", got)
 	}
+	if e.q.grabs[0].Override {
+		t.Fatal("nobody confirmed anything")
+	}
 	if e.cur.m["ixtv"] != "c2" {
 		t.Fatalf("cursor %v", e.cur.m)
 	}
@@ -536,5 +540,30 @@ func TestCurrentFile(t *testing.T) {
 	}
 	if c := e.svc.current(ctx, domain.Episode{FileID: f.ID}); c == nil || c.Quality != "webdl-1080p" || c.Size != 2 {
 		t.Fatalf("%+v", c)
+	}
+}
+
+func TestSearchesWaitForTheStorage(t *testing.T) {
+	e := newEnv(t)
+	e.add(t, false)
+	gone := true
+	e.svc.d.Storage = testkit.TakeAway(&gone, "/tv", domain.KindTV)
+	e.ix.feed, e.ix.cursor = []string{"Example.Show.S01E01.1080p.WEB-DL.x264-GRP"}, "c1"
+	if _, err := e.svc.SearchSeries(ctx, 1, domain.OriginAutomatic); !errors.Is(err, domain.ErrStorageAway) {
+		t.Fatal(err)
+	}
+	if err := e.svc.SyncRSS(ctx); err != nil || e.ix.feeds != 0 {
+		t.Fatal(err, e.ix.feeds)
+	}
+	if _, err := e.svc.InteractiveEpisode(ctx, 1, automation.NopEmitter); err != nil {
+		t.Fatal("looking by hand goes on:", err)
+	}
+	if _, err := e.svc.InteractiveSeason(ctx, 1, 1, automation.NopEmitter); err != nil {
+		t.Fatal(err)
+	}
+	gone = false
+	e.q.err = testkit.AwayError("/tv") // lost since the feed was read
+	if err := e.svc.SyncRSS(ctx); err != nil || e.cur.m["ixtv"] != "" {
+		t.Fatalf("the feed is read again later: %v %v", err, e.cur.m)
 	}
 }

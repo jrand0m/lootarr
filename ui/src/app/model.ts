@@ -120,6 +120,8 @@ const eventViews: Record<string, EventView> = {
   'blocklist.removed': { label: 'Unblocklisted', family: 'link', value: 'skipped' },
   'rule.acted': { label: 'Rule acted', family: 'classification', value: 'acted' },
   'rule.undone': { label: 'Rule undone', family: 'classification', value: 'held' },
+  'storage.away': { label: 'Storage is away', family: 'health', value: 'failing' },
+  'storage.back': { label: 'Storage is back', family: 'health', value: 'ok' },
   'config.applied': { label: 'Config applied', family: 'check', value: 'pass' },
   'config.apply_failed': { label: 'Config rejected', family: 'check', value: 'fail' },
   'config.drifted': { label: 'Config drifted', family: 'check', value: 'warn' },
@@ -184,6 +186,9 @@ function backupDetail(d: Record<string, unknown>): string | undefined {
   return parts.length ? parts.join(' · ') : undefined;
 }
 
+/** The folders a storage event names. */
+const awayFolders = (d: Record<string, unknown>) => (d.folders as { path: string; reason: string }[] | undefined) ?? [];
+
 const healthLabel: Record<string, string> = {
   ok: 'OK', degraded: 'degraded', backed_off: 'waiting (rate limit)', failing: 'failing', action_needed: 'action needed', disabled: 'disabled',
 };
@@ -217,6 +222,7 @@ function dataSubject(ev: LiveEvent): string | undefined {
   const d: Record<string, unknown> = { ...ev.data };
   if (ev.type === 'plugin.changed' && typeof d.id === 'string') return d.id;
   if (ev.type.startsWith('backup.')) return (d.file || d.archive) as string | undefined;
+  if (ev.type.startsWith('storage.')) return awayFolders(d).map((f) => f.path).join(', ') || 'All folders';
   return refSubject(d);
 }
 
@@ -232,6 +238,7 @@ export function eventDetail(ev: LiveEvent): string | undefined {
   const d = ev.data ?? {};
   if (ev.type === 'plugin.changed') return pluginChangeDetail(d);
   if (ev.type.startsWith('backup.')) return backupDetail(d);
+  if (ev.type.startsWith('storage.')) return awayFolders(d).map((f) => `${f.path} ${f.reason}`).join(' · ') || undefined;
   const parts = [d.message, d.reason, (d.release as { title?: string } | undefined)?.title, d.path].filter((x) => typeof x === 'string' && x);
   return parts.length ? parts.join(' · ') : undefined;
 }
@@ -239,10 +246,10 @@ export function eventDetail(ev: LiveEvent): string | undefined {
 const typeNames: Record<string, string> = {
   indexer: 'Indexer', downloader: 'Download client', downloaderSetup: 'Download client settings', metadata: 'Metadata', mediaserver: 'Media server', notifier: 'Notifications',
   rootFolder: 'Root folder', libraryFiles: 'Library files', disk: 'Disk', config: 'Configuration', plugin: 'Plugin', scheduler: 'Scheduler', peer: 'Peer',
-  recycle: 'Recycle area', held: 'Held item', backup: 'Backups', log: 'Log file',
+  recycle: 'Recycle area', storage: 'Storage', held: 'Held item', backup: 'Backups', log: 'Log file',
 };
 export const integrationType = (t: string) => typeNames[t] ?? t;
-const fixedNames: Record<string, string> = { 'config:source': 'Configuration source', 'log:file': 'lootarr.log' };
+const fixedNames: Record<string, string> = { 'config:source': 'Configuration source', 'log:file': 'lootarr.log', 'storage:folders': 'Library and download folders' };
 export const integrationName = (ref: { type: string; key: string }) => fixedNames[`${ref.type}:${ref.key}`] || `${ref.key}`;
 
 /** Health problems first (action needed → degraded), then OK, then disabled. */
@@ -283,7 +290,7 @@ export function noGrabAction(s: IndexerCounts & { releases: number }, fix: { int
 }
 
 /** Settings › section that configures an integration type (for "Open settings"). */
-const generalTypes = new Set(['rootFolder', 'libraryFiles', 'disk', 'config', 'recycle', 'held']);
+const generalTypes = new Set(['rootFolder', 'libraryFiles', 'disk', 'config', 'recycle', 'storage', 'held']);
 const systemScreens: Record<string, string> = { peer: '#/system/federation', backup: '#/system/backups', log: '#/system/logs' };
 
 /** Settings pages of the integration types that have one: the list, and the page of one key. */

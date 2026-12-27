@@ -335,3 +335,25 @@ func TestPeerFallbackRuleDescribesItself(t *testing.T) {
 		t.Fatalf("%+v", rule)
 	}
 }
+
+func TestADownloadWhoseStorageIsAwayIsNotDead(t *testing.T) {
+	gone, back := true, time.Time{}
+	fn := newFallbackNodeWith(t, config.PeerFallback{Stalled: "automatic", NotFound: "off"}, func(d *federation.Deps) {
+		d.Storage = testkit.TakeAway(&gone, "/movies", domain.KindMovie)
+		d.ReturnedAt = func(domain.MediaKind, ...string) time.Time { return back }
+	})
+	fn.peer.hold(movieKey, "", "The.Matrix.1999.1080p.BluRay")
+	d := fn.dead(fn.movie())
+	poll := func(want int, when string) {
+		t.Helper()
+		fn.s.AfterPoll(bg, []store.StoredDownload{d})
+		if _, grabbed, _ := fn.f.snapshot(); len(grabbed) != want {
+			t.Fatalf("%s: %+v", when, grabbed)
+		}
+	}
+	poll(0, "away")
+	gone, back = false, fn.clock.Now().Add(-time.Hour)
+	poll(0, "just back")
+	back = fn.clock.Now().Add(-49 * time.Hour)
+	poll(1, "idle since")
+}

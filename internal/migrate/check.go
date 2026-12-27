@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/rootfolders"
 )
 
@@ -149,8 +150,14 @@ type Access struct {
 	Writable bool `json:"writable"`
 }
 
-// probeDir reads a folder's access for this process.
+// probeDir reads a folder's access for this process; a folder on storage
+// that does not answer counts as missing.
 func probeDir(p string) Access {
+	a, _ := diskcall.Ask(context.Background(), diskcall.Shared, p, func() Access { return readAccess(p) })
+	return a
+}
+
+func readAccess(p string) Access {
 	pr := rootfolders.ProbePath(p)
 	if !pr.Dir {
 		return Access{}

@@ -18,6 +18,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 var ctx = context.Background()
@@ -364,5 +365,31 @@ func TestARootWithoutTrackedFilesIsNotProbed(t *testing.T) {
 	must(t, e.checker().Run(ctx))
 	if o := e.health[Ref(gone)]; !o.OK {
 		t.Fatalf("an empty root is fine: %+v", o)
+	}
+}
+
+func TestFilesAreNotJudgedWhileTheirStorageIsAway(t *testing.T) {
+	e := newEnv(t, "A/a.mkv", "B/b.mkv")
+	e.rm(t, "B/b.mkv")
+	gone := true
+	e.d.Storage = testkit.TakeAway(&gone, e.root)
+	probed := 0
+	e.d.Probe = func(root string) error { probed++; return ProbeRoot(root) }
+	c := e.checker()
+	if err := c.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if probed != 0 || len(e.health) != 0 || !e.lib.has(2) {
+		t.Fatalf("probed %d, health %v, files %v", probed, e.health, e.lib.files)
+	}
+	c.mu.Lock() // a check stuck on that storage
+	_, err := c.Folder(ctx, e.root)
+	c.mu.Unlock()
+	if !errors.Is(err, domain.ErrStorageAway) {
+		t.Fatal(err)
+	}
+	gone = false
+	if err := c.Run(ctx); err != nil || e.lib.has(2) || !e.obs().OK {
+		t.Fatal("judged once the storage is back", err, e.obs())
 	}
 }

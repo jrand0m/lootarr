@@ -26,7 +26,7 @@ func (s *Service) Scrape(ctx context.Context) error {
 		return err
 	}
 	byTracker, hashOf := map[string][]string{}, map[int64]string{}
-	for _, v := range s.views(ctx, list) {
+	for _, v := range s.views(ctx, s.present(list)) {
 		for _, d := range v.group {
 			if h, urls := s.targets(ctx, v, d.DownloadID); h != "" {
 				hashOf[d.ID] = h

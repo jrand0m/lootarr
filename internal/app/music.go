@@ -21,13 +21,13 @@ import (
 
 func (a *App) newMusic() *music.Service {
 	return music.New(music.Deps{Repo: a.d.Store.Music(), Files: a.d.Store.Library(), Pub: a.d.Bus, Metadata: a.musicMetadata,
-		RootFolders: a.musicRoots, Naming: a.namingOf(domain.KindMusic), Modes: a.mode, Art: a.art, Log: a.d.Log})
+		RootFolders: a.musicRoots, Naming: a.namingOf(domain.KindMusic), Modes: a.mode, Storage: a.away, Art: a.art, Log: a.d.Log})
 }
 
 func (a *App) newMusicAuto() *musicauto.Service {
 	st := a.d.Store
 	return musicauto.New(musicauto.Deps{Music: a.Music, Queue: a.Queue, Blocklist: st.Blocklist(), Indexers: a.indexers,
-		Pub: a.d.Bus, Payload: decide.PayloadPolicy{}, Modes: a.mode, Recent: st.RecentReleases(), Searches: st.Searches(), Nice: a.niceSettings, Log: a.d.Log})
+		Pub: a.d.Bus, Payload: decide.PayloadPolicy{}, Modes: a.mode, Storage: a.away, Recent: st.RecentReleases(), Searches: st.Searches(), Nice: a.niceSettings, Log: a.d.Log})
 }
 
 func (a *App) musicMetadata() (plugin.MusicMetadata, bool) {

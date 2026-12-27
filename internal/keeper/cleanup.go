@@ -202,7 +202,7 @@ func (s *Service) judgeListed(ctx context.Context, sv *survey, recs []store.Torr
 		sv.recs[rec.ID], sv.ds[rec.ID] = rec, ds
 		t := s.torrentOf(rec, ds)
 		t.Verdict, t.Files = rec.Verdict, rec.VerdictFiles
-		if p != nil && unchecked(t.Verdict) && filesKnown(rec) {
+		if p != nil && s.waits(rec.SavePath) == nil && unchecked(t.Verdict) && filesKnown(rec) {
 			t.Files = s.check(ctx, p, rec, ids(ds), "")
 			t.Verdict = lifecycle.Judge(t.Files)
 		}
@@ -292,6 +292,11 @@ func (s *Service) ConfirmCleanup(ctx context.Context, client domain.ObjectKey, g
 	members := removable(sv.cleanup, group, only)
 	if len(members) != expect {
 		return CleanupResult{}, CleanupChanged{Removable: len(members)}
+	}
+	for _, m := range members {
+		if err := s.waits(sv.recs[m.TorrentID].SavePath); err != nil {
+			return CleanupResult{}, err
+		}
 	}
 	p := &pass{budget: s.d.Config().CompareBudget}
 	res := CleanupResult{Results: []CleanupOutcome{}}

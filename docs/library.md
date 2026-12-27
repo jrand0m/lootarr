@@ -64,3 +64,26 @@ shadow mode reads "Would adopt" and changes nothing.
 
 **Ignore** hides files from the list and from later scans; "Stop ignoring" under the Ignored view lists
 them again. Each adoption and each ignore writes a log line and an entry in History.
+
+## When storage is away
+
+Libraries often live on a network share or an external disk. When a root folder, a folder your
+download client saves to, or the peer staging folder is unmounted, reports errors or stops answering,
+lootarr waits for it:
+
+- **Downloads** that need the folder are paused in the client. When only one kind's folders are away,
+  only that kind's downloads pause; a shared download folder pauses all of them.
+- **Imports, scans, file checks, deletions, automatic searches and grabs** for the affected kinds wait.
+  Nothing is marked missing or failed because its storage is away.
+- **System status** names the folder and the reason, and you get one notification.
+
+Once the folder has been back for two minutes, lootarr resumes the downloads it paused and carries on.
+Downloads you paused yourself stay paused. A folder that keeps coming and going is given longer to
+settle, up to half an hour. All of this survives a restart.
+
+An empty folder counts as away when lootarr has files on record there. If you emptied it on purpose,
+put an empty file named `.lootarr-here` into it. A download folder with nothing on record that becomes
+an empty folder on the same disk looks like any empty folder; mount storage so that a missing disk is a
+missing mount, or keep a file in it.
+
+`import.waitForStorage: false` turns the waiting off.

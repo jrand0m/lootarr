@@ -228,3 +228,30 @@ func TestAFailedScanRefreshesNextTime(t *testing.T) {
 		t.Errorf("downloads err %v", err)
 	}
 }
+
+func TestAFolderLostWhileItIsScannedLosesNoEntries(t *testing.T) {
+	f := newFixture(t)
+	p := f.file(f.movies, "Dockside (2026)/Dockside.2026.1080p.mkv")
+	f.scan()
+	real, probes := f.svc.d.Probe, 0
+	f.svc.d.Probe = func(root string) error {
+		if root != f.movies {
+			return real(root)
+		}
+		if probes++; probes == 2 {
+			return errors.New("lost")
+		}
+		if err := os.RemoveAll(f.movies); err != nil {
+			t.Fatal(err)
+		}
+		return nil
+	}
+	f.scan()
+	if got := entryPaths(f.entries()); !slices.Equal(got, []string{p}) || probes != 2 {
+		t.Fatalf("entries %v after %d probes", got, probes)
+	}
+	evs := f.bus.Of(domain.EvLibraryScanned)
+	if rep := evs[len(evs)-1].Data.(domain.ScanReport); rep.Unavailable != 2 || rep.Removed != 0 {
+		t.Fatalf("%+v", rep)
+	}
+}

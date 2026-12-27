@@ -102,6 +102,9 @@ func (s *Service) undoRecycle(ctx context.Context, payload string) error {
 
 // canPutBack checks the recycled file can go back with nothing replaced.
 func (s *Service) canPutBack(ctx context.Context, m moveRecord) error {
+	if !s.reachable(m.To) || !s.reachable(m.From) {
+		return ErrUnavailable
+	}
 	if !exists(m.To) {
 		return fmt.Errorf("%w: %s is gone", ErrStateChanged, m.To)
 	}
@@ -244,13 +247,14 @@ func actionKind(a store.RuleAction, m moveRecord) domain.MediaKind {
 }
 
 // reachable reports whether the root folder holding path (or the data
-// folder's recycle area) can be trusted now.
+// folder's recycle area) can be trusted now. Storage lootarr waits for is
+// not touched.
 func (s *Service) reachable(path string) bool {
 	root, ok := s.rootFolderOf(path)
 	if !ok {
 		return true // the data folder's area
 	}
-	return filecheck.ProbeRoot(root) == nil
+	return s.d.Storage.Check("", root) == nil && filecheck.ProbeRoot(root) == nil
 }
 
 // clearWay recycles what stands in the way of a restore when replace is set,

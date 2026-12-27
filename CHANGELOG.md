@@ -2,6 +2,23 @@
 
 Short notes per release. Each release opens with a short What's new summary, followed by the details. Each release's assets, checksums and how to verify them are on its GitHub release page.
 
+## Unreleased
+
+### What's new
+
+- lootarr waits for your storage: when a library, download or peer folder is unmounted or stops answering, it pauses the downloads that need it, holds everything that would touch the files, and goes on by itself once the folder is back.
+- You always know what is going on: System status names the folder and the reason, and you get one notification when it goes away and one when it returns.
+
+### Details
+
+- **Watching storage.** Every 30 seconds lootarr looks at the root folders, the folders your download clients save to and the peer staging folder. A folder counts as away when it is missing, reports an I/O error or a stale handle, does not answer within a few seconds, is no longer mounted, or is empty although lootarr has files on record there. A new empty library and a disk that comes back under another device number are fine. A file named `.lootarr-here` in a folder says it is the right one.
+- **While a folder is away.** Imports, peer transfers, library scans, file checks, deletions, automatic searches and grabs for the affected media kinds wait. Downloads keep their state: nothing is marked failed, blocklisted, retried or rotated because storage is away. Kinds whose folders are there carry on.
+- **Paused downloads.** The affected downloads are paused in the client, and lootarr remembers exactly which ones it paused, also across a restart. After the folder has been back for two minutes (longer when it keeps coming and going) it resumes those and only those; downloads you paused stay paused. A client that cannot be reached is asked again.
+- **Starting without storage.** lootarr starts, serves the web UI and its health endpoints, and waits.
+- **Setting.** `import.waitForStorage` (on by default) turns the waiting off. See [docs/library.md](docs/library.md).
+- **Download client modules.** Transmission and rTorrent modules 1.2.0 report which downloads are paused; downloads of a module that cannot tell are left running.
+- **API.** A request that needs a folder that is away answers 503 with the code `storage_away` and the folder's name.
+
 ## v0.17.0
 
 ### What's new

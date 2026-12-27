@@ -15,7 +15,7 @@ import (
 // InteractiveEpisode streams every decision for one episode (allowed before
 // it airs: the availability reason shows on each row).
 func (s *Service) InteractiveEpisode(ctx context.Context, id int64, em automation.Emitter) (automation.Summary, error) {
-	if err := s.searchable(); err != nil {
+	if err := s.readable(); err != nil {
 		return automation.Summary{}, err
 	}
 	e, err := s.d.TV.Episode(ctx, id)
@@ -31,7 +31,7 @@ func (s *Service) InteractiveEpisode(ctx context.Context, id int64, em automatio
 
 // InteractiveSeason streams every decision for a season search.
 func (s *Service) InteractiveSeason(ctx context.Context, seriesID int64, season int, em automation.Emitter) (automation.Summary, error) {
-	if err := s.searchable(); err != nil {
+	if err := s.readable(); err != nil {
 		return automation.Summary{}, err
 	}
 	sc, err := s.scopeOf(ctx, seriesID)

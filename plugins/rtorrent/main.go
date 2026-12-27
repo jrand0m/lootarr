@@ -22,7 +22,7 @@ import (
 
 // manifest is plugin.json.
 var manifest = plugin.Manifest{
-	ID: "rtorrent", Name: "rTorrent", Version: "1.1.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
+	ID: "rtorrent", Name: "rTorrent", Version: "1.2.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
 	Description: "Sends torrents to rTorrent over XML-RPC (the /RPC2 endpoint of a web front end or reverse proxy) and follows them until they finish.",
 	Author:      "lootarr", License: "PolyForm-Strict-1.0.0", Homepage: "https://github.com/jrand0m/lootarr",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"$setting:url"}}, Secrets: []string{"password"}},

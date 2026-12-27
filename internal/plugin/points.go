@@ -82,6 +82,7 @@ type Snapshot struct {
 	Error          string
 	QueuePos       int    // position in the client queue, 1 = top; 0 when the client has none
 	Paused         bool   // stopped by hand in the client
+	PauseUnknown   bool   // the client cannot tell whether the download is paused
 	SwarmSeeders   int    // seeders the trackers last reported for the whole swarm
 	InfoHashV1     string // the torrent's v1 info hash when it has one
 	Private        bool   // a private torrent (its trackers are never asked by lootarr)

@@ -70,6 +70,7 @@ type Torrent struct {
 	Labels      []string
 	State       State
 	QueueState  State // State folded onto the host's queue states
+	Stopped     bool  // stopped by hand; Transmission's own stop on a local error is not
 	Progress    float64
 	Size        int64 // bytes wanted
 	Downloaded  int64 // wanted bytes present
@@ -132,7 +133,7 @@ func (c *Client) torrent(rt rawTorrent, category string) Torrent {
 	st := stateOf(rt)
 	t := Torrent{
 		ID: strings.ToLower(rt.HashString), Name: rt.Name, Category: category, Labels: rt.Labels,
-		State: st, QueueState: QueueState(st, rt.done()), Progress: rt.PercentDone,
+		State: st, QueueState: QueueState(st, rt.done()), Stopped: rt.Status == statusStopped && rt.Error != errLocal, Progress: rt.PercentDone,
 		Size: rt.SizeWhenDone, Downloaded: rt.SizeWhenDone - rt.LeftUntilDone,
 		DownSpeed: rt.RateDownload, UpSpeed: rt.RateUpload,
 		Seeders: rt.PeersSendingToUs, Peers: rt.PeersGettingFromUs,

@@ -43,3 +43,13 @@ func TestImportScanIntervalDefaultsChecksAndEnv(t *testing.T) {
 		t.Errorf("export lacks the key:\n%s", y)
 	}
 }
+
+func TestWaitForStorageIsOnUntilTurnedOff(t *testing.T) {
+	reg := testRegistry(t)
+	if c, err := Load(inputs(nil, nil, nil), reg); err != nil || !c.Import.WaitForStorage {
+		t.Fatal("default", err)
+	}
+	if c, err := Load(inputs([]string{"--import.waitForStorage=false"}, nil, nil), reg); err != nil || c.Import.WaitForStorage {
+		t.Fatal("off", err)
+	}
+}

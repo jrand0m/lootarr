@@ -180,7 +180,7 @@ func TestErrorsMapToStatuses(t *testing.T) {
 		{ErrNotFound, 404, "not_found"}, {ErrUnknownGroup, 404, "not_found"}, {ErrConflict, 409, "conflict"},
 		{ErrOfferClosed, 409, "offer_closed"}, {ErrNoMagnet, 422, "no_magnet"}, {ErrUnavailable, 503, "unavailable"},
 		{store.ErrBadCursor, 400, "invalid"}, {queue.ErrNoDownloader, 503, "no_downloader"},
-		{domain.ModeError{}, 409, "kind_mode"}, {errors.New("disk"), 500, "internal"},
+		{domain.ModeError{}, 409, "kind_mode"}, {domain.StorageAwayError{}, 503, "storage_away"}, {errors.New("disk"), 500, "internal"},
 		{fmt.Errorf("wrapped: %w", ErrNoMagnet), 422, "no_magnet"},
 	} {
 		w := httptest.NewRecorder()

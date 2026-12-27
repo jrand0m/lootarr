@@ -110,7 +110,8 @@ func (client) List(categories []string) ([]abi.Snapshot, error) {
 		if d.Size > 0 {
 			progress = float64(d.Done) / float64(d.Size)
 		}
-		out = append(out, abi.Snapshot{ID: d.ID, Name: d.Name, Category: d.Category, State: states[d.State],
+		paused := d.State == "paused"
+		out = append(out, abi.Snapshot{Paused: &paused, ID: d.ID, Name: d.Name, Category: d.Category, State: states[d.State],
 			Progress: progress, Size: d.Size, Downloaded: d.Done, SavePath: d.SavePath, LastActivityAt: plugin.Now().Unix()})
 	}
 	return out, nil

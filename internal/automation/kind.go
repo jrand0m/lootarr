@@ -26,6 +26,7 @@ import (
 type KindOps[S any] struct {
 	Kind     domain.MediaKind
 	Modes    domain.Modes
+	Storage  domain.Storage
 	Log      *slog.Logger
 	Now      func() time.Time
 	Indexers func() []Indexer
@@ -80,6 +81,9 @@ func (k KindOps[S]) Collect(ctx context.Context, sc S, req domain.SearchRequest,
 // one search at a time.
 func (k KindOps[S]) Search(ctx context.Context, id int64, origin domain.SearchOrigin) (Searched, error) {
 	var sum Searched
+	if err := k.Storage.Check(k.Kind); err != nil {
+		return sum, err
+	}
 	sc, err := k.scope(ctx, id)
 	if err == nil {
 		guard.Do(k.Lock, func() { sum.Add(k.Run(ctx, sc, origin)) })
@@ -172,7 +176,7 @@ func (k KindOps[S]) queuedAtLeast(ctx context.Context, ref domain.ItemRef, p dec
 // keys, and announces it as search.bundled. Nothing runs without ids or
 // while the kind may not search.
 func (k KindOps[S]) Bundle(ctx context.Context, parent domain.EventItem, ids []int64, seasons []int, msg, parentKey, itemsKey string) {
-	if len(ids) == 0 || k.usable() != nil {
+	if len(ids) == 0 || domain.MaySearch(k.Kind, k.Modes, k.Storage) != nil {
 		return
 	}
 	ctx, rep := nice.WithReport(ctx)

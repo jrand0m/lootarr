@@ -7,6 +7,7 @@ package bookauto
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"runtime"
 	"slices"
@@ -22,6 +23,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 var (
@@ -366,6 +368,13 @@ func TestReleaseFailureAndBacklogSearch(t *testing.T) {
 	if f.ix.count() != 3 {
 		t.Fatalf("the backlog searches wanted units only: %d", f.ix.count())
 	}
+	gone := true
+	f.svc.d.Storage = testkit.TakeAway(&gone, "/books", domain.KindBook)
+	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvItemAvailable, Items: []domain.EventItem{item}})
+	if _, err := f.svc.SearchUnit(ctx, glass.ID, domain.OriginAutomatic); f.ix.count() != 3 || !errors.Is(err, domain.ErrStorageAway) {
+		t.Fatal("searches wait for the storage", err)
+	}
+	gone = false
 	f.mode = domain.ModeDisabled
 	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvItemAvailable, Items: []domain.EventItem{item}})
 	f.svc.OnFailure(ctx, domain.Event{Type: domain.EvDownloadFailed, Items: []domain.EventItem{item}, Data: domain.DownloadEventData{Reason: "stalled"}})

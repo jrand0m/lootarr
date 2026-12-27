@@ -9,6 +9,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
 	"slices"
@@ -22,6 +23,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/chat"
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/events"
 	"github.com/jrand0m/lootarr/internal/federation"
@@ -52,6 +54,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/ruleadmin"
 	"github.com/jrand0m/lootarr/internal/rules"
 	"github.com/jrand0m/lootarr/internal/scheduler"
+	"github.com/jrand0m/lootarr/internal/storage"
 	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/tv"
 	"github.com/jrand0m/lootarr/internal/tvauto"
@@ -70,6 +73,13 @@ type Options struct {
 	MergeWindow  time.Duration
 	TestInterval time.Duration
 	PurgeMode    rules.Mode // recycle purge; destructive rules ship dry-run
+	// DiskCalls and ReadFolder are how the storage watch reaches the disk,
+	// StorageNow its clock.
+	DiskCalls  *diskcall.Calls
+	StorageNow func() time.Time
+	ReadFolder func(path string, samples []string) storage.Reading
+	// CloseLimit bounds the wait for running work at shutdown.
+	CloseLimit time.Duration
 }
 
 // Deps are the kernel parts the pipeline runs on.
@@ -113,6 +123,8 @@ type App struct {
 	Automation *automation.Service
 	Notify     *notify.Service
 	Roots      *rootfolders.Checker
+	// Storage waits for folders that are away and pauses their downloads.
+	Storage *storage.Watch
 	// Files releases tracked library files that are gone from disk.
 	Files  *filecheck.Checker
 	TV     *tv.Service
@@ -145,6 +157,7 @@ type App struct {
 	FreeSearch *freesearch.Service
 
 	books   bookRuntime
+	saves   saveFolders
 	wg      sync.WaitGroup
 	cancel  context.CancelFunc
 	ctx     context.Context // the running pipeline's context (set by Start)
@@ -154,15 +167,18 @@ type App struct {
 	ov      atomic.Pointer[map[string]string]    // mode overrides (kind:<k>, rule:<id>)
 }
 
+// filled returns the options with the defaults for what is not set.
+func (o Options) filled() Options {
+	o.TestInterval = cmp.Or(o.TestInterval, 10*time.Minute)
+	o.CloseLimit = cmp.Or(o.CloseLimit, 10*time.Second)
+	o.PurgeMode = cmp.Or(o.PurgeMode, rules.ModeDryRun)
+	return o
+}
+
 // New builds every module and registers the jobs; call Start after the
 // scheduler has started.
 func New(ctx context.Context, d Deps) (*App, error) {
-	if d.Options.TestInterval <= 0 {
-		d.Options.TestInterval = 10 * time.Minute
-	}
-	if d.Options.PurgeMode == "" {
-		d.Options.PurgeMode = rules.ModeDryRun
-	}
+	d.Options = d.Options.filled()
 	a := &App{d: d, Instances: instances.New(d.Plugins, d.HTTP, d.Health, d.Log)}
 	if err := a.loadOverrides(ctx); err != nil {
 		return nil, err
@@ -179,6 +195,9 @@ func New(ctx context.Context, d Deps) (*App, error) {
 	}
 	a.newProviders()
 	a.applyInstances(d.Config())
+	if err := a.newStorage(ctx); err != nil {
+		return nil, err
+	}
 	a.build()
 	if err := a.Importer.RegisterRules(a.Rules, d.Options.PurgeMode); err != nil {
 		return nil, err
@@ -192,14 +211,14 @@ func (a *App) build() {
 	a.Images = a.newImages()
 	a.Rules = rules.New(st.Rules(), d.Bus, nil).WithLog(d.Log)
 	a.warn("register peer fallback rule", a.Rules.Register(federation.PeerFallbackRule(a.fed.current)))
-	a.Roots = rootfolders.New(rootfolders.Deps{Roots: a.roots, Repo: st.RootFolders(), Health: d.Health, Log: d.Log})
+	a.Roots = rootfolders.New(rootfolders.Deps{Roots: a.roots, Repo: st.RootFolders(), Health: d.Health, Storage: a.away, Log: d.Log})
 	a.Movies = movies.New(movies.Deps{Repo: st.Movies(), Pub: d.Bus, Metadata: a.metadata, Cache: st.Metadata(), Folders: folders{a}, RootFolders: a.movieRoots,
-		Naming: a.namingOf(domain.KindMovie), Modes: modes, Art: a.art, DefaultProfile: a.defaultProfile(domain.KindMovie), Log: d.Log})
+		Naming: a.namingOf(domain.KindMovie), Modes: modes, Storage: a.away, Art: a.art, DefaultProfile: a.defaultProfile(domain.KindMovie), Log: d.Log})
 	a.Queue = queue.New(queue.Deps{Repo: st.Queue(), Plugins: plugins{a}, Pub: d.Bus, Jobs: d.Jobs, UIClients: d.UIClients,
 		ItemTitles: a.itemTitles, Payload: decide.PayloadPolicy{}, Modes: modes, Clients: a.downloadClients, TestClient: a.testDownloader,
 		FastPoll: d.Options.FastPoll, SlowPoll: d.Options.SlowPoll, AfterPoll: a.fed.afterPoll, Moved: a.unmark,
 		Held: a.itemHeld, Labels: labeler{lib: appShelf{a}}, Shelf: assignShelf{lib: appShelf{a}}, Disposer: disposer{a}, TorrentOf: a.torrentOf,
-		Lifecycle: a.lifecycleOf, Log: d.Log})
+		Lifecycle: a.lifecycleOf, Storage: a.Storage, Log: d.Log})
 	a.Keeper = a.newKeeper()
 	a.Rotator = a.newRotator()
 	a.warn("register dead release rule", a.Rules.Register(a.Rotator.DeadReleaseRule()))
@@ -209,10 +228,11 @@ func (a *App) build() {
 	a.Music = a.newMusic()
 	a.Importer = importer.New(importer.Deps{Queue: a.Queue, Movies: a.Movies, TV: a.TV, Music: a.Music, Library: st.Library(), Rules: a.Rules,
 		RuleStore: st.Rules(), Pub: d.Bus, DataDir: st.Dir(), RootProblem: a.recheckRoots, Roots: a.rootPaths, Health: d.Health,
-		Files: a.Queue.PayloadFiles, Naming: a.naming, Modes: modes, Titles: a.itemTitles, Books: bookPort{a}, Log: d.Log})
+		Files: a.Queue.PayloadFiles, Naming: a.naming, Modes: modes, Titles: a.itemTitles, Books: bookPort{a}, Storage: a.away, Confirm: a.Storage.Confirm,
+		Log: d.Log})
 	a.Librarian = a.newLibrarian()
 	a.Automation = automation.New(automation.Deps{Movies: a.Movies, Files: st.Library(), Queue: a.Queue, Blocklist: st.Blocklist(),
-		Cursors: st.FeedCursors(), Searches: st.Searches(), Recent: st.RecentReleases(), Indexers: a.indexers, Pub: d.Bus, Modes: modes,
+		Cursors: st.FeedCursors(), Searches: st.Searches(), Recent: st.RecentReleases(), Indexers: a.indexers, Pub: d.Bus, Modes: modes, Storage: a.away,
 		Deferred: a.fed.deferred, Failures: st.Queue().FailuresOf, Hold: a.failureHold, Health: d.Health, Log: d.Log})
 	a.TVAuto = a.newTVAuto()
 	a.Migrate = a.newMigrate()
@@ -235,7 +255,7 @@ func (a *App) mode(k domain.MediaKind) domain.KindMode {
 	return EffectiveMode(a.d.Config(), a.overrides(), k)
 }
 
-var allKinds = []domain.MediaKind{domain.KindTV, domain.KindMovie, domain.KindMusic, domain.KindBook}
+var allKinds = domain.MediaKinds
 
 func modesOf(cfg *config.Config) map[domain.MediaKind]domain.KindMode { return modesWith(cfg, nil) }
 
@@ -283,7 +303,7 @@ func (a *App) registerJobs(ctx context.Context) error {
 			return err
 		}},
 	}
-	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs(), a.rescueJobs(), a.keeperJobs(), a.libraryJobs(), a.overLimitsJobs()) {
+	for _, j := range slices.Concat(jobs, a.tvJobs(), a.musicJobs(), a.rotationJobs(), a.rescueJobs(), a.keeperJobs(), a.libraryJobs(), a.overLimitsJobs(), a.storageJobs()) {
 		if err := a.d.Jobs.Register(ctx, j); err != nil {
 			return err
 		}
@@ -294,11 +314,14 @@ func (a *App) registerJobs(ctx context.Context) error {
 
 // Start loads the wanted index, subscribes the modules to the bus, arms the
 // availability timer and the notification loop, and reconciles the queue.
+// Storage that is away does not hold it up.
 func (a *App) Start(ctx context.Context) error {
 	ctx, a.cancel = context.WithCancel(ctx)
 	a.modesMu.Lock()
 	a.ctx = ctx
 	a.modesMu.Unlock()
+	a.Storage.Begin(ctx, firstLook)
+	a.saves.open()
 	if err := a.Automation.Rebuild(ctx); err != nil {
 		return err
 	}
@@ -325,6 +348,7 @@ func (a *App) Start(ctx context.Context) error {
 	a.Chat.Start(ctx)
 	a.applyFederation(ctx, a.d.Config())
 	a.warn("give downloads their handles", a.Queue.Start(ctx))
+	a.warn("check the storage", a.d.Jobs.RunNow(storage.Job))
 	// the archive is filled at start
 	a.warn("run the torrent sync", a.d.Jobs.RunNow(keeper.SyncJob))
 	return a.d.Jobs.RunNow(queue.SweepJob) // reconciliation at start
@@ -335,8 +359,19 @@ func (a *App) goRun(fn func()) {
 	go func() { defer a.wg.Done(); fn() }()
 }
 
-// Close stops subscriptions and loops and waits for them.
+// Close stops subscriptions and loops and waits for them, for a while: work
+// that reads or writes a dead mount cannot be stopped.
 func (a *App) Close() {
+	done := make(chan struct{})
+	go func() { defer close(done); a.stop() }()
+	select {
+	case <-done:
+	case <-time.After(a.d.Options.CloseLimit):
+		a.d.Log.Warn("work still running at shutdown", "waited", a.d.Options.CloseLimit)
+	}
+}
+
+func (a *App) stop() {
 	a.closeFederation()
 	if a.cancel != nil {
 		a.cancel()
@@ -379,6 +414,7 @@ func (a *App) OnConfig(cfg *config.Config) {
 	a.Profiles.OnConfig()
 	a.providersOnConfig()
 	a.recheckRoots("")
+	a.recheckStorage()
 	a.keeperOnConfig(cfg)
 	a.applyScan(cfg)
 	a.publishModeChanges(cfg, "config")

@@ -73,7 +73,7 @@ func (s *Service) repeatOne(ctx context.Context, run clientRun, rec store.Torren
 // candidate (the reason is the rules', not the library's).
 func (s *Service) judgeRepeat(ctx context.Context, run clientRun, rec store.TorrentRecord, t lifecycle.Torrent,
 	ds []store.StoredDownload) (repeat, bool) {
-	if s.d.Shelf == nil || rec.Plan != nil || len(rec.Files) == 0 {
+	if s.waits(rec.SavePath) != nil || s.d.Shelf == nil || rec.Plan != nil || len(rec.Files) == 0 {
 		return repeat{}, false
 	}
 	d, kind := lifecycle.RedundantCandidate(t, run.settings)

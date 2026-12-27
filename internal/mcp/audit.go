@@ -35,7 +35,7 @@ func outcomeOf(err error) string {
 	switch {
 	case err == nil:
 		return outcomeOK
-	case errors.As(err, &me):
+	case errors.As(err, &me), errors.Is(err, domain.ErrStorageAway):
 		return outcomeRefused
 	}
 	return outcomeError

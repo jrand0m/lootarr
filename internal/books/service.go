@@ -12,11 +12,11 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"os"
 	"slices"
 	"sync"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/guard"
 	"github.com/jrand0m/lootarr/internal/naming"
@@ -35,6 +35,7 @@ type Deps struct {
 	RootFolders func() []string                                                           // book root folders from config
 	Naming      func() naming.Scheme                                                      // book naming; nil = built-in
 	Modes       domain.Modes                                                              // media-kind modes; nil = all active
+	Storage     domain.Storage                                                            // holds file deletions back while the library is away; nil = always there
 	Art         domain.ArtLink                                                            // artwork addresses in answers; nil = unchanged
 	Import      func(ctx context.Context, downloadID int64) (domain.ImportOutcome, error) // runs one import; nil = none
 	Now         func() time.Time
@@ -157,7 +158,7 @@ func (s *Service) rootFolder(want string) (string, error) {
 	if !slices.Contains(roots, want) {
 		return "", FieldError{Field: "rootFolder", Msg: want + " is not a book root folder"}
 	}
-	if st, err := os.Stat(want); err != nil || !st.IsDir() {
+	if diskcall.Dir(want) != nil {
 		return "", FieldError{Field: "rootFolder", Msg: want + " is not an accessible directory"}
 	}
 	return want, nil

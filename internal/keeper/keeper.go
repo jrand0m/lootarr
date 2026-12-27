@@ -151,10 +151,16 @@ type Deps struct {
 	// MissingGrace is how long a torrent the client stopped listing stays
 	// in it; 0 = the queue's grace.
 	MissingGrace time.Duration
-	Jobs         Jobs
-	Pub          Publisher
-	Now          func() time.Time
-	Log          *slog.Logger
+	// Storage holds the rules and the removals back while the folders they
+	// compare are away; nil = always there.
+	Storage domain.Storage
+	// Paused reports a torrent lootarr itself paused for its storage: it
+	// looks stopped, and is not done seeding. nil = none.
+	Paused func(client domain.ObjectKey, hash string) bool
+	Jobs   Jobs
+	Pub    Publisher
+	Now    func() time.Time
+	Log    *slog.Logger
 }
 
 // Service is the torrent keeper.
@@ -169,6 +175,12 @@ func New(d Deps) *Service {
 	fillCore(&d)
 	fillEdges(&d)
 	return &Service{d: d, health: healthBook{m: map[domain.ObjectKey]clientHealth{}}}
+}
+
+// waits is the reason nothing may be judged or removed for a torrent now:
+// its own folder or a library it is compared with is away.
+func (s *Service) waits(savePaths ...string) error {
+	return s.d.Storage.Check("", append(savePaths, s.d.Roots()...)...)
 }
 
 // fillCore fills the clock, log, config and comparison defaults.
@@ -189,6 +201,7 @@ func fillEdges(d *Deps) {
 	d.Clients = or(d.Clients, func() []queue.Downloader { return nil })
 	d.Roots = or(d.Roots, func() []string { return nil })
 	d.Importable = or(d.Importable, func(string, int64, int64) bool { return true })
+	d.Paused = or(d.Paused, func(domain.ObjectKey, string) bool { return false })
 	d.Jobs = or[Jobs](d.Jobs, noJobs{})
 	d.Pub = or[Publisher](d.Pub, noPub{})
 }

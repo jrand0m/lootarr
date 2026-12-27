@@ -248,6 +248,7 @@ var errorStatuses = []struct {
 	{ErrTracked, http.StatusConflict, "tracked"},
 	{ErrNotInClient, http.StatusNotFound, "not_found"},
 	{plugin.ErrUnsupported, http.StatusNotImplemented, "unsupported"},
+	{domain.ErrStorageAway, http.StatusServiceUnavailable, "storage_away"},
 	{ErrNoDownloader, http.StatusServiceUnavailable, "no_downloader"},
 }
 

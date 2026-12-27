@@ -370,7 +370,9 @@ func (k *kernel) close() {
 		k.app.Close()
 	}
 	if k.jobs != nil {
-		_ = k.jobs.Stop(context.Background())
+		ctx, cancel := context.WithTimeout(context.Background(), ShutdownGrace/2) // a job on a dead mount never ends
+		defer cancel()
+		_ = k.jobs.Stop(ctx)
 	}
 	if k.bus != nil {
 		k.bus.Close()

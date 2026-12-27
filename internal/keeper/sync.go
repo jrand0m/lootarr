@@ -276,7 +276,7 @@ func (s *Service) resume(ctx context.Context, ok []reached, idx downloadIndex) e
 		live[string(r.c.Key)] = true
 	}
 	for _, rec := range recs {
-		if !live[rec.Client] {
+		if !live[rec.Client] || s.waits(rec.SavePath) != nil {
 			continue
 		}
 		p, err := decodePlan(rec.Plan)

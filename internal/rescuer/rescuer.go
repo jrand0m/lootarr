@@ -89,17 +89,18 @@ type Publisher interface {
 
 // Deps wire the rescuer.
 type Deps struct {
-	Store  Store
-	Mover  Mover
-	Queue  Queue
-	Kinds  Kinds
-	Modes  domain.Modes
-	Jobs   Jobs
-	Pub    Publisher
-	Max    func() int // automation.priority.max
-	Budget rescue.Budget
-	Now    func() time.Time
-	Log    *slog.Logger
+	Store   Store
+	Mover   Mover
+	Queue   Queue
+	Kinds   Kinds
+	Modes   domain.Modes
+	Jobs    Jobs
+	Pub     Publisher
+	Max     func() int // automation.priority.max
+	Budget  rescue.Budget
+	Storage domain.Storage // a priority whose storage is away waits
+	Now     func() time.Time
+	Log     *slog.Logger
 }
 
 // Service is the rescuer.

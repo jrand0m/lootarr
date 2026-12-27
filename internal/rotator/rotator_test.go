@@ -5,6 +5,7 @@
 package rotator
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -16,6 +17,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/rules"
 	"github.com/jrand0m/lootarr/internal/scrape"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 const mib = 1 << 20
@@ -389,5 +391,65 @@ func TestDeadReleaseDescribesItsLimits(t *testing.T) {
 	e.st.recs[1] = rec
 	if cands, _ := rule.Find(t.Context()); len(cands) != 1 || cands[0].Evidence["hoursWithoutProgress"] != 50 {
 		t.Fatalf("since the last progress: %+v", cands)
+	}
+}
+
+func (e *env) takeAway(gone *bool) {
+	e.svc.d.Storage = testkit.TakeAway(gone, "/music", domain.KindMusic)
+}
+
+func TestDownloadsWhoseStorageIsAwayAreLeftAlone(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	gone := true
+	e.takeAway(&gone)
+	e.st.recs[1] = deadRecord(1)
+	if err := errors.Join(e.svc.Tick(t.Context()), e.svc.Scrape(t.Context())); err != nil {
+		t.Fatal(err)
+	}
+	if cands, err := e.svc.DeadReleaseRule().Find(t.Context()); err != nil || len(cands) != 0 {
+		t.Fatalf("%v %v", err, cands)
+	}
+	res, err := e.svc.Downplay(t.Context(), DownplayRequest{})
+	if err != nil || len(res.Clients) != 0 || len(e.client.moves) != 0 || len(e.sc.asked) != 0 {
+		t.Fatalf("%v %+v %v %v", err, res, e.client.moves, e.sc.asked)
+	}
+	if seen, _ := e.svc.Look(t.Context(), []int64{1}); len(seen) != 0 {
+		t.Fatalf("%+v", seen)
+	}
+	if e.st.recs[1].Trials != 4 {
+		t.Fatal("the records stay")
+	}
+}
+
+func TestTheTimeWithoutStorageCountsForNothing(t *testing.T) {
+	e := newEnv()
+	deadTop(e)
+	_ = e.svc.Tick(t.Context())
+	e.client.snaps[2].State = domain.StateDownloading
+	e.now = e.now.Add(3 * 24 * time.Hour)
+	back := e.now.Add(-time.Minute)
+	e.svc.d.ReturnedAt = func(k domain.MediaKind, _ ...string) time.Time {
+		if k != domain.KindMusic {
+			t.Errorf("asked about %s", k)
+		}
+		return back
+	}
+	if err := e.svc.Tick(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if r := e.st.recs[3]; r.Phase != rotation.Probe || r.Trials != 0 || !r.TrialStart.Equal(e.now) {
+		t.Fatalf("the trial runs again: %+v", r)
+	}
+	dead := deadRecord(1)
+	dead.ScrapedAt = e.now
+	e.st.recs[1] = dead
+	rule := e.svc.DeadReleaseRule()
+	if c, _ := rule.Find(t.Context()); len(c) != 0 {
+		t.Fatalf("%+v", c)
+	}
+	back = e.now.Add(-rotation.DeadAfter)
+	if c, _ := rule.Find(t.Context()); len(c) != 1 {
+		t.Fatalf("%+v", c)
 	}
 }

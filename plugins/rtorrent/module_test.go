@@ -290,3 +290,20 @@ func TestATorrentFileOfAnySizeIsSent(t *testing.T) {
 		t.Fatalf("a one-byte payload is read as a torrent: %v", err)
 	}
 }
+
+func TestADownloadStoppedByHandIsPaused(t *testing.T) {
+	for _, c := range []struct {
+		in   client.Torrent
+		want bool
+	}{
+		{client.Torrent{State: client.StatePaused, Started: true, Open: true}, true},
+		{client.Torrent{State: client.StateCompleted}, true},
+		{client.Torrent{State: client.StateSeeding, Started: true, Open: true, Active: true}, false},
+		{client.Torrent{State: client.StateQueued, Started: true}, false},
+		{client.Torrent{State: client.StateFailed, Message: "Disk full"}, false}, // rTorrent's own stop
+	} {
+		if p := snapshot(c.in).Paused; p == nil || *p != c.want {
+			t.Errorf("%s: paused %v", c.in.State, p)
+		}
+	}
+}

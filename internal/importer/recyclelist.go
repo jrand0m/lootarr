@@ -86,7 +86,7 @@ func recycledFile(a store.RuleAction, m moveRecord, f rowFacts) RecycledFile {
 	r.Items = recycledItems(a, m, f.titles)
 	r.Availability = availability(m.To, f)
 	r.Restorable = r.Availability == Available && f.active(r.Kind)
-	r.Occupied = f.exists(m.From)
+	r.Occupied = f.reachable(m.From) && f.exists(m.From)
 	r.Size = sizeOf(a, m.To, f)
 	return r
 }

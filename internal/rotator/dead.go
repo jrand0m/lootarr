@@ -69,13 +69,14 @@ func (s *Service) state(ctx context.Context) ([]store.StoredDownload, map[int64]
 		return nil, nil, err
 	}
 	recs, err := s.d.Store.All(ctx)
-	return list, recs, err
+	return s.present(list), recs, err
 }
 
 func (s *Service) isDead(ctx context.Context, d store.StoredDownload, r rotation.Record) bool {
 	fb := s.d.Fallback()
 	c := rotation.Candidate{Record: r, Live: rotation.Live{Seeders: max(d.Seeders, 0)}}
-	return rotation.Dead(c, s.d.Now()) && (fb == nil || !fb.Replacing(ctx, d.ID))
+	back := s.d.ReturnedAt.Of(d.Kind, d.SavePath)
+	return rotation.Dead(c, s.d.Now()) && s.d.Now().Sub(back) >= rotation.DeadAfter && (fb == nil || !fb.Replacing(ctx, d.ID))
 }
 
 // dead re-reads a candidate right before acting.

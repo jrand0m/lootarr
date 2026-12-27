@@ -185,10 +185,7 @@ func (r Chat) Drop(ctx context.Context, id int64, reason string) error {
 }
 
 func (r Chat) exec(ctx context.Context, q string, args ...any) error {
-	return r.s.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, q, args...)
-		return err
-	})
+	return r.s.exec(ctx, q, args...)
 }
 
 // ── users and pairing ────────────────────────────────────────────────────────

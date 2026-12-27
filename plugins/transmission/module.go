@@ -96,12 +96,13 @@ func (module) List(categories []string) ([]abi.Snapshot, error) {
 // snapshot reports a torrent in lootarr's queue states (the client's
 // folding); a torrent with a local error is stalled with its reason.
 func snapshot(t client.Torrent) abi.Snapshot {
+	paused := t.Stopped
 	return abi.Snapshot{
 		ID: t.ID, Name: t.Name, Category: t.Category, State: string(t.QueueState), Progress: t.Progress,
 		Size: t.Size, Downloaded: t.Downloaded, Speed: t.DownSpeed, ETASeconds: t.ETASeconds,
 		UpSpeed: t.UpSpeed, Ratio: t.Ratio, Seeders: t.Seeders, Peers: t.Peers,
 		SavePath: t.SavePath, ContentPath: t.ContentPath, Files: t.Files,
-		LastActivityAt: t.LastActivity, Error: t.Error,
+		LastActivityAt: t.LastActivity, Error: t.Error, Paused: &paused,
 	}
 }
 

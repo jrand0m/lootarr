@@ -20,7 +20,7 @@ location /RPC2 {
 ## Install
 
 ```sh
-lootarr plugin load rtorrent-1.1.0.wasm
+lootarr plugin load rtorrent-1.2.0.wasm
 ```
 
 ```yaml

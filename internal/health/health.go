@@ -33,6 +33,9 @@ const (
 	// ClassSetup is a setting that puts downloads at risk; lootarr keeps
 	// working, so it stays a warning however often it is seen.
 	ClassSetup = "setup"
+	// ClassStorage is storage lootarr waits for; it fails at once, since the
+	// watcher has already looked twice.
+	ClassStorage = "storage"
 )
 
 // actionNeeded classes stop blind retries until the owner acts.
@@ -51,6 +54,7 @@ var hints = map[string]string{
 	ClassPath:             "Check that the path exists and lootarr may access it.",
 	ClassConfig:           "Fix the configuration error shown and reload.",
 	ClassRepeatedFailures: "Fix what made the downloads fail, then grab a release by hand from interactive search; an import that works also lets automation grab it again.",
+	ClassStorage:          "Bring the storage back; lootarr goes on by itself. If the folder is right as it is, put an empty file named .lootarr-here into it.",
 	ClassSetup:            "Change the setting named in the download client itself; lootarr checks it again on its own.",
 }
 
@@ -94,7 +98,7 @@ func failStatus(class string, failures int) domain.HealthStatus {
 		return domain.HealthActionNeeded
 	case class == ClassRateLimited:
 		return domain.HealthBackedOff
-	case failures >= FailingAfter && class != ClassSetup:
+	case class == ClassStorage, failures >= FailingAfter && class != ClassSetup:
 		return domain.HealthFailing
 	}
 	return domain.HealthDegraded

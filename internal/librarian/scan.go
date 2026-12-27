@@ -91,11 +91,14 @@ func (s *Service) scanRoot(ctx context.Context, r Root, p *pass) (domain.ScanRoo
 	if s.d.Probe(r.Path) != nil {
 		return sr, nil
 	}
-	sr.Available = true
 	seen, media, err := walk(r, p)
 	if err != nil {
 		return sr, err
 	}
+	if s.d.Probe(r.Path) != nil {
+		return sr, nil // lost while it was read: what is missing now is not gone
+	}
+	sr.Available = true
 	sr.Files, sr.Unmapped = media.total, len(seen)
 	stored, err := s.stored(ctx, r.Path, p.refresh)
 	if err != nil {

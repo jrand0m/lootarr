@@ -262,3 +262,16 @@ func TestUpdateDeleteSetFile(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDeletingFilesWaitsForTheLibrary(t *testing.T) {
+	e := newEnv(t)
+	m, _, _ := e.svc.Add(ctx, AddRequest{TMDBID: 603})
+	gone := true
+	e.svc.d.Storage = testkit.TakeAway(&gone, "/movies", domain.KindMovie)
+	if err := e.svc.Delete(ctx, m.ID, true); !errors.Is(err, domain.ErrStorageAway) {
+		t.Fatal(err)
+	}
+	if err := e.svc.Delete(ctx, m.ID, false); err != nil {
+		t.Fatal("a delete that keeps the files goes on:", err)
+	}
+}

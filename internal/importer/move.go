@@ -68,6 +68,9 @@ func (s *Service) MoveItem(ctx context.Context, item domain.ItemRef, from, to st
 	if err := s.d.Modes.CheckActive(item.Kind); err != nil {
 		return MovePlan{}, err
 	}
+	if err := s.d.Storage.Check("", from, to); err != nil {
+		return MovePlan{}, err // a folder that is away looks like one with nothing to move
+	}
 	plan, files, err := s.PlanMove(ctx, item, from, to)
 	if err != nil || from == to {
 		return plan, err

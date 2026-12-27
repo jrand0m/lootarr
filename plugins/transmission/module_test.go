@@ -246,3 +246,21 @@ func TestUnknownFreeSpaceReportsZero(t *testing.T) {
 		t.Fatalf("%+v", stats)
 	}
 }
+
+func TestATorrentStoppedByHandIsPaused(t *testing.T) {
+	fake, h := start(t, fakerpc.V406, map[string]any{"categoryDirs": map[string]any{"movies": "/downloads/movies"}})
+	for i, tc := range []fakerpc.Torrent{
+		{Status: fakerpc.StatusStopped, Left: 5}, {Status: fakerpc.StatusStopped}, {Status: fakerpc.StatusSeed},
+		{Status: fakerpc.StatusStopped, Error: 3, Left: 5}, // Transmission's own stop
+	} {
+		tc.Hash, tc.Name, tc.Dir, tc.Size = strings.Repeat(string(rune('a'+i)), 40), "t", "/downloads/movies", 10
+		fake.Add(tc)
+	}
+	var list abi.ListResponse
+	call(t, h, abi.OpDLList, abi.ListRequest{}, &list)
+	for i, want := range []bool{true, true, false, false} {
+		if p := list.Downloads[i].Paused; p == nil || *p != want {
+			t.Errorf("torrent %d: paused %v, want %v", i, p, want)
+		}
+	}
+}

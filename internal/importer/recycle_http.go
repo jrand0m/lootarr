@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/rules"
 	"github.com/jrand0m/lootarr/internal/store"
 )
@@ -54,6 +55,7 @@ var restoreErrors = []api.ErrorAnswer{
 	{Err: ErrStateChanged, Status: http.StatusConflict, Code: "state_changed"},
 	{Err: rules.ErrNoUndo, Status: http.StatusConflict, Code: "state_changed"},
 	{Err: ErrUnavailable, Status: http.StatusConflict, Code: "unavailable"},
+	{Err: domain.ErrStorageAway, Status: http.StatusServiceUnavailable, Code: "storage_away"},
 	{Err: ErrKindInactive, Status: http.StatusConflict, Code: "kind_inactive"},
 }
 
