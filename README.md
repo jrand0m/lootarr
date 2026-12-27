@@ -21,7 +21,13 @@
 
 **A compact media automation server, compiled to native code for the machine it runs on.**
 
-lootarr watches for the movies, series and music you want, searches your indexers, sends the best
+It is for people who run a media library at home, on a Raspberry Pi, a NAS or a small VPS.
+You run your own copy. It is released and in development, before 1.0: get it from the
+[releases](https://github.com/jrand0m/lootarr/releases) page. All pages are listed in the
+[documentation index](docs/README.md); [`docs/architecture.md`](docs/architecture.md) shows how it
+is built.
+
+lootarr watches for the movies, series, music and books you want, searches your indexers, sends the best
 release to your download client, and files the result into your library: renamed,
 hardlinked and announced to your media server. Indexer management, quality decisions,
 downloads, imports and notifications live in **one process with one SQLite file**.
@@ -47,6 +53,8 @@ gigabyte of RAM. lootarr does the same job in a single static binary that idles
   *why* each release was accepted or rejected, manual grab with confirmation for overrides.
 - **Music**: artists, albums and tracks from MusicBrainz, with the same search, decisions and
   import.
+- **Books**: ebooks and audiobooks by author, with book metadata from Open Library. This kind
+  starts switched off (`mediaKinds.book.mode`).
 - **Indexers**: Torznab/Newznab and built-in tracker definitions, health tracking, back-off
   on failing indexers.
 - **Download clients**: qBittorrent and SABnzbd-compatible clients built in, others as plugin
@@ -69,13 +77,13 @@ gigabyte of RAM. lootarr does the same job in a single static binary that idles
 - **Live web UI**: pushed updates over Server-Sent Events, no polling. Under 100 KiB
   gzipped on first load.
 
-Movies, TV and music work today. Books are planned.
+Movies, TV, music and books are supported. Books are the newest and start switched off.
 
 ## Install
 
 ### Binaries
 
-Download the archive for your platform from the [releases](../../releases) page and unpack it.
+Download the archive for your platform from the [releases](https://github.com/jrand0m/lootarr/releases) page and unpack it.
 
 ```bash
 ./lootarr --data.dir=./data          # then open http://localhost:8090
@@ -285,7 +293,7 @@ the image to `dist/`, and `just verify rebuild` builds twice from scratch and co
 ## Project status
 
 Young. Movies, TV and music work end to end, along with migration from existing
-installations and the compatibility API for third-party tools. Books are planned. Expect
+installations and the compatibility API for third-party tools. Books arrived in v0.17.0. Expect
 breaking changes to the configuration and database until 1.0; read the
 [changelog](CHANGELOG.md) before upgrading.
 
