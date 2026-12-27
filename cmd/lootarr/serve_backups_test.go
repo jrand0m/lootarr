@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -79,5 +80,16 @@ func TestBackupsOff(t *testing.T) {
 	}
 	if k.backup.Schedule().Enabled {
 		t.Fatal("schedule on")
+	}
+}
+
+func TestAStartThatBrokeOffClosesQuietly(t *testing.T) {
+	k := startTestKernel(t, t.TempDir())
+	k.close()
+	var logs bytes.Buffer
+	half := &kernel{store: k.store, log: slog.New(slog.NewTextHandler(&logs, nil))}
+	half.close() // no modules, no jobs, no bus yet
+	if logs.Len() != 0 {
+		t.Fatal(logs.String())
 	}
 }

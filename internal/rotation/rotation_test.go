@@ -561,3 +561,16 @@ func TestNoRoundTrips(t *testing.T) {
 		}
 	}
 }
+
+func TestATrialTheStorageInterruptedStartsAgain(t *testing.T) {
+	t0 := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	r := Record{Phase: Probe, TrialStart: t0, TrialBytes: 5}
+	l := Live{Downloaded: 9}
+	if got := Restart(r, l, t0, t0.Add(time.Hour)); got != r {
+		t.Fatalf("%+v", got)
+	}
+	got := Restart(r, l, t0.Add(time.Minute), t0.Add(time.Hour))
+	if got.TrialStart != t0.Add(time.Hour) || got.TrialBytes != 9 {
+		t.Fatalf("%+v", got)
+	}
+}

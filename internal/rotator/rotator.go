@@ -13,6 +13,7 @@ package rotator
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -90,8 +91,12 @@ type Deps struct {
 	// pinned lead every rotation and are never downplayed; pinned and kept
 	// ones are never given up as dead.
 	Rescued func() map[int64]Mark
-	Now     func() time.Time
-	Log     *slog.Logger
+	// Storage: downloads whose storage is away are neither moved nor judged,
+	// and the time without it does not count against them.
+	Storage    domain.Storage
+	ReturnedAt domain.StorageReturn
+	Now        func() time.Time
+	Log        *slog.Logger
 }
 
 // Service is the rotator.
@@ -135,6 +140,13 @@ func (s *Service) eligible(ctx context.Context) ([]store.StoredDownload, error) 
 		}
 	}
 	return out, err
+}
+
+// present leaves out the downloads whose storage is away.
+func (s *Service) present(list []store.StoredDownload) []store.StoredDownload {
+	return slices.DeleteFunc(slices.Clone(list), func(d store.StoredDownload) bool {
+		return s.d.Storage.Check(d.Kind, d.SavePath) != nil
+	})
 }
 
 // views lists every client once for its downloads; clients without a queue

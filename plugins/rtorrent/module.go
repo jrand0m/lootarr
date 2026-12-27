@@ -118,10 +118,12 @@ var queueStates = map[client.State]string{
 // reason: the cause (a full disk, a missing mount) is outside the download,
 // so it must not be blocklisted.
 func snapshot(t client.Torrent) abi.Snapshot {
+	paused := t.State == client.StatePaused || (!t.Started && t.State != client.StateFailed)
 	s := abi.Snapshot{
 		ID: t.Hash, Name: t.Name, Category: t.Label, State: queueStates[t.State], Progress: t.Progress,
 		Size: t.Size, Downloaded: t.Done, Speed: t.DownRate, ETASeconds: t.ETASeconds, UpSpeed: t.UpRate,
 		Ratio: t.Ratio, Seeders: t.Seeders, Peers: t.Peers, SavePath: t.SavePath, ContentPath: t.ContentPath,
+		Paused: &paused,
 	}
 	if s.State == "" {
 		s.State = "queued"

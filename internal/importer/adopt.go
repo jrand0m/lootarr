@@ -83,6 +83,9 @@ func (s *Service) Adopt(ctx context.Context, req AdoptRequest) AdoptResult {
 	if !ok {
 		return AdoptResult{Outcome: AdoptStateChanged, Message: "the items must be of one media kind"}
 	}
+	if err := s.d.Storage.Check(kind, req.Path); err != nil {
+		return AdoptResult{Outcome: AdoptStateChanged, Message: err.Error()}
+	}
 	fi, msg := s.adoptable(ctx, req.Path, req.Cause != CauseRestore)
 	if msg != "" {
 		return AdoptResult{Outcome: AdoptStateChanged, Message: msg}

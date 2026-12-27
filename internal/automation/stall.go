@@ -29,6 +29,7 @@ const (
 type StallLimits struct {
 	Stalled  time.Duration // stalled, no connections, metadata known
 	Metadata time.Duration // magnet whose metadata never arrived
+	From     time.Time     // idle time before it does not count (the storage was away)
 }
 
 // StallFinding says which stall rule matched and since when the download showed no life.
@@ -51,6 +52,9 @@ func StallVerdict(d store.StoredDownload, now time.Time, l StallLimits) (StallFi
 	since, ok := lastLife(d, now)
 	if !ok || d.OnHold() {
 		return StallFinding{}, false
+	}
+	if since.Before(l.From) {
+		since = l.From
 	}
 	switch {
 	case d.Size == 0 && d.Protocol == domain.ProtoTorrent:

@@ -193,3 +193,18 @@ func TestGlobalPauseSendsNoIDs(t *testing.T) {
 		t.Errorf("ids sent: %v %v", f.args("torrent-stop"), f.args("torrent-start"))
 	}
 }
+
+func TestWhatATorrentReports(t *testing.T) {
+	c := newFake(t, "4.0.6", 17).client(t, Config{})
+	got := c.torrent(rawTorrent{Status: statusStopped, SizeWhenDone: 10, LeftUntilDone: 4, ETA: 1, UploadRatio: 1}, "")
+	if !got.Stopped || got.Downloaded != 6 || got.ETASeconds != 1 || got.Ratio != 1 {
+		t.Fatalf("%+v", got)
+	}
+	got = c.torrent(rawTorrent{Status: statusSeed, ETA: -1, UploadRatio: -2}, "")
+	if got.Stopped || got.ETASeconds != 0 || got.Ratio != 0 {
+		t.Fatalf("unknown values stay out: %+v", got)
+	}
+	if got = c.torrent(rawTorrent{Status: statusStopped, Error: errLocal}, ""); got.Stopped {
+		t.Fatal("Transmission stopped it itself")
+	}
+}

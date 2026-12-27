@@ -5,6 +5,7 @@
 package automation
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -280,7 +281,7 @@ func TestRSSSyncMatchesWantedAndAdvancesCursorAfterBatch(t *testing.T) {
 	if err := e.svc.SyncRSS(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if len(e.q.grabs) != 1 || e.q.grabs[0].Release.Title != better || e.q.grabs[0].Origin != domain.OriginRSS {
+	if len(e.q.grabs) != 1 || e.q.grabs[0].Release.Title != better || e.q.grabs[0].Origin != domain.OriginRSS || e.q.grabs[0].Override {
 		t.Fatalf("%+v", e.q.grabs)
 	}
 	if c, _ := e.st.FeedCursors().Get(ctx, "ix", domain.KindMovie); c != "c1" {
@@ -418,9 +419,14 @@ func TestShadowModeRecordsWouldBeGrabs(t *testing.T) {
 		t.Fatalf("manual shadow %+v", sh)
 	}
 	// RSS decides but does not grab
+	var logs bytes.Buffer
+	e.svc.d.Log = slog.New(slog.NewTextHandler(&logs, nil))
 	e.ix.feed = []domain.Release{rel(better, 6e9, 10)}
 	if err := e.svc.SyncRSS(ctx); err != nil || len(e.q.grabs) != 0 || len(e.rec.Of(domain.EvDecisionShadowed)) != 3 {
 		t.Fatalf("rss in shadow: %v %d", err, len(e.q.grabs))
+	}
+	if strings.Contains(logs.String(), "rss grab") {
+		t.Fatal("a shadowed grab is no trouble:", logs.String())
 	}
 }
 
@@ -501,5 +507,34 @@ func TestEntryWithAGoneFileIsMissing(t *testing.T) {
 	m.FileID = 999
 	if got := e.svc.entry(ctx, m); got.Current != nil || got.Reason != ReasonMissing {
 		t.Fatalf("%+v", got)
+	}
+}
+
+func TestSearchesWaitForTheStorage(t *testing.T) {
+	e := newEnv(t)
+	gone := true
+	e.svc.d.Storage = testkit.TakeAway(&gone, "/movies", domain.KindMovie)
+	e.ix.rels = []domain.Release{rel(better, 6e9, 10)}
+	e.ix.feed, e.ix.cursor = e.ix.rels, "c1"
+	if _, err := e.svc.Search(ctx, 1, domain.OriginAutomatic); !errors.Is(err, domain.ErrStorageAway) {
+		t.Fatal(err)
+	}
+	if err := errors.Join(e.svc.SyncRSS(ctx), e.svc.Backlog(ctx)); err != nil || len(e.ix.seen) != 0 {
+		t.Fatalf("%v, feeds %v", err, e.ix.seen)
+	}
+	if sum, err := e.svc.Interactive(ctx, 1, nopEmitter{}); err != nil || sum.Releases != 1 {
+		t.Fatalf("looking by hand goes on: %+v %v", sum, err)
+	}
+	gone = false
+	e.q.err = testkit.AwayError("/movies") // lost since the feed was read
+	if err := e.svc.SyncRSS(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := e.st.FeedCursors().Get(ctx, "ix", domain.KindMovie); c != "" {
+		t.Fatalf("the feed is read again later: cursor %q", c)
+	}
+	e.q.err = nil
+	if err := e.svc.SyncRSS(ctx); err != nil || len(e.q.grabs) != 1 {
+		t.Fatalf("%v %v", err, e.q.grabs)
 	}
 }

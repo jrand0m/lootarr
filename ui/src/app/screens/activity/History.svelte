@@ -70,7 +70,7 @@
     return () => { clearTimeout(t); offs.forEach((off) => off()); };
   });
   const persisted = new Set(['item.added', 'item.deleted', 'grab.sent', 'grab.failed', 'decision.shadowed', 'downloader.shadowed', 'download.failed', 'download.removed', 'torrent.removed', 'torrent.redownload_offered', 'download.assigned', 'import.completed', 'import.blocked',
-    'import.failed', 'payload.rejected', 'file.renamed', 'file.deleted', 'blocklist.added', 'blocklist.removed', 'rule.acted', 'rule.undone', 'health.changed',
+    'import.failed', 'payload.rejected', 'file.renamed', 'file.deleted', 'blocklist.added', 'blocklist.removed', 'rule.acted', 'rule.undone', 'health.changed', 'storage.away', 'storage.back',
     'config.applied', 'config.apply_failed', 'config.drifted', 'mediakind.mode_changed', 'queue.downplayed', 'search.bundled',
     'file.restored', 'library.scanned', 'unmapped.adopted', 'unmapped.ignored']);
 
@@ -78,7 +78,7 @@
   const typeGroups: Record<string, string[]> = {
     grabs: ['grab.sent', 'grab.failed', 'decision.shadowed'], searches: ['search.bundled'], imports: ['import.completed', 'import.blocked', 'import.failed', 'file.renamed', 'file.deleted', 'file.restored', 'unmapped.adopted', 'unmapped.ignored'],
     downloads: ['download.failed', 'download.removed', 'torrent.removed', 'torrent.redownload_offered', 'payload.rejected', 'downloader.shadowed', 'queue.downplayed', 'download.assigned'], library: ['item.added', 'item.deleted', 'library.scanned'],
-    blocklist: ['blocklist.added', 'blocklist.removed'], rules: ['rule.acted', 'rule.undone'], health: ['health.changed'],
+    blocklist: ['blocklist.added', 'blocklist.removed'], rules: ['rule.acted', 'rule.undone'], health: ['health.changed', 'storage.away', 'storage.back'],
     config: ['config.applied', 'config.apply_failed', 'config.drifted', 'mediakind.mode_changed'],
   };
   const groupOf = (type: string) => Object.entries(typeGroups).find(([, t]) => t.includes(type))?.[0] ?? 'other';

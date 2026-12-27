@@ -167,6 +167,8 @@ func NewSchema(reg *plugin.Registry) *Schema {
 	fields = append(fields, Field{Name: "import", Live: true, Node: obj("How lootarr looks after the files in your root folders.",
 		Field{Name: "scanInterval", Node: &Node{Kind: KindDuration, Default: "12h", Check: checkScanInterval,
 			Doc: "How often lootarr looks through your root folders for files that belong to no item (Library › Unmapped files); 0 scans only when you press Scan now."}},
+		Field{Name: "waitForStorage", Node: &Node{Kind: KindBool, Default: "true",
+			Doc: "When a root folder, a download folder or the peer staging folder is unmounted or does not answer, lootarr waits: it pauses the downloads that need it, holds imports, searches and scans, and goes on by itself once the folder has been back for two minutes. Turn it off to go on regardless."}},
 	)})
 	fields = append(fields, Field{Name: "legacy", Live: true, Node: obj(
 		"Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>; each app is off until enabled.",

@@ -23,7 +23,7 @@ import (
 // then advances the cursor. A failed indexer keeps its cursor.
 func (s *Service) SyncRSS(ctx context.Context) error {
 	if s.searchable() != nil {
-		return nil // disabled kind: no feed reads
+		return nil // disabled kind, or its storage is away: no feed reads
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -52,6 +52,9 @@ func (s *Service) syncOne(ctx context.Context, ix automation.Indexer) error {
 		if err == nil || errors.Is(err, automation.ErrShadowed) {
 			mark(p.d.Decision.ItemRefs, grabbed)
 			continue
+		}
+		if errors.Is(err, domain.ErrStorageAway) {
+			return nil // the cursor stays: the feed is read again once the storage is back
 		}
 		s.warn("rss grab", err, "series", p.scope.series.ID)
 	}

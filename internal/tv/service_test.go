@@ -15,6 +15,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 // fakeMeta serves one series whose episodes a test may change between refreshes.
@@ -374,6 +375,12 @@ func TestDeleteRespectsModes(t *testing.T) {
 		t.Fatalf("shadow mode must refuse deleting files: %v", err)
 	}
 	h.mode = domain.ModeActive
+	gone := true
+	h.svc.d.Storage = testkit.TakeAway(&gone, "/tv", domain.KindTV)
+	if err := h.svc.Delete(ctx, s.ID, true); !errors.Is(err, domain.ErrStorageAway) {
+		t.Fatalf("files that are away cannot be deleted: %v", err)
+	}
+	gone = false
 	d, _ := h.svc.Detail(ctx, s.ID)
 	_ = h.svc.SetEpisodeFile(ctx, []int64{d.Episodes[1].ID}, 5)
 	if err := h.svc.Delete(ctx, s.ID, true); err != nil {

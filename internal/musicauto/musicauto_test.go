@@ -22,6 +22,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/queue"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 var (
@@ -244,6 +245,13 @@ func TestEventsDriveSearches(t *testing.T) {
 	tracks, _ := f.mus.Tracks(ctx, albums[0].ID)
 	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvFileDeleted, Items: []domain.EventItem{{Ref: tracks[0].Ref()}, {Ref: domain.ItemRef{Kind: domain.KindTV, ID: 1}}}})
 	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvItemDeleted, Items: []domain.EventItem{{Ref: domain.ItemRef{Kind: domain.KindMusic, ID: 404, Variant: domain.VariantArtist}}}})
+	gone := true
+	f.svc.d.Storage = testkit.TakeAway(&gone, "/music", domain.KindMusic)
+	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvItemAvailable, Items: []domain.EventItem{item}})
+	if _, err := f.svc.SearchAlbum(ctx, albums[0].ID, domain.OriginAutomatic); f.searches() != 4 || !errors.Is(err, domain.ErrStorageAway) {
+		t.Fatal("searches wait for the storage", err)
+	}
+	gone = false
 	f.mode = domain.ModeDisabled
 	f.svc.OnEvent(ctx, domain.Event{Type: domain.EvItemAvailable, Items: []domain.EventItem{item}})
 	if f.searches() != 4 {

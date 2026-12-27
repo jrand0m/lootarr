@@ -55,7 +55,7 @@ func (s *Service) releases(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	err := s.searchable()
+	err := s.readable()
 	if err == nil {
 		_, err = s.d.Music.Album(r.Context(), id)
 	}

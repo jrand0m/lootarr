@@ -160,6 +160,15 @@ func Observe(r Record, l Live, now time.Time) Record {
 	return r
 }
 
+// Restart begins the running trial again when the download's storage was away
+// during it (back is when it returned): a paused download proves nothing.
+func Restart(r Record, l Live, back, now time.Time) Record {
+	if back.After(r.TrialStart) {
+		r.TrialStart, r.TrialBytes = now, l.Downloaded
+	}
+	return r
+}
+
 func smooth(r Record, inst float64) float64 {
 	if !r.Measured {
 		return inst

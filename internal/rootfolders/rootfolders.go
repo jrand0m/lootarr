@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/api"
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/health"
 )
@@ -79,10 +80,13 @@ type Reporter interface {
 
 // Deps wires the checker.
 type Deps struct {
-	Roots   func() []Configured
-	Repo    Repo
-	Health  Reporter
-	Probe   func(path string) Probe // default ProbePath
+	Roots  func() []Configured
+	Repo   Repo
+	Health Reporter
+	// Storage holds a folder back while its storage is away: it is not
+	// touched, and the storage tells the user itself. nil = always there.
+	Storage domain.Storage
+	Probe   func(path string) Probe // default ProbePath, given up when the storage does not answer
 	Reserve int64                   // default Reserve
 	Now     func() time.Time
 	Log     *slog.Logger
@@ -98,7 +102,7 @@ type Checker struct {
 // New returns a checker with defaults filled in.
 func New(d Deps) *Checker {
 	if d.Probe == nil {
-		d.Probe = ProbePath
+		d.Probe = boundedProbe
 	}
 	if d.Reserve <= 0 {
 		d.Reserve = Reserve
@@ -121,8 +125,14 @@ func (c *Checker) Check(ctx context.Context) error {
 	list := []domain.RootFolder{}
 	next := map[string]bool{}
 	for _, r := range c.d.Roots() {
-		f, o := c.check(r, now)
-		c.d.Health.Report(Ref(r.Path), o)
+		var f domain.RootFolder
+		if c.d.Storage.Check("", r.Path) != nil {
+			f = record(r, Probe{}, domain.RootMissing, now)
+		} else {
+			var o health.Observation
+			f, o = c.check(r, now)
+			c.d.Health.Report(Ref(r.Path), o)
+		}
 		list, next[r.Path] = append(list, f), true
 	}
 	for p := range c.seen {
@@ -137,8 +147,18 @@ func (c *Checker) Check(ctx context.Context) error {
 func (c *Checker) check(r Configured, now time.Time) (domain.RootFolder, health.Observation) {
 	p := c.d.Probe(r.Path)
 	problem, o := Assess(p, c.d.Reserve)
+	return record(r, p, problem, now), o
+}
+
+func record(r Configured, p Probe, problem domain.RootFolderProblem, now time.Time) domain.RootFolder {
 	return domain.RootFolder{Path: r.Path, Kind: r.Kind, Accessible: p.Dir, Writable: p.Dir && p.Writable,
-		FreeSpace: p.Free, Problem: problem, Managed: true, LastChecked: &now}, o
+		FreeSpace: p.Free, Problem: problem, Managed: true, LastChecked: &now}
+}
+
+// boundedProbe is ProbePath; no answer in time reads as a missing folder.
+func boundedProbe(path string) Probe {
+	p, _ := diskcall.Ask(context.Background(), diskcall.Shared, path, func() Probe { return ProbePath(path) })
+	return p
 }
 
 // List returns the stored folders.

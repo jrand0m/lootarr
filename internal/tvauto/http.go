@@ -99,7 +99,7 @@ func (s *Service) seasonReleases(w http.ResponseWriter, r *http.Request) {
 
 // stream checks the mode before the 200 header, then streams the search.
 func (s *Service) stream(w http.ResponseWriter, run func(automation.Emitter) (automation.Summary, error)) {
-	if err := s.searchable(); err != nil {
+	if err := s.readable(); err != nil {
 		tv.WriteErr(w, err)
 		return
 	}

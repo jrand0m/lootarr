@@ -27,6 +27,8 @@ func TestALibraryErrorAnswersWithItsStatusCodeAndField(t *testing.T) {
 		{fmt.Errorf("check: %w", domain.FieldError{Field: "isbn", Msg: "not an ISBN"}), http.StatusBadRequest, "invalid", "not an ISBN", "isbn"},
 		{fmt.Errorf("get: %w", notFound), http.StatusNotFound, "not_found", "get: not found", "id"},
 		{fmt.Errorf("add: %w", noMeta), http.StatusServiceUnavailable, "no_metadata", "add: no metadata", ""},
+		{fmt.Errorf("delete: %w", domain.StorageAwayError{Folders: []domain.AwayFolder{{Path: "/tv", Reason: "is missing"}}}), http.StatusServiceUnavailable,
+			"storage_away", "delete: waiting for storage: /tv is missing", ""},
 		{errors.New("timeout"), http.StatusBadGateway, "upstream", "timeout", ""},
 	}
 	for _, c := range cases {

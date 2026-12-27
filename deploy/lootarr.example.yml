@@ -479,6 +479,11 @@ import:
   # › Unmapped files); 0 scans only when you press Scan now. A duration such as 90s, 15m or
   # 2h.
   scanInterval: 12h0m0s
+  # When a root folder, a download folder or the peer staging folder is unmounted or does not
+  # answer, lootarr waits: it pauses the downloads that need it, holds imports, searches and
+  # scans, and goes on by itself once the folder has been back for two minutes. Turn it off to
+  # go on regardless. true or false.
+  waitForStorage: true
 
 # Compatibility API for third-party tools (request managers, dashboards) under /legacy/<app>;
 # each app is off until enabled.

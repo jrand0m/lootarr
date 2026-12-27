@@ -68,6 +68,9 @@ type DownloaderConfig struct {
 	// Free reports the free bytes of the staging folder's file system; nil
 	// starts jobs without checking.
 	Free func() (int64, error)
+	// Away says why the staging folder is away for now (nil: it is there);
+	// jobs wait until it is back.
+	Away func() error
 }
 
 // Downloader is the peer download client.
@@ -91,6 +94,9 @@ func NewDownloader(c DownloaderConfig) *Downloader {
 	}
 	if c.Staging == nil {
 		c.Staging = func(folder string) Staging { return NewDirStaging(folder) }
+	}
+	if c.Away == nil {
+		c.Away = func() error { return nil }
 	}
 	return &Downloader{c: c, running: map[string]context.CancelFunc{}}
 }
@@ -121,9 +127,13 @@ func (d *Downloader) Stop() {
 func (d *Downloader) Wait() { d.wg.Wait() }
 
 // run starts a job unless it runs already, the downloader is stopped or
-// the running jobs reached the cap (it stays queued). A job that ends
+// the running jobs reached the cap (it stays queued), and while the staging
+// folder is away. A job that ends
 // completed or failed frees its slot for the oldest queued job.
 func (d *Downloader) run(t store.FedTransfer) {
+	if d.c.Away() != nil {
+		return
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if _, ok := d.running[t.ClientID]; ok || d.life == nil || d.life.Err() != nil || d.refused != nil || d.full() {
@@ -267,22 +277,26 @@ func (d *Downloader) Add(ctx context.Context, req plugin.AddRequest) (string, er
 	return id, nil
 }
 
-// List reports the jobs of the categories; waiting ones run again, queued
-// before stalled.
+// List reports the jobs of the categories; waiting ones run again: those
+// interrupted while the staging folder was away, then queued, then stalled.
+// While it is away the running ones are stopped.
 func (d *Downloader) List(ctx context.Context, categories []string) ([]plugin.Snapshot, error) {
+	if d.c.Away() != nil {
+		d.stopJobs()
+	}
 	jobs, err := d.c.Repo.TransfersIn(ctx, allStates...)
 	var out []plugin.Snapshot
-	var waiting [2][]store.FedTransfer // queued, stalled
+	var waiting [3][]store.FedTransfer
 	for _, t := range jobs {
 		if !slices.Contains(categories, t.Category) {
 			continue
 		}
-		if i := slices.Index([]string{string(StateQueued), string(StateStalled)}, t.State); i >= 0 {
+		if i := slices.Index([]string{string(StateDownloading), string(StateQueued), string(StateStalled)}, t.State); i >= 0 {
 			waiting[i] = append(waiting[i], t)
 		}
 		out = append(out, d.snapshot(t))
 	}
-	for _, t := range slices.Concat(waiting[0], waiting[1]) {
+	for _, t := range slices.Concat(waiting[:]...) {
 		d.run(t)
 	}
 	return out, err

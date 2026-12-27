@@ -9,6 +9,7 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/jrand0m/lootarr/internal/automation"
 	"github.com/jrand0m/lootarr/internal/config"
@@ -46,10 +47,19 @@ func (s *Service) AfterPoll(ctx context.Context, active []store.StoredDownload) 
 	s.warnErr("peer staging", s.peerDownloader().CheckSavePaths(savePaths(active)))
 	now := s.clock.Now()
 	for _, d := range active {
-		if v, dead := automation.StallVerdict(d, now, automation.StallLimits{}); dead && d.Protocol != domain.ProtoPeer {
+		if v, dead := s.stalled(d, now); dead && d.Protocol != domain.ProtoPeer {
 			s.TakeOver(ctx, d, v)
 		}
 	}
+}
+
+// stalled is the stall verdict on a download whose storage is there; the
+// time without it does not count.
+func (s *Service) stalled(d store.StoredDownload, now time.Time) (automation.StallFinding, bool) {
+	if s.d.Storage.Check(d.Kind, d.SavePath) != nil {
+		return automation.StallFinding{}, false
+	}
+	return automation.StallVerdict(d, now, automation.StallLimits{From: s.d.ReturnedAt.Of(d.Kind, d.SavePath)})
 }
 
 // savePaths are the folders other download clients save to.
@@ -284,7 +294,7 @@ func (s *Service) stillReplaceable(ctx context.Context, c rules.Candidate) (bool
 	if err != nil {
 		return false, err
 	}
-	_, dead := automation.StallVerdict(d, s.clock.Now(), automation.StallLimits{})
+	_, dead := s.stalled(d, s.clock.Now())
 	if !dead || d.CompletedAt != nil {
 		return false, nil
 	}

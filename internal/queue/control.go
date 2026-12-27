@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -33,6 +32,7 @@ func unsupported(what string) error { return fmt.Errorf("%s: %w", what, plugin.E
 type clientOp struct {
 	name string
 	args map[string]any
+	disk bool // it reads or moves the download's files, so it waits for their storage
 	run  func(dl plugin.Downloader, clientID string) error
 }
 
@@ -68,6 +68,11 @@ func (s *Service) client(ctx context.Context, id int64, op clientOp, can func(pl
 	if err := s.guard(ctx, d, op.name, op.args); err != nil {
 		return err
 	}
+	if op.disk {
+		if err := s.away(d); err != nil {
+			return err
+		}
+	}
 	if err := op.run(dl, d.DownloadID); err != nil {
 		return err
 	}
@@ -75,14 +80,21 @@ func (s *Service) client(ctx context.Context, id int64, op clientOp, can func(pl
 	return nil
 }
 
-// Pause stops a download in its client.
+// Pause stops a download in its client. The user's pause stays when storage
+// that was away returns.
 func (s *Service) Pause(ctx context.Context, id int64) error {
-	return s.client(ctx, id, clientOp{name: "pause", run: func(c plugin.Downloader, cid string) error { return c.Pause(ctx, cid) }}, nil)
+	return s.client(ctx, id, clientOp{name: "pause", run: func(c plugin.Downloader, cid string) error {
+		err := c.Pause(ctx, cid)
+		if d, lerr := s.load(ctx, id); err == nil && lerr == nil {
+			s.d.Storage.Release(ctx, d.Downloader, cid)
+		}
+		return err
+	}}, nil)
 }
 
-// Resume restarts a paused download.
+// Resume restarts a paused download, unless its storage is away.
 func (s *Service) Resume(ctx context.Context, id int64) error {
-	return s.client(ctx, id, clientOp{name: "resume", run: func(c plugin.Downloader, cid string) error { return c.Resume(ctx, cid) }}, nil)
+	return s.client(ctx, id, clientOp{name: "resume", disk: true, run: func(c plugin.Downloader, cid string) error { return c.Resume(ctx, cid) }}, nil)
 }
 
 // SetPriority moves a download in its client's queue (top, up, down,
@@ -113,7 +125,7 @@ func (s *Service) setPriority(ctx context.Context, id int64, p plugin.Priority) 
 
 // Recheck verifies a download's data again.
 func (s *Service) Recheck(ctx context.Context, id int64) error {
-	return s.client(ctx, id, clientOp{name: "recheck", run: func(c plugin.Downloader, cid string) error {
+	return s.client(ctx, id, clientOp{name: "recheck", disk: true, run: func(c plugin.Downloader, cid string) error {
 		return c.(plugin.Rechecker).Recheck(ctx, cid)
 	}}, is[plugin.Rechecker])
 }
@@ -128,7 +140,7 @@ func (s *Service) Reannounce(ctx context.Context, id int64) error {
 // SetCategory moves a download to another client category; the next poll
 // records it (the hold category holds it).
 func (s *Service) SetCategory(ctx context.Context, id int64, category string) error {
-	return s.client(ctx, id, clientOp{name: "category", args: map[string]any{"category": category},
+	return s.client(ctx, id, clientOp{name: "category", disk: true, args: map[string]any{"category": category},
 		run: func(c plugin.Downloader, cid string) error {
 			return c.(plugin.Categoriser).SetCategory(ctx, cid, category)
 		}},
@@ -177,6 +189,9 @@ func (s *Service) retry(ctx context.Context, d store.StoredDownload) error {
 // retryable checks that the import may run again for d and reports whether d
 // is a failed download that first moves back to import-pending.
 func (s *Service) retryable(ctx context.Context, d store.StoredDownload) (bool, error) {
+	if err := s.away(d); err != nil {
+		return false, err
+	}
 	retryFailed := d.State == domain.StateFailed && s.payloadKept(d)
 	if !importable[d.State] && d.State != domain.StateImportBlocked && !retryFailed {
 		return false, fmt.Errorf("%w (download %d is %s)", ErrNotImportable, d.ID, d.State)
@@ -193,9 +208,5 @@ func (s *Service) payloadKept(d store.StoredDownload) bool {
 	if d.CompletedAt == nil || d.ContentPath == "" {
 		return false
 	}
-	if s.d.PayloadExists != nil {
-		return s.d.PayloadExists(d.ContentPath)
-	}
-	_, err := os.Stat(d.ContentPath)
-	return err == nil
+	return s.d.PayloadExists(d.ContentPath)
 }

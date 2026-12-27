@@ -77,6 +77,10 @@ const (
 	EvUnmappedAdopted EventType = "unmapped.adopted" // a file found in a root folder was linked to its item in place
 	EvUnmappedIgnored EventType = "unmapped.ignored" // a file found in a root folder was ignored or listed again
 
+	// Storage lootarr needs went away, and came back for good.
+	EvStorageAway EventType = "storage.away"
+	EvStorageBack EventType = "storage.back"
+
 	// Backup archives: written, failed, removed, and a restore's outcome.
 	EvBackupCompleted     EventType = "backup.completed"
 	EvBackupFailed        EventType = "backup.failed"
@@ -106,6 +110,7 @@ var eventFlags = map[EventType]struct{ History, Stream bool }{
 	EvPriorityStarted: {true, false}, EvPrioritySwitched: {true, false}, EvPriorityAsked: {true, false},
 	EvPriorityListed: {true, false}, EvPriorityNoted: {true, false}, EvPriorityEnded: {true, false},
 	EvFileRestored: {true, true}, EvLibraryScanned: {true, true}, EvUnmappedAdopted: {true, true}, EvUnmappedIgnored: {true, true},
+	EvStorageAway: {true, true}, EvStorageBack: {true, true},
 	EvBackupCompleted: {true, true}, EvBackupFailed: {true, true}, EvBackupRemoved: {true, true}, EvBackupRestored: {true, true}, EvBackupRestoreFailed: {true, true},
 }
 

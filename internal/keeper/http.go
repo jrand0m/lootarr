@@ -304,6 +304,7 @@ var errorStatuses = []struct {
 	{ErrNoMagnet, http.StatusUnprocessableEntity, "no_magnet"},
 	{ErrUnavailable, http.StatusServiceUnavailable, "unavailable"},
 	{store.ErrBadCursor, http.StatusBadRequest, "invalid"},
+	{domain.ErrStorageAway, http.StatusServiceUnavailable, "storage_away"},
 	{queue.ErrNoDownloader, http.StatusServiceUnavailable, "no_downloader"},
 }
 

@@ -227,3 +227,41 @@ func TestPeerURLRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestTransfersWaitForTheStagingFolder(t *testing.T) {
+	r := newDLRig(t, randomFile("a.mkv", 1000, 1))
+	d := r.downloader()
+	var mu sync.Mutex
+	away := errors.New("away")
+	d.c.Away = func() error { mu.Lock(); defer mu.Unlock(); return away }
+	id := addUnit(t, d, 0)
+	if s := snapshotOf(t, d, id); s.State != domain.StateQueued {
+		t.Fatalf("%+v", s)
+	}
+	d.Wait()
+	if _, err := os.Stat(r.dir); !os.IsNotExist(err) {
+		t.Fatal("a folder was made on the wrong disk")
+	}
+	// one that was running when the folder went away is stopped, not failed
+	ctx, cancel := context.WithCancel(context.Background())
+	d.mu.Lock()
+	d.running[id] = cancel
+	d.mu.Unlock()
+	if err := r.repo.SetTransferProgress(ctx, id, store.FedProgress{State: string(StateDownloading)}); err != nil {
+		t.Fatal(err)
+	}
+	if s := snapshotOf(t, d, id); s.State != domain.StateDownloading || ctx.Err() == nil {
+		t.Fatalf("%+v %v", s, ctx.Err())
+	}
+	d.mu.Lock()
+	delete(d.running, id)
+	d.mu.Unlock()
+	mu.Lock()
+	away = nil
+	mu.Unlock()
+	snapshotOf(t, d, id)
+	d.Wait()
+	if s := snapshotOf(t, d, id); s.State != domain.StateCompleted {
+		t.Fatalf("%+v", s)
+	}
+}

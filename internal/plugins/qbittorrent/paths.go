@@ -7,18 +7,20 @@ package qbittorrent
 import (
 	"context"
 	"encoding/json"
-	"os"
+	"errors"
 	"runtime"
 	"sort"
 	"strings"
 
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/plugin"
 )
 
-// dirExists reports whether p is a folder lootarr can see.
+// dirExists reports whether p is a folder lootarr can see. Storage that does
+// not answer is no fault of the client's settings.
 func dirExists(p string) bool {
-	st, err := os.Stat(p)
-	return err == nil && st.IsDir()
+	err := diskcall.Dir(p)
+	return err == nil || errors.Is(err, diskcall.ErrNoAnswer)
 }
 
 // local turns a path qBittorrent reported into lootarr's view of it.

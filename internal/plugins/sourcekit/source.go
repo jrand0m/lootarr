@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -76,6 +77,8 @@ type Source struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
+
+	retryAfter time.Duration
 }
 
 // New wraps a site; dir is where grabbed albums are written.
@@ -84,7 +87,7 @@ func New(inst plugin.Instance, site Site, dir string) (*Source, error) {
 		return nil, plugin.Errorf(plugin.ClassConfig, "%s needs a downloadDir", inst.PluginID)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Source{key: inst.Key, name: inst.Name, site: site, dir: dir, jobs: map[string]*job{}, ctx: ctx, cancel: cancel}, nil
+	return &Source{key: inst.Key, name: inst.Name, site: site, dir: dir, jobs: map[string]*job{}, retryAfter: retryAfter, ctx: ctx, cancel: cancel}, nil
 }
 
 // Test checks the site.

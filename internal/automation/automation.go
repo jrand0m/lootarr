@@ -82,7 +82,8 @@ type Deps struct {
 	Indexers  func() []Indexer
 	Pub       Publisher
 	Payload   decide.PayloadPolicy
-	Modes     domain.Modes // media-kind modes; nil = all active
+	Modes     domain.Modes   // media-kind modes; nil = all active
+	Storage   domain.Storage // holds searches and feeds back while the storage is away; nil = always there
 	Now       func() time.Time
 	Log       *slog.Logger
 	// SearchBudget is how long one indexer may take to answer a search; 0 = IndexerBudget.

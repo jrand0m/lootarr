@@ -44,7 +44,7 @@ func (s *Service) steady(ctx context.Context, p *pass, r reached, idx downloadIn
 		return err
 	}
 	for _, rec := range recs {
-		if rec.Plan == nil {
+		if rec.Plan == nil && s.waits(rec.SavePath) == nil && !s.d.Paused(r.c.Key, rec.InfoHash) {
 			s.warn("apply the torrent rules", s.steadyOne(ctx, run, rec, idx.of(rec.Client, rec.InfoHash)), "torrent", rec.Name)
 		}
 	}

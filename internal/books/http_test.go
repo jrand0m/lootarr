@@ -22,6 +22,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 type mux struct{ m *http.ServeMux }
@@ -443,5 +444,20 @@ func TestMetadataProfilesListsEachProfileOnce(t *testing.T) {
 	views, err := f.svc.MetadataProfiles(ctx)
 	if err != nil || len(views) != len(ps) || slices.ContainsFunc(views, func(v MetadataProfileView) bool { return v.Key == "" }) {
 		t.Fatalf("%+v %v", views, err)
+	}
+}
+
+func TestDeletingFilesWaitsForTheLibrary(t *testing.T) {
+	f := newFixture(t)
+	srv := f.serve(t, nil)
+	a := f.add(t, AddAuthorRequest{})
+	gone := true
+	f.svc.d.Storage = testkit.TakeAway(&gone, "/books", domain.KindBook)
+	p := "/api/v1/books/authors/" + strconv.FormatInt(a.ID, 10)
+	if st, _ := call(t, srv, "DELETE", p+"?deleteFiles=true", ""); st != 503 {
+		t.Fatal(st)
+	}
+	if st, _ := call(t, srv, "DELETE", p, ""); st != 204 {
+		t.Fatal(st)
 	}
 }

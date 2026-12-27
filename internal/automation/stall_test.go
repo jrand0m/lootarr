@@ -25,6 +25,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/httpx"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/plugins/torznab"
+	"github.com/jrand0m/lootarr/internal/store"
 	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
@@ -361,4 +362,15 @@ func TestGatherLeavesNothingBehindWhenALateAnswerArrives(t *testing.T) {
 		}
 	}
 	t.Fatal("a search goroutine is still waiting after its answer arrived")
+}
+
+func TestIdleTimeBeforeTheStorageReturnedDoesNotCount(t *testing.T) {
+	now := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
+	d := store.StoredDownload{Download: domain.Download{State: domain.StateStalled, Protocol: domain.ProtoTorrent, Size: 1, AddedAt: now.Add(-100 * time.Hour)}}
+	if _, dead := StallVerdict(d, now, StallLimits{From: now.Add(-47 * time.Hour)}); dead {
+		t.Fatal("idle for 47 hours only")
+	}
+	if f, dead := StallVerdict(d, now, StallLimits{From: now.Add(-48 * time.Hour)}); !dead || !f.Since.Equal(now.Add(-48*time.Hour)) {
+		t.Fatalf("%+v %v", f, dead)
+	}
 }

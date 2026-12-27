@@ -63,6 +63,12 @@ func TestCheckStoresReportsAndServes(t *testing.T) {
 	if code, body := testkit.Do(t, srv, "GET", "/api/v1/rootfolders", ""); code != 200 || !strings.Contains(body, `"problem":"missing"`) {
 		t.Fatal(code, body)
 	}
+	disabled := &disabledOnly{}
+	c.d.Health = disabled
+	if err := c.Check(ctx); err != nil || len(disabled.refs) != 0 {
+		t.Fatalf("still in the config: %v %v", disabled.refs, err)
+	}
+	c.d.Health = reg
 	// a folder dropped from the config leaves the store and its health is disabled
 	roots = roots[:1]
 	_ = c.Check(ctx)
@@ -85,5 +91,66 @@ func TestProbePath(t *testing.T) {
 	c := New(Deps{})
 	if c.d.Reserve != Reserve || c.d.Probe == nil {
 		t.Fatal("defaults")
+	}
+}
+
+func TestAFolderWhoseStorageIsAwayIsNotTouched(t *testing.T) {
+	st := testkit.Store(t)
+	reg := health.New(nil, nil, nil)
+	gone, probed := true, 0
+	c := New(Deps{Roots: func() []Configured { return []Configured{{Path: "/movies", Kind: domain.KindMovie}} }, Repo: st.RootFolders(),
+		Health: reg, Storage: testkit.TakeAway(&gone, "/movies"),
+		Probe: func(string) Probe { probed++; return Probe{Dir: true, Writable: true, Free: 5e9} }})
+	if err := c.Check(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := c.List(ctx); len(list) != 1 || list[0].Accessible || list[0].Problem != domain.RootMissing || probed != 0 {
+		t.Fatalf("%+v probed %d", list, probed)
+	}
+	if h, ok := reg.Get(Ref("/movies")); ok {
+		t.Fatalf("the storage tells the user itself: %+v", h)
+	}
+	gone = false
+	if err := c.Check(ctx); err != nil || probed != 1 {
+		t.Fatal(err, probed)
+	}
+	if list, _ := c.List(ctx); !list[0].Accessible || list[0].Kind != domain.KindMovie || list[0].FreeSpace != 5e9 {
+		t.Fatalf("%+v", list)
+	}
+}
+
+func TestTheDefaultProbeReadsTheDisk(t *testing.T) {
+	c := New(Deps{})
+	if p := c.d.Probe(t.TempDir()); !p.Dir || !p.Writable {
+		t.Fatalf("%+v", p)
+	}
+}
+
+// disabledOnly notes whose health was switched off.
+type disabledOnly struct{ refs []domain.IntegrationRef }
+
+func (d *disabledOnly) Report(ref domain.IntegrationRef, o health.Observation) domain.IntegrationHealth {
+	if o.Disabled {
+		d.refs = append(d.refs, ref)
+	}
+	return domain.IntegrationHealth{}
+}
+
+func TestDefaultsOfTheChecker(t *testing.T) {
+	log := slog.New(slog.DiscardHandler)
+	if d := New(Deps{}).d; d.Reserve != Reserve || d.Log == nil || d.Now().IsZero() {
+		t.Fatalf("%+v", d)
+	}
+	if d := New(Deps{Reserve: 1, Log: log}).d; d.Reserve != 1 || d.Log != log {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestOnlyAFolderIsWritable(t *testing.T) {
+	if f := record(Configured{}, Probe{Writable: true}, domain.RootMissing, time.Now()); f.Writable || f.Accessible {
+		t.Fatalf("%+v", f)
+	}
+	if f := record(Configured{}, Probe{Dir: true}, domain.RootReadOnly, time.Now()); f.Writable || !f.Accessible {
+		t.Fatalf("%+v", f)
 	}
 }

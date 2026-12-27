@@ -57,6 +57,7 @@ type Deps struct {
 	Pub           Publisher
 	Payload       decide.PayloadPolicy
 	Modes         domain.Modes            // nil = all active
+	Storage       domain.Storage          // holds searches and feeds back while the storage is away; nil = always there
 	Recent        automation.RecentStore  // nil = in memory
 	PackThreshold float64                 // 0 = DefaultPackThreshold
 	Searches      automation.SearchStates // nil = search results are not kept, no backlog
@@ -161,10 +162,15 @@ func (s *Service) refreshEpisode(ctx context.Context, id int64) {
 	}
 }
 
-// searchable refuses searches for a disabled kind; shadow searches run.
-func (s *Service) searchable() error { return s.d.Modes.Usable(domain.KindTV) }
+// searchable refuses automatic searches for a disabled kind, and while its
+// storage is away; shadow searches run. Reading what the indexers have by
+// hand goes on: only the grab waits.
+func (s *Service) searchable() error { return domain.MaySearch(domain.KindTV, s.d.Modes, s.d.Storage) }
+
+// readable refuses reading releases for a disabled kind.
+func (s *Service) readable() error { return s.d.Modes.Usable(domain.KindTV) }
 
 // ops is the shared search core wired to the TV side.
 func (s *Service) ops() automation.KindOps[scope] {
-	return automation.KindOps[scope]{Kind: domain.KindTV, Modes: s.d.Modes, Log: s.d.Log, Now: s.d.Now, Indexers: s.d.Indexers, Recent: s.recent, Lock: &s.mu, Item: "episode", Warn: s.warn, Scope: s.scopeOf, Decide: s.decideOne, Grab: s.grab}
+	return automation.KindOps[scope]{Kind: domain.KindTV, Modes: s.d.Modes, Storage: s.d.Storage, Log: s.d.Log, Now: s.d.Now, Indexers: s.d.Indexers, Recent: s.recent, Lock: &s.mu, Item: "episode", Warn: s.warn, Scope: s.scopeOf, Decide: s.decideOne, Grab: s.grab}
 }

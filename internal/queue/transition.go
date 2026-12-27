@@ -178,6 +178,9 @@ func (s *Service) remove(ctx context.Context, id int64, actor domain.Actor, reas
 	if err := s.writable(ctx, d, actor, o); err != nil {
 		return removal{}, err
 	}
+	if err := s.away(d); err != nil && o.DeleteFiles && actor != domain.ActorSafety {
+		return removal{}, err // the files cannot be deleted now
+	}
 	r, err := s.letGo(ctx, d, actor, o.DeleteFiles)
 	if err != nil {
 		return r, err

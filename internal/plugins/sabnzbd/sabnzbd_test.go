@@ -211,7 +211,7 @@ func TestListMapsQueueAndHistory(t *testing.T) {
 		t.Fatalf("%v %v", snaps, err)
 	}
 	a, b, cc, d := snaps[0], snaps[1], snaps[2], snaps[3]
-	if a.State != domain.StateDownloading || a.Progress != 0.5 || a.ETASeconds != 3723 || a.Downloaded != 100*mib {
+	if a.State != domain.StateDownloading || a.Progress != 0.5 || a.ETASeconds != 3723 || a.Size != 200*mib || a.Downloaded != 100*mib {
 		t.Errorf("queue slot %+v", a)
 	}
 	if b.State != domain.StateCompleted || b.ContentPath != "/mnt/dl/B" || len(b.Files) != 1 {
@@ -219,6 +219,9 @@ func TestListMapsQueueAndHistory(t *testing.T) {
 	}
 	if cc.State != domain.StateFailed || cc.Error != "missing articles" || d.State != domain.StateDownloading {
 		t.Errorf("failed/working %+v %+v", cc, d)
+	}
+	if a.Paused || !queueSnapshot(queueSlot{Status: "Paused"}).Paused {
+		t.Error("only a slot paused by hand is paused")
 	}
 	if clock("x:1") != 0 {
 		t.Error("bad clock")

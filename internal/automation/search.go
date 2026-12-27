@@ -230,8 +230,15 @@ func (s *Service) Search(ctx context.Context, movieID int64, origin domain.Searc
 // ErrShadowed reports a grab recorded as a decision.shadowed instead of sent.
 var ErrShadowed = errors.New("shadow mode: the grab was recorded, not sent")
 
-// searchable refuses searches for a disabled kind; shadow searches run.
-func (s *Service) searchable() error { return s.d.Modes.Usable(domain.KindMovie) }
+// searchable refuses automatic searches for a disabled kind, and while its
+// storage is away; shadow searches run. Reading what the indexers have by
+// hand goes on: only the grab waits.
+func (s *Service) searchable() error {
+	return domain.MaySearch(domain.KindMovie, s.d.Modes, s.d.Storage)
+}
+
+// readable refuses reading releases for a disabled kind.
+func (s *Service) readable() error { return s.d.Modes.Usable(domain.KindMovie) }
 
 // grab sends a decided release to the queue. In shadow mode it records the
 // would-be grab as decision.shadowed instead.
@@ -263,7 +270,7 @@ func (s *Service) grabWith(ctx context.Context, m domain.Movie, d Decided, origi
 // Interactive streams every decision for a movie (allowed for unavailable
 // movies: the availability reason shows on each row).
 func (s *Service) Interactive(ctx context.Context, movieID int64, em Emitter) (Summary, error) {
-	if err := s.searchable(); err != nil {
+	if err := s.readable(); err != nil {
 		return Summary{}, err
 	}
 	m, err := s.d.Movies.Get(ctx, movieID)
@@ -305,7 +312,7 @@ func (s *Service) GrabReleaseTo(ctx context.Context, movieID int64, releaseID st
 // DecideRelease decides a release from a recent search for a movie exactly
 // as a grab of it would, without sending anything.
 func (s *Service) DecideRelease(ctx context.Context, movieID int64, releaseID string) (Decided, error) {
-	if err := s.searchable(); err != nil {
+	if err := s.readable(); err != nil {
 		return Decided{}, err
 	}
 	_, d, err := s.decideRecent(ctx, movieID, releaseID)

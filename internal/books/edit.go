@@ -131,7 +131,7 @@ func (s *Service) Edit(ctx context.Context, ids []int64, p Patch) (int, error) {
 // library through item.deleted).
 func (s *Service) Delete(ctx context.Context, id int64, deleteFiles bool) error {
 	if deleteFiles {
-		if err := s.d.Modes.CheckActive(domain.KindBook); err != nil {
+		if err := domain.MayTouchFiles(domain.KindBook, s.d.Modes, s.d.Storage); err != nil {
 			return err
 		}
 	}

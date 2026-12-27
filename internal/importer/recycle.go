@@ -66,8 +66,10 @@ func (s *Service) RegisterRules(r *rules.Runner, purgeMode rules.Mode) error {
 	return r.Register(rules.Rule{ID: RuleRecyclePurge, Mode: purgeMode, Cap: 100, Subject: "file",
 		Description: "Deletes recycled files older than " + strconv.Itoa(keepDays) + " days",
 		Find:        func(ctx context.Context) ([]rules.Candidate, error) { return s.purgeCandidates(ctx) },
-		Recheck:     func(_ context.Context, c rules.Candidate) (bool, error) { return exists(c.Key), nil },
-		Act:         s.purgeEntry})
+		Recheck: func(_ context.Context, c rules.Candidate) (bool, error) {
+			return s.reachable(c.Key) && exists(c.Key), nil
+		},
+		Act: s.purgeEntry})
 }
 
 // purgeEntry deletes one recycled file's entry folder, closes its recycle
@@ -214,7 +216,7 @@ func (s *Service) purgeCandidates(ctx context.Context) ([]rules.Candidate, error
 	for _, id := range recycling {
 		err := s.d.RuleStore.ActedBefore(ctx, id, s.d.Now().Add(-RecycleKeep), func(a store.RuleAction) error {
 			var m moveRecord
-			if json.Unmarshal([]byte(a.Undo), &m) == nil && exists(m.To) {
+			if json.Unmarshal([]byte(a.Undo), &m) == nil && s.reachable(m.To) && exists(m.To) {
 				out = append(out, rules.Candidate{Key: m.To, Ops: []string{"delete " + m.To},
 					Evidence: map[string]any{"recycledAt": a.CreatedAt, "from": m.From, "action": a.ID,
 						"ageDays": int(s.d.Now().Sub(a.CreatedAt) / day), "limits": map[string]any{"ageDays": keepDays}}})

@@ -102,6 +102,7 @@ type Count struct {
 	Released    int    `json:"released"` // records dropped
 	Unchecked   int    `json:"unchecked"`
 	Unavailable string `json:"unavailable,omitempty"` // why the folder was not checked
+	waits       bool   // its storage is away
 }
 
 // BulkMin is the smallest loss that counts as a mass loss.

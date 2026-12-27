@@ -92,3 +92,11 @@ func TestMoveItemCopiesAcrossFilesystemsAndRefusesToMerge(t *testing.T) {
 		t.Fatalf("shadow: %v", err)
 	}
 }
+
+func TestAMoveToTheSameFolderChangesNothing(t *testing.T) {
+	e := newEnv(t)
+	file := e.imported(t)
+	if _, err := e.svc.MoveItem(ctx, e.mv.m.Ref(), e.mv.m.Path, e.mv.m.Path); err != nil || !exists(file) {
+		t.Fatal(err)
+	}
+}

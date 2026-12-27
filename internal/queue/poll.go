@@ -170,14 +170,14 @@ func anyMissing(group []store.StoredDownload, snaps map[string]plugin.Snapshot) 
 	return false
 }
 
-// waiting lists finished downloads the import should take: not held and of
-// an active media kind.
+// waiting lists finished downloads the import should take: not held, of an
+// active media kind and with their storage there.
 func (s *Service) waiting(ctx context.Context) []store.StoredDownload {
 	list, err := s.d.Repo.Downloads(ctx, waitingStates...)
 	s.warn("list waiting imports", err)
 	var out []store.StoredDownload
 	for _, d := range list {
-		if !d.OnHold() && s.d.Modes.Active(d.Kind) {
+		if !d.OnHold() && s.d.Modes.Active(d.Kind) && s.away(d) == nil {
 			out = append(out, d)
 		}
 	}
@@ -230,6 +230,10 @@ func (s *Service) applyAll(ctx context.Context, dl plugin.Downloader, group []st
 	for i := range group {
 		d := &group[i]
 		snap, ok := snaps[lower(d.DownloadID)]
+		if why := s.waits(ctx, *d, snap, ok); why != nil {
+			moved = s.wait(ctx, d, snap, ok, why) || moved
+			continue
+		}
 		if !ok {
 			s.missing(ctx, d)
 			continue

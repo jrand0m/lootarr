@@ -22,7 +22,7 @@ import (
 
 // manifest is plugin.json.
 var manifest = plugin.Manifest{
-	ID: "transmission", Name: "Transmission", Version: "1.1.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
+	ID: "transmission", Name: "Transmission", Version: "1.2.0", Kind: abi.KindDownloader, ABIVersion: abi.Version,
 	Description: "Sends torrents to Transmission 3.x or 4.x over its RPC interface and follows them until they finish.",
 	Author:      "lootarr", License: "PolyForm-Strict-1.0.0", Homepage: "https://github.com/jrand0m/lootarr",
 	Permissions: abi.Permissions{HTTP: abi.HTTPPermission{Hosts: []string{"$setting:" + client.KeyURL}},

@@ -229,3 +229,25 @@ func TestWaitNamesTheDayWhenItIsNotToday(t *testing.T) {
 		}
 	}
 }
+
+func TestStorageIsToldWithItsOwnEvents(t *testing.T) {
+	away := domain.Event{Type: domain.EvStorageAway, Data: domain.StorageEventData{Folders: []domain.AwayFolder{{Path: "/movies", Reason: "is missing"}}}}
+	for _, g := range []string{abi.NotifyHealth, "manualAction"} {
+		m, _, ok := notification(away, []string{g}, marks.Emoji)
+		if !ok || len(m.Lines) != 3 || !strings.Contains(m.Lines[0][1].Text, "/movies") || m.Lines[1][0].Text != "/movies is missing." {
+			t.Errorf("%s: %+v %v", g, m, ok)
+		}
+	}
+	back := domain.Event{Type: domain.EvStorageBack, Data: domain.StorageEventData{}}
+	if m, _, ok := notification(back, []string{abi.NotifyHealth}, marks.Emoji); !ok || len(m.Lines) == 0 {
+		t.Errorf("back: %+v %v", m, ok)
+	}
+	if _, _, ok := notification(away, []string{abi.NotifyGrab}, marks.Emoji); ok {
+		t.Error("not asked for")
+	}
+	change := domain.Event{Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: domain.StorageHealthType, Key: "folders"},
+		"from": "ok", "to": "failing"}}
+	if _, _, ok := notification(change, []string{abi.NotifyHealth}, marks.Emoji); ok {
+		t.Error("told twice")
+	}
+}

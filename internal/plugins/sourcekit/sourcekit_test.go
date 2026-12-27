@@ -6,13 +6,17 @@ package sourcekit
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/domain"
@@ -187,5 +191,121 @@ func TestFileOnAnotherHostGetsNoCredential(t *testing.T) {
 	}
 	if _, err := site.Fetch(context.Background(), FileRef{URL: f.srv.URL + "/missing"}); err == nil {
 		t.Fatal("404 file")
+	}
+}
+
+func (s *Source) snap(t *testing.T, id string) plugin.Snapshot {
+	t.Helper()
+	list, _ := s.List(context.Background(), nil)
+	for _, sn := range list {
+		if sn.DownloadID == id {
+			return sn
+		}
+	}
+	t.Fatal("not listed")
+	return plugin.Snapshot{}
+}
+
+func TestAFetchWaitsForItsFolder(t *testing.T) {
+	f := newService(t)
+	s := newSource(t, f)
+	s.retryAfter = time.Hour
+	parent := filepath.Dir(s.dir)
+	s.dir = filepath.Join(parent, "mnt")
+	if err := os.WriteFile(s.dir, nil, 0o600); err != nil { // not a folder: the disk fails the fetch
+		t.Fatal(err)
+	}
+	id, _ := s.Add(context.Background(), plugin.AddRequest{Payload: plugin.Payload{Kind: "source", URL: "alb1", Name: "A"}})
+	s.wg.Wait()
+	if sn := s.snap(t, id); sn.State != domain.StateStalled || sn.Error == "" {
+		t.Fatalf("%+v", sn)
+	}
+	if err := os.Remove(s.dir); err != nil {
+		t.Fatal(err)
+	}
+	if sn := s.snap(t, id); sn.State != domain.StateStalled {
+		t.Fatalf("too early: %+v", sn)
+	}
+	s.retryAfter = 0
+	s.snap(t, id)
+	s.wg.Wait()
+	if sn := s.snap(t, id); sn.State != domain.StateCompleted || sn.Error != "" || sn.Size != 6 || sn.Downloaded != 6 {
+		t.Fatalf("%+v", sn)
+	}
+}
+
+func TestAFetchDoesNotGoOnUnderAnUnmountedFolder(t *testing.T) {
+	s := newSource(t, newService(t))
+	j := &job{folder: filepath.Join(s.dir, "A"), url: "alb1", made: true, got: map[string]bool{}}
+	if err := s.fetch(j); !passes(err) {
+		t.Fatalf("%v", err)
+	}
+	if _, err := os.Stat(j.folder); !os.IsNotExist(err) {
+		t.Fatal("the folder was made again on the disk below")
+	}
+	if err := os.Mkdir(j.folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	j.got["01 Opening.flac"], j.done = true, 3
+	for range 2 { // the second run finds everything done
+		if err := s.fetch(j); err != nil || j.done != 6 {
+			t.Fatalf("%v %d", err, j.done)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(j.folder, "01 Opening.flac")); !os.IsNotExist(err) {
+		t.Fatal("a complete file was fetched again")
+	}
+}
+
+func TestOnlyDiskTroubleThatMayPassIsWaitedFor(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		want bool
+	}{
+		{errors.New("the site is down"), false}, {onDisk(syscall.EIO), true}, {onDisk(syscall.ENOSPC), false}, {onDisk(syscall.EACCES), false},
+	} {
+		if passes(c.err) != c.want {
+			t.Errorf("%v", c.err)
+		}
+	}
+	if _, err := (diskWriter{failingWriter{}}).Write(nil); !passes(err) {
+		t.Fatal(err)
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, syscall.EIO }
+
+// brokenSite answers with files that end too early.
+type brokenSite struct{ Site }
+
+func (brokenSite) Fetch(context.Context, FileRef) (Body, error) {
+	return io.NopCloser(io.MultiReader(strings.NewReader("ab"), iotest.ErrReader(io.ErrUnexpectedEOF))), nil
+}
+
+func TestAFileThatEndsTooEarlyIsNotKept(t *testing.T) {
+	s := newSource(t, newService(t))
+	s.site = brokenSite{s.site}
+	j := &job{folder: s.dir, got: map[string]bool{}}
+	if err := s.fetchOne(j, FileRef{Name: "a.flac"}); !errors.Is(err, io.ErrUnexpectedEOF) || passes(err) || j.got["a.flac"] {
+		t.Fatalf("%v %v", err, j.got)
+	}
+	if left, _ := os.ReadDir(s.dir); len(left) != 0 {
+		t.Fatal(left)
+	}
+}
+
+func TestProgressOfAFetch(t *testing.T) {
+	s := newSource(t, newService(t))
+	for _, c := range []struct {
+		state      domain.DownloadState
+		done, size int64
+		want       float64
+	}{{domain.StateDownloading, 1, 4, 0.25}, {domain.StateDownloading, 0, 1, 0}, {domain.StateDownloading, 0, 0, 1}, {domain.StateFailed, 1, 4, 1}} {
+		s.jobs = map[string]*job{"a": {id: "a", state: c.state, done: c.done, size: c.size}}
+		if sn := s.snap(t, "a"); sn.Progress != c.want {
+			t.Errorf("%+v: %v", c, sn.Progress)
+		}
 	}
 }

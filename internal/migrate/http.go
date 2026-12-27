@@ -232,7 +232,7 @@ type KindState struct {
 	By      *config.Managed  `json:"managedBy,omitempty"` // the key and the source that set it
 }
 
-var allKinds = []domain.MediaKind{domain.KindTV, domain.KindMovie, domain.KindMusic, domain.KindBook}
+var allKinds = domain.MediaKinds
 
 // Modes lists every kind's effective mode.
 func (s *Service) Modes() []KindState {

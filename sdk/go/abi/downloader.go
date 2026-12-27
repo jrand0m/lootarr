@@ -89,6 +89,10 @@ type Snapshot struct {
 	Files          []string `json:"files,omitempty"`
 	LastActivityAt int64    `json:"lastActivityAt,omitempty"` // unix seconds; 0 = unknown
 	Error          string   `json:"error,omitempty"`
+	// Paused: the user (or lootarr) stopped the download; a stop the client
+	// made itself on an error is not one. Leave it nil when the client cannot
+	// tell: lootarr then never pauses its downloads on its own.
+	Paused *bool `json:"paused,omitempty"`
 }
 
 // ListResponse is one batched snapshot.

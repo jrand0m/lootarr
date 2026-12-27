@@ -50,7 +50,8 @@ func rescued(marks map[int64]Mark, id int64) bool {
 	return m.Kept || !m.PinnedAt.IsZero()
 }
 
-// active lists the active torrent downloads with the ids.
+// active lists the active torrent downloads with the ids whose storage is
+// there.
 func (s *Service) active(ctx context.Context, ids []int64) ([]store.StoredDownload, error) {
 	all, err := s.d.Active(ctx)
 	var out []store.StoredDownload
@@ -59,7 +60,7 @@ func (s *Service) active(ctx context.Context, ids []int64) ([]store.StoredDownlo
 			out = append(out, d)
 		}
 	}
-	return out, err
+	return s.present(out), err
 }
 
 // Look reads the downloads in their clients, one listing per client, in any

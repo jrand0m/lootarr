@@ -145,7 +145,7 @@ func snapshot(s abi.Snapshot) plugin.Snapshot {
 	out := plugin.Snapshot{DownloadID: s.ID, Name: s.Name, Category: s.Category, State: state, Progress: s.Progress,
 		Size: s.Size, Downloaded: s.Downloaded, Speed: s.Speed, ETASeconds: s.ETASeconds, UpSpeed: s.UpSpeed,
 		Ratio: s.Ratio, Seeders: s.Seeders, Peers: s.Peers, SavePath: s.SavePath, ContentPath: s.ContentPath,
-		Files: s.Files, Error: s.Error}
+		Files: s.Files, Error: s.Error, Paused: s.Paused != nil && *s.Paused, PauseUnknown: s.Paused == nil}
 	if s.LastActivityAt > 0 {
 		t := time.Unix(s.LastActivityAt, 0).UTC()
 		out.LastActivityAt = &t

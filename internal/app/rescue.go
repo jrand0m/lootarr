@@ -27,7 +27,7 @@ import (
 
 func (a *App) newRescuer() *rescuer.Service {
 	return rescuer.New(rescuer.Deps{Store: a.d.Store.Priorities(), Mover: a.Rotator, Queue: rescueQueue{a}, Kinds: rescueKinds{a},
-		Modes: domain.Modes(a.mode), Jobs: a.d.Jobs, Pub: a.d.Bus, Max: func() int { return a.d.Config().PriorityMax }, Log: a.d.Log})
+		Modes: domain.Modes(a.mode), Jobs: a.d.Jobs, Pub: a.d.Bus, Max: func() int { return a.d.Config().PriorityMax }, Storage: a.away, Log: a.d.Log})
 }
 
 // rescued is what the rotator keeps for the rescue (the rescuer is built

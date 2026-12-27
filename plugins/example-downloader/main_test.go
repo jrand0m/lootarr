@@ -5,6 +5,7 @@
 package main
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
@@ -65,5 +66,26 @@ func TestModuleNatively(t *testing.T) {
 func TestManifestIsValidJSON(t *testing.T) {
 	if b, err := manifest.JSON(); err != nil || len(b) < 100 {
 		t.Fatal(err)
+	}
+}
+
+func TestListTellsPausesAndProgress(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"id":"a","state":"paused","size":4,"done":1},{"id":"b","state":"downloading","size":1,"done":1},{"id":"c","state":"queued"}]`))
+	}))
+	defer srv.Close()
+	h := plugintest.New(plugintest.Host{Settings: map[string]any{"url": srv.URL}, Secrets: map[string]string{"apiKey": "k"},
+		Hosts: []string{"127.0.0.1"}})
+	var list abi.ListResponse
+	if err := h.Call(abi.OpDLList, abi.ListRequest{}, &list); err != nil || len(list.Downloads) != 3 {
+		t.Fatalf("%+v %v", list, err)
+	}
+	for i, want := range []struct {
+		progress float64
+		paused   bool
+	}{{0.25, true}, {1, false}, {0, false}} {
+		if d := list.Downloads[i]; d.Progress != want.progress || d.Paused == nil || *d.Paused != want.paused {
+			t.Errorf("%s: %+v", d.ID, d)
+		}
 	}
 }

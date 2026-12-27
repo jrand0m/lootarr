@@ -10,6 +10,7 @@ import (
 
 	"github.com/jrand0m/lootarr/internal/config"
 	"github.com/jrand0m/lootarr/internal/domain"
+	"github.com/jrand0m/lootarr/internal/filecheck"
 	"github.com/jrand0m/lootarr/internal/librarian"
 	"github.com/jrand0m/lootarr/internal/music"
 	"github.com/jrand0m/lootarr/internal/scheduler"
@@ -25,7 +26,16 @@ const defaultScanInterval = 12 * time.Hour
 func (a *App) newLibrarian() *librarian.Service {
 	st := a.d.Store
 	return librarian.New(librarian.Deps{Entries: st.Unmapped(), Tracked: st.Library().EachPath, Roots: a.libraryRoots,
-		Catalog: a.catalog, Downloads: a.downloadPaths, Importer: a.Importer, Pub: a.d.Bus, Job: a.scanState, Log: a.d.Log})
+		Catalog: a.catalog, Downloads: a.downloadPaths, Importer: a.Importer, Pub: a.d.Bus, Job: a.scanState, Probe: a.probeRoot, Log: a.d.Log})
+}
+
+// probeRoot says whether a root folder may be read now: its storage is not
+// waited for, and it lists something.
+func (a *App) probeRoot(root string) error {
+	if err := a.Storage.Away("", root); err != nil {
+		return err
+	}
+	return filecheck.ProbeRoot(root)
 }
 
 func (a *App) libraryRoots() []librarian.Root {

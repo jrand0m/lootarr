@@ -165,7 +165,13 @@ func clientCap[T any](s *Service, key domain.ObjectKey, action string, args map[
 
 // PauseAll stops every download of one client.
 func (s *Service) PauseAll(ctx context.Context, key domain.ObjectKey) error {
-	return clientCap(s, key, "pause-all", nil, func(p plugin.GlobalPauser) error { return p.PauseAll(ctx) })
+	return clientCap(s, key, "pause-all", nil, func(p plugin.GlobalPauser) error {
+		err := p.PauseAll(ctx)
+		if err == nil {
+			s.d.Storage.Release(ctx, key)
+		}
+		return err
+	})
 }
 
 // ResumeAll restarts every download of one client.

@@ -249,7 +249,7 @@ func (s *Service) writeErr(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusConflict, message{err.Error()})
 	case errors.Is(err, tv.ErrNotFound), errors.Is(err, movies.ErrNotFound), errors.Is(err, plugin.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, message{err.Error()})
-	case errors.Is(err, tv.ErrNoMetadata), errors.Is(err, movies.ErrNoMetadata):
+	case errors.Is(err, tv.ErrNoMetadata), errors.Is(err, movies.ErrNoMetadata), errors.Is(err, domain.ErrStorageAway):
 		writeJSON(w, http.StatusServiceUnavailable, message{err.Error()})
 	default:
 		s.d.Log.Warn("legacy api", "err", err)

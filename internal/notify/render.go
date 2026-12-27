@@ -30,10 +30,14 @@ var groupsByType = map[domain.EventType][]string{
 	domain.EvRuleRunCompleted: {"automation"}, domain.EvConfigApplied: {"config"},
 	domain.EvConfigApplyFailed: {"config"}, domain.EvConfigDrifted: {"config"},
 	domain.EvRedownloadOffered: {"manualAction"},
+	domain.EvStorageAway:       {"manualAction", "health"}, domain.EvStorageBack: {"manualAction", "health"},
 }
 
 // Groups maps an event onto notification groups.
 func Groups(ev domain.Event) []string {
+	if ev.Type == domain.EvHealthChanged && ofStorage(ev.Data) {
+		return nil // storage.away and storage.back tell it once, in words
+	}
 	d, isImport := ev.Data.(domain.ImportEventData)
 	if isImport && inPlace(d.Outcome) {
 		return nil // files linked where they lay were already in the library
@@ -43,6 +47,13 @@ func Groups(ev domain.Event) []string {
 		out = append(out, "upgrade")
 	}
 	return out
+}
+
+// ofStorage reports whether a health change is about storage.
+func ofStorage(data any) bool {
+	d, _ := data.(map[string]any)
+	ref, _ := d["ref"].(domain.IntegrationRef)
+	return ref.Type == domain.StorageHealthType
 }
 
 // inPlace reports whether every file of an import was linked where it lay.
@@ -92,6 +103,9 @@ var templates = map[domain.EventType][2]string{
 	domain.EvPayloadRejected: {"Unsafe download removed: {{.Items}}", "Dangerous files: {{join .Payload.Files}}"},
 	domain.EvRedownloadOffered: {"Re-download offered: {{or .Items .Offer.Name}}",
 		"{{.Offer.Path}} is missing. Re-download {{.Offer.Name}} from its stored magnet in lootarr."},
+	domain.EvStorageAway: {"Storage is away: {{join .Storage.Paths}}", "{{range .Storage.Folders}}{{.}}.\n{{end}}" +
+		"lootarr paused the downloads there and waits; everything goes on by itself once the storage is back."},
+	domain.EvStorageBack: {"Storage is back", "Paused downloads, imports and searches go on."},
 }
 
 var parsed = func() map[domain.EventType][2]*template.Template {
@@ -120,6 +134,7 @@ type view struct {
 	Download domain.DownloadEventData
 	Payload  domain.PayloadEventData
 	Offer    domain.RedownloadOfferData
+	Storage  domain.StorageEventData
 }
 
 func viewOf(ev domain.Event) view {
@@ -135,6 +150,8 @@ func viewOf(ev domain.Event) view {
 		v.Payload = d
 	case domain.RedownloadOfferData:
 		v.Offer = d
+	case domain.StorageEventData:
+		v.Storage = d
 	}
 	return v
 }

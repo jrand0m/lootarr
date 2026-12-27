@@ -80,10 +80,10 @@ func (a *App) startBooks(ctx context.Context, mode domain.KindMode) {
 	b := &a.books
 	st := a.d.Store
 	b.svc = books.New(books.Deps{Repo: st.Books(), Files: st.Library(), Cache: st.Metadata(), Pub: a.d.Bus, Metadata: a.bookMetadata,
-		RefreshDays: a.bookRefreshDays, RootFolders: a.bookRoots, Naming: a.namingOf(domain.KindBook), Modes: a.mode, Art: a.art, Import: a.Importer.ImportNow, Log: a.d.Log})
+		RefreshDays: a.bookRefreshDays, RootFolders: a.bookRoots, Naming: a.namingOf(domain.KindBook), Modes: a.mode, Storage: a.away, Art: a.art, Import: a.Importer.ImportNow, Log: a.d.Log})
 	b.svc.Start(ctx)
 	b.auto = bookauto.New(bookauto.Deps{Books: st.Books(), Files: st.Library(), Queue: a.Queue, Blocklist: st.Blocklist(), Indexers: a.indexers,
-		Pub: a.d.Bus, Payload: decide.PayloadPolicy{}, Modes: a.mode, Recent: st.RecentReleases(), Searches: st.Searches(), Nice: a.niceSettings, Log: a.d.Log})
+		Pub: a.d.Bus, Payload: decide.PayloadPolicy{}, Modes: a.mode, Storage: a.away, Recent: st.RecentReleases(), Searches: st.Searches(), Nice: a.niceSettings, Log: a.d.Log})
 	a.warn("books: wanted index", b.auto.Rebuild(ctx))
 	var sub context.Context
 	sub, b.cancel = context.WithCancel(ctx)

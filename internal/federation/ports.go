@@ -47,6 +47,12 @@ type Deps struct {
 	Profiles Profiles
 	// Modes are the media-kind modes: a disabled kind is merged, never applied.
 	Modes domain.Modes
+	// Storage says whether a kind's library and the staging folder are
+	// there, Confirm the same after a fresh look, and ReturnedAt when they
+	// were last back; nil means the storage never goes away.
+	Storage    domain.Storage
+	Confirm    domain.StorageNow
+	ReturnedAt domain.StorageReturn
 	// Search runs the kinds' normal and hinted searches.
 	Search Searcher
 

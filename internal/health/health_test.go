@@ -155,3 +155,10 @@ func TestSetupWarningStaysDegraded(t *testing.T) {
 		t.Fatalf("a settings warning repeated stays degraded with a hint: %+v", h)
 	}
 }
+
+func TestStorageThatIsAwayFailsAtOnce(t *testing.T) {
+	h := Next(domain.IntegrationHealth{}, Observation{Class: ClassStorage, Message: "/movies is missing"}, t0)
+	if h.Status != domain.HealthFailing || h.FixHint == "" {
+		t.Fatalf("%+v", h)
+	}
+}

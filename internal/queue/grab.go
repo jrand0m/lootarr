@@ -47,6 +47,9 @@ func (s *Service) Grab(ctx context.Context, req GrabRequest) (domain.Grab, error
 	if err := s.heldItem(ctx, req); err != nil {
 		return domain.Grab{}, err
 	}
+	if err := s.d.Storage.Away(req.Kind); err != nil {
+		return domain.Grab{}, err // not a failure of the release: nothing is published
+	}
 	if req.Held != "" {
 		return s.Record(ctx, req, req.Downloader, req.Held)
 	}

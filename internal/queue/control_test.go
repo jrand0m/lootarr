@@ -168,7 +168,7 @@ func TestRetryImportAfterAFailedImport(t *testing.T) {
 	if err := e.svc.RetryImport(ctx, never.ID); !errors.Is(err, ErrNotImportable) {
 		t.Fatal(err)
 	}
-	e.svc.d.PayloadExists = nil // the real file system: the path does not exist
+	e.svc.d.PayloadExists = New(Deps{}).d.PayloadExists // the real file system: the path does not exist
 	if e.svc.payloadKept(d) {
 		t.Fatal("a missing path counts as kept")
 	}

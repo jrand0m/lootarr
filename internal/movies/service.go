@@ -10,13 +10,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/naming"
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -50,6 +50,7 @@ type Deps struct {
 	RootFolders func() []string                     // movie root folders from config
 	Naming      func() naming.Scheme                // movie folder and file naming; nil = built-in
 	Modes       domain.Modes                        // media-kind modes; nil = all active
+	Storage     domain.Storage                      // holds file deletions back while the library is away; nil = always there
 	Art         domain.ArtLink                      // artwork addresses in API answers; nil = unchanged
 	// DefaultProfile is the profile key new items get when none is chosen
 	// (the built-in default when nil).
@@ -169,7 +170,7 @@ func (s *Service) rootFolder(want string) (string, error) {
 }
 
 func accessible(dir string) error {
-	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+	if diskcall.Dir(dir) != nil {
 		return FieldError{Field: "rootFolder", Msg: dir + " is not an accessible directory"}
 	}
 	return nil
@@ -376,7 +377,7 @@ func applyAvailability(m *domain.Movie, p Patch) (string, error) {
 // unless deleteFiles asks the importer to recycle them.
 func (s *Service) Delete(ctx context.Context, id int64, deleteFiles bool) error {
 	if deleteFiles {
-		if err := s.d.Modes.CheckActive(domain.KindMovie); err != nil {
+		if err := domain.MayTouchFiles(domain.KindMovie, s.d.Modes, s.d.Storage); err != nil {
 			return err // shadow/disabled: no file changes
 		}
 	}

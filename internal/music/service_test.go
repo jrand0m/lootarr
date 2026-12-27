@@ -20,6 +20,7 @@ import (
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
 	"github.com/jrand0m/lootarr/internal/store"
+	"github.com/jrand0m/lootarr/internal/testkit"
 )
 
 type fakeMeta struct {
@@ -256,6 +257,12 @@ func TestMonitorPinsAndDeleteKeepsFilesUnlessAsked(t *testing.T) {
 		t.Fatal("shadow mode must not delete files")
 	}
 	f.mode = domain.ModeActive
+	gone := true
+	f.svc.d.Storage = testkit.TakeAway(&gone, "/music", domain.KindMusic)
+	if err := f.svc.Delete(ctx, ar.ID, true); !errors.Is(err, domain.ErrStorageAway) {
+		t.Fatalf("files that are away cannot be deleted: %v", err)
+	}
+	gone = false
 	must(t, f.svc.Delete(ctx, ar.ID, true))
 	del := f.pub.of(domain.EvItemDeleted)
 	if len(del) != 1 || len(del[0].Items) != 2 || del[0].Items[1].Ref != tracks[0].Ref() {

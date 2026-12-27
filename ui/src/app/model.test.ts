@@ -253,6 +253,23 @@ describe('parseEnvExport', () => {
   });
 });
 
+describe('storage events', () => {
+  const ev = (type: string, data?: Record<string, unknown>) => ({ eventId: 'x', type, occurredAt: '', actor: 'system', data });
+  it('name the folders and why lootarr waits', () => {
+    const away = ev('storage.away', { folders: [{ path: '/movies', reason: 'is missing' }, { path: '/tv', reason: 'does not answer' }] });
+    expect(eventSubject(away)).toBe('/movies, /tv');
+    expect(eventDetail(away)).toBe('/movies is missing · /tv does not answer');
+    expect(eventView(away)).toEqual({ label: 'Storage is away', family: 'health', value: 'failing' });
+  });
+  it('need no folders once all are back', () => {
+    const back = ev('storage.back', {});
+    expect(eventSubject(back)).toBe('All folders');
+    expect(eventDetail(back)).toBeUndefined();
+    expect(eventView(back).value).toBe('ok');
+    expect(integrationName({ type: 'storage', key: 'folders' })).toBe('Library and download folders');
+  });
+});
+
 describe('settingsFor', () => {
   it('opens general settings for folders, disks and config, plugins for the rest', () => {
     expect(settingsFor('rootFolder')).toBe('#/settings/general');
@@ -261,6 +278,7 @@ describe('settingsFor', () => {
     expect(settingsFor('config')).toBe('#/settings/general');
     expect(settingsFor('recycle')).toBe('#/settings/general');
     expect(settingsFor('held')).toBe('#/settings/general');
+    expect(settingsFor('storage')).toBe('#/settings/general');
     expect(settingsFor('indexer')).toBe('#/settings/plugins');
   });
 

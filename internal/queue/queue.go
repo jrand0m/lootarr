@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/jrand0m/lootarr/internal/decide"
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/logx"
 	"github.com/jrand0m/lootarr/internal/plugin"
@@ -126,7 +127,10 @@ type Deps struct {
 	Lifecycle func(ctx context.Context, client domain.ObjectKey) any
 	// Shelf finds the library items a download can be assigned to; nil =
 	// none are suggested and picked items are not checked.
-	Shelf    Shelf
+	Shelf Shelf
+	// Storage holds back what needs folders that are away; nil = they are
+	// always there.
+	Storage  Storage
 	FastPoll time.Duration
 	SlowPoll time.Duration
 	Now      func() time.Time
@@ -164,6 +168,12 @@ func New(d Deps) *Service {
 	}
 	if d.ItemTitles == nil {
 		d.ItemTitles = refsOnly
+	}
+	if d.Storage == nil {
+		d.Storage = alwaysThere{}
+	}
+	if d.PayloadExists == nil {
+		d.PayloadExists = diskcall.Exists
 	}
 	return &Service{d: d, enabled: true, cats: map[string]bool{}}
 }

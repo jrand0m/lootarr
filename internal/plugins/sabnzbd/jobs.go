@@ -178,7 +178,7 @@ func queueSnapshot(s queueSlot) plugin.Snapshot {
 	}
 	return plugin.Snapshot{DownloadID: s.ID, Name: s.Name, Category: s.Category, State: st,
 		Progress: float64(s.Percent) / 100, Size: int64(s.MB * mib), Downloaded: int64((s.MB - s.MBLeft) * mib),
-		ETASeconds: clock(s.TimeLeft)}
+		ETASeconds: clock(s.TimeLeft), Paused: s.Status == "Paused"}
 }
 
 // clock parses SABnzbd's [D:]H:MM:SS time left.

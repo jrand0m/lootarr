@@ -32,7 +32,7 @@ func (s *Service) Tick(ctx context.Context) error {
 		return err
 	}
 	var save []rotation.Record
-	for _, v := range s.views(ctx, list) {
+	for _, v := range s.views(ctx, s.present(list)) {
 		save = append(save, s.rotate(ctx, v, recs, set)...)
 	}
 	return errors.Join(s.d.Store.Save(ctx, save), s.d.Store.Delete(ctx, staleIDs(recs, list)))
@@ -62,8 +62,10 @@ func (s *Service) candidates(v clientView, recs map[int64]rotation.Record) ([]ro
 		if !ok {
 			continue
 		}
-		live := liveOf(sn, recordOf(recs, d.ID))
-		out = append(out, rotation.Candidate{Record: rotation.Observe(recordOf(recs, d.ID), live, now), Live: live,
+		rec := recordOf(recs, d.ID)
+		live := liveOf(sn, rec)
+		rec = rotation.Restart(rec, live, s.d.ReturnedAt.Of(d.Kind, d.SavePath), now)
+		out = append(out, rotation.Candidate{Record: rotation.Observe(rec, live, now), Live: live,
 			Pinned: pinnedAt(marks, d.ID)})
 		clientIDs[d.ID] = sn.DownloadID
 	}

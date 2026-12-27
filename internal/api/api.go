@@ -320,7 +320,7 @@ func Respond(w http.ResponseWriter, status int, v any, err error, fail func(http
 
 // WriteLibraryErr answers an error of a media library module: a refused
 // kind mode is 409, a field error 400, notFound 404, noMetadata (no metadata
-// source configured) 503 and anything else, an upstream failure, 502.
+// source configured) and storage that is away 503 and anything else, an upstream failure, 502.
 func WriteLibraryErr(w http.ResponseWriter, err, notFound, noMetadata error) {
 	var fe domain.FieldError
 	var me domain.ModeError
@@ -331,6 +331,8 @@ func WriteLibraryErr(w http.ResponseWriter, err, notFound, noMetadata error) {
 		WriteError(w, http.StatusBadRequest, "invalid", fe.Msg, fe.Field)
 	case errors.Is(err, notFound):
 		WriteError(w, http.StatusNotFound, "not_found", err.Error(), "id")
+	case errors.Is(err, domain.ErrStorageAway):
+		WriteError(w, http.StatusServiceUnavailable, "storage_away", err.Error(), "")
 	case errors.Is(err, noMetadata):
 		WriteError(w, http.StatusServiceUnavailable, "no_metadata", err.Error(), "")
 	default:

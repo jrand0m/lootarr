@@ -7,7 +7,7 @@ RPC interface (JSON over HTTP). It is published with every lootarr release as
 ## Install
 
 ```sh
-lootarr plugin load transmission-1.1.0.wasm
+lootarr plugin load transmission-1.2.0.wasm
 ```
 
 or drop the file into the plugins folder. Then add a download client of type `transmission`:

@@ -9,13 +9,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/movies"
 	"github.com/jrand0m/lootarr/internal/naming"
@@ -65,6 +65,7 @@ type Deps struct {
 	RootFolders func() []string                      // tv root folders from config
 	Naming      func() naming.Scheme                 // series folder naming; nil = built-in
 	Modes       domain.Modes                         // media-kind modes; nil = all active
+	Storage     domain.Storage                       // holds file deletions back while the library is away; nil = always there
 	Art         domain.ArtLink                       // artwork addresses in API answers; nil = unchanged
 	// DefaultProfile is the profile key new items get when none is chosen
 	// (the built-in default when nil).
@@ -237,7 +238,7 @@ func (s *Service) rootFolder(want string) (string, error) {
 	}
 	for _, r := range roots {
 		if r == want {
-			if st, err := os.Stat(r); err != nil || !st.IsDir() {
+			if diskcall.Dir(r) != nil {
 				return "", FieldError{Field: "rootFolder", Msg: r + " is not an accessible directory"}
 			}
 			return r, nil
@@ -324,7 +325,7 @@ func (s *Service) SetEpisodeFile(ctx context.Context, ids []int64, fileID int64)
 // deleteFiles asks the importer to recycle them.
 func (s *Service) Delete(ctx context.Context, id int64, deleteFiles bool) error {
 	if deleteFiles {
-		if err := s.d.Modes.CheckActive(domain.KindTV); err != nil {
+		if err := domain.MayTouchFiles(domain.KindTV, s.d.Modes, s.d.Storage); err != nil {
 			return err // shadow/disabled: no file changes
 		}
 	}

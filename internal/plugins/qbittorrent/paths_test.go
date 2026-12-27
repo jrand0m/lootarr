@@ -5,11 +5,14 @@
 package qbittorrent
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/jrand0m/lootarr/internal/diskcall"
 	"github.com/jrand0m/lootarr/internal/domain"
 	"github.com/jrand0m/lootarr/internal/plugin"
 )
@@ -134,4 +137,19 @@ func TestPathProblemMessages(t *testing.T) {
 			t.Errorf("%s/%s: %v, want %q", c.reported, c.goos, err, c.want)
 		}
 	}
+}
+
+func TestAFolderThatDoesNotAnswerIsNoSettingsFault(t *testing.T) {
+	shared := diskcall.Shared
+	defer func() { diskcall.Shared = shared }()
+	diskcall.Shared = diskcall.New(time.Millisecond)
+	dir, release := t.TempDir(), make(chan struct{})
+	if !dirExists(dir) || dirExists(dir+"/none") {
+		t.Fatal("folders that answer")
+	}
+	_, _ = diskcall.Ask(context.Background(), diskcall.Shared, dir, func() int { <-release; return 0 })
+	if !dirExists(dir) {
+		t.Fatal("no answer")
+	}
+	close(release)
 }

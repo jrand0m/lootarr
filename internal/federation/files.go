@@ -5,6 +5,7 @@
 package federation
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -80,7 +81,8 @@ func (s *Service) peerDownloader() *peerdl.Downloader {
 		dir := s.d.Config().Transfers.StagingDir
 		f.dl = peerdl.NewDownloader(peerdl.DownloaderConfig{Repo: s.d.Store, Dir: dir,
 			Peer: s.peerSource, Clock: s.transferClock(), Health: s.stagingHealth, Staging: s.d.TransferStaging,
-			MaxRunning: func() int { return s.d.Config().Transfers.MaxDownloads }, Free: s.freeSpace(dir)})
+			MaxRunning: func() int { return s.d.Config().Transfers.MaxDownloads }, Free: s.freeSpace(dir),
+			Away: func() error { return s.d.Storage.Check("", dir) }})
 		s.warnErr("resume peer downloads", f.dl.Start(s.life))
 	}
 	return f.dl
@@ -152,6 +154,7 @@ var (
 const (
 	retryPreparing = "5"
 	retryBusy      = "30"
+	retryStorage   = "60"
 )
 
 // fileRoutes adds the file routes to the peer API.
@@ -208,6 +211,9 @@ func writeFileError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.As(err, &api):
 		writeError(w, api)
+	case errors.Is(err, domain.ErrStorageAway):
+		w.Header().Set("Retry-After", retryStorage)
+		writeError(w, apiError{http.StatusServiceUnavailable, "storage_away", "the files are on storage that is away; try again later"})
 	case errors.Is(err, errNotHeld):
 		writeError(w, apiError{http.StatusNotFound, "not_found", err.Error()})
 	case errors.Is(err, errPreparing):
@@ -226,9 +232,13 @@ func (s *Service) unitManifest(ctx context.Context, key crdt.ItemKey, unit strin
 	if err != nil {
 		return servedUnit{}, err
 	}
+	kind := key.Kind()
+	if err := s.d.Storage.Check(kind); err != nil {
+		return servedUnit{}, err
+	}
 	paths, err := s.confinedAll(files)
 	if err != nil {
-		return servedUnit{}, err
+		return servedUnit{}, s.unreadable(ctx, kind)
 	}
 	u := servedUnit{man: peerdl.Manifest{Item: key.String(), Unit: unit, Quality: files[0].Quality}}
 	base := commonDir(paths)
@@ -240,7 +250,7 @@ func (s *Service) unitManifest(ctx context.Context, key crdt.ItemKey, unit strin
 			continue
 		}
 		if err != nil {
-			return servedUnit{}, err
+			return servedUnit{}, s.unreadable(ctx, kind)
 		}
 	}
 	if preparing != nil {
@@ -249,6 +259,12 @@ func (s *Service) unitManifest(ctx context.Context, key crdt.ItemKey, unit strin
 	u.man.ETag = etagOf(u.man.Files)
 	u.man.Release = s.releaseName(ctx, key, unit, base)
 	return u, nil
+}
+
+// unreadable is why files on record cannot be read: their storage was just
+// lost, or lootarr no longer holds them (a peer gives up on that answer).
+func (s *Service) unreadable(ctx context.Context, kind domain.MediaKind, paths ...string) error {
+	return cmp.Or(s.d.Confirm.Check(ctx, kind, paths...), errNotHeld)
 }
 
 // confinedAll resolves every file of a unit; any file that may not be
@@ -428,7 +444,7 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request, path string) {
 	defer s.files.uploads.release()
 	f, err := os.Open(path)
 	if err != nil {
-		writeFileError(w, errNotHeld)
+		writeFileError(w, s.unreadable(r.Context(), "", path))
 		return
 	}
 	defer f.Close()

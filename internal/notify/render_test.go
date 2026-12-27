@@ -46,3 +46,27 @@ func TestFilesAdoptedInPlaceSendNoNotification(t *testing.T) {
 		t.Fatalf("an import without items keeps its group: %v", g)
 	}
 }
+
+func TestStorageIsToldOnceInWords(t *testing.T) {
+	away := domain.Event{Type: domain.EvStorageAway, Data: domain.StorageEventData{Folders: []domain.AwayFolder{
+		{Path: "/movies", Reason: "is missing"}, {Path: "/tv", Reason: "does not answer"}}}}
+	title, body := Render(away)
+	if title != "Storage is away: /movies, /tv" || body != "/movies is missing.\n/tv does not answer.\n"+
+		"lootarr paused the downloads there and waits; everything goes on by itself once the storage is back." {
+		t.Fatalf("%q %q", title, body)
+	}
+	if title, body := Render(domain.Event{Type: domain.EvStorageBack, Data: domain.StorageEventData{}}); title != "Storage is back" || body == "" {
+		t.Fatalf("%q %q", title, body)
+	}
+	for _, ev := range []domain.Event{away, {Type: domain.EvStorageBack}} {
+		if !Wants(nil, ev) || !Wants([]string{"health"}, ev) || Wants([]string{"grab"}, ev) {
+			t.Errorf("%s: groups %v", ev.Type, Groups(ev))
+		}
+	}
+	change := func(typ string) domain.Event {
+		return domain.Event{Type: domain.EvHealthChanged, Data: map[string]any{"ref": domain.IntegrationRef{Type: typ}}}
+	}
+	if len(Groups(change(domain.StorageHealthType))) != 0 || len(Groups(change("indexer"))) != 1 {
+		t.Error("the health change of storage would tell it twice")
+	}
+}

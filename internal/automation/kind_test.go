@@ -350,3 +350,19 @@ func TestDefaultedFillsOnlyWhatIsMissingBeforeBuilding(t *testing.T) {
 		t.Fatal("a given clock or logger was replaced")
 	}
 }
+
+func TestAKindsSearchesWaitForItsStorage(t *testing.T) {
+	k := newKindEnv(t)
+	gone := true
+	k.ops.Storage = testkit.TakeAway(&gone, "/music", domain.KindMusic)
+	if _, err := k.ops.Search(ctx, 3, domain.OriginAutomatic); !errors.Is(err, domain.ErrStorageAway) || len(k.ran) != 0 {
+		t.Fatalf("%v %v", err, k.ran)
+	}
+	k.ops.Bundle(ctx, domain.EventItem{Title: "A"}, []int64{1}, nil, "bundled search", "artist", "albums")
+	if len(k.rec.All()) != 0 {
+		t.Fatal(k.rec.All())
+	}
+	if _, err := k.ops.Interactive(ctx, 4, NopEmitter); err != nil {
+		t.Fatal(err)
+	}
+}
